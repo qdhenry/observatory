@@ -54,6 +54,14 @@ aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !impo
 @media (prefers-reduced-motion: reduce){aside[role="dialog"]{animation:none !important}}
 /* fx */
 :where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
 [data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 [data-i][data-n]{margin-right:0}
 [data-i=""]{display:none}
@@ -224,14 +232,14 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
 <button onClick="{{ go.home }}" aria-current="{{ nav.homeCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.homeBg }}; color: {{ nav.homeFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="house" data-n aria-hidden="true"></i>Home</button>
 <button onClick="{{ go.editor }}" aria-current="{{ nav.playbooksCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.playbooksBg }}; color: {{ nav.playbooksFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="book-open" data-n aria-hidden="true"></i>Playbooks</button>
-<button onClick="{{ go.desk }}" aria-current="{{ nav.deskCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.deskBg }}; color: {{ nav.deskFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="inbox" data-n aria-hidden="true"></i><span>Desk</span><sc-if value="{{ nav.hasDesk }}" hint-placeholder-val="{{ true }}"><span style="font-family: var(--font-mono); font-size: 11.5px; padding: 2px 8px; border-radius: 9999px; background: var(--interactive-active); color: var(--accent)">{{ nav.deskCount }}</span></sc-if></button>
+<button onClick="{{ go.desk }}" aria-current="{{ nav.deskCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.deskBg }}; color: {{ nav.deskFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="inbox" data-n aria-hidden="true"></i><span>Desk</span><sc-if value="{{ nav.hasDesk }}" hint-placeholder-val="{{ true }}"><span style="font-family: var(--font-mono); font-size: 12.5px; padding: 2px 8px; border-radius: 9999px; background: var(--interactive-active); color: var(--accent)">{{ nav.deskCount }}</span></sc-if></button>
 <button onClick="{{ go.receipt }}" aria-current="{{ nav.receiptsCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.receiptsBg }}; color: {{ nav.receiptsFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="receipt-text" data-n aria-hidden="true"></i>Receipts</button>
 <button onClick="{{ go.learning }}" aria-current="{{ nav.learningCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ nav.learningBg }}; color: {{ nav.learningFg }}; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer"><i data-i="lightbulb" data-n aria-hidden="true"></i>Learning</button>
 </div>
 <div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
 <button id="obs-find-btn" data-m="find" onClick="{{ nav.findToggle }}" aria-haspopup="dialog" aria-expanded="{{ nav.findExpanded }}" aria-label="Search everything" title="Search everything" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 12px; font: inherit; color: var(--text-wordmark); background: transparent; border: 1px solid var(--border-default); border-radius: 10px; cursor: pointer">
 <i data-i="search" data-n aria-hidden="true" data-s="16"></i>
-<kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">{{ nav.findKey }}</kbd>
+<kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">{{ nav.findKey }}</kbd>
 </button>
 <button data-m="org" onClick="{{ nav.toggleOrg }}" aria-haspopup="menu" aria-expanded="{{ nav.orgExpanded }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; background: {{ nav.orgBg }}; color: {{ nav.orgFg }}">
 <i data-i="building-2" data-n aria-hidden="true"></i>
@@ -247,7 +255,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </nav>
 <sc-if value="{{ nav.unitOpen }}" hint-placeholder-val="{{ false }}">
 <button aria-label="Close the unit menu" onClick="{{ nav.closeMenus }}" style="position: fixed; inset: 0; z-index: 6; padding: 0; background: transparent; border: 0; cursor: default"></button>
-<div data-m="unitmenu" role="menu" aria-label="Switch unit" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); left: 168px">
+<div data-m="unitmenu" role="menu" aria-label="Switch unit" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12); left: 168px">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); padding: 8px 12px 4px">Your units</span>
 <sc-for list="{{ nav.units }}" as="u" hint-placeholder-count="3">
 <button role="menuitemradio" aria-checked="{{ u.checked }}" onClick="{{ u.pick }}" style="box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 10px; text-align: left; text-decoration: none; font: inherit; line-height: 1.4; cursor: pointer; background: {{ u.bg }}"><span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ u.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ u.sub }}</span></span><span style="font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent)">{{ u.mark }}</span></button>
@@ -257,7 +265,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 <sc-if value="{{ nav.orgOpen }}" hint-placeholder-val="{{ false }}">
 <button aria-label="Close the organization menu" onClick="{{ nav.closeMenus }}" style="position: fixed; inset: 0; z-index: 6; padding: 0; background: transparent; border: 0; cursor: default"></button>
-<div data-m="unitmenu" role="menu" aria-label="Organization" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); right: 40px">
+<div data-m="unitmenu" role="menu" aria-label="Organization" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12); right: 40px">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); padding: 8px 12px 4px">Northfield Co.</span>
 <sc-for list="{{ nav.orgItems }}" as="o" hint-placeholder-count="5">
 <button role="menuitem" aria-current="{{ o.cur }}" onClick="{{ o.go }}" style="box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 10px; text-align: left; text-decoration: none; font: inherit; line-height: 1.4; cursor: pointer; background: {{ o.bg }}"><span style="display: flex; align-items: center; gap: 12px; min-width: 0"><i data-i="{{ o.ic }}" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i><span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ o.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ o.sub }}</span></span></span><span style="display: inline-flex; align-items: center; gap: 12px"><sc-if value="{{ o.live }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--success)"><span data-pulse aria-hidden="true"></span>Live</span></sc-if><span style="font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent)">{{ o.mark }}</span></span></button>
@@ -271,13 +279,13 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <i data-i="search" data-n aria-hidden="true" data-s="18" style="color: var(--accent)"></i>
 <input id="obs-find-q" type="text" role="combobox" aria-label="Search everything" aria-expanded="true" aria-controls="obs-find-list" aria-autocomplete="list" aria-activedescendant="{{ nav.findActiveId }}" autocomplete="off" autocapitalize="off" spellcheck="false" value="{{ nav.findQ }}" onChange="{{ nav.findSetQ }}" placeholder="Search invoices, vendors, people, playbooks and pages" style="flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0; font: inherit; font-size: 17px; color: var(--text-heading); background: transparent; border: 0">
 <sc-if value="{{ nav.findHasQ }}" hint-placeholder-val="{{ false }}"><button onClick="{{ nav.findClear }}" aria-label="Clear the search" title="Clear" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 8px; cursor: pointer"><i data-i="x" data-n aria-hidden="true" data-s="16"></i></button></sc-if>
-<button onClick="{{ nav.findClose }}" aria-label="Close search" style="display: flex; align-items: center; min-height: 36px; padding: 0 4px; background: transparent; border: 0; cursor: pointer"><kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Esc</kbd></button>
+<button onClick="{{ nav.findClose }}" aria-label="Close search" style="display: flex; align-items: center; min-height: 36px; padding: 0 4px; background: transparent; border: 0; cursor: pointer"><kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Esc</kbd></button>
 </div>
 <div role="group" aria-label="Narrow the search" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle)">
 <sc-for list="{{ nav.findScopes }}" as="fs" hint-placeholder-count="7">
 <button onClick="{{ fs.pick }}" aria-pressed="{{ fs.pressed }}" tabindex="-1" style="min-height: 32px; padding: 2px 12px; font: inherit; font-size: 13px; font-weight: 600; color: {{ fs.fg }}; background: {{ fs.bg }}; border: 0; border-radius: 9999px; cursor: pointer">{{ fs.label }}</button>
 </sc-for>
-<span data-find-keys aria-hidden="true" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Tab</kbd>next group</span>
+<span data-find-keys aria-hidden="true" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Tab</kbd>next group</span>
 </div>
 <sc-if value="{{ nav.findHasNote }}" hint-placeholder-val="{{ false }}">
 <p role="status" style="margin: 0; padding: 8px 18px; font-size: 13px; color: var(--accent); background: var(--interactive-hover); border-bottom: 1px solid var(--border-subtle)"><i data-i="sparkles" data-n aria-hidden="true" data-s="14" style="margin-right: 8px; vertical-align: -2px"></i>{{ nav.findNote }}</p>
@@ -293,7 +301,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 15px; color: var(--text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><sc-for list="{{ fr.parts }}" as="fp" hint-placeholder-count="2"><span style="white-space: pre; font-weight: {{ fp.w }}; color: {{ fp.c }}">{{ fp.t }}</span></sc-for></span>
 <span style="font-size: 13px; color: var(--text-wordmark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><sc-for list="{{ fr.subParts }}" as="fq" hint-placeholder-count="1"><span style="white-space: pre; font-weight: {{ fq.w }}; color: {{ fq.c }}">{{ fq.t }}</span></sc-for></span>
 </span>
-<sc-if value="{{ fr.active }}" hint-placeholder-val="{{ false }}"><span data-find-keys aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)">Open<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd></span></sc-if>
+<sc-if value="{{ fr.active }}" hint-placeholder-val="{{ false }}"><span data-find-keys aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)">Open<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd></span></sc-if>
 </button>
 </sc-for>
 </div>
@@ -306,9 +314,9 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 </div>
 <div data-find-keys style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 18px; font-size: 12px; color: var(--text-wordmark); background: var(--interactive-hover); border-top: 1px solid var(--border-default)">
-<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-up" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-down" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd>move</span>
-<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd>open</span>
-<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">&gt;</kbd>actions<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">@</kbd>people<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">#</kbd>invoices</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-up" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-down" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd>move</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd>open</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">&gt;</kbd>actions<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">@</kbd>people<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">#</kbd>invoices</span>
 <span role="status" aria-live="polite" style="margin-left: auto">{{ nav.findCount }}</span>
 </div>
 </div>
@@ -328,7 +336,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </div>
 <sc-if value="{{ main.isAp }}" hint-placeholder-val="{{ true }}">
-<button onClick="{{ go.describe }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="plus" aria-hidden="true"></i>Add a process</button>
+<button onClick="{{ go.describe }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="plus" aria-hidden="true"></i>Add a process</button>
 </sc-if>
 </header>
 
@@ -391,11 +399,11 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-for list="{{ main.receipts }}" as="r" hint-placeholder-count="3">
 <sc-if value="{{ r.link }}" hint-placeholder-val="{{ true }}"><button onClick="{{ go.receipt }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary)">
 <span><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ r.text }}</span>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">{{ r.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ r.time }}</span>
 </button></sc-if>
 <sc-if value="{{ r.plain }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary)">
 <span><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ r.text }}</span>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">{{ r.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ r.time }}</span>
 </div></sc-if>
 </sc-for>
 </div>
@@ -424,7 +432,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ describe.start }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 9999px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg><span>{{ describe.startLabel }}</span></button>
 </sc-if>
 <sc-if value="{{ describe.listening }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ describe.stop }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--error); border: 1px solid var(--error); border-radius: 9999px; cursor: pointer"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 2px; background: #ffffff"></span><span>Stop listening</span></button>
+<button onClick="{{ describe.stop }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-danger); border: 1px solid var(--fill-danger); border-radius: 9999px; cursor: pointer"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 2px; background: #ffffff"></span><span>Stop listening</span></button>
 </sc-if>
 <span role="status" style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: {{ describe.noteColor }}">
 <sc-if value="{{ describe.listening }}" hint-placeholder-val="{{ false }}">
@@ -457,7 +465,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
-<button onClick="{{ describe.toAccess }}" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">Continue: see what it needs<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
+<button onClick="{{ describe.toAccess }}" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">Continue: see what it needs<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
 <span style="font-size: 13px; color: var(--text-wordmark)">Nothing runs yet. Next you approve the systems and permissions it needs.</span>
 </div>
 
@@ -493,7 +501,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 18px; font-weight: 700; color: var(--text-heading)">{{ describe.doneTitle }}</span>
 <span style="font-size: 14px; line-height: 1.5; color: var(--text-primary)">{{ describe.doneText }}</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-<button onClick="{{ go.editor }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">Open the draft playbook<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
+<button onClick="{{ go.editor }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">Open the draft playbook<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
 <sc-if value="{{ describe.canSimAdmin }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ describe.simAdmin }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--text-wordmark); background: none; border: 0; cursor: pointer; text-align: left">Prototype only: show the admin approving</button>
 </sc-if>
@@ -557,7 +565,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 14px">
 <span style="font-size: 15px; line-height: 1.5; color: var(--text-heading)">{{ describe.approveText }}</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-<button onClick="{{ describe.approve }}" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">{{ describe.approveLabel }}</button>
+<button onClick="{{ describe.approve }}" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer">{{ describe.approveLabel }}</button>
 <button onClick="{{ describe.toDescribe }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="chevron-left" aria-hidden="true"></i>Back to my description</button>
 </div>
 <span style="font-size: 13px; color: var(--text-wordmark)">Both approvals are logged. You can change this later from the playbook.</span>
@@ -587,7 +595,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
 <li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</li>
 </ol>
-<button onClick="{{ go.rehearsal }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</button>
+<button onClick="{{ go.rehearsal }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</button>
 </div>
 </header>
 
@@ -597,16 +605,16 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 13px; color: var(--text-wordmark)"><span data-pulse aria-hidden="true" style="margin-right: 8px; vertical-align: 1px"></span>Live counts</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true" style="color: var(--text-wordmark)"></i>Received <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">6</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true" style="color: var(--text-wordmark)"></i>Received <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">6</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Matched <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">2</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Matched <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">2</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Waiting on approval <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">4</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Waiting on approval <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">4</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">31</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">31</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
 <span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid</span>
-<span style="margin-left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px dashed var(--border-default); color: var(--text-wordmark)"><i data-i="undo-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Returned to vendor <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">3</span></span>
+<span style="margin-left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px dashed var(--border-default); color: var(--text-wordmark)"><i data-i="undo-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Returned to vendor <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">3</span></span>
 </div>
 </section>
 
@@ -617,7 +625,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">1 · Take in the invoice</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">247 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">247 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -640,7 +648,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-1" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-1" type="text" value="{{ editor.edText }}" placeholder="{{ editor.edHint }}" onChange="{{ editor.edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -657,22 +665,22 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 </article>
 
-<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 14px; box-shadow: var(--shadow-glow)">
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">2 · Pay what matches</h2>
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">would pay {{ editor.payCount }} of 247</span><button onClick="{{ editor.openRule }}" style="min-height: 36px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Edit rule</button></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">would pay {{ editor.payCount }} of 247</span><button onClick="{{ editor.openRule }}" style="min-height: 36px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Edit rule</button></span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
 <span>an invoice is <button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">Received</button></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="split" aria-hidden="true" data-s="14"></i>If</span>
-<span>it <button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">matches a PO</button> within <button onClick="{{ editor.openRule }}" aria-label="Change tolerance" style="font: inherit; font-weight: 700; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ editor.tol }}</button> <span style="font-size: 13px; color: var(--text-wordmark)">click any highlighted word to edit this rule</span></span>
+<span>it <button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">matches a PO</button> within <button onClick="{{ editor.openRule }}" aria-label="Change tolerance" style="font: inherit; font-weight: 700; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ editor.tol }}</button> <span style="font-size: 13px; color: var(--text-wordmark)">click any highlighted word to edit this rule</span></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
 <span><button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">schedule payment</button> on <button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ editor.payDayLabel }}</button> and move it to <button onClick="{{ editor.openRule }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer">Scheduled</button></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warning); line-height: 32px"><i data-i="shield-alert" aria-hidden="true" data-s="14"></i>Unless</span>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{ editor.excShown }}" as="x" hint-placeholder-count="3">
-<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><button onClick="{{ x.open }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer; text-align: left">{{ x.text }}</button><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">{{ x.count }}</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><button onClick="{{ x.open }}" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid var(--border-accent); border-radius: 6px; padding: 3px 9px; cursor: pointer; text-align: left">{{ x.text }}</button><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ x.count }}</span></li>
 </sc-for>
 <li><button onClick="{{ editor.openRule }}" style="font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: transparent; border: 1px dashed var(--border-accent); border-radius: 6px; padding: 6px 12px; min-height: 36px; cursor: pointer"><i data-i="plus" aria-hidden="true"></i>Add or change an exception</button></li>
 </ul>
@@ -692,7 +700,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-2" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-2" type="text" value="{{ editor.edText }}" placeholder="{{ editor.edHint }}" onChange="{{ editor.edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -712,7 +720,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">3 · Send back invoices without a PO</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">11 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">11 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -735,7 +743,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-3" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-3" type="text" value="{{ editor.edText }}" placeholder="{{ editor.edHint }}" onChange="{{ editor.edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -755,7 +763,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">4 · Chase slow approvals</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">5 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">5 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -778,7 +786,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-4" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-4" type="text" value="{{ editor.edText }}" placeholder="{{ editor.edHint }}" onChange="{{ editor.edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ editor.edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -873,7 +881,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <button onClick="{{ go.editor }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--border-default); color: var(--text-heading); font-size: 14px; font-weight: 500; text-decoration: none"><i data-i="chevron-left" aria-hidden="true"></i>Back to the rules</button>
-<button onClick="{{ go.desk }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="eye" aria-hidden="true"></i>Start shadow mode</button>
+<button onClick="{{ go.desk }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="eye" aria-hidden="true"></i>Start shadow mode</button>
 </div>
 </header>
 
@@ -919,7 +927,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; text-align: left; font: inherit; color: var(--text-primary); background: {{ c.bg }}; border: 1px solid {{ c.border }}; border-radius: 14px; cursor: pointer">
 <span style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ c.vendor }} · {{ c.amount }}</span>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">{{ c.id }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ c.id }}</span>
 </span>
 <span style="font-size: 14px; color: var(--text-primary)">{{ c.outcome }}</span>
 <span style="font-size: 13px; color: {{ c.noteColor }}">{{ c.note }}</span>
@@ -1008,7 +1016,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
 <h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--text-heading)">Paid INV-2231 to Northwind Paper</h1>
-<p style="margin: 0; font-size: 17px; font-weight: 300; color: var(--text-primary)">$1,240.00 on Dec 12, because it matched PO-884 within 0.4% and no exception applied.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; font-weight: 300; color: var(--text-primary)">$1,240.00 on Dec 12, because it matched PO-884 within 0.4% and no exception applied.</p>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <button onClick="{{ receipt.toggleWrong }}" aria-expanded="{{ receipt.wrongExpanded }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer; text-decoration: none"><i data-i="circle-x" aria-hidden="true"></i>This was wrong</button>
@@ -1032,7 +1040,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <textarea id="wrong-note" rows="3" onChange="{{ receipt.setNote }}" placeholder="For example: this vendor is on a payment hold, so it should have asked Dana first." style="box-sizing: border-box; width: 100%; padding: 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">{{ receipt.note }}</textarea>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<button onClick="{{ receipt.sendWrong }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Send the correction</button>
+<button onClick="{{ receipt.sendWrong }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Send the correction</button>
 <button onClick="{{ receipt.toggleWrong }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer; text-decoration: none">Cancel</button>
 </div>
 </section>
@@ -1052,13 +1060,13 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 
 <section aria-label="Stages" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true"></i>Received <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true"></i>Received <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true"></i>Matched <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true"></i>Matched <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">Dec 12</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">Dec 12</span></span>
 </section>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
@@ -1067,7 +1075,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">What happened, in order</h2>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">Nov 14, 9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">Nov 14, 9:02</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="mail" aria-hidden="true" style="color: var(--text-wordmark)"></i>The invoice arrived in the ap@ inbox</span>
 <span style="font-size: 14px; color: var(--text-primary)">From billing@northwindpaper.example with one PDF attached.</span>
@@ -1075,7 +1083,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="scan-text" aria-hidden="true" style="color: var(--text-wordmark)"></i>Observatory read the invoice</span>
 <span style="font-size: 14px; color: var(--text-primary)">Vendor Northwind Paper, amount $1,240.00, PO-884, due Dec 12.</span>
@@ -1083,7 +1091,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>It matched PO-884 within 0.4%</span>
 <span style="font-size: 14px; color: var(--text-primary)">The PO was for $1,235.00. Your tolerance in rule 2 is 2%.</span>
@@ -1091,14 +1099,14 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="shield-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>No exception applied</span>
 <span style="font-size: 14px; color: var(--text-primary)">Not a new vendor (31 paid invoices this year). Under $10,000. Bank details unchanged for 14 months.</span>
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:03</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:03</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Payment was scheduled for Dec 12</span>
 <span style="font-size: 14px; color: var(--text-primary)">Bill payment created in NetSuite. No person needed.</span>
@@ -1106,7 +1114,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">Dec 12, 6:00</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">Dec 12, 6:00</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--success)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid</span>
 <span style="font-size: 14px; color: var(--text-primary)">Confirmed by NetSuite. Remittance note sent to the vendor.</span>
@@ -1155,8 +1163,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 14px; color: var(--text-body)"><i data-i="git-branch" aria-hidden="true" style="color: var(--text-wordmark)"></i>Every change is kept in version control.</span>
 <button onClick="{{ go.library }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap">Manage skills, plugins and agents<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
 </div>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead>
 <tr style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">
 <th scope="col" style="padding: 14px 20px; font-weight: 400; border-bottom: 1px solid var(--border-default)">Name</th>
@@ -1168,21 +1176,21 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </thead>
 <tbody>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Read a vendor invoice <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v3</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Read a vendor invoice <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v3</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="published" aria-hidden="true" data-s="14"></i>Published</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">208 of 212</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable, Procurement</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Match invoice to PO <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v5</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Match invoice to PO <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v5</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="published" aria-hidden="true" data-s="14"></i>Published</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">141 of 141</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Reply in our vendor voice <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v2</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Reply in our vendor voice <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v2</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="warning"><i data-i="in review" aria-hidden="true" data-s="14"></i>In review</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">37 of 40</td>
@@ -1203,7 +1211,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; color: var(--text-heading); font-weight: 500">AP payments <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v1.2</span></td>
+<td style="padding: 14px 20px; color: var(--text-heading); font-weight: 500">AP payments <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v1.2</span></td>
 <td style="padding: 14px 20px"><i data-i="plug" aria-hidden="true" style="color: var(--text-wordmark)"></i>Built in-house</td>
 <td style="padding: 14px 20px"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="brand"><i data-i="signed" aria-hidden="true" data-s="14"></i>Signed</x-import></td>
 <td style="padding: 14px 20px; color: var(--text-wordmark)">Adds the approval card shown in the Desk</td>
@@ -1230,7 +1238,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <legend style="padding: 0; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Most autonomy allowed</legend>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
-<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
+<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act and report</button>
 </div>
 </fieldset>
@@ -1250,7 +1258,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
 <legend style="padding: 0; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Most autonomy allowed</legend>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
-<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
+<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act and report</button>
 </div>
@@ -1288,8 +1296,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ admin.hasFlash }}" hint-placeholder-val="{{ false }}">
 <p role="status" style="margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); font-size: 14px; color: var(--success)">{{ admin.flash }}</p>
 </sc-if>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead>
 <tr style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">
 <th scope="col" style="padding: 14px 20px; font-weight: 400; border-bottom: 1px solid var(--border-default)">Person</th>
@@ -1402,7 +1410,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 13px; color: var(--text-wordmark)">{{ p.confirmDetail }}</span>
 </span>
 <span style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ p.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--error); border: 1px solid var(--error); border-radius: 6px; cursor: pointer">Stop the process</button>
+<button onClick="{{ p.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-danger); border: 1px solid var(--fill-danger); border-radius: 6px; cursor: pointer">Stop the process</button>
 <button onClick="{{ p.confirmNo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it running</button>
 </span>
 </div>
@@ -1439,7 +1447,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <sc-for list="{{ live.feed }}" as="e" hint-placeholder-count="6">
 <li data-enter="{{ e.enter }}" style="display: grid; grid-template-columns: 64px 18px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-top: {{ e.bt }}">
-<span style="font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-wordmark); line-height: 21px">{{ e.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text-wordmark); line-height: 21px">{{ e.time }}</span>
 <i data-i="{{ e.kind }}" aria-hidden="true" data-n data-s="16" style="color: {{ e.metaColor }}; margin-top: 2px"></i>
 <span style="display: flex; flex-direction: column; gap: 2px">
 <sc-if value="{{ e.plain }}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: var(--text-heading)">{{ e.text }}</span></sc-if>
@@ -1490,7 +1498,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 13px; color: var(--text-wordmark)">{{ process.confirmDetail }}</span>
 </span>
 <span style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ process.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--error); border: 1px solid var(--error); border-radius: 6px; cursor: pointer">{{ process.confirmYesLabel }}</button>
+<button onClick="{{ process.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-danger); border: 1px solid var(--fill-danger); border-radius: 6px; cursor: pointer">{{ process.confirmYesLabel }}</button>
 <button onClick="{{ process.confirmNo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it running</button>
 </span>
 </div>
@@ -1505,7 +1513,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ r.pick }}" aria-pressed="{{ r.pressed }}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; text-align: left; font: inherit; color: var(--text-primary); background: {{ r.bg }}; border: 1px solid {{ r.border }}; border-radius: 14px; cursor: pointer">
 <span style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ r.vendor }} · {{ r.amount }}</span>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">{{ r.id }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ r.id }}</span>
 </span>
 <span style="font-size: 14px; color: {{ r.nowColor }}"><i data-i="{{ r.nowIcon }}" aria-hidden="true"></i>{{ r.now }}</span>
 <span style="font-size: 13px; color: var(--text-wordmark)"><i data-i="{{ r.stage }}" aria-hidden="true"></i>{{ r.stage }} · started {{ r.started }}</span>
@@ -1517,7 +1525,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <sc-for list="{{ process.interventions }}" as="i" hint-placeholder-count="2">
 <li style="display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 21px">{{ i.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 21px">{{ i.time }}</span>
 <span style="display: flex; flex-direction: column; gap: 2px">
 <span style="font-size: 14px; color: var(--text-heading)">{{ i.text }}</span>
 <span style="font-size: 13px; color: var(--text-wordmark)">{{ i.scope }}</span>
@@ -1556,7 +1564,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
 <sc-for list="{{ process.sel.actions }}" as="a" hint-placeholder-count="5">
 <li style="display: grid; grid-template-columns: 72px 96px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border-subtle)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">{{ a.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">{{ a.time }}</span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: {{ a.color }}; line-height: 22px"><i data-i="{{ a.status }}" aria-hidden="true" data-s="14"></i>{{ a.status }}</span>
 <span style="display: flex; flex-direction: column; gap: 2px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ a.title }}</span>
@@ -1692,7 +1700,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 
 <p style="margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-raised); font-size: 14px; color: {{ connections.sel.noteColor }}">{{ connections.sel.note }}</p>
 <sc-if value="{{ connections.sel.isDraft }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><button onClick="{{ connections.resume }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Continue setup</button><span style="font-size: 13px; color: var(--text-wordmark)">{{ connections.sel.draftNote }}</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><button onClick="{{ connections.resume }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Continue setup</button><span style="font-size: 13px; color: var(--text-wordmark)">{{ connections.sel.draftNote }}</span></div>
 </sc-if>
 
 <div style="display: flex; flex-direction: column; gap: 10px">
@@ -1715,7 +1723,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="table-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>What it exposes</h3>
 <span style="font-size: 13px; color: var(--text-wordmark)">Click to change</span>
 </div>
-<div style="overflow-x: auto; border: 1px solid var(--border-default); border-radius: 10px">
+<div style="overflow-x: auto">
 <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; text-align: left">
 <thead>
 <tr style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">
@@ -1800,7 +1808,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
 <div role="tablist" aria-label="Kind of record" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
 <sc-for list="{{ logs.tabs }}" as="t" hint-placeholder-count="3">
-<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
+<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
 </sc-for>
 </div>
 <sc-if value="{{ logs.isSystem }}" hint-placeholder-val="{{ false }}">
@@ -1832,8 +1840,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 
 <sc-if value="{{ logs.hasRows }}" hint-placeholder-val="{{ true }}">
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead><tr>
 <th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Time</th>
 <th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ logs.cols.a }}</th>
@@ -2041,12 +2049,12 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">What would change</span>
 <p style="margin: 0; padding: 10px 14px; font-size: 14px; color: var(--text-wordmark); background: var(--surface-raised); border-radius: 10px"><span style="font-weight: 600; color: var(--text-heading)">Now: </span>{{ g.before }}</p>
 <span data-flow="down" aria-hidden="true" style="margin: -4px 0 -4px 20px"><b></b></span>
-<p style="margin: 0; padding: 10px 14px; font-size: 14px; color: var(--text-heading); background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px"><span style="font-weight: 600">Suggested: </span>{{ g.after }}</p>
+<p style="margin: 0; padding: 10px 14px; font-size: 14px; color: var(--text-heading); background: var(--interactive-subtle); border-radius: 10px"><span style="font-weight: 600">Suggested: </span>{{ g.after }}</p>
 <p style="margin: 0; font-size: 14px; color: var(--text-primary)"><span style="font-weight: 600; color: var(--text-heading)">Effect: </span>{{ g.effect }}</p>
 </div>
 </div>
 <sc-if value="{{ g.showCases }}" hint-placeholder-val="{{ false }}">
-<div style="overflow-x: auto; border: 1px solid var(--border-default); border-radius: 10px">
+<div style="overflow-x: auto">
 <table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; text-align: left">
 <thead><tr><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Case</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">What happened</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">What your team did</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">When</th></tr></thead>
 <tbody>
@@ -2061,7 +2069,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <p style="margin: 0; padding: 10px 14px; font-size: 14px; color: var(--text-heading); background: var(--surface-raised); border-radius: 10px"><span data-pulse="accent" aria-hidden="true" style="margin-right: 10px; vertical-align: 1px"></span>In shadow. Nothing is done differently. It reports back after 20 cases.</p>
 </sc-if>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)">
-<button onClick="{{ g.accept }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="check" aria-hidden="true"></i>{{ g.acceptLabel }}</button>
+<button onClick="{{ g.accept }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="check" aria-hidden="true"></i>{{ g.acceptLabel }}</button>
 <sc-if value="{{ g.canShadow }}" hint-placeholder-val="{{ true }}">
 <button onClick="{{ g.shadow }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="eye" aria-hidden="true"></i>Try in shadow</button>
 </sc-if>
@@ -2113,7 +2121,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <p style="margin: 0; font-size: 15px; color: var(--text-primary)">Every change is a commit in Observatory's own Git store, so you can compare versions and go back.</p>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<button onClick="{{ library.addGit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="git-branch" aria-hidden="true"></i>Add from Git</button>
+<button onClick="{{ library.addGit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="git-branch" aria-hidden="true"></i>Add from Git</button>
 <button onClick="{{ library.addUpload }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="upload" aria-hidden="true"></i>Upload</button>
 <button onClick="{{ library.addWrite }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="pencil" aria-hidden="true"></i>Write a new one</button>
 </div>
@@ -2146,7 +2154,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <section style="display: flex; flex-direction: column; gap: 16px">
 <div role="tablist" aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised); align-self: flex-start">
 <sc-for list="{{ library.tabs }}" as="t" hint-placeholder-count="5">
-<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
+<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
 </sc-for>
 </div>
 <p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">{{ library.tabHelp }}</p>
@@ -2159,8 +2167,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="min-height: 36px; padding: 4px 14px; font: inherit; font-size: 13px; font-weight: 600; color: {{ f.fg }}; background: {{ f.bg }}; border: 1px solid {{ f.border }}; border-radius: 9999px; cursor: pointer; white-space: nowrap">{{ f.label }}</button>
 </sc-for>
 </div>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead><tr>
 <th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Name</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Live version</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ library.usedHead }}</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Units that depend on it</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Came from</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Status</th>
 </tr></thead>
@@ -2200,14 +2208,14 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 
 <sc-if value="{{ library.isHistory }}" hint-placeholder-val="{{ false }}">
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead><tr><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Commit</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Change</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">On</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Who</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">When</th></tr></thead>
 <tbody>
 <sc-for list="{{ library.commits }}" as="c" hint-placeholder-count="6">
 <tr style="background: {{ c.bg }}">
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; color: var(--text-wordmark)">{{ c.hash }}</td>
-<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top"><button onClick="{{ c.open }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left; min-height: 28px">{{ c.msg }}</button><span style="display: block; font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ c.stat }}</span></td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top"><button onClick="{{ c.open }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left; min-height: 28px">{{ c.msg }}</button><span style="display: block; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ c.stat }}</span></td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top">{{ c.item }}</td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap">{{ c.who }}<span style="display: block; font-size: 12.5px; color: var(--text-wordmark)">{{ c.via }}</span></td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap; color: var(--text-wordmark)">{{ c.when }}</td>
@@ -2282,7 +2290,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ library.it.needMsg }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: var(--warning)">Change the text and say what you changed, so the history makes sense later.</p></sc-if>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ library.it.commitNote }}</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ library.it.commit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ library.it.commitLabel }}</button>
+<button onClick="{{ library.it.commit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ library.it.commitLabel }}</button>
 <button onClick="{{ library.it.cancelEdit }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Cancel</button>
 </div>
 </div>
@@ -2372,7 +2380,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </ul>
 <sc-if value="{{ library.cm.canDecide }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ library.cm.publish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Publish this version</button>
+<button onClick="{{ library.cm.publish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Publish this version</button>
 <button onClick="{{ library.cm.sendBack }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Send it back with a note</button>
 </div>
 </sc-if>
@@ -2435,7 +2443,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </sc-if>
 <sc-if value="{{ library.wz.hasProblem }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--warning)">{{ library.wz.problem }}</p></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.fetch }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ library.wz.fetchLabel }}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.fetch }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ library.wz.fetchLabel }}</button></div>
 </div>
 </sc-if>
 
@@ -2460,7 +2468,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ library.wz.needAck }}" hint-placeholder-val="{{ true }}">
 <button onClick="{{ library.wz.toggleAck }}" aria-pressed="{{ library.wz.ackPressed }}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; font: inherit; font-size: 14px; text-align: left; color: var(--text-heading); background: {{ library.wz.ackBg }}; border: 1px solid {{ library.wz.ackBorder }}; border-radius: 10px; cursor: pointer"><span aria-hidden="true" style="flex: 0 0 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-accent); background: {{ library.wz.ackBox }}"></span>{{ library.wz.ackLabel }}</button>
 </sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.to3 }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Continue</button><button onClick="{{ library.wz.to1 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.to3 }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Continue</button><button onClick="{{ library.wz.to1 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
 <sc-if value="{{ library.wz.hasProblem }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--warning)">{{ library.wz.problem }}</p></sc-if>
 </div>
 </sc-if>
@@ -2477,7 +2485,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 <div style="display: flex; flex-direction: column; gap: 6px"><label for="lib-cmsg" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Commit message</label><input id="lib-cmsg" type="text" value="{{ library.wz.msg }}" onChange="{{ library.wz.setMsg }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ library.wz.commitNote }}</p>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.finish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ library.wz.finishLabel }}</button><button onClick="{{ library.wz.to2 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ library.wz.finish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ library.wz.finishLabel }}</button><button onClick="{{ library.wz.to2 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
 </div>
 </sc-if>
 
@@ -2490,7 +2498,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-primary)">
 <sc-for list="{{ library.wz.next }}" as="nx" hint-placeholder-count="3"><li>{{ nx.text }}</li></sc-for>
 </ol>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ library.wz.openNew }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Open it</button><button onClick="{{ library.wz.again }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button><button onClick="{{ library.close }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Done</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ library.wz.openNew }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Open it</button><button onClick="{{ library.wz.again }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button><button onClick="{{ library.close }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Done</button></div>
 </div>
 </sc-if>
 </div>
@@ -2505,14 +2513,13 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ at.other }}" hint-placeholder-val="{{ false }}">
 <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
 <header style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent)">{{ other.unitName }}</span>
-<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">{{ other.section }}</h1>
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">{{ other.section }} in {{ other.unitName }}</h1>
 </header>
 <section style="max-width: 720px; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <p style="margin: 0; font-size: 15px; color: var(--text-primary)">In the product this page shows {{ other.section }} for {{ other.unitName }} only. Each unit has its own playbooks, Desk and receipts, and people see only the units they belong to.</p>
 <p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Sample data for these pages exists in Accounts Payable only.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ other.toHome }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Go to the {{ other.unitName }} home</button>
+<button onClick="{{ other.toHome }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Go to the {{ other.unitName }} home</button>
 <button onClick="{{ other.toAp }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Switch to Accounts Payable</button>
 </div>
 </section>
@@ -2593,7 +2600,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 </section>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)">
-<button onClick="{{ editor.done }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Keep in the draft</button>
+<button onClick="{{ editor.done }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Keep in the draft</button>
 <sc-if value="{{ editor.dirty }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ editor.reset }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Undo my changes</button>
 </sc-if>
@@ -2623,7 +2630,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 <sc-if value="{{ desk.isOpen }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 18px; border-top: 1px solid var(--border-default)">
-<button onClick="{{ desk.approve }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ desk.sel.primary }}</button>
+<button onClick="{{ desk.approve }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ desk.sel.primary }}</button>
 <button onClick="{{ desk.change }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="pencil" aria-hidden="true"></i>Change something</button>
 <button onClick="{{ desk.ask }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="message-circle-question" aria-hidden="true"></i>Ask a question</button>
 </div>
@@ -2698,7 +2705,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 13px; color: var(--text-wordmark)">{{ process.confirmDetail }}</span>
 </span>
 <span style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ process.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--error); border: 1px solid var(--error); border-radius: 6px; cursor: pointer">{{ process.confirmYesLabel }}</button>
+<button onClick="{{ process.confirmYes }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-danger); border: 1px solid var(--fill-danger); border-radius: 6px; cursor: pointer">{{ process.confirmYesLabel }}</button>
 <button onClick="{{ process.confirmNo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it running</button>
 </span>
 </div>
@@ -2732,7 +2739,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
 <sc-for list="{{ process.sel.actions }}" as="a" hint-placeholder-count="5">
 <li style="display: grid; grid-template-columns: 72px 96px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border-subtle)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">{{ a.time }}</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">{{ a.time }}</span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: {{ a.color }}; line-height: 22px"><i data-i="{{ a.status }}" aria-hidden="true" data-s="14"></i>{{ a.status }}</span>
 <span style="display: flex; flex-direction: column; gap: 2px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ a.title }}</span>
@@ -2840,7 +2847,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ connections.wzSignedOut }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 10px">
 <span style="font-size: 14px; color: var(--text-primary)">{{ connections.wzProvider }} will open in a new window and ask you to approve view-only access for {{ connections.wzAcct }}.</span>
-<div><button onClick="{{ connections.wzSignIn }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Sign in with {{ connections.wzProvider }}</button></div>
+<div><button onClick="{{ connections.wzSignIn }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Sign in with {{ connections.wzProvider }}</button></div>
 <sc-if value="{{ connections.wzSignInError }}" hint-placeholder-val="{{ false }}">
 <p role="alert" style="margin: 0; font-size: 13px; color: var(--error)">Sign in first, so Observatory can look for the location.</p>
 </sc-if>
@@ -2875,7 +2882,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ connections.wzHasProblems }}" hint-placeholder-val="{{ false }}">
 <p role="alert" style="margin: 0; font-size: 13px; color: var(--error)">A few details are missing above. Fill them in to run the test.</p>
 </sc-if>
-<div><button onClick="{{ connections.wzToTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="flask-conical" aria-hidden="true"></i>Save and test the connection</button></div>
+<div><button onClick="{{ connections.wzToTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="flask-conical" aria-hidden="true"></i>Save and test the connection</button></div>
 </section>
 </sc-if>
 <sc-if value="{{ connections.wz3 }}" hint-placeholder-val="{{ false }}">
@@ -2893,7 +2900,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-for>
 </ol>
 <sc-if value="{{ connections.wzTestIdle }}" hint-placeholder-val="{{ false }}">
-<div><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="flask-conical" aria-hidden="true"></i>Run the test</button></div>
+<div><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="flask-conical" aria-hidden="true"></i>Run the test</button></div>
 </sc-if>
 <sc-if value="{{ connections.wzTestRunning }}" hint-placeholder-val="{{ false }}">
 <p role="status" style="margin: 0; font-size: 13px; color: var(--text-wordmark)"><i data-i="loader-circle" aria-hidden="true" style="color: var(--accent)"></i>Checking. This usually takes a few seconds.</p>
@@ -2902,7 +2909,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 10px; border-color: var(--border-accent); background: var(--interactive-subtle)">
 <span style="font-size: 15px; font-weight: 600; color: var(--success)">The connection works</span>
 <span style="font-size: 14px; color: var(--text-primary)">{{ connections.wzPassText }}</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzNext }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Choose what agents see</button><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Test again</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzNext }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Choose what agents see</button><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Test again</button></div>
 </div>
 </sc-if>
 <sc-if value="{{ connections.wzTestFailed }}" hint-placeholder-val="{{ false }}">
@@ -2910,7 +2917,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 15px; font-weight: 600; color: var(--error)">{{ connections.wzFailTitle }}</span>
 <span style="font-size: 14px; color: var(--text-primary)">{{ connections.wzFailWhy }}</span>
 <span style="font-size: 14px; color: var(--text-heading)">{{ connections.wzFailFix }}</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Test again</button><button onClick="{{ connections.wzFixDetails }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Change the details</button><button onClick="{{ connections.wzCopy }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Copy a note for IT</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzRunTest }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Test again</button><button onClick="{{ connections.wzFixDetails }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Change the details</button><button onClick="{{ connections.wzCopy }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Copy a note for IT</button></div>
 <sc-if value="{{ connections.wzCopied }}" hint-placeholder-val="{{ false }}">
 <p role="status" style="margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-raised); font-size: 13px; color: var(--text-primary)">Copied: {{ connections.wzFailNote }}</p>
 </sc-if>
@@ -3011,7 +3018,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <div><button onClick="{{ connections.wzProbeFix }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">{{ connections.wzProbeFixLabel }}</button></div>
 </div>
 </sc-if>
-<div><button onClick="{{ connections.wzFinish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ connections.wzAddLabel }}</button></div>
+<div><button onClick="{{ connections.wzFinish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ connections.wzAddLabel }}</button></div>
 </section>
 </sc-if>
 <sc-if value="{{ connections.wz7 }}" hint-placeholder-val="{{ false }}">
@@ -3021,7 +3028,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 14px; color: var(--text-primary)">{{ connections.wzDoneText }}</span>
 </div>
 <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">What next?</h3>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzOpenAdded }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Open the connection</button><button onClick="{{ connections.wzUseIt }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Use it in a playbook</button><button onClick="{{ connections.wzAnother }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ connections.wzOpenAdded }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Open the connection</button><button onClick="{{ connections.wzUseIt }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Use it in a playbook</button><button onClick="{{ connections.wzAnother }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button></div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">Tested every morning. You are told here and on the Desk if it stops answering.</p>
 </section>
 </sc-if>
@@ -3031,7 +3038,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ connections.wzPrev }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="chevron-left" aria-hidden="true"></i>Back a step</button>
 </sc-if>
 <sc-if value="{{ connections.wzHasNext }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ connections.wzNext }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Next</button>
+<button onClick="{{ connections.wzNext }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Next</button>
 </sc-if>
 <span style="margin-left: auto"><button onClick="{{ connections.wzSaveLater }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Save and finish later</button></span>
 </div>
@@ -3067,7 +3074,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <p aria-live="polite" style="margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-accent); font-size: 15px; color: var(--text-heading)">{{ admin.summary }}</p>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)">
 <sc-if value="{{ admin.ready }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ admin.grant }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="user-check" aria-hidden="true"></i>Grant access</button>
+<button onClick="{{ admin.grant }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="user-check" aria-hidden="true"></i>Grant access</button>
 </sc-if>
 <button onClick="{{ panel.close }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Cancel</button>
 </div>

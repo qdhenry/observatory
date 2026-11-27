@@ -40,6 +40,14 @@ aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !impo
 }
 /* fx */
 :where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
 [data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 [data-i][data-n]{margin-right:0}
 [data-i=""]{display:none}
@@ -207,7 +215,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
 <li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</li>
 </ol>
-<a href="Rehearsal.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); box-shadow: var(--shadow-cta); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</a>
+<a href="Rehearsal.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</a>
 </div>
 </header>
 
@@ -217,16 +225,16 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 13px; color: var(--text-wordmark)"><span data-pulse aria-hidden="true" style="margin-right: 8px; vertical-align: 1px"></span>Live counts</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true" style="color: var(--text-wordmark)"></i>Received <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">6</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true" style="color: var(--text-wordmark)"></i>Received <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">6</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Matched <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">2</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Matched <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">2</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Waiting on approval <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">4</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Waiting on approval <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">4</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
-<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">31</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">31</span></span>
 <span data-flow aria-hidden="true"><b></b></span>
 <span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true" style="color: var(--text-wordmark)"></i>Paid</span>
-<span style="margin-left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px dashed var(--border-default); color: var(--text-wordmark)"><i data-i="undo-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Returned to vendor <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">3</span></span>
+<span style="margin-left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px dashed var(--border-default); color: var(--text-wordmark)"><i data-i="undo-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Returned to vendor <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">3</span></span>
 </div>
 </section>
 
@@ -237,7 +245,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">1 · Take in the invoice</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">247 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">247 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -260,7 +268,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-1" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-1" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -277,23 +285,23 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 </article>
 
-<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 14px; box-shadow: var(--shadow-glow)">
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">2 · Pay what matches</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">would pay {{ payCount }} of 247</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">would pay {{ payCount }} of 247</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
 <span>an invoice is <button onClick="{{ chip.c5.open }}" aria-expanded="{{ chip.c5.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c5.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c5.label }}</button></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="split" aria-hidden="true" data-s="14"></i>If</span>
-<span>it <button onClick="{{ chip.c6.open }}" aria-expanded="{{ chip.c6.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c6.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c6.label }}</button> within <button onClick="{{ chip.tol.open }}" aria-expanded="{{ chip.tol.expanded }}" title="Click to change" style="font: inherit; font-weight: 700; color: #ffffff; background: var(--accent-strong); border: 1px solid {{ chip.tol.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.tol.label }}</button> <span style="font-size: 13px; color: var(--text-wordmark)">click any highlighted value to change it</span></span>
+<span>it <button onClick="{{ chip.c6.open }}" aria-expanded="{{ chip.c6.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c6.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c6.label }}</button> within <button onClick="{{ chip.tol.open }}" aria-expanded="{{ chip.tol.expanded }}" title="Click to change" style="font: inherit; font-weight: 700; color: #ffffff; background: var(--fill-primary); border: 1px solid {{ chip.tol.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.tol.label }}</button> <span style="font-size: 13px; color: var(--text-wordmark)">click any highlighted value to change it</span></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
 <span><button onClick="{{ chip.c7.open }}" aria-expanded="{{ chip.c7.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c7.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c7.label }}</button> on <button onClick="{{ chip.c8.open }}" aria-expanded="{{ chip.c8.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c8.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c8.label }}</button> and move it to <button onClick="{{ chip.c9.open }}" aria-expanded="{{ chip.c9.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c9.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c9.label }}</button></span>
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warning); line-height: 32px"><i data-i="shield-alert" aria-hidden="true" data-s="14"></i>Unless</span>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
-<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the vendor is <button onClick="{{ chip.c10.open }}" aria-expanded="{{ chip.c10.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c10.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c10.label }}</button>, then <button onClick="{{ chip.c11.open }}" aria-expanded="{{ chip.c11.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c11.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c11.label }}</button></span><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">9 times</span></li>
-<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the amount is over <button onClick="{{ chip.c12.open }}" aria-expanded="{{ chip.c12.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c12.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c12.label }}</button>, then <button onClick="{{ chip.c13.open }}" aria-expanded="{{ chip.c13.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c13.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c13.label }}</button></span><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">12 times</span></li>
-<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>Dana is <button onClick="{{ chip.c14.open }}" aria-expanded="{{ chip.c14.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c14.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c14.label }}</button>, then <button onClick="{{ chip.c15.open }}" aria-expanded="{{ chip.c15.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c15.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c15.label }}</button></span><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">2 times</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the vendor is <button onClick="{{ chip.c10.open }}" aria-expanded="{{ chip.c10.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c10.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c10.label }}</button>, then <button onClick="{{ chip.c11.open }}" aria-expanded="{{ chip.c11.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c11.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c11.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">9 times</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the amount is over <button onClick="{{ chip.c12.open }}" aria-expanded="{{ chip.c12.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c12.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c12.label }}</button>, then <button onClick="{{ chip.c13.open }}" aria-expanded="{{ chip.c13.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c13.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c13.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">12 times</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>Dana is <button onClick="{{ chip.c14.open }}" aria-expanded="{{ chip.c14.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c14.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c14.label }}</button>, then <button onClick="{{ chip.c15.open }}" aria-expanded="{{ chip.c15.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c15.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c15.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">2 times</span></li>
 <li><button style="font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: transparent; border: 1px dashed var(--border-accent); border-radius: 6px; padding: 6px 12px; min-height: 36px; cursor: pointer"><i data-i="plus" aria-hidden="true"></i>Add an exception</button></li>
 </ul>
 </div>
@@ -312,7 +320,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-2" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-2" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -332,7 +340,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">3 · Send back invoices without a PO</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">11 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">11 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -355,7 +363,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-3" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-3" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
@@ -375,7 +383,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">4 · Chase slow approvals</h2>
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">5 in the last 30 days</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">5 in the last 30 days</span>
 </div>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
 <span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
@@ -398,7 +406,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <label for="ed-text-4" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <input id="ed-text-4" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
-<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>

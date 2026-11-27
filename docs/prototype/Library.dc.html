@@ -40,6 +40,14 @@ aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !impo
 }
 /* fx */
 :where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
 [data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 [data-i][data-n]{margin-right:0}
 [data-i=""]{display:none}
@@ -199,7 +207,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <p style="margin: 0; font-size: 15px; color: var(--text-primary)">Every change is a commit in Observatory's own Git store, so you can compare versions and go back.</p>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<button onClick="{{ addGit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer"><i data-i="git-branch" aria-hidden="true"></i>Add from Git</button>
+<button onClick="{{ addGit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="git-branch" aria-hidden="true"></i>Add from Git</button>
 <button onClick="{{ addUpload }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="upload" aria-hidden="true"></i>Upload</button>
 <button onClick="{{ addWrite }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="pencil" aria-hidden="true"></i>Write a new one</button>
 </div>
@@ -232,7 +240,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <section style="display: flex; flex-direction: column; gap: 16px">
 <div role="tablist" aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised); align-self: flex-start">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
-<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
+<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
 </sc-for>
 </div>
 <p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">{{ tabHelp }}</p>
@@ -245,8 +253,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <button onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="min-height: 36px; padding: 4px 14px; font: inherit; font-size: 13px; font-weight: 600; color: {{ f.fg }}; background: {{ f.bg }}; border: 1px solid {{ f.border }}; border-radius: 9999px; cursor: pointer; white-space: nowrap">{{ f.label }}</button>
 </sc-for>
 </div>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead><tr>
 <th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Name</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Live version</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ usedHead }}</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Units that depend on it</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Came from</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Status</th>
 </tr></thead>
@@ -286,14 +294,14 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 
 <sc-if value="{{ isHistory }}" hint-placeholder-val="{{ false }}">
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead><tr><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Commit</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Change</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">On</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Who</th><th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">When</th></tr></thead>
 <tbody>
 <sc-for list="{{ commits }}" as="c" hint-placeholder-count="6">
 <tr style="background: {{ c.bg }}">
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; color: var(--text-wordmark)">{{ c.hash }}</td>
-<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top"><button onClick="{{ c.open }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left; min-height: 28px">{{ c.msg }}</button><span style="display: block; font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ c.stat }}</span></td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top"><button onClick="{{ c.open }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left; min-height: 28px">{{ c.msg }}</button><span style="display: block; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">{{ c.stat }}</span></td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top">{{ c.item }}</td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap">{{ c.who }}<span style="display: block; font-size: 12.5px; color: var(--text-wordmark)">{{ c.via }}</span></td>
 <td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap; color: var(--text-wordmark)">{{ c.when }}</td>
@@ -368,7 +376,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ it.needMsg }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: var(--warning)">Change the text and say what you changed, so the history makes sense later.</p></sc-if>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ it.commitNote }}</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ it.commit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ it.commitLabel }}</button>
+<button onClick="{{ it.commit }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ it.commitLabel }}</button>
 <button onClick="{{ it.cancelEdit }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Cancel</button>
 </div>
 </div>
@@ -458,7 +466,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </ul>
 <sc-if value="{{ cm.canDecide }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<button onClick="{{ cm.publish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Publish this version</button>
+<button onClick="{{ cm.publish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Publish this version</button>
 <button onClick="{{ cm.sendBack }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Send it back with a note</button>
 </div>
 </sc-if>
@@ -521,7 +529,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </sc-if>
 <sc-if value="{{ wz.hasProblem }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--warning)">{{ wz.problem }}</p></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.fetch }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ wz.fetchLabel }}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.fetch }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ wz.fetchLabel }}</button></div>
 </div>
 </sc-if>
 
@@ -546,7 +554,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <sc-if value="{{ wz.needAck }}" hint-placeholder-val="{{ true }}">
 <button onClick="{{ wz.toggleAck }}" aria-pressed="{{ wz.ackPressed }}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; font: inherit; font-size: 14px; text-align: left; color: var(--text-heading); background: {{ wz.ackBg }}; border: 1px solid {{ wz.ackBorder }}; border-radius: 10px; cursor: pointer"><span aria-hidden="true" style="flex: 0 0 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-accent); background: {{ wz.ackBox }}"></span>{{ wz.ackLabel }}</button>
 </sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.to3 }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Continue</button><button onClick="{{ wz.to1 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.to3 }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Continue</button><button onClick="{{ wz.to1 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
 <sc-if value="{{ wz.hasProblem }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--warning)">{{ wz.problem }}</p></sc-if>
 </div>
 </sc-if>
@@ -563,7 +571,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 <div style="display: flex; flex-direction: column; gap: 6px"><label for="lib-cmsg" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Commit message</label><input id="lib-cmsg" type="text" value="{{ wz.msg }}" onChange="{{ wz.setMsg }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
 <p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ wz.commitNote }}</p>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.finish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">{{ wz.finishLabel }}</button><button onClick="{{ wz.to2 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-default)"><button onClick="{{ wz.finish }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">{{ wz.finishLabel }}</button><button onClick="{{ wz.to2 }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></div>
 </div>
 </sc-if>
 
@@ -576,7 +584,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-primary)">
 <sc-for list="{{ wz.next }}" as="nx" hint-placeholder-count="3"><li>{{ nx.text }}</li></sc-for>
 </ol>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ wz.openNew }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Open it</button><button onClick="{{ wz.again }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button><button onClick="{{ close }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Done</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ wz.openNew }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Open it</button><button onClick="{{ wz.again }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Add another</button><button onClick="{{ close }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Done</button></div>
 </div>
 </sc-if>
 </div>

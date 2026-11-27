@@ -40,6 +40,14 @@ aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !impo
 }
 /* fx */
 :where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
 [data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 [data-i][data-n]{margin-right:0}
 [data-i=""]{display:none}
@@ -205,8 +213,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <span style="font-size: 14px; color: var(--text-body)"><i data-i="git-branch" aria-hidden="true" style="color: var(--text-wordmark)"></i>Every change is kept in version control.</span>
 <a href="Library.dc.html" style="font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap">Manage skills, plugins and agents<i data-i="arrow-right" aria-hidden="true" data-a></i></a>
 </div>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead>
 <tr style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">
 <th scope="col" style="padding: 14px 20px; font-weight: 400; border-bottom: 1px solid var(--border-default)">Name</th>
@@ -218,21 +226,21 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </thead>
 <tbody>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Read a vendor invoice <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v3</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Read a vendor invoice <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v3</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="published" aria-hidden="true" data-s="14"></i>Published</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">208 of 212</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable, Procurement</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Match invoice to PO <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v5</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Match invoice to PO <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v5</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="published" aria-hidden="true" data-s="14"></i>Published</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">141 of 141</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Reply in our vendor voice <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v2</span></td>
+<td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default); color: var(--text-heading); font-weight: 500">Reply in our vendor voice <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v2</span></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skill</td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="warning"><i data-i="in review" aria-hidden="true" data-s="14"></i>In review</x-import></td>
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">37 of 40</td>
@@ -253,7 +261,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <td style="padding: 14px 20px; border-bottom: 1px solid var(--border-default)">Accounts Payable</td>
 </tr>
 <tr>
-<td style="padding: 14px 20px; color: var(--text-heading); font-weight: 500">AP payments <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">v1.2</span></td>
+<td style="padding: 14px 20px; color: var(--text-heading); font-weight: 500">AP payments <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">v1.2</span></td>
 <td style="padding: 14px 20px"><i data-i="plug" aria-hidden="true" style="color: var(--text-wordmark)"></i>Built in-house</td>
 <td style="padding: 14px 20px"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="brand"><i data-i="signed" aria-hidden="true" data-s="14"></i>Signed</x-import></td>
 <td style="padding: 14px 20px; color: var(--text-wordmark)">Adds the approval card shown in the Desk</td>
@@ -280,7 +288,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <legend style="padding: 0; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Most autonomy allowed</legend>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
-<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
+<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act and report</button>
 </div>
 </fieldset>
@@ -300,7 +308,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
 <legend style="padding: 0; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Most autonomy allowed</legend>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
-<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
+<button aria-pressed="true" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 0; border-radius: 6px; cursor: pointer">Suggest only</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act with approval</button>
 <button aria-pressed="false" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 6px; cursor: pointer">Act and report</button>
 </div>
@@ -335,8 +343,8 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 <x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm"><i data-i="user-check" aria-hidden="true"></i>Grant access</x-import>
 </div>
-<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; text-align: left">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
 <thead>
 <tr style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">
 <th scope="col" style="padding: 14px 20px; font-weight: 400; border-bottom: 1px solid var(--border-default)">Person</th>

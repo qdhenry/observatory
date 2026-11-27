@@ -4,8 +4,8 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 
 | Source | Live version | Copy in this repository | Exported |
 |---|---|---|---|
-| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 36 |
-| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795818570-eefa |
+| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 37 |
+| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795820893-aab5 |
 
 ## Spec
 

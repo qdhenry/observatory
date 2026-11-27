@@ -40,6 +40,14 @@ aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !impo
 }
 /* fx */
 :where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
 [data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 [data-i][data-n]{margin-right:0}
 [data-i=""]{display:none}
@@ -194,7 +202,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
 <h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--text-heading)">Paid INV-2231 to Northwind Paper</h1>
-<p style="margin: 0; font-size: 17px; font-weight: 300; color: var(--text-primary)">$1,240.00 on Dec 12, because it matched PO-884 within 0.4% and no exception applied.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; font-weight: 300; color: var(--text-primary)">$1,240.00 on Dec 12, because it matched PO-884 within 0.4% and no exception applied.</p>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <button onClick="{{ toggleWrong }}" aria-expanded="{{ wrongExpanded }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer; text-decoration: none"><i data-i="circle-x" aria-hidden="true"></i>This was wrong</button>
@@ -218,7 +226,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <textarea id="wrong-note" rows="3" onChange="{{ setNote }}" placeholder="For example: this vendor is on a payment hold, so it should have asked Dana first." style="box-sizing: border-box; width: 100%; padding: 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">{{ note }}</textarea>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<button onClick="{{ sendWrong }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--accent-strong); border: 1px solid var(--accent-strong); border-radius: 6px; cursor: pointer">Send the correction</button>
+<button onClick="{{ sendWrong }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer">Send the correction</button>
 <button onClick="{{ toggleWrong }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer; text-decoration: none">Cancel</button>
 </div>
 </section>
@@ -238,13 +246,13 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </sc-if>
 
 <section aria-label="Stages" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true"></i>Received <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true"></i>Received <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true"></i>Matched <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true"></i>Matched <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark)">Nov 14</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--surface-default); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">Nov 14</span></span>
 <span data-flow="done" aria-hidden="true"><b></b></span>
-<span style="padding: 8px 14px; border-radius: 10px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--accent)">Dec 12</span></span>
+<span style="padding: 8px 14px; border-radius: 10px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">Dec 12</span></span>
 </section>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
@@ -253,7 +261,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">What happened, in order</h2>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">Nov 14, 9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">Nov 14, 9:02</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="mail" aria-hidden="true" style="color: var(--text-wordmark)"></i>The invoice arrived in the ap@ inbox</span>
 <span style="font-size: 14px; color: var(--text-primary)">From billing@northwindpaper.example with one PDF attached.</span>
@@ -261,7 +269,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="scan-text" aria-hidden="true" style="color: var(--text-wordmark)"></i>Observatory read the invoice</span>
 <span style="font-size: 14px; color: var(--text-primary)">Vendor Northwind Paper, amount $1,240.00, PO-884, due Dec 12.</span>
@@ -269,7 +277,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>It matched PO-884 within 0.4%</span>
 <span style="font-size: 14px; color: var(--text-primary)">The PO was for $1,235.00. Your tolerance in rule 2 is 2%.</span>
@@ -277,14 +285,14 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:02</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="shield-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>No exception applied</span>
 <span style="font-size: 14px; color: var(--text-primary)">Not a new vendor (31 paid invoices this year). Under $10,000. Bank details unchanged for 14 months.</span>
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border-default)">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">9:03</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">9:03</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Payment was scheduled for Dec 12</span>
 <span style="font-size: 14px; color: var(--text-primary)">Bill payment created in NetSuite. No person needed.</span>
@@ -292,7 +300,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 </div>
 </li>
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px 20px">
-<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-wordmark); line-height: 22px">Dec 12, 6:00</span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); line-height: 22px">Dec 12, 6:00</span>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; font-weight: 600; color: var(--success)"><i data-i="circle-dollar-sign" aria-hidden="true"></i>Paid</span>
 <span style="font-size: 14px; color: var(--text-primary)">Confirmed by NetSuite. Remittance note sent to the vendor.</span>
