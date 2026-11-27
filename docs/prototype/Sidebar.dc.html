@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Observatory top navigation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/styles.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/fonts.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/colors.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/typography.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/spacing.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/effects.css">
+<script src="ds/bespokeagenticsdesignsystem_167e29/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+div[data-theme="light"],nav[data-theme="light"]{--success:#15803d;--warning:#b45309;--pill-color:#1d4ed8;--blue-300:#2563eb;--text-muted:#64748b}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="position: relative">
+<nav aria-label="Main" data-theme="{{ theme }}" style="position: relative; z-index: 8; box-sizing: border-box; min-height: 64px; padding: 10px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-family: var(--font-body); color: var(--text-primary); background: var(--surface-default)">
+<div data-m="brand" style="display: flex; align-items: center; padding-right: 4px">
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-heading)">Observatory</span>
+</div>
+<button data-m="unit" onClick="{{ toggleUnit }}" aria-label="{{ unitLabel }}" aria-haspopup="menu" aria-expanded="{{ unitExpanded }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--text-heading); background: transparent; border: 1px solid var(--border-default); border-radius: 10px; cursor: pointer; text-align: left">
+<i data-i="layers" data-n aria-hidden="true" style="color: var(--text-wordmark)"></i>
+<span>{{ unitName }}</span>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Icon" name="chevron-down" size="{{ n16 }}"></x-import>
+</button>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
+<a href="Main.dc.html" aria-current="{{ homeCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ homeBg }}; color: {{ homeFg }}"><i data-i="house" data-n aria-hidden="true"></i>Home</a>
+<a href="Editor.dc.html" aria-current="{{ playbooksCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ playbooksBg }}; color: {{ playbooksFg }}"><i data-i="book-open" data-n aria-hidden="true"></i>Playbooks</a>
+<a href="Desk.dc.html" aria-current="{{ deskCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ deskBg }}; color: {{ deskFg }}"><i data-i="inbox" data-n aria-hidden="true"></i><span>Desk</span><span style="font-family: var(--font-mono); font-size: 11.5px; padding: 2px 8px; border-radius: 9999px; background: var(--interactive-active); color: var(--accent)">{{ deskCount }}</span></a>
+<a href="Receipt.dc.html" aria-current="{{ receiptsCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ receiptsBg }}; color: {{ receiptsFg }}"><i data-i="receipt-text" data-n aria-hidden="true"></i>Receipts</a>
+<a href="Learning.dc.html" aria-current="{{ learningCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ learningBg }}; color: {{ learningFg }}"><i data-i="lightbulb" data-n aria-hidden="true"></i>Learning</a>
+</div>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
+<button id="obs-find-btn" data-m="find" onClick="{{ findToggle }}" aria-haspopup="dialog" aria-expanded="{{ findExpanded }}" aria-label="Search everything" title="Search everything" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 12px; font: inherit; color: var(--text-wordmark); background: transparent; border: 1px solid var(--border-default); border-radius: 10px; cursor: pointer">
+<i data-i="search" data-n aria-hidden="true" data-s="16"></i>
+<kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">{{ findKey }}</kbd>
+</button>
+<button data-m="org" onClick="{{ toggleOrg }}" aria-haspopup="menu" aria-expanded="{{ orgExpanded }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; background: {{ orgBg }}; color: {{ orgFg }}">
+<i data-i="building-2" data-n aria-hidden="true"></i>
+<span>Organization</span>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Icon" name="chevron-down" size="{{ n16 }}"></x-import>
+</button>
+<div data-m="user" style="display: flex; align-items: baseline; gap: 8px; padding: 0 0 0 12px; white-space: nowrap">
+<span style="font-size: 14px; font-weight: 500; color: var(--text-heading)">Maya Chen</span>
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ role }}</span>
+</div>
+</div>
+</nav>
+<sc-if value="{{ unitOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close the unit menu" onClick="{{ closeMenus }}" style="position: fixed; inset: 0; z-index: 6; padding: 0; background: transparent; border: 0; cursor: default"></button>
+<div data-m="unitmenu" role="menu" aria-label="Switch unit" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); left: 168px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); padding: 8px 12px 4px">Your units</span>
+<sc-for list="{{ units }}" as="u" hint-placeholder-count="3">
+<sc-if value="{{ u.asButton }}" hint-placeholder-val="{{ true }}"><button role="menuitemradio" aria-checked="{{ u.checked }}" onClick="{{ u.pick }}" style="box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 10px; text-align: left; text-decoration: none; font: inherit; line-height: 1.4; cursor: pointer; background: {{ u.bg }}"><span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ u.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ u.sub }}</span></span><span style="font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent)">{{ u.mark }}</span></button></sc-if>
+<sc-if value="{{ u.asLink }}" hint-placeholder-val="{{ false }}"><a role="menuitemradio" aria-checked="{{ u.checked }}" href="Main.dc.html" onClick="{{ u.pick }}" style="box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 10px; text-align: left; text-decoration: none; font: inherit; line-height: 1.4; cursor: pointer; background: {{ u.bg }}"><span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ u.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ u.sub }}</span></span><span style="font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent)">{{ u.mark }}</span></a></sc-if>
+</sc-for>
+<p style="margin: 4px 0 0; padding: 10px 12px 6px; border-top: 1px solid var(--border-default); font-size: 13px; color: var(--text-wordmark)">Pages in the Organization menu cover every unit.</p>
+</div>
+</sc-if>
+<sc-if value="{{ orgOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close the organization menu" onClick="{{ closeMenus }}" style="position: fixed; inset: 0; z-index: 6; padding: 0; background: transparent; border: 0; cursor: default"></button>
+<div data-m="unitmenu" role="menu" aria-label="Organization" style="position: absolute; top: calc(100% - 4px); z-index: 7; box-sizing: border-box; width: 340px; max-width: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-body); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); right: 40px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); padding: 8px 12px 4px">Northfield Co.</span>
+<sc-for list="{{ orgItems }}" as="o" hint-placeholder-count="5">
+<a role="menuitem" aria-current="{{ o.cur }}" href="{{ o.href }}" style="box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 10px; text-align: left; text-decoration: none; font: inherit; line-height: 1.4; cursor: pointer; background: {{ o.bg }}"><span style="display: flex; align-items: center; gap: 12px; min-width: 0"><i data-i="{{ o.ic }}" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i><span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ o.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ o.sub }}</span></span></span><span style="display: inline-flex; align-items: center; gap: 12px"><sc-if value="{{ o.live }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--success)"><span data-pulse aria-hidden="true"></span>Live</span></sc-if><span style="font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent)">{{ o.mark }}</span></span></a>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ findOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close search" tabindex="-1" onClick="{{ findClose }}" style="position: fixed; inset: 0; z-index: 59; padding: 0; background: transparent; border: 0; cursor: default"></button>
+<div data-m="findpanel" data-open role="dialog" aria-label="Search everything" style="position: fixed; top: 10px; left: 0; right: 0; z-index: 60; box-sizing: border-box; width: 680px; max-width: calc(100% - 24px); margin: 0 auto; display: flex; flex-direction: column; font-family: var(--font-body); color: var(--text-primary); background: var(--surface-default); border: 1px solid var(--border-accent); border-radius: 16px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 18px; border-bottom: 1px solid var(--border-default)">
+<i data-i="search" data-n aria-hidden="true" data-s="18" style="color: var(--accent)"></i>
+<input id="obs-find-q" type="text" role="combobox" aria-label="Search everything" aria-expanded="true" aria-controls="obs-find-list" aria-autocomplete="list" aria-activedescendant="{{ findActiveId }}" autocomplete="off" autocapitalize="off" spellcheck="false" value="{{ findQ }}" onChange="{{ findSetQ }}" placeholder="Search invoices, vendors, people, playbooks and pages" style="flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0; font: inherit; font-size: 17px; color: var(--text-heading); background: transparent; border: 0">
+<sc-if value="{{ findHasQ }}" hint-placeholder-val="{{ false }}"><button onClick="{{ findClear }}" aria-label="Clear the search" title="Clear" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 8px; cursor: pointer"><i data-i="x" data-n aria-hidden="true" data-s="16"></i></button></sc-if>
+<button onClick="{{ findClose }}" aria-label="Close search" style="display: flex; align-items: center; min-height: 36px; padding: 0 4px; background: transparent; border: 0; cursor: pointer"><kbd aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Esc</kbd></button>
+</div>
+<div role="group" aria-label="Narrow the search" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle)">
+<sc-for list="{{ findScopes }}" as="fs" hint-placeholder-count="7">
+<button onClick="{{ fs.pick }}" aria-pressed="{{ fs.pressed }}" tabindex="-1" style="min-height: 32px; padding: 2px 12px; font: inherit; font-size: 13px; font-weight: 600; color: {{ fs.fg }}; background: {{ fs.bg }}; border: 0; border-radius: 9999px; cursor: pointer">{{ fs.label }}</button>
+</sc-for>
+<span data-find-keys aria-hidden="true" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Tab</kbd>next group</span>
+</div>
+<sc-if value="{{ findHasNote }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; padding: 8px 18px; font-size: 13px; color: var(--accent); background: var(--interactive-hover); border-bottom: 1px solid var(--border-subtle)"><i data-i="sparkles" data-n aria-hidden="true" data-s="14" style="margin-right: 8px; vertical-align: -2px"></i>{{ findNote }}</p>
+</sc-if>
+<div id="obs-find-list" role="listbox" aria-label="Results" style="display: flex; flex-direction: column; max-height: min(56vh, 460px); overflow-y: auto; padding: 6px 8px 8px">
+<sc-for list="{{ findGroups }}" as="fg" hint-placeholder-count="3">
+<div role="group" aria-label="{{ fg.label }}" style="display: flex; flex-direction: column">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); padding: 10px 10px 4px">{{ fg.label }}</span>
+<sc-for list="{{ fg.rows }}" as="fr" hint-placeholder-count="3">
+<button id="{{ fr.id }}" role="option" aria-selected="{{ fr.sel }}" data-find-row="{{ fr.on }}" tabindex="-1" onClick="{{ fr.run }}" style="display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; min-height: 52px; padding: 6px 10px; font: inherit; color: inherit; text-align: left; background: {{ fr.bg }}; border: 0; border-radius: 10px; cursor: pointer">
+<i data-i="{{ fr.ic }}" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 15px; color: var(--text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><sc-for list="{{ fr.parts }}" as="fp" hint-placeholder-count="2"><span style="white-space: pre; font-weight: {{ fp.w }}; color: {{ fp.c }}">{{ fp.t }}</span></sc-for></span>
+<span style="font-size: 13px; color: var(--text-wordmark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><sc-for list="{{ fr.subParts }}" as="fq" hint-placeholder-count="1"><span style="white-space: pre; font-weight: {{ fq.w }}; color: {{ fq.c }}">{{ fq.t }}</span></sc-for></span>
+</span>
+<sc-if value="{{ fr.active }}" hint-placeholder-val="{{ false }}"><span data-find-keys aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-wordmark)">Open<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd></span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ findNone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 20px 10px 14px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ findNoneText }}</span>
+<span style="font-size: 14px; color: var(--text-wordmark)">Try an invoice number, a vendor, a person or a page. Spelling does not have to be exact.</span>
+</div>
+</sc-if>
+</div>
+<div data-find-keys style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 18px; font-size: 12px; color: var(--text-wordmark); background: var(--interactive-hover); border-top: 1px solid var(--border-default)">
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-up" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><i data-i="arrow-down" data-n aria-hidden="true" data-s="14" style="width: 11px; height: 11px; min-width: 0; min-height: 0"></i></kbd>move</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">Enter</kbd>open</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">&gt;</kbd>actions<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">@</kbd>people<kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; box-sizing: border-box; padding: 3px 6px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-wordmark); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">#</kbd>invoices</span>
+<span role="status" aria-live="polite" style="margin-left: auto">{{ findCount }}</span>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","playbooks","desk","receipts","learning","live","logs","connections","library","admin"],"default":"home"},"unit":{"editor":"enum","options":["ap","cs","proc"],"default":"ap"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":64}}'>
+const OBS_UNITS = {
+ap: { name: 'Accounts Payable', role: 'AP lead', desk: 4, menu: '1 playbook live · 4 waiting on you', pill: '1 playbook live, 1 in shadow', sample: false,
+stats: [{ value: '4', label: 'Waiting on you' }, { value: '38', label: 'Runs today' }, { value: '86%', label: 'Handled without a person' }, { value: '$1.52', label: 'AI cost today' }],
+waiting: [
+{ tone: 'warning', kind: 'Approval', ago: '12 min ago', title: 'Approve $18,400 payment to Halcyon Freight?', sub: 'New vendor, and over the $10,000 limit' },
+{ tone: 'brand', kind: 'Question', ago: '1 hour ago', title: 'Brightline Supply invoice is 3.1% over its PO. Pay it?', sub: 'No rule covers 2 to 5% yet' },
+{ tone: 'neutral', kind: 'Shadow', ago: '2 hours ago', title: 'Vendor onboarding disagreed with Sam on Orchard Catering', sub: 'Observatory would have asked for a W-9 first' },
+{ tone: 'error', kind: 'No rule', ago: 'Yesterday', title: 'Credit note from Meridian Labs matched no rule', sub: 'Tell Observatory what should happen' }],
+playbooks: [
+{ name: 'Vendor invoices', sub: '4 rules, 6 exceptions. 247 invoices in the last 30 days.', tone: 'success', stage: 'Live', open: true },
+{ name: 'Vendor onboarding', sub: 'Agreed with your team on 91% of cases this week.', tone: 'warning', stage: 'Shadow' },
+{ name: 'Expense reports', sub: 'Replayed 30 days. 9 cases to review.', tone: 'brand', stage: 'Rehearsal', attn: true },
+{ name: 'Month-end accruals', sub: '2 questions from Observatory to answer.', tone: 'neutral', stage: 'Draft', attn: true }],
+receipts: [
+{ text: 'Paid INV-2231 to Northwind Paper because it matched PO-884 within 0.4%', time: '9:14 AM' },
+{ text: 'Returned INV-2263 to Orchard Catering asking for a PO number', time: '8:51 AM' },
+{ text: 'Reminded Dana about INV-2198, waiting on approval for 3 days', time: '8:30 AM' }] },
+cs: { name: 'Customer Support', role: 'Member', desk: 2, menu: '2 playbooks live · 2 waiting on you', pill: '2 playbooks live, 1 in shadow', sample: true,
+stats: [{ value: '2', label: 'Waiting on you' }, { value: '164', label: 'Runs today' }, { value: '78%', label: 'Handled without a person' }, { value: '$4.10', label: 'AI cost today' }],
+waiting: [
+{ tone: 'warning', kind: 'Approval', ago: '8 min ago', title: 'Refund $420 on order 77032, bought 41 days ago?', sub: 'Outside the 30-day window, and over the $250 limit' },
+{ tone: 'brand', kind: 'Question', ago: '40 min ago', title: 'Order 77140 arrived damaged. Replace it or refund it?', sub: 'No rule says which to offer first' }],
+playbooks: [
+{ name: 'Refund requests', sub: '5 rules, 3 exceptions. 612 requests in the last 30 days.', tone: 'success', stage: 'Live' },
+{ name: 'Shipping delays', sub: '3 rules, 2 exceptions. 1,904 messages in the last 30 days.', tone: 'success', stage: 'Live' },
+{ name: 'Warranty claims', sub: 'Agreed with your team on 88% of cases this week.', tone: 'warning', stage: 'Shadow' },
+{ name: 'Chargeback disputes', sub: '3 questions from Observatory to answer.', tone: 'neutral', stage: 'Draft', attn: true }],
+receipts: [
+{ text: 'Refunded $38.50 on order 77104 because it arrived 6 days late', time: '9:22 AM' },
+{ text: 'Sent a new delivery date to the customer asking about order 77181', time: '9:05 AM' },
+{ text: 'Sent a warranty claim to the Desk because the receipt was missing', time: '8:40 AM' }] },
+proc: { name: 'Procurement', role: 'Member', desk: 1, menu: '1 playbook live · 1 waiting on you', pill: '1 playbook live, 1 in rehearsal', sample: true,
+stats: [{ value: '1', label: 'Waiting on you' }, { value: '21', label: 'Runs today' }, { value: '81%', label: 'Handled without a person' }, { value: '$0.94', label: 'AI cost today' }],
+waiting: [
+{ tone: 'warning', kind: 'Approval', ago: '25 min ago', title: 'Raise a $32,000 purchase order to Kestrel Print?', sub: 'Over the $25,000 limit' }],
+playbooks: [
+{ name: 'Purchase requests', sub: '3 rules, 2 exceptions. 96 requests in the last 30 days.', tone: 'success', stage: 'Live' },
+{ name: 'Vendor quotes', sub: 'Replayed 30 days. 4 cases to review.', tone: 'brand', stage: 'Rehearsal', attn: true },
+{ name: 'Contract renewals', sub: '1 question from Observatory to answer.', tone: 'neutral', stage: 'Draft', attn: true }],
+receipts: [
+{ text: 'Raised PO-931 for Northwind Paper from an approved request', time: '9:02 AM' },
+{ text: 'Asked three vendors for quotes on packaging film', time: '8:47 AM' },
+{ text: 'Reminded Lee about a contract that renews in 30 days', time: '8:15 AM' }] }
+};
+const OBS_UNIT_KEYS = ['ap', 'cs', 'proc'];
+const obsGetUnit = () => { let k = null; try { k = window.__obsUnit || window.sessionStorage.getItem('obs-unit'); } catch (e) { k = window.__obsUnit; } return OBS_UNITS[k] ? k : 'ap'; };
+const obsSetUnit = (k) => { window.__obsUnit = k; try { window.sessionStorage.setItem('obs-unit', k); } catch (e) {} };
+const OBS_ORG = [
+{ key: 'live', ic: 'radio', go: 'live', href: 'Live.dc.html', name: 'All activity', sub: 'Every unit, as it happens', live: true },
+{ key: 'logs', ic: 'scroll-text', go: 'logs', href: 'Logs.dc.html', name: 'Logs', sub: 'Audit trail, system logs and traces' },
+{ key: 'connections', ic: 'cable', go: 'connections', href: 'Connections.dc.html', name: 'Data connections', sub: 'The systems Observatory can reach' },
+{ key: 'library', ic: 'library', go: 'library', href: 'Library.dc.html', name: 'Skills, plugins and agents', sub: 'Agents and what they can do' },
+{ key: 'admin', ic: 'settings', go: 'admin', href: 'Admin.dc.html', name: 'Admin', sub: 'What each unit can use, and its limits' }
+];
+const OBS_FIND_FILES = { home: 'Main', describe: 'Describe', editor: 'Editor', rehearsal: 'Rehearsal', desk: 'Desk', receipt: 'Receipt', admin: 'Admin', live: 'Live', process: 'Process', connections: 'Connections', logs: 'Logs', learning: 'Learning', library: 'Library' };
+const OBS_FIND_GROUPS = { need: 'Needs you', work: 'Runs and receipts', play: 'Playbooks and rules', people: 'People', setup: 'Skills, agents and data', page: 'Pages', act: 'Actions' };
+const OBS_FIND_SCOPES = [['all', 'All'], ['work', 'Work'], ['play', 'Playbooks'], ['people', 'People'], ['setup', 'Setup'], ['page', 'Pages'], ['act', 'Actions']];
+const OBS_FIND_IN = { all: null, work: ['need', 'work'], play: ['play'], people: ['people'], setup: ['setup'], page: ['page'], act: ['act'] };
+const OBS_FIND = [
+['need', 'approval', 'Approve $18,400 payment to Halcyon Freight?', 'Desk · for Dana · 12 min ago', 'desk', 'inv-2244 invoice vendor waiting approval new over limit 18400', 1, 'desk:halcyon'],
+['need', 'question', 'Brightline Supply invoice is 3.1% over its PO. Pay it?', 'Desk · for Maya · 1 hour ago', 'desk', 'question tolerance waiting purchase order', 2, 'desk:brightline'],
+['need', 'shadow', 'Observatory disagreed with Sam on Orchard Catering', 'Desk · Vendor onboarding · 2 hours ago', 'desk', 'shadow disagree w-9 waiting', 0, 'desk:orchard'],
+['need', 'no rule', 'Credit note from Meridian Labs matched no rule', 'Desk · for Maya · yesterday', 'desk', 'credit note unmatched waiting', 0, 'desk:meridian'],
+['work', 'loader-circle', 'INV-2302 · Kestrel Print · $1,960.00', 'Run · checking the exceptions in rule 2', 'process', 'invoice vendor running matched 2302 1960', 0, 'run:INV-2302'],
+['work', 'hourglass', 'INV-2244 · Halcyon Freight · $18,400.00', 'Run · waiting on Dana to approve', 'process', 'invoice vendor waiting approval 2244 18400', 3, 'run:INV-2244'],
+['work', 'loader-circle', 'INV-2299 · Orchard Catering · $410.00', 'Run · drafting a reply asking for a PO number', 'process', 'invoice vendor running received 2299', 0, 'run:INV-2299'],
+['work', 'hourglass', 'INV-2198 · Summit Electrical · $12,750.00', 'Run · reminded Dana, waiting 3 days', 'process', 'invoice vendor waiting approval 2198 12750', 0, 'run:INV-2198'],
+['work', 'receipt-text', 'INV-2231 · Northwind Paper · $1,240.00', 'Receipt · paid Dec 12, no person needed', 'receipt', 'invoice vendor paid payment po-884 2231 1240', 4],
+['play', 'book-open', 'Vendor invoices', 'Playbook · Accounts Payable · draft, 4 rules', 'editor', 'playbook process invoice payment rule', 5],
+['play', 'list-checks', 'Rule 1 · Take in the invoice', 'Vendor invoices · 247 in the last 30 days', 'editor', 'rule when arrives inbox received', 0],
+['play', 'list-checks', 'Rule 2 · Pay what matches', 'Vendor invoices · tolerance 2%, 3 exceptions', 'editor', 'rule payment tolerance exception purchase order approval', 0],
+['play', 'list-checks', 'Rule 3 · Send back invoices without a PO', 'Vendor invoices · 11 in the last 30 days', 'editor', 'rule return vendor purchase order', 0],
+['play', 'list-checks', 'Rule 4 · Chase slow approvals', 'Vendor invoices · 5 in the last 30 days', 'editor', 'rule reminder waiting approval', 0],
+['play', 'history', 'Rehearsal of Vendor invoices', 'Replayed on 247 invoices, 8 differ from your team', 'rehearsal', 'rehearsal replay test sample cases', 0],
+['play', 'book-open', 'Expense reports', 'Playbook · Accounts Payable · in rehearsal', 'home', 'playbook process expenses', 0],
+['play', 'book-open', 'Vendor onboarding', 'Playbook · Accounts Payable · in shadow', 'home', 'playbook process w-9 new vendor', 0],
+['play', 'book-open', 'Month-end accruals', 'Playbook · Accounts Payable · draft', 'home', 'playbook process close accrual', 0],
+['play', 'radio', 'Purchase requests', 'Process · Procurement · live, overrides rising', 'live', 'process procurement purchase order', 0],
+['play', 'radio', 'Refund requests', 'Process · Customer Support · live, AI spend near its limit', 'live', 'process support refund customer', 0],
+['play', 'radio', 'Shipping delays', 'Process · Customer Support · live', 'live', 'process support parcel late delivery', 0],
+['play', 'lightbulb', 'Pay Brightline Supply invoices that are 2 to 5% over the PO', 'Learning · suggestion · strong signal', 'learning', 'suggestion loosen rule freight learning', 0],
+['play', 'lightbulb', 'Ask a person before paying Kestrel Print more than $5,000', 'Learning · suggestion · medium signal', 'learning', 'suggestion tighten rule credit learning', 0],
+['people', 'user', 'Maya Chen', 'AP lead · Accounts Payable', 'admin', 'person people lead you', 0],
+['people', 'user', 'Dana Whitaker', 'Controller · approves payments over $10,000', 'admin', 'person people approver approval', 0],
+['people', 'user', 'Jordan Reyes', 'Org admin · Northfield Co.', 'admin', 'person people admin administrator', 0],
+['people', 'user', 'Priya Nair', 'Procurement lead', 'admin', 'person people procurement', 0],
+['people', 'user', 'Lee Tanaka', 'Backup approver · Accounts Payable', 'logs', 'person people approver backup', 0],
+['people', 'user', 'Sam Ortiz', 'Accounts Payable', 'logs', 'person people clerk', 0],
+['setup', 'bot', 'Invoice agent', 'Agent · v8 live, new version in shadow', 'library', 'agent library bundle', 0],
+['setup', 'bot', 'Support agent', 'Agent · v5 live · Customer Support', 'library', 'agent library', 0],
+['setup', 'bot', 'Purchasing agent', 'Agent · v3 live · Procurement', 'library', 'agent library', 0],
+['setup', 'puzzle', 'Read a vendor invoice', 'Skill · v3 · 208 of 212 test cases passing', 'library', 'skill library pdf extract', 0],
+['setup', 'puzzle', 'Match invoice to PO', 'Skill · v5 · 141 of 141 test cases passing', 'library', 'skill library purchase order', 0],
+['setup', 'puzzle', 'Reply in our vendor voice', 'Skill · v2 in review', 'library', 'skill library email tone', 0],
+['setup', 'plug', 'NetSuite', 'Plugin · connector · bills, POs and payments', 'library', 'plugin erp connector', 0],
+['setup', 'plug', 'Gmail', 'Plugin · connector · ap@ inbox', 'library', 'plugin email mail connector', 0],
+['setup', 'cable', 'Vendor tracker', 'Data connection · Google Sheets · connected', 'connections', 'connection sheet spreadsheet vendors bank details', 0],
+['setup', 'cable', 'NetSuite reporting database', 'Data connection · PostgreSQL · connected', 'connections', 'connection sql finance', 0],
+['setup', 'cable', 'Budget workbook FY27', 'Data connection · Google Sheets · sign in again', 'connections', 'connection sheet spreadsheet attention', 0],
+['setup', 'cable', 'Data warehouse', 'Data connection · Snowflake · paused', 'connections', 'connection analytics', 0],
+['page', 'house', 'Home', 'What is waiting on you, playbooks and receipts', 'home', 'unit home dashboard start', 6],
+['page', 'inbox', 'Desk', 'Everything that needs a person', 'desk', 'waiting approval question inbox tasks', 7],
+['page', 'receipt-text', 'Receipts', 'What happened, step by step', 'receipt', 'history paid done finished', 0],
+['page', 'lightbulb', 'Learning', '5 suggestions from what your team does', 'learning', 'suggestion improve corrections', 0],
+['page', 'radio', 'All activity', 'Every unit, as it happens', 'live', 'live monitor god mode pause stop feed', 8],
+['page', 'scroll-text', 'Logs', 'Audit trail, system logs and traces', 'logs', 'audit history records export', 0],
+['page', 'cable', 'Data connections', 'The systems Observatory can reach', 'connections', 'connection database sheet source', 0],
+['page', 'library', 'Skills, plugins and agents', 'Agents and what they can do', 'library', 'library git versions agent skill plugin', 0],
+['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
+['act', 'plus', 'Add a process', 'Describe it in your own words', 'describe', 'new create playbook describe process', 9],
+['act', 'play', 'Rehearse Vendor invoices on the last 30 days', 'Nothing is sent or paid', 'rehearsal', 'rehearsal replay test run', 0],
+['act', 'plus', 'Add a data connection', 'Six short steps', 'connections', 'new create connection database sheet', 0],
+['act', 'user-check', 'Grant All activity access', 'Person by person, per unit', 'admin', 'grant access role people', 0],
+['act', 'accounts payable', 'Switch to Accounts Payable', 'Unit', 'unit:ap', 'unit switch change finance', 0],
+['act', 'procurement', 'Switch to Procurement', 'Unit', 'unit:proc', 'unit switch change purchasing', 0],
+['act', 'customer support', 'Switch to Customer Support', 'Unit', 'unit:cs', 'unit switch change service', 0],
+['act', 'moon', 'Switch between light and dark', 'Theme', 'theme', 'theme dark light appearance night', 0]
+].map((r, n) => ({ n, g: r[0], ic: r[1], t: r[2], sub: r[3], to: r[4], k: r[5], d: r[6], p: r[7] || '', lt: r[2].toLowerCase(), lk: (r[3] + ' ' + r[5] + ' ' + r[2].replace(/(\d),(\d)/g, '$1$2')).toLowerCase() }));
+const OBS_FIND_STOP = ['the', 'a', 'an', 'on', 'for', 'to', 'of', 'in', 'is', 'are', 'what', 'who', 'show', 'me', 'my', 'find', 'open', 'go', 'with', 'and', 'by', 'at', 'from', 'all'];
+const OBS_FIND_SYN = { bill: 'invoice', bills: 'invoice', supplier: 'vendor', suppliers: 'vendor', approve: 'approval', approver: 'approval', approving: 'approval', audit: 'logs', trace: 'logs', traces: 'logs', history: 'logs', integration: 'connection', integrations: 'connection', database: 'connection', databases: 'connection', source: 'connection', settings: 'admin', permissions: 'admin', roles: 'admin', stuck: 'waiting', pending: 'waiting', held: 'waiting', blocked: 'waiting', pay: 'payment', bot: 'agent', bots: 'agent', ai: 'agent', suggestions: 'suggestion', ideas: 'suggestion', refunds: 'refund', users: 'people', team: 'people', staff: 'people', workflow: 'playbook', workflows: 'playbook', automation: 'playbook', automations: 'playbook', new: 'add', create: 'add', dark: 'theme', night: 'theme' };
+const obsEdit = (a, b) => {
+const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9;
+const d = []; for (let i = 0; i <= m; i++) { d[i] = [i]; } for (let j = 1; j <= n; j++) d[0][j] = j;
+for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+const c = a[i - 1] === b[j - 1] ? 0 : 1;
+d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+}
+return d[m][n];
+};
+const obsTok = (tok, hay) => {
+const at = hay.indexOf(tok);
+if (at >= 0) { const start = at === 0 || /[^a-z0-9]/.test(hay[at - 1]); return { s: (start ? 40 : 26) + Math.min(tok.length, 10), a: at, n: tok.length, typo: false }; }
+if (tok.length < 4) return null;
+const re = /[a-z0-9]+/g; let m, best = null; const lim = tok.length >= 8 ? 2 : 1;
+while ((m = re.exec(hay))) {
+const w = m[0]; if (w.length < tok.length - 1) continue;
+const dd = Math.min(obsEdit(tok, w.slice(0, tok.length)), obsEdit(tok, w.slice(0, tok.length + 1)), obsEdit(tok, w.slice(0, tok.length - 1)));
+if (dd <= lim && (!best || dd < best.d)) best = { d: dd, a: m.index, n: Math.min(w.length, tok.length) };
+}
+return best ? { s: 18 - best.d * 5, a: best.a, n: best.n, typo: true } : null;
+};
+const obsFind = (raw, scope, opts) => {
+let q = (raw || '').toLowerCase().replace(/\s+/g, ' ').trim(); let mode = null;
+if (q[0] === '>') { mode = 'act'; q = q.slice(1).trim(); } else if (q[0] === '@') { mode = 'people'; q = q.slice(1).trim(); } else if (q[0] === '#') { mode = 'work'; q = q.slice(1).trim(); }
+const allow = OBS_FIND_IN[mode || scope || 'all'];
+let pool = OBS_FIND.filter((it) => (!allow || allow.indexOf(it.g) >= 0) && !(opts && opts.noTheme && it.to === 'theme'));
+const notes = [];
+if (mode) notes.push({ act: 'Actions only', people: 'People only', work: 'Desk items, runs and receipts only' }[mode]);
+let rows;
+if (!q) {
+rows = (allow ? pool : pool.filter((it) => it.d)).slice().sort((a, b) => (allow ? a.n - b.n : a.d - b.d)).map((it) => ({ it, s: 0, hl: [], hk: [] }));
+} else {
+let toks = q.split(/[^a-z0-9$%.\-]+/).filter(Boolean); const kept = toks.filter((t) => OBS_FIND_STOP.indexOf(t) < 0); if (kept.length) toks = kept;
+const who = /^who(se|m)?\b/.test(q);
+const compact = q.replace(/[^a-z0-9]/g, ''); const syn = {}; let typo = false;
+rows = [];
+const one = (tok, it) => {
+if (tok.length === 1) {
+const w = new RegExp('(^|[^a-z0-9])' + tok.replace(/[^a-z0-9]/g, '\\$&') + '($|[^a-z0-9])');
+let m = w.exec(it.lt); if (m) return { s: 38, hl: [m.index + m[1].length, 1] };
+m = w.exec(it.lk); return m ? { s: 16, hk: [m.index + m[1].length, 1] } : null;
+}
+const r = obsTok(tok, it.lt);
+if (r && !r.typo) return { s: r.s, hl: [r.a, r.n] };
+const k = it.lk.indexOf(tok);
+if (k >= 0) return { s: (k === 0 || /[^a-z0-9]/.test(it.lk[k - 1]) ? 20 : 12) + Math.min(tok.length, 10) * 0.5, hk: [k, tok.length] };
+return null;
+};
+pool.forEach((it) => {
+let s = 0; const hl = [], hk = []; let ok = true, usedTypo = false, spare = toks.length >= 3 ? 1 : 0; const usedSyn = [];
+for (const tok of toks) {
+let r = one(tok, it);
+if (r) { s += r.s; if (r.hl) hl.push(r.hl); if (r.hk) hk.push(r.hk); continue; }
+const stem = tok.length > 4 ? tok.replace(/(ing|ed|es|s)$/, '') : tok;
+const alts = [[stem, false], [OBS_FIND_SYN[tok], true], [OBS_FIND_SYN[stem], true]].filter((p) => p[0] && p[0] !== tok && p[0].length >= 3);
+for (const p of alts) { r = one(p[0], it); if (r) { s += r.s * 0.7; if (r.hl) hl.push(r.hl); if (r.hk) hk.push(r.hk); if (p[1]) usedSyn.push([tok, p[0]]); break; } }
+if (r) continue;
+r = obsTok(tok, it.lt);
+if (r) { s += r.s; hl.push([r.a, r.n]); usedTypo = true; continue; }
+r = tok.length >= 5 ? obsTok(tok, it.lk) : null;
+if (r && r.s >= 13) { s += 6; usedTypo = true; continue; }
+if (spare) { spare = 0; s -= 12; continue; }
+ok = false; break;
+}
+if (toks.length === 1 && /^[a-z]{2,5}$/.test(compact)) {
+const ws = []; const re = /[a-z0-9]+/g; let m; while ((m = re.exec(it.lt))) ws.push(m.index);
+const ini = ws.map((p) => it.lt[p]).join(''); const at = ini.indexOf(compact);
+const si = at < 0 ? 0 : 44 + compact.length * 2 + (at === 0 ? 8 : 0);
+if (si && (!ok || si > s)) { ok = true; s = si; usedTypo = false; usedSyn.length = 0; hl.length = 0; hk.length = 0; ws.slice(at, at + compact.length).forEach((p) => hl.push([p, 1])); }
+}
+if (!ok) return;
+if (it.lt.indexOf(q) === 0) s += 30; else if (it.lt.indexOf(q) > 0) s += 14;
+if (it.g === 'need') s += 5;
+if (who && it.g === 'people') s += 30;
+rows.push({ it, s, hl, hk: hk.filter((h) => h[0] < it.sub.length), usedTypo, usedSyn });
+});
+rows.sort((a, b) => b.s - a.s || a.it.n - b.it.n);
+if (rows.length) { const top = rows[0].s; rows = rows.filter((r) => r.s >= top * 0.3); }
+rows = rows.slice(0, allow ? 12 : 9);
+rows.slice(0, 3).forEach((r) => { (r.usedSyn || []).forEach((p) => { syn[p[0]] = p[1]; }); if (r.usedTypo) typo = true; });
+Object.keys(syn).forEach((k) => notes.push('Reading "' + k + '" as ' + syn[k]));
+if (typo && rows.length) notes.push('Showing the closest spelling');
+}
+const order = []; rows.forEach((r) => { if (order.indexOf(r.it.g) < 0) order.push(r.it.g); });
+const flat = []; order.forEach((g) => rows.filter((r) => r.it.g === g).forEach((r) => flat.push(r)));
+return { flat, order, note: notes.join(' · '), q };
+};
+const obsFindParts = (title, hl, base) => {
+base = base || '500';
+if (!hl.length) return [{ t: title, w: base, c: 'inherit' }];
+const on = []; hl.forEach((h) => { for (let i = h[0]; i < h[0] + h[1] && i < title.length; i++) on[i] = true; });
+const out = []; let cur = '', flag = !!on[0];
+for (let i = 0; i < title.length; i++) { if (!!on[i] !== flag) { out.push({ t: cur, w: flag ? '700' : base, c: flag ? 'var(--accent)' : 'inherit' }); cur = ''; flag = !!on[i]; } cur += title[i]; }
+out.push({ t: cur, w: flag ? '700' : base, c: flag ? 'var(--accent)' : 'inherit' });
+return out;
+};
+const obsFindKeyLabel = () => { try { return /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K'; } catch (e) { return 'Ctrl K'; } };
+const obsFindFocus = (id) => { setTimeout(() => { try { const el = document.getElementById(id); if (el) el.focus(); } catch (e) {} }, 40); };
+const obsFindReveal = () => { setTimeout(() => { try { const el = document.querySelector('[data-find-row="on"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 0); };
+const obsFindUnit = (it) => (it.g !== 'page' && it.g !== 'people' && it.g !== 'setup' && ['describe', 'editor', 'rehearsal', 'desk', 'receipt', 'learning', 'home'].indexOf(it.to) >= 0 ? 'ap' : null);
+const OBS_FIND_NEW = { open: true, q: '', i: 0, scope: 'all' };
+/* get(): { open, q, i, scope }; set(patch); run(item); opts: { noTheme } */
+const obsFindKeys = (get, set, run, opts) => (e) => {
+const st = get(); const k = e.key;
+if ((k === 'k' || k === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey) { e.preventDefault(); if (st.open) set({ open: false }); else set(OBS_FIND_NEW); return; }
+if (!st.open) {
+const t = e.target; const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+if (k === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); set(OBS_FIND_NEW); }
+return;
+}
+const res = obsFind(st.q, st.scope, opts).flat; const n = res.length;
+if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); set({ open: false }); }
+else if (k === 'ArrowDown') { e.preventDefault(); set({ i: n ? (Math.min(st.i, n - 1) + 1) % n : 0 }); obsFindReveal(); }
+else if (k === 'ArrowUp') { e.preventDefault(); set({ i: n ? (Math.min(st.i, n - 1) - 1 + n) % n : 0 }); obsFindReveal(); }
+else if (k === 'Enter') { e.preventDefault(); const r = res[Math.min(st.i, n - 1)]; if (r) run(r.it); }
+else if (k === 'Tab') { e.preventDefault(); const ks = OBS_FIND_SCOPES.map((s) => s[0]); const at = ks.indexOf(st.scope); set({ scope: ks[(at + (e.shiftKey ? -1 : 1) + ks.length) % ks.length], i: 0 }); obsFindFocus('obs-find-q'); }
+};
+const obsFindVals = (st, set, run, opts) => {
+const open = !!st.open; const out = { findOpen: open, findExpanded: open ? 'true' : 'false', findKey: obsFindKeyLabel(), findQ: st.q || '',
+findToggle: () => (open ? set({ open: false }) : set(OBS_FIND_NEW)), findClose: () => set({ open: false }),
+findSetQ: (e) => set({ q: e.target.value, i: 0 }), findClear: () => { set({ q: '', i: 0 }); obsFindFocus('obs-find-q'); },
+findGroups: [], findScopes: [], findNote: '', findHasNote: false, findNone: false, findNoneText: '', findActiveId: '', findHasQ: !!(st.q || '').length, findCount: '' };
+if (!open) return out;
+const res = obsFind(st.q, st.scope, opts); const n = res.flat.length; const at = n ? Math.min(st.i || 0, n - 1) : -1;
+out.findGroups = res.order.map((g) => ({ label: OBS_FIND_GROUPS[g], rows: res.flat.map((r, i) => ({ r, i })).filter((x) => x.r.it.g === g).map((x) => ({
+id: 'obs-find-r' + x.i, sel: x.i === at ? 'true' : 'false', on: x.i === at ? 'on' : '', active: x.i === at, bg: x.i === at ? 'var(--interactive-active)' : 'transparent',
+ic: x.r.it.ic, parts: obsFindParts(x.r.it.t, x.r.hl), subParts: obsFindParts(x.r.it.sub, x.r.hk || [], '400'), run: () => run(x.r.it)
+})) }));
+out.findScopes = OBS_FIND_SCOPES.map((s) => ({ label: s[1], pressed: s[0] === st.scope ? 'true' : 'false', bg: s[0] === st.scope ? 'var(--interactive-active)' : 'transparent', fg: s[0] === st.scope ? 'var(--text-heading)' : 'var(--text-wordmark)', pick: () => { set({ scope: s[0], i: 0 }); obsFindFocus('obs-find-q'); } }));
+out.findNote = res.note; out.findHasNote = !!res.note; out.findNone = n === 0;
+out.findNoneText = 'Nothing matches "' + (st.q || '').trim() + '"' + (st.scope !== 'all' ? ' in ' + OBS_FIND_SCOPES.filter((s) => s[0] === st.scope)[0][1] : '') + '.';
+out.findActiveId = at >= 0 ? 'obs-find-r' + at : ''; out.findCount = n ? n + (n === 1 ? ' result' : ' results') : 'No results';
+out.findTopLabel = res.q ? '' : 'Suggested';
+return out;
+};
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { open: null, fq: '', fi: 0, fscope: 'all' };
+}
+findGet() { const s = this.state; return { open: s.open === 'find', q: s.fq, i: s.fi, scope: s.fscope }; }
+findSet(p) {
+const n = {};
+if ('open' in p) n.open = p.open ? 'find' : null;
+if ('q' in p) n.fq = p.q;
+if ('i' in p) n.fi = p.i;
+if ('scope' in p) n.fscope = p.scope;
+this.setState(n);
+if (p.open === true) obsFindFocus('obs-find-q');
+if (p.open === false) obsFindFocus('obs-find-btn');
+}
+findRun(it) {
+const onUnit = typeof this.props.onUnit === 'function' ? this.props.onUnit : null;
+this.setState({ open: null });
+if (it.to.indexOf('unit:') === 0) { const k = it.to.slice(5); obsSetUnit(k); if (onUnit) onUnit(k); else window.location.href = 'Main.dc.html'; return; }
+const u = obsFindUnit(it); if (u) obsSetUnit(u);
+window.location.href = OBS_FIND_FILES[it.to] + '.dc.html';
+}
+componentDidMount() {
+if (typeof document === 'undefined' || window.__obsFindKeys) return;
+this._keys = obsFindKeys(() => this.findGet(), (p) => this.findSet(p), (it) => this.findRun(it), { noTheme: true });
+window.__obsFindKeys = this._keys;
+document.addEventListener('keydown', this._keys, true);
+}
+componentWillUnmount() {
+if (!this._keys) return;
+document.removeEventListener('keydown', this._keys, true);
+if (window.__obsFindKeys === this._keys) window.__obsFindKeys = null;
+this._keys = null;
+}
+renderVals() {
+const cur = OBS_UNITS[this.props.unit] ? this.props.unit : 'ap';
+const onUnit = typeof this.props.onUnit === 'function' ? this.props.onUnit : null;
+const open = this.state.open;
+const units = OBS_UNIT_KEYS.map((k) => ({
+name: OBS_UNITS[k].name, sub: OBS_UNITS[k].menu, checked: k === cur ? 'true' : 'false', mark: k === cur ? 'Current' : '',
+bg: k === cur ? 'var(--interactive-active)' : 'transparent', asButton: !!onUnit, asLink: !onUnit,
+pick: () => { obsSetUnit(k); this.setState({ open: null }); if (onUnit) onUnit(k); }
+}));
+const active = this.props.active ?? 'home';
+const inOrg = OBS_ORG.some((o) => o.key === active);
+const on = (yes) => (yes ? 'var(--interactive-active)' : 'transparent');
+const ink = (yes) => (yes ? 'var(--text-heading)' : 'var(--text-wordmark)');
+const v = {
+...obsFindVals(this.findGet(), (p) => this.findSet(p), (it) => this.findRun(it), { noTheme: true }),
+theme: this.props.theme ?? 'light',
+n16: 16,
+unitName: OBS_UNITS[cur].name, unitLabel: 'Unit: ' + OBS_UNITS[cur].name + '. Switch unit', role: OBS_UNITS[cur].role, deskCount: String(OBS_UNITS[cur].desk), units,
+unitOpen: open === 'unit', unitExpanded: open === 'unit' ? 'true' : 'false',
+orgOpen: open === 'org', orgExpanded: open === 'org' ? 'true' : 'false',
+toggleUnit: () => this.setState({ open: open === 'unit' ? null : 'unit' }),
+toggleOrg: () => this.setState({ open: open === 'org' ? null : 'org' }),
+closeMenus: () => this.setState({ open: null }),
+orgBg: on(inOrg || open === 'org'), orgFg: ink(inOrg || open === 'org'),
+orgItems: OBS_ORG.map((o) => ({ name: o.name, ic: o.ic, sub: o.sub, href: o.href, live: !!o.live, mark: o.key === active ? 'Current' : '', cur: o.key === active ? 'page' : 'false', bg: on(o.key === active) }))
+};
+['home', 'playbooks', 'desk', 'receipts', 'learning'].forEach((k) => { v[k + 'Bg'] = on(k === active); v[k + 'Fg'] = ink(k === active); v[k + 'Cur'] = k === active ? 'page' : 'false'; });
+return v;
+}
+}
+</script>
+</body>
+</html>

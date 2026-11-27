@@ -1,0 +1,34 @@
+# Observatory
+
+Observatory is a self-hosted platform for AI-native business operations. The back end is Rust. The front end is NSH (Native Shell, https://nsh.dev), written in TSX.
+
+## State of the repository
+
+This is scaffolding. It builds, runs and passes its tests, and it contains no Observatory features.
+
+Do not start feature work from the spec alone. The functional spec in `docs/spec/functional-spec.md` is a draft for validation. Its implementation plan, backlog and gap register are not written yet. Feature work starts from a plan in `plans/`.
+
+## Layout
+
+- `crates/` holds the Rust back end. The root `Cargo.toml` is a workspace with `members = ["crates/*"]`. Add a new crate as a new folder under `crates/`.
+- `crates/observatory-server/` is the server crate. It has a library (`src/lib.rs`) and a binary (`src/main.rs`).
+- `app/` holds the NSH front end. It is built by the `nsh` command, not by Cargo, so the workspace excludes it. `app/App.tsx` is the entry and `app/nsh.json` is the app's configuration.
+- `docs/spec/` and `docs/prototype/` hold dated copies of the spec and the prototype. `docs/README.md` records the live links and export dates.
+- `plans/` holds implementation plans.
+
+## Commands
+
+Run these from the repository root.
+
+- Back end: `cargo build`, `cargo test`, `cargo run -p observatory-server`.
+- Back end checks: `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`. Both must pass before a commit.
+- Front end: `nsh run app` (macOS window with hot reload), `nsh run app --target web`, `nsh check app` (type check), `nsh test app`.
+
+## Conventions
+
+- **Plans:** save each plan to `plans/` as `kebab-case.md`, named after its subject.
+- **Rust:** edition 2024. The toolchain version is pinned in `rust-toolchain.toml`. `unsafe` code is forbidden by a workspace lint. Each crate opts in to the workspace lints with `[lints] workspace = true`.
+- **NSH:** read the model-readable docs at https://nsh.dev/llms.txt before writing front-end code. Every page there is also served as Markdown at its URL plus `.md`. Text must sit inside a `<Text>` element. Style with Tailwind classes and theme tokens.
+- **Design sources:** the copies in `docs/` are snapshots and can be out of date. Check the export date in `docs/README.md`. Do not edit the copies by hand. Refresh them from the live versions instead.
+- **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
+- **App id:** `app/nsh.json` still has the generated id `com.example.observatory`. Set the real id before the app is packaged for release.

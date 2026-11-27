@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Observatory logs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/styles.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/fonts.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/colors.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/typography.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/spacing.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/effects.css">
+<script src="ds/bespokeagenticsdesignsystem_167e29/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-strong)}
+div[data-theme="light"],nav[data-theme="light"]{--success:#15803d;--warning:#b45309;--pill-color:#1d4ed8;--blue-300:#2563eb;--text-muted:#64748b}
+@media (max-width: 720px){
+[data-m="rail"]{flex:1 1 100% !important;border-right:0 !important;border-bottom:1px solid var(--border-default)}
+[data-m="rail"] > *{min-height:0 !important;height:auto !important}
+nav[aria-label="Main"]{min-height:0 !important;height:auto !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:6px !important;padding:8px 12px !important;overflow-x:auto;border-right:0 !important}
+nav[aria-label="Main"] > div{display:contents !important}
+nav[aria-label="Main"] > [data-m="brand"]{display:flex !important;flex:0 0 auto;padding:0 8px 0 4px !important}
+nav[aria-label="Main"] [data-m="brand"] > span + span,nav[aria-label="Main"] [data-m="user"]{display:none !important}
+[data-m="unitmenu"]{left:12px !important;right:12px !important;width:auto !important;max-width:none !important}
+nav[aria-label="Main"] a,nav[aria-label="Main"] button{flex:0 0 auto;width:auto !important;min-height:40px !important;gap:8px;white-space:nowrap}
+main{padding:20px 16px 32px !important;gap:20px !important}
+main h1{font-size:26px !important;line-height:1.15 !important}
+main,aside[role="dialog"]{overflow-wrap:anywhere}
+main th,main td{padding-left:12px !important;padding-right:12px !important}
+main [style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+main [style*="repeat(3"],main [style*="repeat(2"],aside[role="dialog"] [style*="repeat(2"]{grid-template-columns:minmax(0,1fr) !important}
+main article,main section[style*="padding: 24px"],main section[style*="padding: 28px"]{padding:16px !important}
+aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !important}
+}
+/* fx */
+:where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+[data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+[data-i][data-n]{margin-right:0}
+[data-i=""]{display:none}
+[data-i][data-a]{margin:0 0 0 .4em}
+[data-i][data-s="14"]{width:14px;height:14px}[data-i][data-s="16"]{width:16px;height:16px}[data-i][data-s="18"]{width:18px;height:18px}[data-i][data-s="20"]{width:20px;height:20px}[data-i][data-s="24"]{width:24px;height:24px}
+[data-i="running" i],[data-i="working" i],[data-i="loader-circle"],[data-spin]{animation:obs-spin 1s linear infinite}
+[data-sr]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width: 1420px){[data-m="find"] kbd{display:none !important}[data-m="find"]{padding:0 13px !important}}
+@media (min-width: 721px) and (max-width: 1360px){nav[aria-label="Main"]{padding-left:24px !important;padding-right:24px !important}nav[aria-label="Main"] a,nav[aria-label="Main"] button{padding-left:10px !important;padding-right:10px !important}nav[aria-label="Main"] [data-m="find"]{padding:0 13px !important}[data-m="user"]>span+span{display:none}[data-m="unitmenu"][aria-label="Switch unit"]{left:152px !important}[data-m="unitmenu"][aria-label="Organization"]{right:24px !important}}
+@media (max-width: 1260px){nav[aria-label="Main"] a>[data-i],nav[aria-label="Main"] button>[data-i]{display:none}nav[aria-label="Main"] [data-m="find"]>[data-i]{display:inline-block}}
+[data-m="rail"]:has([data-m="findpanel"]){z-index:50 !important}
+[data-m="findpanel"] input:focus{outline:none}
+[data-m="find"][aria-expanded="true"]{visibility:hidden}
+[data-m="findpanel"] input::placeholder{color:var(--text-wordmark);opacity:1}
+[data-find-row=""]:hover,[data-m="find"]:hover{background:var(--interactive-hover) !important}
+@media (max-width: 720px){nav[aria-label="Main"]>[data-m="brand"]{order:-2}nav[aria-label="Main"] [data-m="find"]{order:-1;padding:0 12px !important}[data-m="find"] kbd,[data-find-keys]{display:none !important}[data-m="findpanel"]{top:8px !important}}
+[data-i="runs today" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E")}
+[data-i="arrow-down" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E")}
+[data-i="arrow-right" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E")}
+[data-i="arrow-up" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E")}
+[data-i="approval" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="blocked" i],[data-i="cancelled" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m4.9 4.9 14.2 14.2'/%3E%3C/svg%3E")}
+[data-i="accounts payable" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='12' x='2' y='6' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M6 12h.01M18 12h.01'/%3E%3C/svg%3E")}
+[data-i="book-open" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E")}
+[data-i="bot" i],[data-i="agent" i],[data-i="handled without a person" i],[data-i="tab agents" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8V4H8'/%3E%3Crect width='16' height='12' x='4' y='8' rx='2'/%3E%3Cpath d='M2 14h2'/%3E%3Cpath d='M20 14h2'/%3E%3Cpath d='M15 13v2'/%3E%3Cpath d='M9 13v2'/%3E%3C/svg%3E")}
+[data-i="building-2" i],[data-i="organisation" i],[data-i="organization" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z'/%3E%3Cpath d='M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2'/%3E%3Cpath d='M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M10 6h4'/%3E%3Cpath d='M10 10h4'/%3E%3Cpath d='M10 14h4'/%3E%3Cpath d='M10 18h4'/%3E%3C/svg%3E")}
+[data-i="cable" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1'/%3E%3Cpath d='M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9'/%3E%3Cpath d='M21 21v-2h-4'/%3E%3Cpath d='M3 5h4V3'/%3E%3Cpath d='M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3'/%3E%3C/svg%3E")}
+[data-i="scheduled" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3Cpath d='m9 16 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="check" i],[data-i="published" i],[data-i="done" i],[data-i="allowed" i],[data-i="in the playbook" i],[data-i="ok" i],[data-i="finished" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+[data-i="chevron-left" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E")}
+[data-i="circle-alert" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E")}
+[data-i="circle-check" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="next" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.1 2.182a10 10 0 0 1 3.8 0'/%3E%3Cpath d='M13.9 21.818a10 10 0 0 1-3.8 0'/%3E%3Cpath d='M17.609 3.721a10 10 0 0 1 2.69 2.7'/%3E%3Cpath d='M2.182 13.9a10 10 0 0 1 0-3.8'/%3E%3Cpath d='M20.279 17.609a10 10 0 0 1-2.7 2.69'/%3E%3Cpath d='M21.818 10.1a10 10 0 0 1 0 3.8'/%3E%3Cpath d='M3.721 6.391a10 10 0 0 1 2.7-2.69'/%3E%3Cpath d='M6.391 20.279a10 10 0 0 1-2.69-2.7'/%3E%3C/svg%3E")}
+[data-i="paid" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8'/%3E%3Cpath d='M12 18V6'/%3E%3C/svg%3E")}
+[data-i="question" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E")}
+[data-i="no rule" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='9' x2='15' y1='15' y2='9'/%3E%3C/svg%3E")}
+[data-i="failed" i],[data-i="receipts marked wrong" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E")}
+[data-i="clock" i],[data-i="in review" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E")}
+[data-i="ai cost today" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M18.09 10.37A6 6 0 1 1 10.34 18'/%3E%3Cpath d='M7 6h1v4'/%3E%3Cpath d='m16.71 13.88.7.71-2.82 2.82'/%3E%3C/svg%3E")}
+[data-i="postgresql database" i],[data-i="mysql database" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5V19A9 3 0 0 0 21 19V5'/%3E%3Cpath d='M3 12A9 3 0 0 0 21 12'/%3E%3C/svg%3E")}
+[data-i="download" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='7 10 12 15 17 10'/%3E%3Cline x1='12' x2='12' y1='15' y2='3'/%3E%3C/svg%3E")}
+[data-i="shadow" i],[data-i="read only" i],[data-i="new version in shadow" i],[data-i="read" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+[data-i="not shared" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E")}
+[data-i="signed" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='m9 15 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="tab context" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E")}
+[data-i="tab audit trail" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E")}
+[data-i="limit close" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 14 4-4'/%3E%3Cpath d='M3.34 19a10 10 0 1 1 17.32 0'/%3E%3C/svg%3E")}
+[data-i="tab proposals" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='18' r='3'/%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Cpath d='M13 6h3a2 2 0 0 1 2 2v7'/%3E%3Cline x1='6' x2='6' y1='9' y2='21'/%3E%3C/svg%3E")}
+[data-i="customer support" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z'/%3E%3Cpath d='M21 16v2a4 4 0 0 1-4 4h-5'/%3E%3C/svg%3E")}
+[data-i="history" i],[data-i="rehearsal" i],[data-i="tab history" i],[data-i="what happened afterwards" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3Cpath d='M12 7v5l4 2'/%3E%3C/svg%3E")}
+[data-i="hourglass" i],[data-i="waiting" i],[data-i="asked" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E")}
+[data-i="house" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E")}
+[data-i="inbox" i],[data-i="received" i],[data-i="decisions on the desk" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E")}
+[data-i="info" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E")}
+[data-i="sign in again" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='.5' fill='currentColor'/%3E%3C/svg%3E")}
+[data-i="layers" i],[data-i="every unit" i],[data-i="all" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z'/%3E%3Cpath d='m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65'/%3E%3Cpath d='m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'/%3E%3C/svg%3E")}
+[data-i="library" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6 4 14'/%3E%3Cpath d='M12 6v14'/%3E%3Cpath d='M8 8v12'/%3E%3Cpath d='M4 4v16'/%3E%3C/svg%3E")}
+[data-i="lightbulb" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E")}
+[data-i="matched" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cline x1='8' x2='16' y1='12' y2='12'/%3E%3C/svg%3E")}
+[data-i="list-checks" i],[data-i="tab actions" i],[data-i="rule" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 17 2 2 4-4'/%3E%3Cpath d='m3 7 2 2 4-4'/%3E%3Cpath d='M13 6h8'/%3E%3Cpath d='M13 12h8'/%3E%3Cpath d='M13 18h8'/%3E%3C/svg%3E")}
+[data-i="loader-circle" i],[data-i="running" i],[data-i="working" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.219-8.56'/%3E%3C/svg%3E")}
+[data-i="moon" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/%3E%3C/svg%3E")}
+[data-i="pause" i],[data-i="paused" i],[data-i="pause the process" i],[data-i="pause this run" i],[data-i="held" i],[data-i="paused by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E")}
+[data-i="read and write" i],[data-i="edits before sending" i],[data-i="write" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E")}
+[data-i="draft" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z'/%3E%3Cpath d='m15 5 3 3'/%3E%3C/svg%3E")}
+[data-i="play" i],[data-i="resume the process" i],[data-i="resume this run" i],[data-i="resume" i],[data-i="resumed by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E")}
+[data-i="plug" i],[data-i="connected" i],[data-i="plugin" i],[data-i="tab plugins" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22v-5'/%3E%3Cpath d='M9 8V2'/%3E%3Cpath d='M15 8V2'/%3E%3Cpath d='M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z'/%3E%3C/svg%3E")}
+[data-i="plus" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E")}
+[data-i="puzzle" i],[data-i="skill" i],[data-i="tab skills" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z'/%3E%3C/svg%3E")}
+[data-i="radio" i],[data-i="live" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.9 19.1C1 15.2 1 8.8 4.9 4.9'/%3E%3Cpath d='M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5'/%3E%3Cpath d='M19.1 4.9C23 8.8 23 15.1 19.1 19'/%3E%3C/svg%3E")}
+[data-i="receipt-text" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'/%3E%3Cpath d='M14 8H8'/%3E%3Cpath d='M16 12H8'/%3E%3Cpath d='M13 16H8'/%3E%3C/svg%3E")}
+[data-i="retried" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/%3E%3Cpath d='M8 16H3v5'/%3E%3C/svg%3E")}
+[data-i="tab traces" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='19' r='3'/%3E%3Cpath d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3C/svg%3E")}
+[data-i="scroll-text" i],[data-i="tab logs" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 12h-5'/%3E%3Cpath d='M15 8h-5'/%3E%3Cpath d='M19 17V5a2 2 0 0 0-2-2H4'/%3E%3Cpath d='M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3'/%3E%3C/svg%3E")}
+[data-i="search" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E")}
+[data-i="send" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z'/%3E%3Cpath d='m21.854 2.147-10.94 10.939'/%3E%3C/svg%3E")}
+[data-i="system" i],[data-i="tab system logs" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='8' x='2' y='2' rx='2' ry='2'/%3E%3Crect width='20' height='8' x='2' y='14' rx='2' ry='2'/%3E%3Cline x1='6' x2='6.01' y1='6' y2='6'/%3E%3Cline x1='6' x2='6.01' y1='18' y2='18'/%3E%3C/svg%3E")}
+[data-i="settings" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+[data-i="google sheets" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3Cline x1='3' x2='21' y1='9' y2='9'/%3E%3Cline x1='3' x2='21' y1='15' y2='15'/%3E%3Cline x1='9' x2='9' y1='9' y2='21'/%3E%3Cline x1='15' x2='15' y1='9' y2='21'/%3E%3C/svg%3E")}
+[data-i="procurement" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='21' r='1'/%3E%3Ccircle cx='19' cy='21' r='1'/%3E%3Cpath d='M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12'/%3E%3C/svg%3E")}
+[data-i="sparkles" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'/%3E%3Cpath d='M20 3v4'/%3E%3Cpath d='M22 5h-4'/%3E%3Cpath d='M4 17v2'/%3E%3Cpath d='M5 18H3'/%3E%3C/svg%3E")}
+[data-i="square" i],[data-i="stopped" i],[data-i="halted" i],[data-i="stopped by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3C/svg%3E")}
+[data-i="overrides rising" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 7 13.5 15.5 8.5 10.5 2 17'/%3E%3Cpolyline points='16 7 22 7 22 13'/%3E%3C/svg%3E")}
+[data-i="error" i],[data-i="warning" i],[data-i="warn" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E")}
+[data-i="returned to vendor" i],[data-i="rolled back" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/%3E%3C/svg%3E")}
+[data-i="user" i],[data-i="person" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E")}
+[data-i="user-check" i],[data-i="waiting on approval" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpolyline points='16 11 18 13 22 9'/%3E%3C/svg%3E")}
+[data-i="snowflake" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z'/%3E%3Cpath d='M6 18h12'/%3E%3Cpath d='M6 14h12'/%3E%3Crect width='12' height='12' x='6' y='10'/%3E%3C/svg%3E")}
+[data-i="x" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")}
+[data-i="action" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/svg%3E")}
+[data-flow]{position:relative;display:inline-block;flex:none;width:30px;height:16px;align-self:center;color:var(--text-wordmark)}
+[data-flow]::before{content:"";position:absolute;left:1px;right:2px;top:50%;height:1.5px;margin-top:-.75px;border-radius:1px;background:currentColor;opacity:.45}
+[data-flow]>b{position:absolute;right:1px;top:50%;width:6px;height:6px;margin-top:-3.5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.6;box-sizing:border-box}
+[data-flow]::after{content:"";position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--accent);opacity:0;animation:obs-flow 2.2s cubic-bezier(.45,0,.55,1) infinite;animation-delay:var(--d,0s)}
+[data-flow="idle"]::after,[data-flow="done"]::after{animation:none;opacity:0}
+[data-flow="paused"]::after{animation:none;opacity:.5;transform:translateX(10px);background:var(--text-wordmark)}
+[data-flow="done"]{color:var(--success)}
+[data-flow="done"]::before{opacity:.9;transform-origin:left center;animation:obs-grow 360ms cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s)}
+[data-flow="down"]{width:16px;height:22px}
+[data-flow="down"]::before{left:50%;right:auto;top:1px;bottom:2px;width:1.5px;height:auto;margin:0 0 0 -.75px}
+[data-flow="down"]>b{right:auto;left:50%;top:auto;bottom:1px;margin:0 0 0 -3px;transform:rotate(135deg)}
+[data-flow="down"]::after{left:50%;top:0;margin:0 0 0 -3px;animation-name:obs-flow-down}
+[data-flow]:nth-child(4){--d:.4s}[data-flow]:nth-child(6){--d:.8s}[data-flow]:nth-child(8){--d:1.2s}[data-flow]:nth-child(10){--d:1.6s}
+[data-flow="done"]:nth-child(4){--d:.25s}[data-flow="done"]:nth-child(6){--d:.5s}[data-flow="done"]:nth-child(8){--d:.75s}
+@keyframes obs-flow{0%{transform:translateX(0);opacity:0}18%{opacity:1}78%{opacity:1}100%{transform:translateX(22px);opacity:0}}
+@keyframes obs-flow-down{0%{transform:translateY(0);opacity:0}18%{opacity:1}78%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+[data-pulse]{position:relative;display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--success)}
+[data-pulse]::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:obs-pulse 2.2s cubic-bezier(.16,1,.3,1) infinite}
+[data-pulse="warn"]{background:var(--warning)}[data-pulse="accent"]{background:var(--accent)}
+[data-pulse="off"],[aria-pressed="false"]>[data-pulse]{background:var(--text-wordmark)}[data-pulse="off"]::after,[aria-pressed="false"]>[data-pulse]::after{animation:none;opacity:0}
+@keyframes obs-pulse{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(3);opacity:0}}
+@keyframes obs-spin{to{transform:rotate(360deg)}}
+[data-enter="a"]{animation:obs-in-a 520ms cubic-bezier(.16,1,.3,1)}[data-enter="b"]{animation:obs-in-b 520ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-in-a{from{opacity:0;transform:translateY(-10px);background:var(--interactive-hover)}}
+@keyframes obs-in-b{from{opacity:0;transform:translateY(-10px);background:var(--interactive-hover)}}
+[data-grow]{transform-origin:left center;animation:obs-grow 800ms cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes obs-grow{from{transform:scaleX(0)}}
+[data-open]{animation:obs-open 240ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-open{from{opacity:0;transform:translateY(-6px)}}
+aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-slide{from{opacity:0;transform:translateX(28px)}}
+[data-chev]{transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion: reduce){
+[data-flow]::after{animation:none !important;opacity:0 !important}
+[data-flow="done"]::before,[data-grow],[data-open],[data-chev]{animation:none !important;transition:none !important}
+[data-pulse]::after{animation:none !important;transform:scale(1.9);opacity:.25}
+[data-i="running" i],[data-i="working" i],[data-i="loader-circle"],[data-spin]{animation:obs-fade 1.6s ease-in-out infinite !important}
+[data-enter],aside[role="dialog"]{animation:obs-fade-in 200ms ease-out !important}
+}
+@keyframes obs-fade{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes obs-fade-in{from{opacity:0}}
+
+[data-tip]{position:relative;display:inline-flex;align-items:center}
+[data-tip]>[role="tooltip"]{display:none;position:absolute;z-index:9;top:calc(100% + 8px);left:0;box-sizing:border-box;width:max-content;max-width:280px;padding:10px 12px;border-radius:10px;background:var(--text-heading);color:var(--surface-default);font-family:var(--font-body);font-size:13px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;box-shadow:0 8px 24px rgba(15,23,42,.18);pointer-events:none}
+[data-tip][data-side="right"]>[role="tooltip"]{left:auto;right:0}
+[data-tip]:hover>[role="tooltip"]{display:block;animation:obs-tip 150ms ease-out 200ms both}
+[data-tip]:focus-within>[role="tooltip"]{display:block;animation:obs-tip 150ms ease-out both}
+@keyframes obs-tip{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+[data-tip]>button:focus-visible,[data-d]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-d]:hover{background:var(--interactive-subtle)}
+@media (max-width: 720px){[data-ind]{padding-left:20px !important}[data-tip]>[role="tooltip"],[data-tip][data-side="right"]>[role="tooltip"]{position:fixed;top:auto;left:16px;right:16px;bottom:16px;width:auto;max-width:none;padding:14px 16px;font-size:14px}}
+@media (prefers-reduced-motion: reduce){[data-tip]>[role="tooltip"]{animation:none !important}}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 1400px; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<dc-import name="Sidebar" theme="{{ theme }}" active="logs" hint-size="1440px,64px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">Logs</h1>
+<p style="margin: 0; font-size: 15px; color: var(--text-primary)">Records cannot be edited or deleted. Reading them is logged too.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button onClick="{{ exportCsv }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="download" aria-hidden="true"></i>Export</button>
+<button onClick="{{ exportOtel }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send to monitoring</button>
+</div>
+</header>
+
+<sc-if value="{{ hasFlash }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); font-size: 14px; color: var(--text-heading)">{{ flash }}</p>
+</sc-if>
+
+<section aria-label="Today" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{ stats }}" as="st" hint-placeholder-count="4">
+<div style="display: grid">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.StatCard" value="{{ st.value }}" label="{{ st.label }}"></x-import>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div role="tablist" aria-label="Kind of record" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 0; border-radius: 6px; cursor: pointer"><i data-i="tab {{ t.label }}" aria-hidden="true"></i><span>{{ t.label }}</span><span style="font-family: var(--font-mono); font-size: 12.5px; font-size: 11.5px; color: var(--text-wordmark)">{{ t.count }}</span></button>
+</sc-for>
+</div>
+<sc-if value="{{ isSystem }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ toggleLive }}" aria-pressed="{{ livePressed }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><span data-pulse aria-hidden="true"></span>{{ liveLabel }}</button>
+</sc-if>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">{{ tabHelp }}</p>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<label for="log-q" style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Search</label>
+<input id="log-q" type="search" value="{{ q }}" placeholder="{{ qHint }}" onChange="{{ setQ }}" style="flex: 1 1 260px; box-sizing: border-box; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">
+</div>
+<sc-for list="{{ filterRows }}" as="row" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); min-width: 56px">{{ row.label }}</span>
+<sc-for list="{{ row.opts }}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="min-height: 36px; padding: 4px 14px; font: inherit; font-size: 13px; font-weight: 600; color: {{ f.fg }}; background: {{ f.bg }}; border: 1px solid {{ f.border }}; border-radius: 9999px; cursor: pointer; white-space: nowrap">{{ f.label }}</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<span style="font-size: 14px; color: var(--text-primary)">{{ showing }}</span>
+<sc-if value="{{ filtered }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ clear }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Clear search and filters</button>
+</sc-if>
+</div>
+
+<sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px; text-align: left">
+<thead><tr>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Time</th>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ cols.a }}</th>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ cols.b }}</th>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ cols.c }}</th>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">Unit</th>
+<th scope="col" style="padding: 12px 16px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark); border-bottom: 1px solid var(--border-default); white-space: nowrap">{{ cols.d }}</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<tr style="background: {{ r.bg }}">
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark); white-space: nowrap">{{ r.time }}</td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap; color: var(--text-heading); font-weight: 500">{{ r.a }}<span style="display: block; font-size: 12.5px; font-weight: 400; color: var(--text-wordmark)">{{ r.a2 }}</span></td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top"><button onClick="{{ r.open }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left; min-height: 28px">{{ r.b }}</button></td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; color: var(--text-primary)">{{ r.c }}</td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap; color: var(--text-wordmark)">{{ r.unit }}</td>
+<td style="padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; white-space: nowrap"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="{{ r.tone }}"><i data-i="{{ r.status }}" aria-hidden="true" data-s="14"></i>{{ r.status }}</x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; align-items: flex-start">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">Nothing matches</h2>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">No record fits this search and these filters. Try a wider time range or clear the filters.</p>
+<button onClick="{{ clear }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Clear search and filters</button>
+</div>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)"><i data-i="clock" aria-hidden="true"></i>Kept: audit 7 years, system logs 90 days, traces 13 months. Values hidden for your role stay hidden in every record and export.</p>
+</section>
+
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div>
+<button onClick="{{ close }}" aria-label="Close the panel" style="position: fixed; top: 0; left: 0; z-index: 40; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(15, 23, 42, 0.4); cursor: default"></button>
+<aside role="dialog" aria-label="{{ d.title }}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; box-sizing: border-box; width: 820px; max-width: 100%; display: flex; flex-direction: column; background: var(--surface-page); border-left: 1px solid var(--border-default); box-shadow: -24px 0 48px rgba(15, 23, 42, 0.2); animation: obs-slide 200ms ease-out; color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 28px; border-bottom: 1px solid var(--border-default); background: var(--surface-default)">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<sc-if value="{{ hasBack }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ back }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left"><i data-i="chevron-left" aria-hidden="true"></i>Back to {{ backLabel }}</button>
+</sc-if>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ d.eyebrow }}</span>
+<h2 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; color: var(--text-heading)">{{ d.title }}</h2>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="{{ d.tone }}"><i data-i="{{ d.status }}" aria-hidden="true" data-s="14"></i>{{ d.status }}</x-import><span style="font-size: 13px; color: var(--text-wordmark)">{{ d.when }}</span></span>
+</div>
+<button onClick="{{ close }}" aria-label="Close the panel" style="flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 28px 40px">
+<div style="display: flex; flex-direction: column; gap: 24px">
+
+<p style="margin: 0; font-size: 15px; color: var(--text-heading)">{{ d.summary }}</p>
+
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
+<sc-for list="{{ d.facts }}" as="k" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--surface-default)">
+<dt style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ k.label }}</dt>
+<dd style="margin: 0; font-size: 14px; color: var(--text-heading); overflow-wrap: anywhere">{{ k.value }}</dd>
+</div>
+</sc-for>
+</dl>
+
+<sc-if value="{{ d.hasChange }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">What changed</h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Before</span><pre style="margin: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-heading); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 10px">{{ d.before }}</pre></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">After</span><pre style="margin: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-heading); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 10px; border-color: var(--border-accent)">{{ d.after }}</pre></div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ d.hasSpans }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">Step by step</h3>
+<span style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ d.spanNote }}</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
+<sc-for list="{{ d.spans }}" as="s" hint-placeholder-count="6">
+<li style="border-top: {{ s.bt }}">
+<button onClick="{{ s.pick }}" aria-expanded="{{ s.expanded }}" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 72px; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; font: inherit; text-align: left; color: var(--text-primary); background: {{ s.bg }}; border: 0; cursor: pointer">
+<span style="display: flex; flex-direction: column; gap: 0; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">{{ s.name }}</span><span style="font-size: 12.5px; color: {{ s.kindColor }}">{{ s.kind }}</span></span>
+<span aria-hidden="true" style="position: relative; height: 10px; border-radius: 9999px; background: var(--surface-raised)"><span data-grow style="position: absolute; top: 0; bottom: 0; left: {{ s.left }}; width: {{ s.width }}; min-width: 4px; border-radius: 9999px; background: {{ s.bar }}"></span></span>
+<span style="font-family: var(--font-mono); font-size: 12.5px; text-align: right; color: var(--text-wordmark)">{{ s.dur }}</span>
+</button>
+<sc-if value="{{ s.isOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; background: {{ s.bg }}">
+<p style="margin: 0; font-size: 14px; color: var(--text-primary)">{{ s.what }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 20px">
+<sc-for list="{{ s.facts }}" as="sf" hint-placeholder-count="3">
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ sf.label }} <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-heading)">{{ sf.value }}</span></span>
+</sc-for>
+</div>
+<sc-if value="{{ s.hasIo }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Went in</span><pre style="margin: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-heading); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 10px">{{ s.input }}</pre></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Came out</span><pre style="margin: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-heading); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 10px">{{ s.output }}</pre></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ol>
+</section>
+</sc-if>
+
+<sc-if value="{{ d.hasRelated }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">Connected records</h3>
+<div style="display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px; overflow: hidden">
+<sc-for list="{{ d.related }}" as="rel" hint-placeholder-count="2">
+<button onClick="{{ rel.open }}" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 48px; padding: 10px 16px; font: inherit; text-align: left; background: transparent; border: 0; border-top: {{ rel.bt }}; cursor: pointer"><span style="font-size: 14px; font-weight: 500; color: var(--accent)">{{ rel.label }}</span><span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ rel.kind }}</span></button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">The record as stored</h3>
+<span style="display: flex; flex-wrap: wrap; gap: 16px"><button onClick="{{ toggleRaw }}" aria-expanded="{{ rawExpanded }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">{{ rawLabel }}</button><button onClick="{{ copyRaw }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">{{ copyLabel }}</button></span>
+</div>
+<sc-if value="{{ showRaw }}" hint-placeholder-val="{{ false }}">
+<pre style="margin: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-heading); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 10px">{{ d.raw }}</pre>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ d.integrity }}</p>
+</section>
+
+<sc-if value="{{ d.hasRun }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border-default)">
+<a href="Process.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">See this run in All activity<i data-i="arrow-right" aria-hidden="true" data-a></i></a>
+</div>
+</sc-if>
+
+</div>
+</div>
+</aside>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1400}}'>
+const LOG_AUDIT = [
+{ id: 'AUD-10418', time: '3:41 PM', min: 1, who: 'Maya Chen', whoKind: 'Person', role: 'AP lead', action: 'Paused a process', target: 'Vendor invoices, all 10 runs', unit: 'Accounts Payable', result: 'Done', before: 'state: Live', after: 'state: Paused\nruns held: 10', source: 'Web app, signed in with single sign-on', related: [['system', 'SYS-88214']] },
+{ id: 'AUD-10417', time: '3:36 PM', min: 6, who: 'Observatory', whoKind: 'Agent', role: 'Vendor invoices playbook, version 15', action: 'Scheduled a payment', target: '$1,960.00 to Kestrel Print, INV-2302', unit: 'Accounts Payable', result: 'Done', before: 'NetSuite bill INV-2302\nstatus: Open', after: 'NetSuite bill INV-2302\nstatus: Scheduled\npay on: Dec 20\namount: $1,960.00', source: 'Rule 2, Pay what matches', run: 'INV-2302', related: [['trace', 'INV-2302'], ['system', 'SYS-88207']] },
+{ id: 'AUD-10416', time: '3:30 PM', min: 12, who: 'Dana Whitaker', whoKind: 'Person', role: 'Approver', action: 'Approved a payment', target: '$18,400 to Halcyon Freight, INV-2244', unit: 'Accounts Payable', result: 'Done', before: 'Desk item: waiting on approval', after: 'Desk item: approved\nnote: "Contract signed last week, fine to pay."', source: 'Desk, on a phone', run: 'INV-2244', related: [['trace', 'INV-2244']] },
+{ id: 'AUD-10415', time: '3:12 PM', min: 30, who: 'Jordan Reyes', whoKind: 'Person', role: 'Org admin', action: 'Approved an access request', target: 'NetSuite write for Vendor invoices', unit: 'Accounts Payable', result: 'Done', before: 'NetSuite, create scheduled payments\nstate: Needs the org admin', after: 'NetSuite, create scheduled payments\nstate: Approved\nlimit: $10,000 per payment', source: 'Admin, access requests' },
+{ id: 'AUD-10414', time: '2:58 PM', min: 44, who: 'Observatory', whoKind: 'Agent', role: 'Vendor invoices playbook, version 15', action: 'Tried to read a hidden field', target: 'Vendor tracker, bank account number', unit: 'Accounts Payable', result: 'Blocked', source: 'Data connection rule: field hidden for agents', run: 'INV-2290', related: [['system', 'SYS-88171']] },
+{ id: 'AUD-10413', time: '2:40 PM', min: 62, who: 'Jordan Reyes', whoKind: 'Person', role: 'Org admin', action: 'Granted All activity access', target: 'Sam Ortiz, for Accounts Payable', unit: 'Organisation', result: 'Done', before: 'Sam Ortiz\nAll activity: no access', after: 'Sam Ortiz\nAll activity: Accounts Payable\nhidden: vendor bank account numbers', source: 'Admin, who can see All activity' },
+{ id: 'AUD-10412', time: '2:15 PM', min: 87, who: 'Maya Chen', whoKind: 'Person', role: 'AP lead', action: 'Changed a rule', target: 'Vendor invoices, rule 2 tolerance', unit: 'Accounts Payable', result: 'Done', before: 'playbook version: 14\nrule 2: pay if within 2% of the PO', after: 'playbook version: 15\nrule 2: pay if within 5% of the PO\nrehearsed on: 247 past invoices', source: 'Playbook editor' },
+{ id: 'AUD-10411', time: '1:50 PM', min: 112, who: 'Observatory', whoKind: 'Agent', role: 'Refund requests playbook, version 9', action: 'Refunded an order', target: '$38.50 on order 77104', unit: 'Customer Support', result: 'Done', before: 'order 77104\nrefunded: $0.00', after: 'order 77104\nrefunded: $38.50\nreason: arrived 6 days late', source: 'Rule 1, Late delivery', run: 'ORD-77104', related: [['trace', 'ORD-77104']] },
+{ id: 'AUD-10410', time: '1:22 PM', min: 140, who: 'Jordan Reyes', whoKind: 'Person', role: 'Org admin', action: 'Added a data connection', target: 'Orders API', unit: 'Organisation', result: 'Done', before: 'no connection', after: 'Orders API\nunits allowed: Customer Support\nhidden fields: card number, customer email\nwrites: need approval', source: 'Data connections' },
+{ id: 'AUD-10409', time: '12:47 PM', min: 175, who: 'Priya Nair', whoKind: 'Person', role: 'Auditor, read only', action: 'Exported audit records', target: '212 records as CSV', unit: 'Organisation', result: 'Done', source: 'Logs, export' },
+{ id: 'AUD-10408', time: '11:30 AM', min: 252, who: 'Observatory', whoKind: 'Agent', role: 'Purchase requests playbook, version 4', action: 'Raised a purchase order', target: 'PO-931 for Northwind Paper', unit: 'Procurement', result: 'Done', before: 'request PR-388: approved', after: 'PO-931 raised\namount: $4,280.00', source: 'Rule 1, Approved request', run: 'PR-388', related: [['trace', 'PR-388']] },
+{ id: 'AUD-10407', time: '10:05 AM', min: 337, who: 'Sign-in service', whoKind: 'System', role: 'Single sign-on', action: 'Refused a sign-in', target: 'Lee Tanaka, second step failed', unit: 'Organisation', result: 'Blocked', source: 'Single sign-on', related: [['system', 'SYS-88102']] },
+{ id: 'AUD-10406', time: '9:14 AM', min: 388, who: 'Observatory', whoKind: 'Agent', role: 'Vendor invoices playbook, version 14', action: 'Paid an invoice', target: 'INV-2231 to Northwind Paper', unit: 'Accounts Payable', result: 'Done', before: 'NetSuite bill INV-2231\nstatus: Open', after: 'NetSuite bill INV-2231\nstatus: Scheduled\npay on: Dec 12', source: 'Rule 2, Pay what matches', run: 'INV-2231', related: [['trace', 'INV-2231']] },
+{ id: 'AUD-10405', time: '8:02 AM', min: 460, who: 'Jordan Reyes', whoKind: 'Person', role: 'Org admin', action: 'Published a skill version', target: 'Match invoice to PO, version 5', unit: 'Organisation', result: 'Done', before: 'published version: 4', after: 'published version: 5\ntest cases passing: 141 of 141', source: 'Admin, skills', related: [['system', 'SYS-88090']] }
+];
+const LOG_SYSTEM = [
+{ id: 'SYS-88214', time: '3:41:10 PM', min: 1, level: 'Info', service: 'Rules engine', message: 'Process Vendor invoices paused. 10 runs are holding.', unit: 'Accounts Payable', related: [['audit', 'AUD-10418']] },
+{ id: 'SYS-88207', time: '3:36:42 PM', min: 6, level: 'Info', service: 'Connector, NetSuite', message: 'POST /vendorpayment answered 201 in 412 ms', unit: 'Accounts Payable', run: 'INV-2302', related: [['trace', 'INV-2302'], ['audit', 'AUD-10417']] },
+{ id: 'SYS-88206', time: '3:36:41 PM', min: 6, level: 'Info', service: 'Model gateway', message: 'Model call finished for step Decide: 1,204 tokens in, 96 out, 1.1 s', unit: 'Accounts Payable', run: 'INV-2302', related: [['trace', 'INV-2302']] },
+{ id: 'SYS-88199', time: '3:31:05 PM', min: 11, level: 'Warning', service: 'Connector, NetSuite', message: 'Close to the rate limit: 82 of 100 calls this minute. Slowing down.', unit: 'Accounts Payable' },
+{ id: 'SYS-88190', time: '3:21:19 PM', min: 21, level: 'Info', service: 'Connector, Gmail', message: 'Retry worked: reply to Orchard Catering was sent', unit: 'Accounts Payable', run: 'INV-2263', related: [['trace', 'INV-2263']] },
+{ id: 'SYS-88189', time: '3:20:18 PM', min: 22, level: 'Error', service: 'Connector, Gmail', message: 'Could not send the reply to Orchard Catering: the mail service answered 503. Retrying in 60 s, attempt 1 of 3.', unit: 'Accounts Payable', run: 'INV-2263', related: [['trace', 'INV-2263']] },
+{ id: 'SYS-88171', time: '2:58:33 PM', min: 44, level: 'Warning', service: 'Access guard', message: 'Blocked a read of the hidden field bank_account_number in Vendor tracker', unit: 'Accounts Payable', run: 'INV-2290', related: [['audit', 'AUD-10414']] },
+{ id: 'SYS-88160', time: '2:12:02 PM', min: 90, level: 'Error', service: 'Model gateway', message: 'Model call timed out after 30 s on step Read a vendor invoice. The run went to the Desk.', unit: 'Accounts Payable', run: 'INV-2290', related: [['trace', 'INV-2290']] },
+{ id: 'SYS-88144', time: '1:50:11 PM', min: 112, level: 'Info', service: 'Connector, Orders API', message: 'POST /refunds answered 200 in 388 ms', unit: 'Customer Support', run: 'ORD-77104', related: [['trace', 'ORD-77104']] },
+{ id: 'SYS-88120', time: '12:00:00 PM', min: 222, level: 'Info', service: 'Scheduler', message: 'Refresh of rehearsal data queued for 2:00 AM', unit: 'Organisation' },
+{ id: 'SYS-88102', time: '10:05:44 AM', min: 337, level: 'Warning', service: 'Sign-in', message: 'Refused a sign-in for Lee Tanaka: the second step failed', unit: 'Organisation', related: [['audit', 'AUD-10407']] },
+{ id: 'SYS-88090', time: '8:02:20 AM', min: 460, level: 'Info', service: 'Evals', message: 'Skill Match invoice to PO, version 5: 141 of 141 test cases passing', unit: 'Organisation', related: [['audit', 'AUD-10405']] }
+];
+const LOG_TAIL = [
+['Info', 'Model gateway', 'Model call finished for step Read a vendor invoice: 2,090 tokens in, 205 out, 1.2 s'],
+['Info', 'Connector, NetSuite', 'GET /purchaseorder/921 answered 200 in 301 ms'],
+['Info', 'Rules engine', 'Run INV-2305 matched rule 2, no exception applied'],
+['Warning', 'Connector, Gmail', 'Slow answer from the mail service: 2.8 s'],
+['Info', 'Connector, Orders API', 'GET /orders/77190 answered 200 in 240 ms']
+];
+const LOG_TRACES = [
+{ id: 'INV-2302', time: '3:36 PM', min: 6, process: 'Vendor invoices', unit: 'Accounts Payable', total: 3602, durLabel: '3.6 s', calls: 2, tokens: '3,606', cost: '$0.021', status: 'Finished', tag: 'ok', summary: 'An invoice from Kestrel Print came in, matched its purchase order and was scheduled for payment with no person involved.',
+spans: [
+{ name: 'Email arrived at ap@', kind: 'Trigger', at: 0, ms: 40, what: 'A new message with one PDF attached started the run.', facts: [['From', 'billing@kestrelprint.example'], ['Attachment', '1 PDF, 1 page']] },
+{ name: 'Read a vendor invoice', kind: 'Model call', at: 40, ms: 1300, what: 'The skill pulled the invoice fields out of the PDF.', facts: [['Skill', 'version 3'], ['Tokens', '2,104 in, 212 out'], ['Cost', '$0.011']], input: 'PDF attachment, 1 page', output: 'vendor: Kestrel Print\ninvoice: INV-2302\ntotal: $1,960.00\npo: PO-917\ndue: Dec 20' },
+{ name: 'NetSuite: read PO-917', kind: 'Read', at: 1340, ms: 380, what: 'Looked up the purchase order named on the invoice.', facts: [['Call', 'GET /purchaseorder/917'], ['Answer', '200']], input: 'po: PO-917', output: 'vendor: Kestrel Print\ntotal: $1,942.50\nstatus: Open' },
+{ name: 'Vendor tracker: read bank details', kind: 'Read', at: 1720, ms: 290, what: 'Checked whether the vendor changed bank details in the last month.', facts: [['Rows read', '1'], ['Hidden for agents', 'account number']], input: 'vendor: Kestrel Print', output: 'bank details changed: Mar 2026\naccount number: hidden for agents' },
+{ name: 'Rule 2, Pay what matches', kind: 'Rule', at: 2010, ms: 20, what: 'The invoice is 0.9% over the PO, inside the 5% tolerance. No exception applied.', facts: [['Playbook', 'version 15'], ['Exceptions checked', '3']] },
+{ name: 'Decide', kind: 'Model call', at: 2030, ms: 1100, what: 'Confirmed the action the rule calls for and wrote the reason for the receipt.', facts: [['Tokens', '1,204 in, 96 out'], ['Cost', '$0.010']], input: 'invoice fields, PO, rule 2 result', output: 'action: schedule payment on the due date\nreason: matched PO-917 within 0.9%' },
+{ name: 'NetSuite: schedule payment', kind: 'Write', at: 3130, ms: 412, what: 'Created a scheduled payment. This is the only step that changed anything outside Observatory.', facts: [['Call', 'POST /vendorpayment'], ['Answer', '201'], ['Allowed by', 'access request approved by Jordan Reyes']], input: 'bill: INV-2302\namount: $1,960.00\npay on: Dec 20', output: 'payment id: VP-55102\nstatus: Scheduled' },
+{ name: 'Receipt written', kind: 'System', at: 3542, ms: 60, what: 'Saved the plain-language receipt and the audit record.', facts: [['Audit record', 'AUD-10417']] }
+], related: [['audit', 'AUD-10417'], ['system', 'SYS-88207'], ['system', 'SYS-88206']] },
+{ id: 'INV-2263', time: '3:20 PM', min: 22, process: 'Vendor invoices', unit: 'Accounts Payable', total: 63400, durLabel: '1 min 3 s', calls: 2, tokens: '2,980', cost: '$0.017', status: 'Retried', tag: 'trouble', summary: 'An invoice with no PO went back to the vendor. The first send failed and the retry a minute later worked.',
+spans: [
+{ name: 'Email arrived at ap@', kind: 'Trigger', at: 0, ms: 40, what: 'A new message with one PDF attached started the run.', facts: [['From', 'accounts@orchardcatering.example']] },
+{ name: 'Read a vendor invoice', kind: 'Model call', at: 40, ms: 1250, what: 'The skill pulled the invoice fields out of the PDF. No PO number was found.', facts: [['Tokens', '1,988 in, 190 out'], ['Cost', '$0.010']], input: 'PDF attachment, 2 pages', output: 'vendor: Orchard Catering\ninvoice: INV-2263\ntotal: $612.00\npo: none' },
+{ name: 'Rule 4, No PO', kind: 'Rule', at: 1290, ms: 20, what: 'No PO on the invoice, so it goes back to the vendor asking for one.', facts: [['Playbook', 'version 15']] },
+{ name: 'Reply in our vendor voice', kind: 'Model call', at: 1310, ms: 900, what: 'Wrote the reply to the vendor.', facts: [['Skill', 'version 1'], ['Tokens', '702 in, 100 out'], ['Cost', '$0.007']], input: 'invoice fields, rule 4 result', output: 'Subject: PO number needed for INV-2263\nBody: 4 sentences' },
+{ name: 'Gmail: send as ap@', kind: 'Write', at: 2210, ms: 600, failed: true, what: 'The mail service answered 503. Nothing was sent.', facts: [['Attempt', '1 of 3'], ['Answer', '503']] },
+{ name: 'Waited before retrying', kind: 'System', at: 2810, ms: 60000, what: 'Waited 60 seconds, as the retry rule says.', facts: [['Retry rule', '3 attempts, 60 s apart']] },
+{ name: 'Gmail: send as ap@', kind: 'Write', at: 62810, ms: 590, what: 'The reply was sent.', facts: [['Attempt', '2 of 3'], ['Answer', '200']], input: 'to: accounts@orchardcatering.example\nsubject: PO number needed for INV-2263', output: 'message id: m-90317\nstatus: Sent' }
+], related: [['system', 'SYS-88189'], ['system', 'SYS-88190']] },
+{ id: 'INV-2244', time: '3:18 PM', min: 24, process: 'Vendor invoices', unit: 'Accounts Payable', total: 724000, durLabel: '12 min 4 s', calls: 2, tokens: '3,410', cost: '$0.020', status: 'Finished', tag: 'human', summary: 'A new vendor and an amount over $10,000, so Observatory asked Dana. Almost all of the time was spent waiting for her answer.',
+spans: [
+{ name: 'Email arrived at ap@', kind: 'Trigger', at: 0, ms: 40, what: 'A new message with one PDF attached started the run.', facts: [['From', 'ar@halcyonfreight.example']] },
+{ name: 'Read a vendor invoice', kind: 'Model call', at: 40, ms: 1400, what: 'The skill pulled the invoice fields out of the PDF.', facts: [['Tokens', '2,240 in, 220 out'], ['Cost', '$0.012']], input: 'PDF attachment, 1 page', output: 'vendor: Halcyon Freight\ninvoice: INV-2244\ntotal: $18,400.00\npo: PO-902' },
+{ name: 'Rule 3, New vendor or over $10,000', kind: 'Rule', at: 1440, ms: 20, what: 'Both conditions are true, so a person must approve first.', facts: [['Playbook', 'version 15']] },
+{ name: 'Waited on Dana Whitaker', kind: 'Person', at: 1460, ms: 718000, what: 'A Desk item asked Dana to approve. She approved from her phone.', facts: [['Asked', '3:18 PM'], ['Answered', '3:30 PM'], ['Audit record', 'AUD-10416']] },
+{ name: 'Decide', kind: 'Model call', at: 719460, ms: 1000, what: 'Confirmed the action after the approval.', facts: [['Tokens', '860 in, 90 out'], ['Cost', '$0.008']], input: 'invoice fields, approval from Dana Whitaker', output: 'action: schedule payment on the due date' },
+{ name: 'NetSuite: schedule payment', kind: 'Write', at: 720460, ms: 430, what: 'Created a scheduled payment.', facts: [['Call', 'POST /vendorpayment'], ['Answer', '201']], input: 'bill: INV-2244\namount: $18,400.00', output: 'payment id: VP-55098\nstatus: Scheduled' }
+], related: [['audit', 'AUD-10416']] },
+{ id: 'INV-2290', time: '2:11 PM', min: 91, process: 'Vendor invoices', unit: 'Accounts Payable', total: 31400, durLabel: '31.4 s', calls: 1, tokens: '0', cost: '$0.000', status: 'Failed', tag: 'trouble', summary: 'The model did not answer in time while reading the invoice. The run stopped safely and went to the Desk for a person.',
+spans: [
+{ name: 'Email arrived at ap@', kind: 'Trigger', at: 0, ms: 40, what: 'A new message with one PDF attached started the run.', facts: [['From', 'billing@meridianlabs.example']] },
+{ name: 'Read a vendor invoice', kind: 'Model call', at: 40, ms: 30000, failed: true, what: 'No answer from the model after 30 seconds. Nothing was read and nothing was charged.', facts: [['Time limit', '30 s'], ['Tokens', 'none']], input: 'PDF attachment, 14 pages', output: 'no answer' },
+{ name: 'Sent to the Desk', kind: 'System', at: 30040, ms: 1360, what: 'Made a Desk item so a person can pick it up. Nothing outside Observatory was changed.', facts: [['Desk item', 'Could not read an invoice from Meridian Labs']] }
+], related: [['system', 'SYS-88160']] },
+{ id: 'ORD-77104', time: '1:50 PM', min: 112, process: 'Refund requests', unit: 'Customer Support', total: 3100, durLabel: '3.1 s', calls: 2, tokens: '2,450', cost: '$0.014', status: 'Finished', tag: 'ok', summary: 'A customer asked for a refund on a late order. It was inside the rules, so Observatory refunded it.',
+spans: [
+{ name: 'Message arrived at help@', kind: 'Trigger', at: 0, ms: 40, what: 'A customer email started the run.', facts: [['From', 'hidden for your role']] },
+{ name: 'Read the request', kind: 'Model call', at: 40, ms: 1100, what: 'Worked out what the customer is asking for.', facts: [['Tokens', '1,310 in, 120 out'], ['Cost', '$0.007']], input: 'customer email, 6 lines', output: 'order: 77104\nasks for: refund\nreason: arrived late' },
+{ name: 'Orders API: read order 77104', kind: 'Read', at: 1140, ms: 240, what: 'Looked up the order.', facts: [['Call', 'GET /orders/77104'], ['Hidden for agents', 'card number, customer email']], input: 'order: 77104', output: 'total: $38.50\npromised: Nov 18\ndelivered: Nov 24' },
+{ name: 'Rule 1, Late delivery', kind: 'Rule', at: 1380, ms: 20, what: 'Delivered 6 days late and under the $250 limit, so refund in full.', facts: [['Playbook', 'version 9']] },
+{ name: 'Decide', kind: 'Model call', at: 1400, ms: 1000, what: 'Confirmed the action the rule calls for.', facts: [['Tokens', '930 in, 90 out'], ['Cost', '$0.007']], input: 'request, order, rule 1 result', output: 'action: refund $38.50' },
+{ name: 'Orders API: refund', kind: 'Write', at: 2400, ms: 388, what: 'Refunded the order.', facts: [['Call', 'POST /refunds'], ['Answer', '200']], input: 'order: 77104\namount: $38.50', output: 'refund id: RF-20418' }
+], related: [['audit', 'AUD-10411'], ['system', 'SYS-88144']] },
+{ id: 'PR-388', time: '11:30 AM', min: 252, process: 'Purchase requests', unit: 'Procurement', total: 2600, durLabel: '2.6 s', calls: 1, tokens: '1,720', cost: '$0.009', status: 'Finished', tag: 'ok', summary: 'An approved purchase request was turned into a purchase order.',
+spans: [
+{ name: 'Request PR-388 was approved', kind: 'Trigger', at: 0, ms: 30, what: 'A change of status in NetSuite started the run.', facts: [['Approved by', 'Lee Tanaka']] },
+{ name: 'Read the request', kind: 'Model call', at: 30, ms: 1500, what: 'Pulled the items, vendor and amount from the request.', facts: [['Tokens', '1,560 in, 160 out'], ['Cost', '$0.009']], input: 'request PR-388', output: 'vendor: Northwind Paper\namount: $4,280.00\nitems: 3' },
+{ name: 'Rule 1, Approved request', kind: 'Rule', at: 1530, ms: 20, what: 'Approved and under the $25,000 limit, so raise the purchase order.', facts: [['Playbook', 'version 4']] },
+{ name: 'NetSuite: create purchase order', kind: 'Write', at: 1550, ms: 1050, what: 'Created the purchase order.', facts: [['Call', 'POST /purchaseorder'], ['Answer', '201']], input: 'vendor: Northwind Paper\namount: $4,280.00', output: 'po: PO-931' }
+], related: [['audit', 'AUD-10408']] },
+{ id: 'INV-2231', time: '9:14 AM', min: 388, process: 'Vendor invoices', unit: 'Accounts Payable', total: 3390, durLabel: '3.4 s', calls: 2, tokens: '3,480', cost: '$0.020', status: 'Finished', tag: 'ok', summary: 'An invoice from Northwind Paper matched its purchase order within 0.4% and was scheduled for payment with no person involved.',
+spans: [
+{ name: 'Email arrived at ap@', kind: 'Trigger', at: 0, ms: 40, what: 'A new message with one PDF attached started the run.', facts: [['From', 'billing@northwindpaper.example'], ['Attachment', '1 PDF, 1 page']] },
+{ name: 'Read a vendor invoice', kind: 'Model call', at: 40, ms: 1250, what: 'The skill pulled the invoice fields out of the PDF.', facts: [['Skill', 'version 3'], ['Tokens', '2,060 in, 208 out'], ['Cost', '$0.011']], input: 'PDF attachment, 1 page', output: 'vendor: Northwind Paper\ninvoice: INV-2231\ntotal: $1,240.00\npo: PO-884\ndue: Dec 12' },
+{ name: 'NetSuite: read PO-884', kind: 'Read', at: 1290, ms: 350, what: 'Looked up the purchase order named on the invoice.', facts: [['Call', 'GET /purchaseorder/884'], ['Answer', '200']], input: 'po: PO-884', output: 'vendor: Northwind Paper\ntotal: $1,235.00\nstatus: Open' },
+{ name: 'Vendor tracker: read bank details', kind: 'Read', at: 1640, ms: 270, what: 'Checked whether the vendor changed bank details in the last month.', facts: [['Rows read', '1'], ['Hidden for agents', 'account number']], input: 'vendor: Northwind Paper', output: 'bank details changed: Jan 2025\naccount number: hidden for agents' },
+{ name: 'Rule 2, Pay what matches', kind: 'Rule', at: 1910, ms: 20, what: 'The invoice is 0.4% over the PO, inside the tolerance. No exception applied.', facts: [['Playbook', 'version 14'], ['Exceptions checked', '3']] },
+{ name: 'Decide', kind: 'Model call', at: 1930, ms: 1000, what: 'Confirmed the action the rule calls for and wrote the reason for the receipt.', facts: [['Tokens', '1,120 in, 92 out'], ['Cost', '$0.009']], input: 'invoice fields, PO, rule 2 result', output: 'action: schedule payment on the due date\nreason: matched PO-884 within 0.4%' },
+{ name: 'NetSuite: schedule payment', kind: 'Write', at: 2930, ms: 400, what: 'Created a scheduled payment. This is the only step that changed anything outside Observatory.', facts: [['Call', 'POST /vendorpayment'], ['Answer', '201']], input: 'bill: INV-2231\namount: $1,240.00\npay on: Dec 12', output: 'payment id: VP-55071\nstatus: Scheduled' },
+{ name: 'Receipt written', kind: 'System', at: 3330, ms: 60, what: 'Saved the plain-language receipt and the audit record.', facts: [['Audit record', 'AUD-10406']] }
+], related: [['audit', 'AUD-10406']] }
+];
+const obsTakeLogOpen = () => { let v = null; try { v = window.__obsLogOpen || window.sessionStorage.getItem('obs-log-open'); window.sessionStorage.removeItem('obs-log-open'); } catch (e) { v = window.__obsLogOpen; } window.__obsLogOpen = null; return v; };
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const first = obsTakeLogOpen();
+const hit = first && LOG_TRACES.find((t) => t.id === first);
+this.state = { tab: hit ? 'trace' : 'audit', q: '', unit: 'all', kind: 'all', range: 'today', stack: hit ? [{ tab: 'trace', id: first }] : [], span: 0, raw: false, copied: false, flash: '', live: false, tail: [] };
+}
+componentDidMount() {
+this.timer = setInterval(() => {
+const s = this.state;
+if (!s || !s.live || s.tab !== 'system') return;
+const n = s.tail.length;
+const t = LOG_TAIL[n % LOG_TAIL.length];
+const sec = 12 + n * 3;
+const time = '3:' + String(42 + Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0') + ' PM';
+this.setState({ tail: [{ id: 'SYS-' + (88215 + n), time, min: 0, level: t[0], service: t[1], message: t[2], unit: t[1].indexOf('Orders') >= 0 ? 'Customer Support' : 'Accounts Payable', fresh: true }, ...s.tail].slice(0, 12) });
+}, 2500);
+}
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const s = this.state;
+const set = (p) => this.setState(p);
+const data = { audit: LOG_AUDIT, system: [...s.tail, ...LOG_SYSTEM], trace: LOG_TRACES };
+const find = (tab, id) => data[tab].find((r) => r.id === id);
+const kinds = {
+audit: [['all', 'Everything'], ['people', 'People'], ['agents', 'Agents'], ['blocked', 'Blocked']],
+system: [['all', 'Everything'], ['error', 'Errors'], ['warning', 'Warnings'], ['info', 'Info']],
+trace: [['all', 'Everything'], ['trouble', 'Failed or retried'], ['human', 'Waited on a person']]
+};
+const kindOk = (r) => {
+if (s.kind === 'all') return true;
+if (s.tab === 'audit') return s.kind === 'people' ? r.whoKind === 'Person' : s.kind === 'agents' ? r.whoKind === 'Agent' : r.result === 'Blocked';
+if (s.tab === 'system') return r.level.toLowerCase() === s.kind;
+return r.tag === s.kind;
+};
+const text = (r) => [r.id, r.who, r.action, r.target, r.service, r.message, r.process, r.summary, r.unit, r.run, r.role].filter(Boolean).join(' ').toLowerCase();
+const limit = { hour: 60, today: 100000, week: 100000 }[s.range];
+const q = s.q.trim().toLowerCase();
+const match = (r) => (s.unit === 'all' || r.unit === s.unit) && kindOk(r) && r.min <= limit && (!q || text(r).indexOf(q) >= 0);
+const all = data[s.tab];
+const shown = all.filter(match);
+const open = (tab, id, push) => set({ tab: push ? s.tab : tab, stack: push ? s.stack.concat([{ tab, id }]) : [{ tab, id }], span: 0, raw: false, copied: false });
+const tone = (v) => ({ Done: 'success', Finished: 'success', Info: 'neutral', Blocked: 'warning', Warning: 'warning', Retried: 'warning', Error: 'error', Failed: 'error' }[v] || 'neutral');
+const rowOf = (r) => {
+if (s.tab === 'audit') return { a: r.who, a2: r.whoKind, b: r.action, c: r.target, status: r.result };
+if (s.tab === 'system') return { a: r.service, a2: r.id, b: r.message, c: r.run ? 'Run ' + r.run : '', status: r.level };
+return { a: r.id, a2: r.process, b: r.summary, c: r.durLabel + ' · ' + r.spans.length + ' steps · ' + r.cost, status: r.status };
+};
+const rows = shown.map((r) => ({ ...rowOf(r), time: r.time, unit: r.unit, tone: tone(rowOf(r).status), bg: r.fresh ? 'var(--interactive-subtle)' : 'transparent', open: () => open(s.tab, r.id, false) }));
+const pill = (on) => ({ fg: on ? '#ffffff' : 'var(--text-heading)', bg: on ? 'var(--accent-strong)' : 'var(--surface-default)', border: on ? 'var(--accent-strong)' : 'var(--border-default)', pressed: on ? 'true' : 'false' });
+const filterRows = [
+{ label: 'Unit', opts: [['all', 'Every unit'], ['Accounts Payable', 'Accounts Payable'], ['Customer Support', 'Customer Support'], ['Procurement', 'Procurement'], ['Organisation', 'Organisation']].map(([k, label]) => ({ label, ...pill(s.unit === k), pick: () => set({ unit: k }) })) },
+{ label: 'Show', opts: kinds[s.tab].map(([k, label]) => ({ label, ...pill(s.kind === k), pick: () => set({ kind: k }) })) },
+{ label: 'When', opts: [['hour', 'Last hour'], ['today', 'Today'], ['week', 'Last 7 days']].map(([k, label]) => ({ label, ...pill(s.range === k), pick: () => set({ range: k }) })) }
+];
+const tabDefs = [['audit', 'Audit trail'], ['system', 'System logs'], ['trace', 'Traces']];
+const names = { audit: 'audit records', system: 'log lines', trace: 'traces' };
+const kindName = { audit: 'Audit record', system: 'Log line', trace: 'Trace' };
+const top = s.stack[s.stack.length - 1];
+const prev = s.stack[s.stack.length - 2];
+const rec = top ? find(top.tab, top.id) : null;
+let d = { title: '', eyebrow: '', tone: 'neutral', status: '', when: '', summary: '', facts: [], hasChange: false, before: '', after: '', hasSpans: false, spans: [], spanNote: '', hasRelated: false, related: [], raw: '', integrity: '', hasRun: false };
+if (rec) {
+const t = top.tab;
+const facts = t === 'audit' ? [['Who', rec.who + ', ' + rec.whoKind.toLowerCase()], ['Acting as', rec.role], ['Did', rec.action], ['On', rec.target], ['Unit', rec.unit], ['Where from', rec.source], ['Record', rec.id], ['Run', rec.run || 'Not part of a run']]
+: t === 'system' ? [['Service', rec.service], ['Level', rec.level], ['Unit', rec.unit], ['Run', rec.run || 'Not part of a run'], ['Record', rec.id], ['Host', 'observatory-1.northfield.example']]
+: [['Process', rec.process], ['Unit', rec.unit], ['Took', rec.durLabel], ['Steps', String(rec.spans.length)], ['Model calls', String(rec.calls)], ['Tokens', rec.tokens], ['AI cost', rec.cost], ['Trace', rec.id]];
+const status = t === 'audit' ? rec.result : t === 'system' ? rec.level : rec.status;
+const kindColors = { 'Model call': 'var(--accent)', Write: 'var(--warning)', Person: 'var(--accent)', Rule: 'var(--success)' };
+const spans = (rec.spans || []).map((sp, i) => ({
+name: sp.name, kind: sp.failed ? sp.kind + ', failed' : sp.kind, kindColor: sp.failed ? 'var(--warning)' : (kindColors[sp.kind] || 'var(--text-wordmark)'),
+left: (sp.at / rec.total * 100).toFixed(2) + '%', width: Math.max(0.6, sp.ms / rec.total * 100).toFixed(2) + '%',
+bar: sp.failed ? 'var(--warning)' : sp.kind === 'Write' ? 'var(--accent-strong)' : sp.kind === 'Person' ? 'var(--border-accent)' : 'var(--accent)',
+dur: sp.ms >= 60000 ? Math.round(sp.ms / 60000) + ' min' : sp.ms >= 1000 ? (sp.ms / 1000).toFixed(1) + ' s' : sp.ms + ' ms',
+bt: i === 0 ? '0' : '1px solid var(--border-default)', isOpen: s.span === i, expanded: s.span === i ? 'true' : 'false',
+bg: s.span === i ? 'var(--interactive-subtle)' : 'transparent', pick: () => set({ span: s.span === i ? -1 : i }),
+what: sp.what, facts: (sp.facts || []).map(([label, value]) => ({ label, value })), hasIo: !!sp.input, input: sp.input || '', output: sp.output || ''
+}));
+const related = (rec.related || []).map(([rt, rid], i) => { const o = find(rt, rid); return o ? { label: rt === 'audit' ? o.who + ': ' + o.action.toLowerCase() : rt === 'system' ? o.message : 'Run ' + o.id + ', step by step', kind: kindName[rt] + ' · ' + o.time, bt: i === 0 ? '0' : '1px solid var(--border-default)', open: () => open(rt, rid, true) } : null; }).filter(Boolean);
+const rawObj = t === 'audit' ? { id: rec.id, at: '2026-11-27 ' + rec.time, actor: { name: rec.who, kind: rec.whoKind.toLowerCase(), acting_as: rec.role }, action: rec.action, target: rec.target, unit: rec.unit, result: rec.result.toLowerCase(), source: rec.source, run: rec.run || null, previous_record: 'AUD-' + (Number(rec.id.slice(4)) - 1) }
+: t === 'system' ? { id: rec.id, at: '2026-11-27 ' + rec.time, level: rec.level.toLowerCase(), service: rec.service, message: rec.message, unit: rec.unit, run: rec.run || null }
+: { trace_id: rec.id, process: rec.process, unit: rec.unit, started: '2026-11-27 ' + rec.time, duration_ms: rec.total, status: rec.status.toLowerCase(), model_calls: rec.calls, tokens: rec.tokens, cost: rec.cost, spans: rec.spans.map((sp) => ({ name: sp.name, kind: sp.kind, start_ms: sp.at, duration_ms: sp.ms })) };
+d = {
+title: t === 'audit' ? rec.action : t === 'system' ? rec.service : 'Run ' + rec.id,
+eyebrow: kindName[t] + ' · ' + rec.id, tone: tone(status), status, when: 'Nov 27, 2026 at ' + rec.time,
+summary: t === 'audit' ? rec.who + ' ' + rec.action.charAt(0).toLowerCase() + rec.action.slice(1) + ': ' + rec.target + '.' : t === 'system' ? rec.message : rec.summary,
+facts: facts.map(([label, value]) => ({ label, value })),
+hasChange: !!rec.before, before: rec.before || '', after: rec.after || '',
+hasSpans: spans.length > 0, spans, spanNote: t === 'trace' ? 'The bar shows when each step ran. Click a step for what went in and came out.' : '',
+hasRelated: related.length > 0, related,
+raw: JSON.stringify(rawObj, null, 2),
+integrity: t === 'audit' ? 'Each audit record is sealed together with the one before it, so a changed or missing record would show. Last checked 2 minutes ago: the chain is whole.' : t === 'system' ? 'System logs are kept for 90 days. Values hidden for your role are removed before a line is stored.' : 'Traces are kept for 13 months. What went in and came out is shown with hidden values removed for your role.',
+hasRun: !!rec.run || t === 'trace'
+};
+}
+const errors = data.system.filter((r) => r.level === 'Error').length;
+return {
+theme: this.props.dark ? 'dark' : 'light',
+stats: [{ value: '4,812', label: 'Records today' }, { value: '23', label: 'Changes by people' }, { value: String(errors), label: 'Errors today' }, { value: '2 min', label: 'Since integrity check' }],
+tabs: tabDefs.map(([k, label]) => ({ label, count: String(data[k].length), selected: s.tab === k ? 'true' : 'false', fg: s.tab === k ? 'var(--text-heading)' : 'var(--text-wordmark)', bg: s.tab === k ? 'var(--surface-default)' : 'transparent', pick: () => set({ tab: k, kind: 'all', stack: [] }) })),
+tabHelp: { audit: 'Who did what, to what, and whether it was allowed.', system: 'How the services behaved.', trace: 'One entry per run: each step, its time and its cost.' }[s.tab],
+isSystem: s.tab === 'system', toggleLive: () => set({ live: !s.live }), livePressed: s.live ? 'true' : 'false', liveLabel: s.live ? 'Following live. Pause' : 'Follow live', liveDot: s.live ? 'var(--success)' : 'var(--border-default)',
+q: s.q, qHint: { audit: 'A person, an action, an invoice number', system: 'A service, a message, a run', trace: 'A run, a process' }[s.tab], setQ: (e) => set({ q: e.target.value }),
+filterRows,
+showing: 'Showing ' + shown.length + ' of ' + all.length + ' ' + names[s.tab] + (s.range === 'hour' ? ' from the last hour' : s.range === 'week' ? ' from the last 7 days' : ' from today'),
+filtered: !!q || s.unit !== 'all' || s.kind !== 'all' || s.range !== 'today',
+clear: () => set({ q: '', unit: 'all', kind: 'all', range: 'today' }),
+cols: { audit: { a: 'Who', b: 'Did', c: 'On', d: 'Result' }, system: { a: 'Service', b: 'Message', c: 'Run', d: 'Level' }, trace: { a: 'Run', b: 'What happened', c: 'Time, steps, cost', d: 'Status' } }[s.tab],
+rows, hasRows: rows.length > 0, noRows: rows.length === 0,
+hasFlash: !!s.flash, flash: s.flash,
+exportCsv: () => set({ flash: 'Export ready: ' + shown.length + ' ' + names[s.tab] + ' as CSV, with values hidden for your role left out. This export is now in the audit trail.' }),
+exportOtel: () => set({ flash: 'Logs and traces are being sent to your monitoring tool in the OpenTelemetry format. An org admin sets where they go in Admin.' }),
+open: !!rec, d, close: () => set({ stack: [] }),
+hasBack: !!prev, backLabel: prev ? 'the ' + kindName[prev.tab].toLowerCase() : '', back: () => set({ stack: s.stack.slice(0, -1), span: 0, raw: false, copied: false }),
+showRaw: s.raw, rawExpanded: s.raw ? 'true' : 'false', rawLabel: s.raw ? 'Hide it' : 'Show it', toggleRaw: () => set({ raw: !s.raw }),
+copyLabel: s.copied ? 'Copied' : 'Copy', copyRaw: () => { try { navigator.clipboard.writeText(d.raw); } catch (e) {} set({ copied: true }); }
+};
+}
+}
+</script>
+</body>
+</html>

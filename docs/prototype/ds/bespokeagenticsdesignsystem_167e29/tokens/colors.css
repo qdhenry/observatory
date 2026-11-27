@@ -1,0 +1,123 @@
+/* ─────────────────────────────────────────────────────────────
+   COLORS — "Midnight & Electric"
+   Dark-first. Deep navy surfaces, a full brandBlue scale, one
+   luminous electric-blue accent. A light theme is provided under
+   [data-theme="light"] for reversed applications.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* ── brandBlue scale (Ice → Ink) ── */
+  --blue-50:  #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;   /* Ice   */
+  --blue-300: #93c5fd;   /* Sky   */
+  --blue-400: #60a5fa;   /* Electric — primary accent */
+  --blue-500: #3b82f6;   /* Deep  — CTA / gradient */
+  --blue-600: #2563eb;   /* Vivid — light-mode primary */
+  --blue-700: #1d4ed8;   /* Depth */
+  --blue-800: #1e40af;   /* Anchor */
+  --blue-900: #1e3a8a;   /* Ink   */
+
+  /* ── Raw status hues ── */
+  --green-400: #4ade80;
+  --amber-400: #fbbf24;
+  --red-400:   #f87171;
+
+  /* ── Dark surfaces (default theme) ── */
+  --surface-page:     #050509;              /* deepest — page backdrop */
+  --surface-default:  #0a0e1a;              /* midnight — base cards */
+  --surface-raised:   #0f1424;              /* raised */
+  --surface-elevated: #151d35;              /* elevated / popovers */
+  --surface-overlay:  rgba(5, 5, 9, 0.85);  /* nav / scrim */
+
+  /* ── Borders ── */
+  --border-default: #1a2038;
+  --border-subtle:  #111830;
+  --border-accent:  rgba(59, 130, 246, 0.15);
+
+  /* ── Text ── */
+  --text-heading:   #d0daf0;
+  --text-primary:   #c8d4e8;
+  --text-secondary: #6878a0;
+  --text-muted:     #3a4868;
+  --text-wordmark:  #93afd0;
+  --text-on-brand:  #ffffff;
+
+  /* ── Accent aliases ── */
+  --accent:        #60a5fa;   /* primary */
+  --accent-strong: #3b82f6;
+  --accent-subtle: #93c5fd;
+  --accent-muted:  #bfdbfe;
+
+  /* ── Interactive tints (layer over surfaces) ── */
+  --interactive-ghost:  rgba(59, 130, 246, 0.04);
+  --interactive-subtle: rgba(59, 130, 246, 0.06);
+  --interactive-hover:  rgba(59, 130, 246, 0.10);
+  --interactive-active: rgba(59, 130, 246, 0.15);
+  --interactive-glow:   rgba(59, 130, 246, 0.08);
+
+  /* ── Semantic / status ── */
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error:   #f87171;
+  --info:    #60a5fa;
+
+  /* ── Brand gradient (CTAs, marks) ── */
+  --gradient-brand: linear-gradient(135deg, var(--blue-400), var(--blue-600));
+  --gradient-brand-hover: linear-gradient(135deg, var(--blue-300), var(--blue-500));
+
+  /* ── Logo application tokens ── */
+  --logo-bespoke:  #d0daf0;
+  --logo-agentics: #60a5fa;
+  --logo-mark:     #60a5fa;
+  --logo-tagline:  #4a5578;
+  --logo-rule:     rgba(96, 165, 250, 0.2);
+
+  /* ── Ambient hero wash ── */
+  --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30, 58, 138, 0.25) 0%, transparent 70%); /* @kind color */
+}
+
+/* ── LIGHT THEME ── reversed surfaces, vivid-blue accent ── */
+[data-theme="light"] {
+  --surface-page:     #f8fafc;
+  --surface-default:  #ffffff;
+  --surface-raised:   #f1f5f9;
+  --surface-elevated: #e2e8f0;
+  --surface-overlay:  rgba(248, 250, 252, 0.9);
+
+  --border-default: #e2e8f0;
+  --border-subtle:  #f1f5f9;
+  --border-accent:  rgba(37, 99, 235, 0.15);
+
+  --text-heading:   #0f172a;
+  --text-primary:   #1e293b;
+  --text-secondary: #64748b;
+  --text-muted:     #94a3b8;
+  --text-wordmark:  #334155;
+
+  --accent:        #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-subtle: #3b82f6;
+  --accent-muted:  #93c5fd;
+
+  --interactive-ghost:  rgba(37, 99, 235, 0.04);
+  --interactive-subtle: rgba(37, 99, 235, 0.06);
+  --interactive-hover:  rgba(37, 99, 235, 0.10);
+  --interactive-active: rgba(37, 99, 235, 0.15);
+  --interactive-glow:   rgba(37, 99, 235, 0.06);
+
+  --success: #16a34a;
+  --warning: #d97706;
+  --error:   #dc2626;
+  --info:    #2563eb;
+
+  --gradient-brand: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+  --gradient-brand-hover: linear-gradient(135deg, var(--blue-400), var(--blue-600));
+
+  --logo-bespoke:  #0f172a;
+  --logo-agentics: #2563eb;
+  --logo-mark:     #2563eb;
+  --logo-tagline:  #64748b;
+  --logo-rule:     rgba(37, 99, 235, 0.2);
+
+  --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(191, 219, 254, 0.4) 0%, transparent 70%); /* @kind color */
+}

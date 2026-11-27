@@ -1,0 +1,44 @@
+/* ─────────────────────────────────────────────────────────────
+   TYPOGRAPHY — two voices, one system.
+   DM Sans (display + body / UI / wordmark, weights 300–900) ·
+   DM Mono (code / data / labels). Sans-only, no serif.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* ── Families ── */
+  --font-display: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body:    "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:    "DM Mono", "SF Mono", ui-monospace, monospace;
+
+  /* ── Type scale (px values from the brand guide) ── */
+  --text-display-xl: 64px;    /* DM Sans 800 / 105% / -0.03em */
+  --text-display-lg: 44.8px;  /* DM Sans 800 / 110% / -0.02em */
+  --text-display-md: 24.8px;  /* DM Sans 700 / 120% / -0.01em */
+  --text-body-lg:    17.6px;  /* DM Sans 300 / 170% */
+  --text-body-md:    14px;    /* DM Sans 300 / 165% */
+  --text-body-sm:    13px;    /* DM Sans 300 */
+  --text-label:      11.5px;  /* DM Sans 500 / 0.12em — eyebrows */
+  --text-button:     13.6px;  /* DM Sans 500 / 0.02em */
+  --text-mono:       11.5px;  /* DM Mono 400 / 0.06em */
+
+  /* ── Weights ── */
+  --weight-light:    300;
+  --weight-regular:  400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+  --weight-extrabold:800;
+  --weight-black:    900;
+
+  /* ── Line heights ── */
+  --leading-display: 1.1;
+  --leading-heading: 1.2;
+  --leading-body:    1.65;
+  --leading-relaxed: 1.7;
+
+  /* ── Letter spacing ── */
+  --tracking-tight:  -0.03em;  /* large display headings */
+  --tracking-snug:   -0.02em;  /* mid headings / wordmark */
+  --tracking-normal: 0;        /* default */
+  --tracking-wide:   0.06em;   /* mono */
+  --tracking-label:  0.12em;   /* uppercase eyebrows */
+}
