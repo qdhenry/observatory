@@ -4,6 +4,8 @@
 //! Features are added after the functional spec in `docs/spec/` is validated
 //! and its implementation plan is written.
 
+#![forbid(unsafe_code)]
+
 /// The name of this service, taken from the crate name.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
@@ -11,6 +13,7 @@ pub const NAME: &str = env!("CARGO_PKG_NAME");
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The line the server prints when it starts: its name and version.
+#[must_use]
 pub fn banner() -> String {
     format!("{NAME} {VERSION}")
 }
@@ -22,6 +25,6 @@ mod tests {
     #[test]
     fn banner_names_the_service_and_its_version() {
         assert_eq!(banner(), format!("observatory-server {VERSION}"));
-        assert!(!VERSION.is_empty());
+        assert_ne!(VERSION, "");
     }
 }

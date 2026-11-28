@@ -7,11 +7,90 @@ exclude = ["app"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+# Clippy reads this as the minimum supported Rust version. Do not add an `msrv` key to clippy.toml.
 rust-version = "1.99"
 publish = false
 
+# Lint policy for every crate. Each member inherits it with `[lints] workspace = true` and
+# sets no level of its own. The gate (`scripts/lint.sh`) runs with `-D warnings`, so `warn`
+# and `deny` both fail it. `deny` also stops a plain `cargo build`.
+
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `unsafe_code` is not here on purpose. Each crate root carries `#![forbid(unsafe_code)]`,
+# and `scripts/lint.sh` fails when a crate root lacks it. A workspace `forbid` could never
+# be lowered by the one crate that might own `unsafe` later.
+unsafe_op_in_unsafe_fn    = "deny"
+missing_docs              = "warn"
+unused_lifetimes          = "warn"
+unreachable_pub           = "warn"
+elided_lifetimes_in_paths = "warn"
+let_underscore_drop       = "deny" # `let _ = make_guard();` drops the guard at once
+dropping_references       = "deny" # `drop(&guard)` releases nothing
+unconditional_recursion   = "deny"
+non_ascii_idents          = "deny"
+trivial_numeric_casts     = "warn"
+unused_must_use           = "deny"
 
 [workspace.lints.clippy]
-all = { level = "warn", priority = -1 }
+# `priority = -1` puts a group below the single lints, so a single lint can override its group.
+all      = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery  = { level = "warn", priority = -1 }
+cargo    = { level = "warn", priority = -1 }
+# Off: it fires as soon as two versions of one crate enter Cargo.lock, which is not a defect.
+multiple_crate_versions = "allow"
+# Off: it asks for `pub` where rustc's `unreachable_pub` asks for `pub(crate)`. We keep `unreachable_pub`.
+redundant_pub_crate = "allow"
+
+# Named so that each stays on if its group is relaxed later.
+undocumented_unsafe_blocks         = "deny"
+multiple_unsafe_ops_per_block      = "deny"
+missing_safety_doc                 = "deny"
+missing_panics_doc                 = "warn"
+missing_errors_doc                 = "warn"
+unwrap_used                        = "warn" # tests are exempt through clippy.toml
+panic                              = "warn"
+todo                               = "warn"
+unimplemented                      = "warn"
+dbg_macro                          = "deny"
+print_stdout                       = "warn"
+exit                               = "deny"
+large_stack_arrays                 = "warn"
+large_stack_frames                 = "warn"
+large_futures                      = "warn"
+large_enum_variant                 = "warn"
+result_large_err                   = "warn"
+exhaustive_enums                   = "warn"
+exhaustive_structs                 = "warn"
+disallowed_methods                 = "deny" # the list is in clippy.toml
+disallowed_types                   = "deny"
+str_to_string                      = "warn"
+implicit_clone                     = "warn"
+assigning_clones                   = "warn"
+redundant_clone                    = "warn"
+or_fun_call                        = "warn"
+unnecessary_lazy_evaluations       = "warn"
+needless_collect                   = "warn"
+needless_pass_by_value             = "warn"
+ptr_arg                            = "warn"
+ref_option                         = "warn"
+trivially_copy_pass_by_ref         = "warn"
+redundant_closure_for_method_calls = "warn"
+collapsible_if                     = "warn"
+uninlined_format_args              = "warn"
+
+# Chosen from the `restriction` group. The whole group is never enabled: it contradicts itself.
+allow_attributes                = "warn" # use `#[expect(..)]`, which warns when it goes stale
+allow_attributes_without_reason = "warn" # every suppression states its reason
+indexing_slicing                = "warn"
+integer_division                = "warn"
+arithmetic_side_effects         = "warn"
+modulo_arithmetic               = "warn"
+unwrap_in_result                = "warn"
+
+# Only `cargo doc` enforces these. Clippy never runs them.
+[workspace.lints.rustdoc]
+broken_intra_doc_links   = "deny"
+private_intra_doc_links  = "warn"
+missing_crate_level_docs = "warn"
+bare_urls                = "warn"

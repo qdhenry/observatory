@@ -1,0 +1,6 @@
+# Stable options only, so every toolchain formats the same way.
+# `edition` and `style_edition` make a direct `rustfmt` call (an editor, a hook) match `cargo fmt`.
+edition = "2024"
+style_edition = "2024"
+max_width = 120
+use_small_heuristics = "Max"

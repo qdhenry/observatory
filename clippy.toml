@@ -1,0 +1,22 @@
+# Clippy settings for the whole workspace. Lint levels live in the root Cargo.toml.
+# Keep this the only clippy.toml: a file inside a crate replaces this one for that crate.
+# There is no `msrv` key: clippy reads `rust-version` from Cargo.toml.
+
+# No crate here is published or consumed from outside, so clippy may suggest
+# fixes that change a public signature.
+avoid-breaking-exported-api = false
+
+# Tests may unwrap. Code outside tests uses `?`, or `.expect("<invariant>")` for a real invariant.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+stack-size-threshold = 4096       # large_stack_frames fires on a frame over 4 KiB
+too-many-arguments-threshold = 6
+
+# Clippy prints the reason with the error.
+disallowed-methods = [
+  { path = "std::mem::forget", reason = "use ManuallyDrop and document the Drop semantics" },
+  { path = "std::env::set_var", reason = "not thread-safe; set it before threads start" },
+  { path = "std::ptr::read", reason = "use ptr::read_unaligned for byte buffers from I/O or FFI" },
+  { path = "std::iter::Iterator::for_each", reason = "use a `for` loop for side effects" },
+]

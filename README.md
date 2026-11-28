@@ -13,6 +13,7 @@ This repository is the starting point. It builds and runs, and it has no Observa
 | `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the NSH starter counter. |
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (13 screens and the unified app). |
+| `scripts/lint.sh` | The back-end gate. CI runs the same script. |
 | `plans/` | Implementation plans, one Markdown file per plan. |
 
 ## What you need
@@ -29,7 +30,8 @@ Run these from the repository root.
 | Build the back end | `cargo build` |
 | Run the server | `cargo run -p observatory-server` |
 | Test the back end | `cargo test` |
-| Lint and format-check the back end | `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` |
+| Check the back end before a commit (lints, format, docs, tests) | `./scripts/lint.sh` |
+| Format the back end | `cargo fmt --all` |
 | Run the front end in a macOS window, with hot reload | `nsh run app` |
 | Run the front end in a browser | `nsh run app --target web` |
 | Type check the front end | `nsh check app` |

@@ -14,6 +14,7 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 - `crates/observatory-server/` is the server crate. It has a library (`src/lib.rs`) and a binary (`src/main.rs`).
 - `app/` holds the NSH front end. It is built by the `nsh` command, not by Cargo, so the workspace excludes it. `app/App.tsx` is the entry and `app/nsh.json` is the app's configuration.
 - `docs/spec/` and `docs/prototype/` hold dated copies of the spec and the prototype. `docs/README.md` records the live links and export dates.
+- `scripts/lint.sh` is the back-end gate.
 - `plans/` holds implementation plans.
 
 ## Commands
@@ -21,13 +22,16 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 Run these from the repository root.
 
 - Back end: `cargo build`, `cargo test`, `cargo run -p observatory-server`.
-- Back end checks: `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`. Both must pass before a commit.
+- Back end checks: `./scripts/lint.sh`. It must pass before a commit. It runs clippy, the format check, the doc build and the tests, all with warnings as errors. CI runs the same script (`.github/workflows/rust.yml`).
 - Front end: `nsh run app` (macOS window with hot reload), `nsh run app --target web`, `nsh check app` (type check), `nsh test app`.
 
 ## Conventions
 
 - **Plans:** save each plan to `plans/` as `kebab-case.md`, named after its subject.
-- **Rust:** edition 2024. The toolchain version is pinned in `rust-toolchain.toml`. `unsafe` code is forbidden by a workspace lint. Each crate opts in to the workspace lints with `[lints] workspace = true`.
+- **Rust:** edition 2024. The toolchain version is pinned in `rust-toolchain.toml`.
+- **Rust lints:** every lint level lives in the root `Cargo.toml`. Thresholds and banned methods live in the root `clippy.toml`, and formatting in `rustfmt.toml`. Each crate has `[lints] workspace = true` in its manifest and `#![forbid(unsafe_code)]` at the top of every crate root (`lib.rs`, `main.rs`). The gate script fails when either is missing. Do not set a lint level in a crate.
+- **Lint suppressions:** fix the code first. If a suppression is right, use `#[expect(lint, reason = "...")]` on the smallest item. `#[allow]` and a suppression without a reason fail the gate. Never lower a workspace level to silence one site.
+- **Toolchain bumps:** a new clippy adds lints. After a change to `rust-toolchain.toml`, run `./scripts/lint.sh` and fix what it reports in the same change.
 - **NSH:** read the model-readable docs at https://nsh.dev/llms.txt before writing front-end code. Every page there is also served as Markdown at its URL plus `.md`. Text must sit inside a `<Text>` element. Style with Tailwind classes and theme tokens.
 - **Design sources:** the copies in `docs/` are snapshots and can be out of date. Check the export date in `docs/README.md`. Do not edit the copies by hand. Refresh them from the live versions instead.
 - **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
