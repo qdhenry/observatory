@@ -34,7 +34,7 @@ div[data-theme="light"],nav[data-theme="light"]{--success:#15803d;--warning:#b45
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
 <a href="Main.dc.html" aria-current="{{ homeCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ homeBg }}; color: {{ homeFg }}"><i data-i="house" data-n aria-hidden="true"></i>Home</a>
 <a href="Editor.dc.html" aria-current="{{ playbooksCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ playbooksBg }}; color: {{ playbooksFg }}"><i data-i="book-open" data-n aria-hidden="true"></i>Playbooks</a>
-<a href="Desk.dc.html" aria-current="{{ deskCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ deskBg }}; color: {{ deskFg }}"><i data-i="inbox" data-n aria-hidden="true"></i><span>Desk</span><span style="font-family: var(--font-mono); font-size: 12.5px; padding: 2px 8px; border-radius: 9999px; background: var(--interactive-active); color: var(--accent)">{{ deskCount }}</span></a>
+<a href="Desk.dc.html" aria-current="{{ deskCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ deskBg }}; color: {{ deskFg }}"><i data-i="inbox" data-n aria-hidden="true"></i><span>Desk</span><span style="font-family: var(--font-mono); font-size: 12.5px; padding: 2px 8px; border-radius: 9999px; background: var(--surface-default); color: var(--accent)">{{ deskCount }}</span></a>
 <a href="Receipt.dc.html" aria-current="{{ receiptsCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ receiptsBg }}; color: {{ receiptsFg }}"><i data-i="receipt-text" data-n aria-hidden="true"></i>Receipts</a>
 <a href="Learning.dc.html" aria-current="{{ learningCur }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; background: {{ learningBg }}; color: {{ learningFg }}"><i data-i="lightbulb" data-n aria-hidden="true"></i>Learning</a>
 </div>
@@ -125,7 +125,7 @@ div[data-theme="light"],nav[data-theme="light"]{--success:#15803d;--warning:#b45
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","playbooks","desk","receipts","learning","live","logs","connections","library","admin"],"default":"home"},"unit":{"editor":"enum","options":["ap","cs","proc"],"default":"ap"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":64}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","playbooks","desk","receipts","learning","live","workmap","analytics","logs","connections","language","library","admin"],"default":"home"},"unit":{"editor":"enum","options":["ap","cs","proc"],"default":"ap"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":64}}'>
 const OBS_UNITS = {
 ap: { name: 'Accounts Payable', role: 'AP lead', desk: 4, menu: '1 playbook live · 4 waiting on you', pill: '1 playbook live, 1 in shadow', sample: false,
 stats: [{ value: '4', label: 'Waiting on you' }, { value: '38', label: 'Runs today' }, { value: '86%', label: 'Handled without a person' }, { value: '$1.52', label: 'AI cost today' }],
@@ -175,12 +175,15 @@ const obsGetUnit = () => { let k = null; try { k = window.__obsUnit || window.se
 const obsSetUnit = (k) => { window.__obsUnit = k; try { window.sessionStorage.setItem('obs-unit', k); } catch (e) {} };
 const OBS_ORG = [
 { key: 'live', ic: 'radio', go: 'live', href: 'Live.dc.html', name: 'All activity', sub: 'Every unit, as it happens', live: true },
+{ key: 'workmap', ic: 'work map', go: 'workmap', href: 'WorkMap.dc.html', name: 'Work map', sub: 'Every kind of work, and who does it now' },
+{ key: 'analytics', ic: 'chart-column', go: 'analytics', href: 'Analytics.dc.html', name: 'Analytics', sub: 'Volume, speed, cost and quality' },
 { key: 'logs', ic: 'scroll-text', go: 'logs', href: 'Logs.dc.html', name: 'Logs', sub: 'Audit trail, system logs and traces' },
 { key: 'connections', ic: 'cable', go: 'connections', href: 'Connections.dc.html', name: 'Data connections', sub: 'The systems Observatory can reach' },
+{ key: 'language', ic: 'business language', go: 'language', href: 'Language.dc.html', name: 'Business language', sub: 'One meaning for vendor, invoice and order' },
 { key: 'library', ic: 'library', go: 'library', href: 'Library.dc.html', name: 'Skills, plugins and agents', sub: 'Agents and what they can do' },
 { key: 'admin', ic: 'settings', go: 'admin', href: 'Admin.dc.html', name: 'Admin', sub: 'What each unit can use, and its limits' }
 ];
-const OBS_FIND_FILES = { home: 'Main', describe: 'Describe', editor: 'Editor', rehearsal: 'Rehearsal', desk: 'Desk', receipt: 'Receipt', admin: 'Admin', live: 'Live', process: 'Process', connections: 'Connections', logs: 'Logs', learning: 'Learning', library: 'Library' };
+const OBS_FIND_FILES = { home: 'Main', describe: 'Describe', editor: 'Editor', rehearsal: 'Rehearsal', desk: 'Desk', receipt: 'Receipt', admin: 'Admin', live: 'Live', process: 'Process', connections: 'Connections', logs: 'Logs', learning: 'Learning', library: 'Library', analytics: 'Analytics', workmap: 'WorkMap', language: 'Language', xray: 'Xray', handover: 'Handover', autonomy: 'Autonomy' };
 const OBS_FIND_GROUPS = { need: 'Needs you', work: 'Runs and receipts', play: 'Playbooks and rules', people: 'People', setup: 'Skills, agents and data', page: 'Pages', act: 'Actions' };
 const OBS_FIND_SCOPES = [['all', 'All'], ['work', 'Work'], ['play', 'Playbooks'], ['people', 'People'], ['setup', 'Setup'], ['page', 'Pages'], ['act', 'Actions']];
 const OBS_FIND_IN = { all: null, work: ['need', 'work'], play: ['play'], people: ['people'], setup: ['setup'], page: ['page'], act: ['act'] };
@@ -231,11 +234,16 @@ const OBS_FIND = [
 ['page', 'receipt-text', 'Receipts', 'What happened, step by step', 'receipt', 'history paid done finished', 0],
 ['page', 'lightbulb', 'Learning', '5 suggestions from what your team does', 'learning', 'suggestion improve corrections', 0],
 ['page', 'radio', 'All activity', 'Every unit, as it happens', 'live', 'live monitor god mode pause stop feed', 8],
+['page', 'chart-column', 'Analytics', 'Volume, speed, cost and quality', 'analytics', 'analytics numbers metrics dashboard report reports alerts cost spend quality volume chart kpi targets trend', 0],
 ['page', 'scroll-text', 'Logs', 'Audit trail, system logs and traces', 'logs', 'audit history records export', 0],
 ['page', 'cable', 'Data connections', 'The systems Observatory can reach', 'connections', 'connection database sheet source', 0],
 ['page', 'library', 'Skills, plugins and agents', 'Agents and what they can do', 'library', 'library git versions agent skill plugin', 0],
 ['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
-['act', 'plus', 'Add a process', 'Describe it in your own words', 'describe', 'new create playbook describe process', 9],
+['act', 'plus', 'Add a process', 'Start from what your team already does', 'xray', 'new create playbook describe process watch found', 9],
+['page', 'work map', 'Work map', 'Every kind of work, and who does it now', 'workmap', 'map progress coverage convert next automation hours', 0],
+['page', 'business language', 'Business language', 'One meaning for vendor, invoice and order', 'language', 'objects vocabulary records match same vendor source of truth fields', 0],
+['page', 'handover', 'Handover of Vendor invoices', 'Who does each stage now', 'handover', 'handover takeover existing workflow procedure import shadow', 0],
+['page', 'level', 'How far Vendor invoices acts alone', 'Each kind of decision and its level', 'autonomy', 'autonomy level ladder evidence spot check ceiling', 0],
 ['act', 'play', 'Rehearse Vendor invoices on the last 30 days', 'Nothing is sent or paid', 'rehearsal', 'rehearsal replay test run', 0],
 ['act', 'plus', 'Add a data connection', 'Six short steps', 'connections', 'new create connection database sheet', 0],
 ['act', 'user-check', 'Grant All activity access', 'Person by person, per unit', 'admin', 'grant access role people', 0],

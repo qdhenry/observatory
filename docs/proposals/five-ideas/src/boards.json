@@ -1,0 +1,26 @@
+{
+  "Xray": {
+    "title": "What your team already does: Vendor invoices",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 2110}}
+  },
+  "Desk": {
+    "title": "Desk: Accounts Payable",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 1240}}
+  },
+  "Autonomy": {
+    "title": "How far it acts alone: Vendor invoices",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 1280}}
+  },
+  "Handover": {
+    "title": "Handover: Vendor invoices",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 1160}}
+  },
+  "Language": {
+    "title": "Business language",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 1700}}
+  },
+  "WorkMap": {
+    "title": "Work map",
+    "props": {"dark": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 1620}}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/proposals/five-ideas/prototype/Live.dc.html"
+        ],
+        "createdAt": "2026-11-28T00:28:35.359Z",
+        "reason": "Claude triage: the bordered list card at L261 has no padding of its own, but every child row insets its text by 20px at the sides and at least 8px top and bottom"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/proposals/five-ideas/project/WorkMap.dc.html"
+        ],
+        "createdAt": "2026-11-28T00:37:58.453Z",
+        "reason": "Claude triage: the flagged box wraps a table whose cells carry 14px by 20px padding, so no text touches the border"
+      }
+    ]
+  }
+}

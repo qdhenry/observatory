@@ -15,7 +15,9 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 - `app/` holds the NSH front end. It is built by the `nsh` command, not by Cargo, so the workspace excludes it. `app/App.tsx` is the entry and `app/nsh.json` is the app's configuration.
 - `docs/spec/` and `docs/prototype/` hold dated copies of the spec and the prototype. `docs/README.md` records the live links and export dates.
 - `scripts/lint.sh` is the back-end gate.
+- `docs/proposals/` holds proposals that are not in the spec yet, each with its screens, sources and evidence. Nothing there is a requirement until Q accepts it into the spec.
 - `plans/` holds implementation plans.
+- `PRODUCT.md` records confirmed product facts for design work: users, positioning, constraints, brand commitments and the accessibility standard. Read it before any front-end design work. Update it when Q confirms a product decision.
 
 ## Commands
 

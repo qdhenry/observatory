@@ -1,0 +1,46 @@
+{
+ "v": 3,
+ "createdOnFiles": {"v": 1, "at": "2026-11-28T00:50:00Z"},
+ "title": "Observatory · five proposals",
+ "launch": {"view": "canvas", "page": "proposals"},
+ "pages": [
+  {"id": "proposals", "name": "Proposed screens"},
+  {"id": "existing", "name": "Existing screens"},
+  {"id": "parts", "name": "Components"}
+ ],
+ "boards": {
+  "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 1000, "title": "1 · Unit home (Add a process now opens proposal 1)", "expand": "fill", "page": "existing"},
+  "Xray.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 2040, "title": "Proposal 1 · Watch first, then write", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "Language.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 1640, "title": "Proposal 2 · One business language", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "Handover.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 1100, "title": "Proposal 3 · Run beside what you have", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "Desk.dc.html": {"x": 4560, "y": 0, "w": 1440, "h": 1060, "title": "Proposal 4a · The Desk, by decision", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "Autonomy.dc.html": {"x": 6080, "y": 0, "w": 1440, "h": 1190, "title": "Proposal 4b · How far it acts alone", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "WorkMap.dc.html": {"x": 7600, "y": 0, "w": 1440, "h": 1540, "title": "Proposal 5 · Work map", "expand": "fill", "page": "proposals", "is_interactive": true},
+  "Describe.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 1860, "title": "2 · Describe a process", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Editor.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 1450, "title": "3 · Playbook editor (now with three pages)", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Rehearsal.dc.html": {"x": 4560, "y": 0, "w": 1440, "h": 1100, "title": "4 · Rehearsal results", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Receipt.dc.html": {"x": 6080, "y": 0, "w": 1440, "h": 1000, "title": "6 · Receipt", "expand": "fill", "page": "existing"},
+  "Admin.dc.html": {"x": 7600, "y": 0, "w": 1440, "h": 1490, "title": "7 · Admin", "expand": "fill", "page": "existing"},
+  "Live.dc.html": {"x": 9120, "y": 0, "w": 1440, "h": 1260, "title": "8 · All activity", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Process.dc.html": {"x": 0, "y": 2100, "w": 1440, "h": 1200, "title": "9 · Process drill-down", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Connections.dc.html": {"x": 1520, "y": 2100, "w": 1440, "h": 1200, "title": "10 · Data connections", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Logs.dc.html": {"x": 3040, "y": 2100, "w": 1440, "h": 1400, "title": "11 · Logs, audit and traces", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Learning.dc.html": {"x": 4560, "y": 2100, "w": 1440, "h": 2100, "title": "12 · Learning", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Library.dc.html": {"x": 6080, "y": 2100, "w": 1440, "h": 1500, "title": "13 · Skills, plugins and agents", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Analytics.dc.html": {"x": 7600, "y": 2100, "w": 1440, "h": 2200, "title": "14 · Analytics", "expand": "fill", "page": "existing", "is_interactive": true},
+  "Sidebar.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 64, "title": "Top navigation (two new Organization pages)", "page": "parts"}
+ },
+ "order": [
+  "Main.dc.html", "Xray.dc.html", "Language.dc.html", "Handover.dc.html", "Desk.dc.html", "Autonomy.dc.html", "WorkMap.dc.html",
+  "Describe.dc.html", "Editor.dc.html", "Rehearsal.dc.html", "Receipt.dc.html", "Admin.dc.html", "Live.dc.html", "Process.dc.html",
+  "Connections.dc.html", "Logs.dc.html", "Learning.dc.html", "Library.dc.html", "Analytics.dc.html", "Sidebar.dc.html"
+ ],
+ "notes": {
+  "title": {"x": 0, "y": -300, "text": "Observatory · five proposals, shown as screens", "kind": "title1", "maxW": 9040, "page": "proposals"},
+  "howto": {"x": 0, "y": 2200, "w": 560, "page": "proposals", "fill": "blue",
+   "text": "How to review\n\nThese six screens are proposals. None of them is in the spec yet.\n\n1. Watch first: pick a path, answer the four questions, and watch the draft and its score change.\n2. Business language: confirm a match, and settle the disagreement about payment terms.\n3. Handover: move a stage forward or back. Answer the question about the approval limit.\n4a. Desk: take the odd invoice out of the group, choose what your answer covers, then pay. Stop one payment in the 4:00 PM run. Do the three spot checks.\n4b. How far it acts alone: press Play 8 weeks. Click the highlighted number to change what it takes to move up.\n5. Work map: pick any tile.\n\nThe second page holds the existing screens, copied from the live prototype so that every link works. Three have a small change: Unit home (Add a process), Playbook editor (three pages under the title) and the navigation (two new Organization pages).\n\nAll names, vendors and numbers are sample data."}
+ },
+ "designSystems": [
+  {"title": "Bespoke Agentics Design System", "namespace": "bespokeagenticsdesignsystem_167e29", "artifact": "https://claude.ai/artifact/6e6pR79fkZeg9n7uQh3QHb", "version": "1791984076-6832", "copiedAt": "2026-11-26T20:12:00Z"}
+ ]
+}

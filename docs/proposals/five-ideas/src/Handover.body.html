@@ -1,0 +1,78 @@
+<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 1000px; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<dc-import name="Sidebar" theme="{{ theme }}" active="playbooks" hint-size="1440px,64px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">Vendor invoices</h1>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</x-import>
+</div>
+<!--frag:pbtabs-handover-->
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="ho-stages" style="flex: 1.7 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 12px">
+<h2 id="ho-stages" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-heading)">Who does each stage now</h2>
+<span aria-live="polite" style="font-size: 13px; color: var(--text-wordmark)">{{ summary }}</span>
+</div>
+<div style="display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ stages }}" as="sg" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-top: {{ sg.bt }}">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+<span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="{{ sg.ic }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ sg.name }}</span>
+<span style="font-size: 13px; color: var(--text-wordmark)">Before: {{ sg.was }}</span>
+</div>
+<div role="group" aria-label="{{ sg.aria }}" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
+<sc-for list="{{ sg.steps }}" as="sp" hint-placeholder-count="4">
+<button aria-pressed="{{ sp.pressed }}" disabled="{{ sp.off }}" onClick="{{ sp.pick }}" style="min-height: 44px; padding: 4px 6px; font: inherit; font-size: 13px; font-weight: {{ sp.weight }}; color: {{ sp.fg }}; background: {{ sp.bg }}; border: 0; border-radius: 6px; cursor: {{ sp.cursor }}">{{ sp.label }}</button>
+</sc-for>
+</div>
+<span style="font-size: 13px; color: {{ sg.noteInk }}"><i data-i="{{ sg.noteIc }}" aria-hidden="true" data-s="14"></i>{{ sg.note }}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; padding: 10px 14px; font-size: 14px; color: var(--text-heading); background: var(--surface-raised); border-radius: 10px"><i data-i="shield-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>The old way stays ready until you retire it, so a stage can go back in one step. Every move is logged.</p>
+</section>
+
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<section style="display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="upload" aria-hidden="true" style="color: var(--text-wordmark)"></i>What you already had</h2>
+<sc-for list="{{ sources }}" as="so" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border-subtle)">
+<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)"><i data-i="{{ so.ic }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ so.name }}</span>
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ so.found }}</span>
+</div>
+</sc-for>
+<div style="padding-top: 8px"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm"><i data-i="plus" aria-hidden="true"></i>Add a document or an automation</x-import></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="circle-help" aria-hidden="true" style="color: var(--text-wordmark)"></i>Three versions of one rule</h2>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="{{ qTone }}">{{ qLabel }}</x-import>
+</div>
+<p style="margin: 0; font-size: 15px; color: var(--text-heading)">Above what amount does a person approve a payment?</p>
+<dl style="margin: 0; display: flex; flex-direction: column">
+<sc-for list="{{ versions }}" as="vs" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--border-default)">
+<dt style="font-size: 14px; color: var(--text-primary)"><i data-i="{{ vs.ic }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ vs.who }}</dt>
+<dd style="margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-heading)">{{ vs.amount }}</dd>
+</div>
+</sc-for>
+</dl>
+<sc-if value="{{ qOpen }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm" on-click="{{ keep10 }}">Keep $10,000</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="ghost" size="sm" on-click="{{ use5 }}">Use $5,000, as written</x-import>
+</div></sc-if>
+<sc-if value="{{ qDone }}" hint-placeholder-val="{{ false }}"><p data-open style="margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-default); font-size: 14px; color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ qAnswer }}</p></sc-if>
+</section>
+
+</div>
+</div>
+</main>
+</div>

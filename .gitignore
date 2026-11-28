@@ -13,3 +13,11 @@ target/
 .DS_Store
 .idea/
 .vscode/
+.rig/
+
+# Browser test output, and the Design runtime used to preview proposal screens locally
+.playwright-mcp/
+docs/proposals/*/project/support.js
+
+# Design hook cache
+.impeccable/hook.cache.json

@@ -1,0 +1,104 @@
+<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 1000px; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<dc-import name="Sidebar" theme="{{ theme }}" active="language" hint-size="1440px,64px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">One meaning for each thing, in every system</h1>
+<p style="margin: 0; font-size: 15px; color: var(--text-wordmark)">Rules, access and hidden fields are set once here. Observatory proposes, a person confirms.</p>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{ stats }}" as="st" hint-placeholder-count="4">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.StatCard" value="{{ st.value }}" label="{{ st.label }}"></x-import>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-label="Things the business runs on" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ objects }}" as="o" hint-placeholder-count="5">
+<button aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; text-align: left; font: inherit; color: var(--text-primary); background: {{ o.bg }}; border: 1px solid {{ o.border }}; border-radius: 14px; cursor: pointer">
+<span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="business language" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ o.name }}</span><sc-if value="{{ o.hasTodo }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="warning">{{ o.todo }}</x-import></sc-if></span>
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ o.sub }}</span>
+</button>
+</sc-for>
+</section>
+
+<article aria-live="polite" style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; padding: 28px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ sel.count }}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-heading)">{{ sel.name }}</h2>
+<p style="margin: 0; font-size: 15px; color: var(--text-heading)">{{ sel.meaning }}</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="cable" aria-hidden="true" style="color: var(--text-wordmark)"></i>Where it lives</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{ sel.homes }}" as="hm" hint-placeholder-count="3">
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--border-subtle)"><span style="font-size: 15px; color: var(--text-heading)"><i data-i="{{ hm.ic }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ hm.sys }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ hm.what }}</span></li>
+</sc-for>
+</ul>
+</div>
+
+<sc-if value="{{ isVendor }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="table-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Its fields</h3><span style="font-size: 13px; color: var(--text-wordmark)">Set once. Applies in 3 systems and 4 playbooks.</span></div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px">
+<thead><tr>
+<th scope="col" style="padding: 8px 16px 8px 0; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Field</th>
+<th scope="col" style="padding: 8px 16px 8px 0; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">The true value comes from</th>
+<th scope="col" style="padding: 8px 0; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Hidden from</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ fields }}" as="fd" hint-placeholder-count="5">
+<tr><td style="padding: 12px 16px 12px 0; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-heading)">{{ fd.name }}</td><td style="padding: 12px 16px 12px 0; border-top: 1px solid var(--border-default); color: var(--text-primary)">{{ fd.from }}</td><td style="padding: 12px 0; border-top: 1px solid var(--border-default); color: {{ fd.ink }}"><i data-i="{{ fd.ic }}" aria-hidden="true" data-s="14"></i>{{ fd.hidden }}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px"><h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="matched" aria-hidden="true" style="color: var(--text-wordmark)"></i>Is this the same vendor?</h3><span style="font-size: 13px; color: var(--text-wordmark)">{{ matchNote }}</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{ matches }}" as="mt" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--border-default)">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ mt.a }}<span data-flow="idle" aria-hidden="true"><b></b></span>{{ mt.b }}</span>
+<span style="font-size: 13px; color: {{ mt.ink }}">{{ mt.why }}</span>
+<sc-if value="{{ mt.open }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm" on-click="{{ mt.same }}"><i data-i="check" aria-hidden="true"></i>Same vendor</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="ghost" size="sm" on-click="{{ mt.diff }}">Different</x-import>
+</div></sc-if>
+<sc-if value="{{ mt.done }}" hint-placeholder-val="{{ false }}"><div data-open style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--interactive-subtle)"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ mt.answer }}</span><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="ghost" size="sm" on-click="{{ mt.undo }}">Undo</x-import></div></sc-if>
+</li>
+</sc-for>
+</ul>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 10px; background: var(--surface-raised)">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="circle-alert" aria-hidden="true" style="color: var(--warning)"></i>Two systems disagree</h3>
+<p style="margin: 0; font-size: 14px; color: var(--text-heading)">Brightline Supply pays in 30 days according to NetSuite, and in 45 days according to the Vendor tracker. Vendor invoices reads this field to set the due date.</p>
+<sc-if value="{{ conflictOpen }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm" on-click="{{ conflictA }}">NetSuite is right</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="ghost" size="sm" on-click="{{ conflictB }}">The tracker is right</x-import>
+</div></sc-if>
+<sc-if value="{{ conflictDone }}" hint-placeholder-val="{{ false }}"><p data-open style="margin: 0; font-size: 14px; font-weight: 600; color: var(--success)"><i data-i="check" aria-hidden="true"></i>{{ conflictAnswer }}</p></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOther }}" hint-placeholder-val="{{ false }}">
+<p role="note" style="margin: 0; padding: 14px 20px; font-size: 14px; color: var(--text-primary); background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 14px">Sample object. Only Vendor has its fields and matches filled in.</p>
+</sc-if>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="book-open" aria-hidden="true" style="color: var(--text-wordmark)"></i>Used by</h3>
+<p style="margin: 0; font-size: 14px; color: var(--text-primary)">{{ sel.used }}</p>
+</div>
+</article>
+
+</div>
+</main>
+</div>

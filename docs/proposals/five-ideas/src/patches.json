@@ -1,0 +1,55 @@
+{
+  "Sidebar": [
+    {
+      "why": "fix: the Desk count was 4.49 to 1 against the active tab, under the 4.5 rule; give it a plain background",
+      "find": "padding: 2px 8px; border-radius: 9999px; background: var(--interactive-active); color: var(--accent)\">{{ deskCount }}",
+      "replace": "padding: 2px 8px; border-radius: 9999px; background: var(--surface-default); color: var(--accent)\">{{ deskCount }}"
+    },
+    {
+      "why": "let the navigation mark the two new organisation pages as current",
+      "find": "\"options\":[\"home\",\"playbooks\",\"desk\",\"receipts\",\"learning\",\"live\",\"analytics\",\"logs\",\"connections\",\"library\",\"admin\"]",
+      "replace": "\"options\":[\"home\",\"playbooks\",\"desk\",\"receipts\",\"learning\",\"live\",\"workmap\",\"analytics\",\"logs\",\"connections\",\"language\",\"library\",\"admin\"]"
+    },
+    {
+      "why": "add Work map to the Organization menu, after All activity",
+      "find": "{ key: 'live', ic: 'radio', go: 'live', href: 'Live.dc.html', name: 'All activity', sub: 'Every unit, as it happens', live: true },",
+      "replace": "{ key: 'live', ic: 'radio', go: 'live', href: 'Live.dc.html', name: 'All activity', sub: 'Every unit, as it happens', live: true },\n{ key: 'workmap', ic: 'work map', go: 'workmap', href: 'WorkMap.dc.html', name: 'Work map', sub: 'Every kind of work, and who does it now' },"
+    },
+    {
+      "why": "add Business language to the Organization menu, after Data connections",
+      "find": "{ key: 'connections', ic: 'cable', go: 'connections', href: 'Connections.dc.html', name: 'Data connections', sub: 'The systems Observatory can reach' },",
+      "replace": "{ key: 'connections', ic: 'cable', go: 'connections', href: 'Connections.dc.html', name: 'Data connections', sub: 'The systems Observatory can reach' },\n{ key: 'language', ic: 'business language', go: 'language', href: 'Language.dc.html', name: 'Business language', sub: 'One meaning for vendor, invoice and order' },"
+    },
+    {
+      "why": "let search open the new pages",
+      "find": "learning: 'Learning', library: 'Library', analytics: 'Analytics' }",
+      "replace": "learning: 'Learning', library: 'Library', analytics: 'Analytics', workmap: 'WorkMap', language: 'Language', xray: 'Xray', handover: 'Handover', autonomy: 'Autonomy' }"
+    },
+    {
+      "why": "Add a process now starts from what the team already does",
+      "find": "['act', 'plus', 'Add a process', 'Describe it in your own words', 'describe', 'new create playbook describe process', 9],",
+      "replace": "['act', 'plus', 'Add a process', 'Start from what your team already does', 'xray', 'new create playbook describe process watch found', 9],\n['page', 'work map', 'Work map', 'Every kind of work, and who does it now', 'workmap', 'map progress coverage convert next automation hours', 0],\n['page', 'business language', 'Business language', 'One meaning for vendor, invoice and order', 'language', 'objects vocabulary records match same vendor source of truth fields', 0],\n['page', 'handover', 'Handover of Vendor invoices', 'Who does each stage now', 'handover', 'handover takeover existing workflow procedure import shadow', 0],\n['page', 'level', 'How far Vendor invoices acts alone', 'Each kind of decision and its level', 'autonomy', 'autonomy level ladder evidence spot check ceiling', 0],"
+    }
+  ],
+  "Main": [
+    {
+      "why": "Add a process opens the new first step",
+      "find": "<a href=\"Describe.dc.html\" style=\"display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px",
+      "replace": "<a href=\"Xray.dc.html\" style=\"display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px"
+    }
+  ],
+  "Editor": [
+    {
+      "why": "add the playbook's three pages under its title",
+      "find": "Draft</x-import>\n</div>\n</div>\n<div style=\"display: flex; flex-wrap: wrap; align-items: center; gap: 16px\">\n<ol aria-label=\"Playbook status\"",
+      "replace": "Draft</x-import>\n</div>\n<!--frag:pbtabs-rules-->\n</div>\n<div style=\"display: flex; flex-wrap: wrap; align-items: center; gap: 16px\">\n<ol aria-label=\"Playbook status\""
+    }
+  ],
+  "Describe": [
+    {
+      "why": "let the new first step open the access review directly",
+      "find": "listening: false, done: false, step: 'describe', left: {}, approved: false, adminOk: false };",
+      "replace": "listening: false, done: false, step: 'describe', left: {}, approved: false, adminOk: false };\ntry { if (window.sessionStorage.getItem('obs-open-access') === '1') { window.sessionStorage.removeItem('obs-open-access'); this.state.step = 'access'; } } catch (e) {}"
+    }
+  ]
+}

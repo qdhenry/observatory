@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playbook editor: Vendor invoices</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/styles.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/fonts.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/colors.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/typography.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/spacing.css">
+<link rel="stylesheet" href="ds/bespokeagenticsdesignsystem_167e29/tokens/effects.css">
+<script src="ds/bespokeagenticsdesignsystem_167e29/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-strong)}
+div[data-theme="light"],nav[data-theme="light"]{--success:#15803d;--warning:#b45309;--pill-color:#1d4ed8;--blue-300:#2563eb;--text-muted:#64748b}
+@media (max-width: 720px){
+[data-m="rail"]{flex:1 1 100% !important;border-right:0 !important;border-bottom:1px solid var(--border-default)}
+[data-m="rail"] > *{min-height:0 !important;height:auto !important}
+nav[aria-label="Main"]{min-height:0 !important;height:auto !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:6px !important;padding:8px 12px !important;overflow-x:auto;border-right:0 !important}
+nav[aria-label="Main"] > div{display:contents !important}
+nav[aria-label="Main"] > [data-m="brand"]{display:flex !important;flex:0 0 auto;padding:0 8px 0 4px !important}
+nav[aria-label="Main"] [data-m="brand"] > span + span,nav[aria-label="Main"] [data-m="user"]{display:none !important}
+[data-m="unitmenu"]{left:12px !important;right:12px !important;width:auto !important;max-width:none !important}
+nav[aria-label="Main"] a,nav[aria-label="Main"] button{flex:0 0 auto;width:auto !important;min-height:40px !important;gap:8px;white-space:nowrap}
+main{padding:20px 16px 32px !important;gap:20px !important}
+main h1{font-size:26px !important;line-height:1.15 !important}
+main,aside[role="dialog"]{overflow-wrap:anywhere}
+main th,main td{padding-left:12px !important;padding-right:12px !important}
+main [style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+main [style*="repeat(3"],main [style*="repeat(2"],aside[role="dialog"] [style*="repeat(2"]{grid-template-columns:minmax(0,1fr) !important}
+main article,main section[style*="padding: 24px"],main section[style*="padding: 28px"]{padding:16px !important}
+aside[role="dialog"] > div{padding-left:16px !important;padding-right:16px !important}
+}
+/* fx */
+:where([data-i]){--i:radial-gradient(circle,#000 22%,transparent 26%)}
+body div[data-theme],body nav[data-theme]{--gradient-brand:linear-gradient(135deg,#2563eb,#1d4ed8);--gradient-brand-hover:linear-gradient(135deg,#1d4ed8,#1e40af);--shadow-cta:0 1px 2px rgba(15,23,42,.2);--shadow-glow:none;--fill-danger:#b91c1c;--fill-primary:#2563eb}
+body div[data-theme="light"],body nav[data-theme="light"]{--accent:#1d4ed8;--success:#166534;--warning:#92400e;--error:#b91c1c;--text-muted:#475569;--fill-primary:#1d4ed8}
+body div[data-theme="dark"],body nav[data-theme="dark"]{--accent-strong:#2563eb;--text-secondary:#7f8fb5;--text-muted:#7f8fb5}
+body div[data-theme="dark"] a:hover{color:var(--accent)}
+span[style*="font-size: 10px"]{font-size:11.5px !important}
+[style*="letter-spacing: 0.06em"]:not([style*="uppercase"]){letter-spacing:0 !important}
+main textarea::placeholder,main input::placeholder,aside textarea::placeholder,aside input::placeholder{color:var(--text-wordmark);opacity:1}
+main p,main dd,main li,aside[role="dialog"] p,aside[role="dialog"] dd,aside[role="dialog"] li{text-wrap:pretty}
+[data-i]{display:inline-block;flex:none;width:1.15em;height:1.15em;min-width:14px;min-height:14px;margin-right:.4em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+[data-i][data-n]{margin-right:0}
+[data-i=""]{display:none}
+[data-i][data-a]{margin:0 0 0 .4em}
+[data-i][data-s="14"]{width:14px;height:14px}[data-i][data-s="16"]{width:16px;height:16px}[data-i][data-s="18"]{width:18px;height:18px}[data-i][data-s="20"]{width:20px;height:20px}[data-i][data-s="24"]{width:24px;height:24px}
+[data-i="running" i],[data-i="working" i],[data-i="loader-circle"],[data-spin]{animation:obs-spin 1s linear infinite}
+[data-sr]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width: 1420px){[data-m="find"] kbd{display:none !important}[data-m="find"]{padding:0 13px !important}}
+@media (min-width: 721px) and (max-width: 1360px){nav[aria-label="Main"]{padding-left:24px !important;padding-right:24px !important}nav[aria-label="Main"] a,nav[aria-label="Main"] button{padding-left:10px !important;padding-right:10px !important}nav[aria-label="Main"] [data-m="find"]{padding:0 13px !important}[data-m="user"]>span+span{display:none}[data-m="unitmenu"][aria-label="Switch unit"]{left:152px !important}[data-m="unitmenu"][aria-label="Organization"]{right:24px !important}}
+@media (max-width: 1260px){nav[aria-label="Main"] a>[data-i],nav[aria-label="Main"] button>[data-i]{display:none}nav[aria-label="Main"] [data-m="find"]>[data-i]{display:inline-block}}
+[data-m="rail"]:has([data-m="findpanel"]){z-index:50 !important}
+body div[data-theme="light"]{--viz-1:#2563eb;--viz-2:#e76624;--viz-3:#00a888;--viz-ghost:#94a3b8;--viz-track:#dbe6fb}
+body div[data-theme="dark"]{--viz-1:#338ced;--viz-2:#e76624;--viz-3:#00b894;--viz-ghost:#5d6b8c;--viz-track:#16284a}
+[data-col] [data-cross],[data-col] [data-dot]{opacity:0}
+[data-col]:hover [data-cross],[data-col]:hover [data-dot],[data-col]:focus-within [data-cross],[data-col]:focus-within [data-dot]{opacity:1}
+[data-col]:hover>button{background:var(--interactive-hover) !important}
+[data-col]>button:focus-visible{outline-offset:-2px !important}
+@media (min-width: 721px){[data-tip][data-col]>[role="tooltip"]{top:4px;left:calc(50% + 12px);width:220px}[data-tip][data-col][data-side="right"]>[role="tooltip"]{left:auto;right:calc(50% + 12px)}}
+[data-m="findpanel"] input:focus{outline:none}
+[data-m="find"][aria-expanded="true"]{visibility:hidden}
+[data-m="findpanel"] input::placeholder{color:var(--text-wordmark);opacity:1}
+[data-find-row=""]:hover,[data-m="find"]:hover{background:var(--interactive-hover) !important}
+@media (max-width: 720px){nav[aria-label="Main"]>[data-m="brand"]{order:-2}nav[aria-label="Main"] [data-m="find"]{order:-1;padding:0 12px !important}[data-m="find"] kbd,[data-find-keys]{display:none !important}[data-m="findpanel"]{top:8px !important}}
+[data-i="activity" i],[data-i="runs today" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E")}
+[data-i="arrow-down" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E")}
+[data-i="arrow-right" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E")}
+[data-i="arrow-up" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E")}
+[data-i="badge-check" i],[data-i="approval" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="blocked" i],[data-i="cancelled" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m4.9 4.9 14.2 14.2'/%3E%3C/svg%3E")}
+[data-i="accounts payable" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='12' x='2' y='6' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M6 12h.01M18 12h.01'/%3E%3C/svg%3E")}
+[data-i="book-open" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E")}
+[data-i="bot" i],[data-i="agent" i],[data-i="handled without a person" i],[data-i="tab agents" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8V4H8'/%3E%3Crect width='16' height='12' x='4' y='8' rx='2'/%3E%3Cpath d='M2 14h2'/%3E%3Cpath d='M20 14h2'/%3E%3Cpath d='M15 13v2'/%3E%3Cpath d='M9 13v2'/%3E%3C/svg%3E")}
+[data-i="building-2" i],[data-i="organisation" i],[data-i="organization" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z'/%3E%3Cpath d='M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2'/%3E%3Cpath d='M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M10 6h4'/%3E%3Cpath d='M10 10h4'/%3E%3Cpath d='M10 14h4'/%3E%3Cpath d='M10 18h4'/%3E%3C/svg%3E")}
+[data-i="cable" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1'/%3E%3Cpath d='M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9'/%3E%3Cpath d='M21 21v-2h-4'/%3E%3Cpath d='M3 5h4V3'/%3E%3Cpath d='M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3'/%3E%3C/svg%3E")}
+[data-i="calendar-check" i],[data-i="scheduled" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3Cpath d='m9 16 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="chart-column" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16'/%3E%3Cpath d='M18 17V9'/%3E%3Cpath d='M13 17V5'/%3E%3Cpath d='M8 17v-3'/%3E%3C/svg%3E")}
+[data-i="check" i],[data-i="published" i],[data-i="done" i],[data-i="allowed" i],[data-i="in the playbook" i],[data-i="ok" i],[data-i="finished" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+[data-i="circle-alert" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E")}
+[data-i="circle-check" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="next" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.1 2.182a10 10 0 0 1 3.8 0'/%3E%3Cpath d='M13.9 21.818a10 10 0 0 1-3.8 0'/%3E%3Cpath d='M17.609 3.721a10 10 0 0 1 2.69 2.7'/%3E%3Cpath d='M2.182 13.9a10 10 0 0 1 0-3.8'/%3E%3Cpath d='M20.279 17.609a10 10 0 0 1-2.7 2.69'/%3E%3Cpath d='M21.818 10.1a10 10 0 0 1 0 3.8'/%3E%3Cpath d='M3.721 6.391a10 10 0 0 1 2.7-2.69'/%3E%3Cpath d='M6.391 20.279a10 10 0 0 1-2.69-2.7'/%3E%3C/svg%3E")}
+[data-i="circle-dollar-sign" i],[data-i="paid" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8'/%3E%3Cpath d='M12 18V6'/%3E%3C/svg%3E")}
+[data-i="circle-help" i],[data-i="question" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E")}
+[data-i="no rule" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='9' x2='15' y1='15' y2='9'/%3E%3C/svg%3E")}
+[data-i="failed" i],[data-i="receipts marked wrong" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E")}
+[data-i="in review" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E")}
+[data-i="coins" i],[data-i="ai cost today" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M18.09 10.37A6 6 0 1 1 10.34 18'/%3E%3Cpath d='M7 6h1v4'/%3E%3Cpath d='m16.71 13.88.7.71-2.82 2.82'/%3E%3C/svg%3E")}
+[data-i="corner-down-right" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 10 20 15 15 20'/%3E%3Cpath d='M4 4v7a4 4 0 0 0 4 4h12'/%3E%3C/svg%3E")}
+[data-i="postgresql database" i],[data-i="mysql database" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5V19A9 3 0 0 0 21 19V5'/%3E%3Cpath d='M3 12A9 3 0 0 0 21 12'/%3E%3C/svg%3E")}
+[data-i="shadow" i],[data-i="read only" i],[data-i="new version in shadow" i],[data-i="read" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+[data-i="not shared" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E")}
+[data-i="signed" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='m9 15 2 2 4-4'/%3E%3C/svg%3E")}
+[data-i="tab context" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E")}
+[data-i="tab audit trail" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E")}
+[data-i="limit close" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 14 4-4'/%3E%3Cpath d='M3.34 19a10 10 0 1 1 17.32 0'/%3E%3C/svg%3E")}
+[data-i="tab proposals" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='18' r='3'/%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Cpath d='M13 6h3a2 2 0 0 1 2 2v7'/%3E%3Cline x1='6' x2='6' y1='9' y2='21'/%3E%3C/svg%3E")}
+[data-i="customer support" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z'/%3E%3Cpath d='M21 16v2a4 4 0 0 1-4 4h-5'/%3E%3C/svg%3E")}
+[data-i="history" i],[data-i="rehearsal" i],[data-i="tab history" i],[data-i="what happened afterwards" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3Cpath d='M12 7v5l4 2'/%3E%3C/svg%3E")}
+[data-i="hourglass" i],[data-i="waiting" i],[data-i="asked" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E")}
+[data-i="house" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E")}
+[data-i="inbox" i],[data-i="received" i],[data-i="decisions on the desk" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E")}
+[data-i="info" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E")}
+[data-i="sign in again" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='.5' fill='currentColor'/%3E%3C/svg%3E")}
+[data-i="layers" i],[data-i="every unit" i],[data-i="all" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z'/%3E%3Cpath d='m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65'/%3E%3Cpath d='m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'/%3E%3C/svg%3E")}
+[data-i="library" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6 4 14'/%3E%3Cpath d='M12 6v14'/%3E%3Cpath d='M8 8v12'/%3E%3Cpath d='M4 4v16'/%3E%3C/svg%3E")}
+[data-i="lightbulb" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E")}
+[data-i="link-2" i],[data-i="matched" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cline x1='8' x2='16' y1='12' y2='12'/%3E%3C/svg%3E")}
+[data-i="list-checks" i],[data-i="tab actions" i],[data-i="rule" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 17 2 2 4-4'/%3E%3Cpath d='m3 7 2 2 4-4'/%3E%3Cpath d='M13 6h8'/%3E%3Cpath d='M13 12h8'/%3E%3Cpath d='M13 18h8'/%3E%3C/svg%3E")}
+[data-i="loader-circle" i],[data-i="running" i],[data-i="working" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.219-8.56'/%3E%3C/svg%3E")}
+[data-i="minus" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
+[data-i="moon" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/%3E%3C/svg%3E")}
+[data-i="pause" i],[data-i="paused" i],[data-i="pause the process" i],[data-i="pause this run" i],[data-i="held" i],[data-i="paused by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E")}
+[data-i="read and write" i],[data-i="edits before sending" i],[data-i="write" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E")}
+[data-i="draft" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z'/%3E%3Cpath d='m15 5 3 3'/%3E%3C/svg%3E")}
+[data-i="play" i],[data-i="resume the process" i],[data-i="resume this run" i],[data-i="resume" i],[data-i="resumed by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E")}
+[data-i="plug" i],[data-i="connected" i],[data-i="plugin" i],[data-i="tab plugins" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22v-5'/%3E%3Cpath d='M9 8V2'/%3E%3Cpath d='M15 8V2'/%3E%3Cpath d='M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z'/%3E%3C/svg%3E")}
+[data-i="plus" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E")}
+[data-i="puzzle" i],[data-i="skill" i],[data-i="tab skills" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z'/%3E%3C/svg%3E")}
+[data-i="radio" i],[data-i="live" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.9 19.1C1 15.2 1 8.8 4.9 4.9'/%3E%3Cpath d='M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5'/%3E%3Cpath d='M19.1 4.9C23 8.8 23 15.1 19.1 19'/%3E%3C/svg%3E")}
+[data-i="receipt-text" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'/%3E%3Cpath d='M14 8H8'/%3E%3Cpath d='M16 12H8'/%3E%3Cpath d='M13 16H8'/%3E%3C/svg%3E")}
+[data-i="refresh-cw" i],[data-i="retried" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/%3E%3Cpath d='M8 16H3v5'/%3E%3C/svg%3E")}
+[data-i="tab traces" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='19' r='3'/%3E%3Cpath d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3C/svg%3E")}
+[data-i="scroll-text" i],[data-i="tab logs" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 12h-5'/%3E%3Cpath d='M15 8h-5'/%3E%3Cpath d='M19 17V5a2 2 0 0 0-2-2H4'/%3E%3Cpath d='M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3'/%3E%3C/svg%3E")}
+[data-i="search" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E")}
+[data-i="system" i],[data-i="tab system logs" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='8' x='2' y='2' rx='2' ry='2'/%3E%3Crect width='20' height='8' x='2' y='14' rx='2' ry='2'/%3E%3Cline x1='6' x2='6.01' y1='6' y2='6'/%3E%3Cline x1='6' x2='6.01' y1='18' y2='18'/%3E%3C/svg%3E")}
+[data-i="settings" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+[data-i="google sheets" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3Cline x1='3' x2='21' y1='9' y2='9'/%3E%3Cline x1='3' x2='21' y1='15' y2='15'/%3E%3Cline x1='9' x2='9' y1='9' y2='21'/%3E%3Cline x1='15' x2='15' y1='9' y2='21'/%3E%3C/svg%3E")}
+[data-i="shield-alert" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E")}
+[data-i="procurement" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='21' r='1'/%3E%3Ccircle cx='19' cy='21' r='1'/%3E%3Cpath d='M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12'/%3E%3C/svg%3E")}
+[data-i="sparkles" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'/%3E%3Cpath d='M20 3v4'/%3E%3Cpath d='M22 5h-4'/%3E%3Cpath d='M4 17v2'/%3E%3Cpath d='M5 18H3'/%3E%3C/svg%3E")}
+[data-i="split" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3h5v5'/%3E%3Cpath d='M8 3H3v5'/%3E%3Cpath d='M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3'/%3E%3Cpath d='m15 9 6-6'/%3E%3C/svg%3E")}
+[data-i="square" i],[data-i="stopped" i],[data-i="halted" i],[data-i="stopped by you" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3C/svg%3E")}
+[data-i="trending-up" i],[data-i="overrides rising" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 7 13.5 15.5 8.5 10.5 2 17'/%3E%3Cpolyline points='16 7 22 7 22 13'/%3E%3C/svg%3E")}
+[data-i="error" i],[data-i="warning" i],[data-i="warn" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E")}
+[data-i="undo-2" i],[data-i="returned to vendor" i],[data-i="rolled back" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/%3E%3C/svg%3E")}
+[data-i="user" i],[data-i="person" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E")}
+[data-i="user-check" i],[data-i="waiting on approval" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpolyline points='16 11 18 13 22 9'/%3E%3C/svg%3E")}
+[data-i="snowflake" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z'/%3E%3Cpath d='M6 18h12'/%3E%3Cpath d='M6 14h12'/%3E%3Crect width='12' height='12' x='6' y='10'/%3E%3C/svg%3E")}
+[data-i="x" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")}
+[data-i="zap" i],[data-i="action" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/svg%3E")}
+[data-flow]{position:relative;display:inline-block;flex:none;width:30px;height:16px;align-self:center;color:var(--text-wordmark)}
+[data-flow]::before{content:"";position:absolute;left:1px;right:2px;top:50%;height:1.5px;margin-top:-.75px;border-radius:1px;background:currentColor;opacity:.45}
+[data-flow]>b{position:absolute;right:1px;top:50%;width:6px;height:6px;margin-top:-3.5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.6;box-sizing:border-box}
+[data-flow]::after{content:"";position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--accent);opacity:0;animation:obs-flow 2.2s cubic-bezier(.45,0,.55,1) infinite;animation-delay:var(--d,0s)}
+[data-flow="idle"]::after,[data-flow="done"]::after{animation:none;opacity:0}
+[data-flow="paused"]::after{animation:none;opacity:.5;transform:translateX(10px);background:var(--text-wordmark)}
+[data-flow="done"]{color:var(--success)}
+[data-flow="done"]::before{opacity:.9;transform-origin:left center;animation:obs-grow 360ms cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s)}
+[data-flow="down"]{width:16px;height:22px}
+[data-flow="down"]::before{left:50%;right:auto;top:1px;bottom:2px;width:1.5px;height:auto;margin:0 0 0 -.75px}
+[data-flow="down"]>b{right:auto;left:50%;top:auto;bottom:1px;margin:0 0 0 -3px;transform:rotate(135deg)}
+[data-flow="down"]::after{left:50%;top:0;margin:0 0 0 -3px;animation-name:obs-flow-down}
+[data-flow]:nth-child(4){--d:.4s}[data-flow]:nth-child(6){--d:.8s}[data-flow]:nth-child(8){--d:1.2s}[data-flow]:nth-child(10){--d:1.6s}
+[data-flow="done"]:nth-child(4){--d:.25s}[data-flow="done"]:nth-child(6){--d:.5s}[data-flow="done"]:nth-child(8){--d:.75s}
+@keyframes obs-flow{0%{transform:translateX(0);opacity:0}18%{opacity:1}78%{opacity:1}100%{transform:translateX(22px);opacity:0}}
+@keyframes obs-flow-down{0%{transform:translateY(0);opacity:0}18%{opacity:1}78%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+[data-pulse]{position:relative;display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--success)}
+[data-pulse]::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:obs-pulse 2.2s cubic-bezier(.16,1,.3,1) infinite}
+[data-pulse="warn"]{background:var(--warning)}[data-pulse="accent"]{background:var(--accent)}
+[data-pulse="off"],[aria-pressed="false"]>[data-pulse]{background:var(--text-wordmark)}[data-pulse="off"]::after,[aria-pressed="false"]>[data-pulse]::after{animation:none;opacity:0}
+@keyframes obs-pulse{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(3);opacity:0}}
+@keyframes obs-spin{to{transform:rotate(360deg)}}
+[data-enter="a"]{animation:obs-in-a 520ms cubic-bezier(.16,1,.3,1)}[data-enter="b"]{animation:obs-in-b 520ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-in-a{from{opacity:0;transform:translateY(-10px);background:var(--interactive-hover)}}
+@keyframes obs-in-b{from{opacity:0;transform:translateY(-10px);background:var(--interactive-hover)}}
+[data-grow]{transform-origin:left center;animation:obs-grow 800ms cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes obs-grow{from{transform:scaleX(0)}}
+[data-open]{animation:obs-open 240ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-open{from{opacity:0;transform:translateY(-6px)}}
+aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
+@keyframes obs-slide{from{opacity:0;transform:translateX(28px)}}
+[data-chev]{transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion: reduce){
+[data-flow]::after{animation:none !important;opacity:0 !important}
+[data-flow="done"]::before,[data-grow],[data-open],[data-chev]{animation:none !important;transition:none !important}
+[data-pulse]::after{animation:none !important;transform:scale(1.9);opacity:.25}
+[data-i="running" i],[data-i="working" i],[data-i="loader-circle"],[data-spin]{animation:obs-fade 1.6s ease-in-out infinite !important}
+[data-enter],aside[role="dialog"]{animation:obs-fade-in 200ms ease-out !important}
+}
+@keyframes obs-fade{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes obs-fade-in{from{opacity:0}}
+
+[data-tip]{position:relative;display:inline-flex;align-items:center}
+[data-tip]>[role="tooltip"]{display:none;position:absolute;z-index:9;top:calc(100% + 8px);left:0;box-sizing:border-box;width:max-content;max-width:280px;padding:10px 12px;border-radius:10px;background:var(--text-heading);color:var(--surface-default);font-family:var(--font-body);font-size:13px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;box-shadow:0 8px 24px rgba(15,23,42,.18);pointer-events:none}
+[data-tip][data-side="right"]>[role="tooltip"]{left:auto;right:0}
+[data-tip]:hover>[role="tooltip"]{display:block;animation:obs-tip 150ms ease-out 200ms both}
+[data-tip]:focus-within>[role="tooltip"]{display:block;animation:obs-tip 150ms ease-out both}
+@keyframes obs-tip{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+[data-tip]>button:focus-visible,[data-d]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-d]:hover{background:var(--interactive-subtle)}
+@media (max-width: 720px){[data-ind]{padding-left:20px !important}[data-tip]>[role="tooltip"],[data-tip][data-side="right"]>[role="tooltip"]{position:fixed;top:auto;left:16px;right:16px;bottom:16px;width:auto;max-width:none;padding:14px 16px;font-size:14px}}
+@media (prefers-reduced-motion: reduce){[data-tip]>[role="tooltip"]{animation:none !important}}
+[data-i="layout-grid" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='7' x='3' y='3' rx='1'/%3E%3Crect width='7' height='7' x='14' y='3' rx='1'/%3E%3Crect width='7' height='7' x='14' y='14' rx='1'/%3E%3Crect width='7' height='7' x='3' y='14' rx='1'/%3E%3C/svg%3E")}
+[data-i="box" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5'/%3E%3Cpath d='M12 22V12'/%3E%3C/svg%3E")}
+[data-i="chevrons-up" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 11-5-5-5 5'/%3E%3Cpath d='m17 18-5-5-5 5'/%3E%3C/svg%3E")}
+[data-i="chevrons-down" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 6 5 5 5-5'/%3E%3Cpath d='m7 13 5 5 5-5'/%3E%3C/svg%3E")}
+[data-i="arrow-left-right" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3 4 7l4 4'/%3E%3Cpath d='M4 7h16'/%3E%3Cpath d='m16 21 4-4-4-4'/%3E%3Cpath d='M20 17H4'/%3E%3C/svg%3E")}
+[data-i="lock" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E")}
+[data-i="check-check" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 7 17l-5-5'/%3E%3Cpath d='m22 10-7.5 7.5L13 16'/%3E%3C/svg%3E")}
+[data-i="document" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E")}
+[data-i="watching" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+[data-i="work map" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='7' x='3' y='3' rx='1'/%3E%3Crect width='7' height='7' x='14' y='3' rx='1'/%3E%3Crect width='7' height='7' x='14' y='14' rx='1'/%3E%3Crect width='7' height='7' x='3' y='14' rx='1'/%3E%3C/svg%3E")}
+[data-i="business language" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5'/%3E%3Cpath d='M12 22V12'/%3E%3C/svg%3E")}
+[data-i="handover" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3 4 7l4 4'/%3E%3Cpath d='M4 7h16'/%3E%3Cpath d='m16 21 4-4-4-4'/%3E%3Cpath d='M20 17H4'/%3E%3C/svg%3E")}
+[data-i="level" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 11-5-5-5 5'/%3E%3Cpath d='m17 18-5-5-5 5'/%3E%3C/svg%3E")}
+[data-i="stepped down" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 6 5 5 5-5'/%3E%3Cpath d='m7 13 5 5 5-5'/%3E%3C/svg%3E")}
+[data-i="ceiling" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E")}
+[data-i="spot check" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 7 17l-5-5'/%3E%3Cpath d='m22 10-7.5 7.5L13 16'/%3E%3C/svg%3E")}
+[data-i="going ahead" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E")}
+[style*="font-size: 11px"]{font-size:11.5px !important}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 1390px; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<dc-import name="Sidebar" theme="{{ theme }}" active="playbooks" hint-size="1440px,64px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">Vendor invoices</h1>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="neutral"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</x-import>
+</div>
+<nav aria-label="Pages of this playbook" style="display: flex; flex-wrap: wrap; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
+<a href="Editor.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 4px 16px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--text-heading); background: var(--surface-default); border-radius: 6px"><i data-i="rule" aria-hidden="true"></i>Rules</a>
+<a href="Handover.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 4px 16px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--text-wordmark); background: transparent; border-radius: 6px"><i data-i="handover" aria-hidden="true"></i>Handover</a>
+<a href="Autonomy.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 4px 16px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--text-wordmark); background: transparent; border-radius: 6px"><i data-i="level" aria-hidden="true"></i>How far it acts alone</a>
+</nav>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<ol aria-label="Playbook status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase">
+<li style="padding: 6px 12px; border-radius: 9999px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
+<li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="rehearsal" aria-hidden="true" data-s="14"></i>Rehearsal</li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
+<li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="shadow" aria-hidden="true" data-s="14"></i>Shadow</li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
+<li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</li>
+</ol>
+<a href="Rehearsal.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</a>
+</div>
+</header>
+
+<section aria-label="Stages of an invoice" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Each invoice moves through these stages</span>
+<span style="font-size: 13px; color: var(--text-wordmark)"><span data-pulse aria-hidden="true" style="margin-right: 8px; vertical-align: 1px"></span>Live counts</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="inbox" aria-hidden="true" style="color: var(--text-wordmark)"></i>Received <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">6</span></span>
+<span data-flow aria-hidden="true"><b></b></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="link-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Matched <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">2</span></span>
+<span data-flow aria-hidden="true"><b></b></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Waiting on approval <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">4</span></span>
+<span data-flow aria-hidden="true"><b></b></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="calendar-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Scheduled <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">31</span></span>
+<span data-flow aria-hidden="true"><b></b></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-heading)"><i data-i="circle-dollar-sign" aria-hidden="true" style="color: var(--text-wordmark)"></i>Paid</span>
+<span style="margin-left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px dashed var(--border-default); color: var(--text-wordmark)"><i data-i="undo-2" aria-hidden="true" style="color: var(--text-wordmark)"></i>Returned to vendor <span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--accent)">3</span></span>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-label="Rules" style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">1 · Take in the invoice</h2>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">247 in the last 30 days</span>
+</div>
+<div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
+<span><button onClick="{{ chip.c1.open }}" aria-expanded="{{ chip.c1.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c1.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c1.label }}</button> in <button onClick="{{ chip.c2.open }}" aria-expanded="{{ chip.c2.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c2.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c2.label }}</button></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
+<span><button onClick="{{ chip.c3.open }}" aria-expanded="{{ chip.c3.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c3.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c3.label }}</button> and move it to <button onClick="{{ chip.c4.open }}" aria-expanded="{{ chip.c4.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c4.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c4.label }}</button></span>
+</div>
+<sc-if value="{{ ed.r1 }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Change this value" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface-raised); border: 1px solid var(--accent-strong); border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ edWhat }}</span>
+<button onClick="{{ edClose }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Close</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ edOptions }}" as="eo" hint-placeholder-count="3">
+<button onClick="{{ eo.pick }}" aria-pressed="{{ eo.pressed }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: {{ eo.fg }}; background: {{ eo.bg }}; border: 1px solid {{ eo.border }}; border-radius: 9999px; cursor: pointer">{{ eo.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ed-text-1" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input id="ed-text-1" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
+</div>
+</sc-if>
+<sc-if value="{{ res.r1 }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ resTitle }}</span>
+<sc-for list="{{ resLines }}" as="rl" hint-placeholder-count="3">
+<span style="font-size: 14px; line-height: 1.5; color: var(--text-primary)">{{ rl.text }}</span>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ resKeep }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button><button onClick="{{ resUndo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Undo</button></div>
+</div>
+</sc-if>
+</article>
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">2 · Pay what matches</h2>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">would pay {{ payCount }} of 247</span>
+</div>
+<div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
+<span>an invoice is <button onClick="{{ chip.c5.open }}" aria-expanded="{{ chip.c5.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c5.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c5.label }}</button></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="split" aria-hidden="true" data-s="14"></i>If</span>
+<span>it <button onClick="{{ chip.c6.open }}" aria-expanded="{{ chip.c6.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c6.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c6.label }}</button> within <button onClick="{{ chip.tol.open }}" aria-expanded="{{ chip.tol.expanded }}" title="Click to change" style="font: inherit; font-weight: 700; color: #ffffff; background: var(--fill-primary); border: 1px solid {{ chip.tol.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.tol.label }}</button> <span style="font-size: 13px; color: var(--text-wordmark)">click any highlighted value to change it</span></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
+<span><button onClick="{{ chip.c7.open }}" aria-expanded="{{ chip.c7.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c7.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c7.label }}</button> on <button onClick="{{ chip.c8.open }}" aria-expanded="{{ chip.c8.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c8.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c8.label }}</button> and move it to <button onClick="{{ chip.c9.open }}" aria-expanded="{{ chip.c9.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c9.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c9.label }}</button></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warning); line-height: 32px"><i data-i="shield-alert" aria-hidden="true" data-s="14"></i>Unless</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the vendor is <button onClick="{{ chip.c10.open }}" aria-expanded="{{ chip.c10.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c10.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c10.label }}</button>, then <button onClick="{{ chip.c11.open }}" aria-expanded="{{ chip.c11.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c11.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c11.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">9 times</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>the amount is over <button onClick="{{ chip.c12.open }}" aria-expanded="{{ chip.c12.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c12.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c12.label }}</button>, then <button onClick="{{ chip.c13.open }}" aria-expanded="{{ chip.c13.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c13.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c13.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">12 times</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><span>Dana is <button onClick="{{ chip.c14.open }}" aria-expanded="{{ chip.c14.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c14.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c14.label }}</button>, then <button onClick="{{ chip.c15.open }}" aria-expanded="{{ chip.c15.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c15.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c15.label }}</button></span><span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">2 times</span></li>
+<li><button style="font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: transparent; border: 1px dashed var(--border-accent); border-radius: 6px; padding: 6px 12px; min-height: 36px; cursor: pointer"><i data-i="plus" aria-hidden="true"></i>Add an exception</button></li>
+</ul>
+</div>
+<sc-if value="{{ ed.r2 }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Change this value" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface-raised); border: 1px solid var(--accent-strong); border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ edWhat }}</span>
+<button onClick="{{ edClose }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Close</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ edOptions }}" as="eo" hint-placeholder-count="3">
+<button onClick="{{ eo.pick }}" aria-pressed="{{ eo.pressed }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: {{ eo.fg }}; background: {{ eo.bg }}; border: 1px solid {{ eo.border }}; border-radius: 9999px; cursor: pointer">{{ eo.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ed-text-2" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input id="ed-text-2" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
+</div>
+</sc-if>
+<sc-if value="{{ res.r2 }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ resTitle }}</span>
+<sc-for list="{{ resLines }}" as="rl" hint-placeholder-count="3">
+<span style="font-size: 14px; line-height: 1.5; color: var(--text-primary)">{{ rl.text }}</span>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ resKeep }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button><button onClick="{{ resUndo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Undo</button></div>
+</div>
+</sc-if>
+</article>
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">3 · Send back invoices without a PO</h2>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">11 in the last 30 days</span>
+</div>
+<div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
+<span>an invoice has <button onClick="{{ chip.c16.open }}" aria-expanded="{{ chip.c16.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c16.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c16.label }}</button></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
+<span><button onClick="{{ chip.c17.open }}" aria-expanded="{{ chip.c17.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c17.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c17.label }}</button> asking for one and move it to <button onClick="{{ chip.c18.open }}" aria-expanded="{{ chip.c18.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c18.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c18.label }}</button></span>
+</div>
+<sc-if value="{{ ed.r3 }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Change this value" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface-raised); border: 1px solid var(--accent-strong); border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ edWhat }}</span>
+<button onClick="{{ edClose }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Close</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ edOptions }}" as="eo" hint-placeholder-count="3">
+<button onClick="{{ eo.pick }}" aria-pressed="{{ eo.pressed }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: {{ eo.fg }}; background: {{ eo.bg }}; border: 1px solid {{ eo.border }}; border-radius: 9999px; cursor: pointer">{{ eo.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ed-text-3" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input id="ed-text-3" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
+</div>
+</sc-if>
+<sc-if value="{{ res.r3 }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ resTitle }}</span>
+<sc-for list="{{ resLines }}" as="rl" hint-placeholder-count="3">
+<span style="font-size: 14px; line-height: 1.5; color: var(--text-primary)">{{ rl.text }}</span>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ resKeep }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button><button onClick="{{ resUndo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Undo</button></div>
+</div>
+</sc-if>
+</article>
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)">4 · Chase slow approvals</h2>
+<span style="font-family: var(--font-mono); font-size: 12.5px; color: var(--text-wordmark)">5 in the last 30 days</span>
+</div>
+<div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); row-gap: 10px; font-size: 16px; line-height: 2">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="zap" aria-hidden="true" data-s="14"></i>When</span>
+<span>an invoice has been <button onClick="{{ chip.c19.open }}" aria-expanded="{{ chip.c19.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c19.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c19.label }}</button> for <button onClick="{{ chip.c20.open }}" aria-expanded="{{ chip.c20.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c20.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c20.label }}</button></span>
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); line-height: 32px"><i data-i="corner-down-right" aria-hidden="true" data-s="14"></i>Then</span>
+<span><button onClick="{{ chip.c21.open }}" aria-expanded="{{ chip.c21.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c21.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c21.label }}</button> and tell <button onClick="{{ chip.c22.open }}" aria-expanded="{{ chip.c22.expanded }}" title="Click to change" style="font: inherit; font-weight: 500; color: var(--accent); background: var(--interactive-hover); border: 1px solid {{ chip.c22.border }}; border-radius: 6px; padding: 3px 9px; cursor: pointer">{{ chip.c22.label }}</button></span>
+</div>
+<sc-if value="{{ ed.r4 }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Change this value" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface-raised); border: 1px solid var(--accent-strong); border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ edWhat }}</span>
+<button onClick="{{ edClose }}" style="min-height: 36px; padding: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; cursor: pointer; text-align: left">Close</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ edOptions }}" as="eo" hint-placeholder-count="3">
+<button onClick="{{ eo.pick }}" aria-pressed="{{ eo.pressed }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: {{ eo.fg }}; background: {{ eo.bg }}; border: 1px solid {{ eo.border }}; border-radius: 9999px; cursor: pointer">{{ eo.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ed-text-4" style="font-size: 14px; color: var(--text-heading)">Or say it in your own words</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input id="ed-text-4" type="text" value="{{ edText }}" placeholder="{{ edHint }}" onChange="{{ edSetText }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; flex: 1 1 260px; width: auto">
+<button onClick="{{ edApply }}" style="min-height: 44px; padding: 4px 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--fill-primary); border: 1px solid var(--fill-primary); border-radius: 6px; cursor: pointer"><i data-i="refresh-cw" aria-hidden="true"></i>Apply and re-check</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">A preset changes this value only. Your own words make Observatory re-read every rule and show what else would change.</p>
+</div>
+</sc-if>
+<sc-if value="{{ res.r4 }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ resTitle }}</span>
+<sc-for list="{{ resLines }}" as="rl" hint-placeholder-count="3">
+<span style="font-size: 14px; line-height: 1.5; color: var(--text-primary)">{{ rl.text }}</span>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ resKeep }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button><button onClick="{{ resUndo }}" style="min-height: 44px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Undo</button></div>
+</div>
+</sc-if>
+</article>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="more" style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Add a rule in your own words</label>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Input" id="more" placeholder="For example: if the bank details changed recently, ask Dana first"></x-import>
+</div>
+</section>
+
+<aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--surface-raised); border: 1px solid var(--border-accent); border-radius: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="circle-help" aria-hidden="true" style="color: var(--text-wordmark)"></i>Questions from Observatory</h2>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="warning">{{ openLabel }}</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; color: var(--text-heading)">What should happen when an invoice is over your tolerance but within 5% of its PO?</p>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">{{ gapCount }} invoices in the last 30 days fall in this gap.</p>
+<sc-if value="{{ q1Open }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="secondary" size="sm" on-click="{{ answerDesk }}"><i data-i="inbox" aria-hidden="true"></i>Send to the Desk</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Button" variant="ghost" size="sm" on-click="{{ answerPay }}">Pay anyway</x-import>
+</div>
+</sc-if>
+<sc-if value="{{ q1Done }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--interactive-subtle); font-size: 14px; color: var(--text-heading)">Added to rule 2 as an exception: {{ q1Answer }}</p>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border-default)">
+<p style="margin: 0; font-size: 15px; color: var(--text-heading)">Who approves when Dana is out?</p>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">You answered: Lee. Added to rule 2.</p>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="book-open" aria-hidden="true" style="color: var(--text-wordmark)"></i>Definitions used here</h2>
+<dl style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<dt style="font-size: 14px; font-weight: 600; color: var(--accent)">New vendor</dt>
+<dd style="margin: 0; font-size: 13px; color: var(--text-wordmark)">No paid invoice from them in the last 12 months. Shared by all of Finance.</dd>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<dt style="font-size: 14px; font-weight: 600; color: var(--accent)">Matches a PO</dt>
+<dd style="margin: 0; font-size: 13px; color: var(--text-wordmark)">Same vendor and PO number, total within the tolerance you set.</dd>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<dt style="font-size: 14px; font-weight: 600; color: var(--accent)">Due date</dt>
+<dd style="margin: 0; font-size: 13px; color: var(--text-wordmark)">From the invoice, or 30 days after receipt when it has none.</dd>
+</div>
+</dl>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-heading)"><i data-i="puzzle" aria-hidden="true" style="color: var(--text-wordmark)"></i>Skills this playbook uses</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Tag">Read a vendor invoice</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Tag">Match invoice to PO</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Tag">Reply in our vendor voice</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Tag">NetSuite</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Tag">Gmail</x-import>
+</div>
+</section>
+
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1390}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tolIndex: 1, q1: null };
+}
+renderVals() {
+const tols = [
+{ label: '1%', pay: 164, gap: 48 },
+{ label: '2%', pay: 182, gap: 30 },
+{ label: '5%', pay: 212, gap: 0 }
+];
+const t = tols[this.state.tolIndex];
+const q1 = this.state.q1;
+const chipDefs = {"c1": {"r": 1, "v": "a vendor invoice arrives", "what": "What starts this rule", "o": ["a vendor invoice arrives", "a credit note arrives", "a vendor statement arrives"]}, "c2": {"r": 1, "v": "the ap@ inbox", "what": "Where it arrives", "o": ["the ap@ inbox", "the vendor portal", "a shared drive folder"]}, "c3": {"r": 1, "v": "read the invoice", "what": "What Observatory does", "o": ["read the invoice", "read the invoice and its attachments"]}, "c4": {"r": 1, "v": "Received", "what": "Which stage", "o": ["Received", "Matched", "Waiting on approval", "Scheduled", "Paid", "Returned to vendor"]}, "c5": {"r": 2, "v": "Received", "what": "Which stage", "o": ["Received", "Matched", "Waiting on approval", "Scheduled", "Paid", "Returned to vendor"]}, "c6": {"r": 2, "v": "matches a PO", "what": "What it must match", "o": ["matches a PO", "matches a PO and a goods receipt", "matches a contract"]}, "c7": {"r": 2, "v": "schedule payment", "what": "What Observatory does", "o": ["schedule payment", "ask before paying", "pay right away"]}, "c8": {"r": 2, "v": "its due date", "what": "When to pay", "o": ["its due date", "3 days before it is due", "the next payment run"]}, "c9": {"r": 2, "v": "Scheduled", "what": "Which stage", "o": ["Received", "Matched", "Waiting on approval", "Scheduled", "Paid", "Returned to vendor"]}, "c10": {"r": 2, "v": "new", "what": "Which vendors", "o": ["new", "new or has changed bank details", "not on the approved list"]}, "c11": {"r": 2, "v": "ask Dana to approve", "what": "Who is asked", "o": ["ask Dana to approve", "ask Maya to approve", "ask the controller to approve"]}, "c12": {"r": 2, "v": "$10,000", "what": "The limit", "o": ["$5,000", "$10,000", "$25,000"]}, "c13": {"r": 2, "v": "ask Dana to approve", "what": "Who is asked", "o": ["ask Dana to approve", "ask Maya to approve", "ask the controller to approve"]}, "c14": {"r": 2, "v": "out of office", "what": "When this applies", "o": ["out of office", "out for more than 1 day"]}, "c15": {"r": 2, "v": "ask Lee instead", "what": "Who is asked instead", "o": ["ask Lee instead", "ask Maya instead"]}, "tol": {"r": 2, "v": "2%", "what": "How close it must be", "o": ["1%", "2%", "5%"]}, "c16": {"r": 3, "v": "no PO number", "what": "What is missing", "o": ["no PO number", "no PO number or a closed PO"]}, "c17": {"r": 3, "v": "reply to the vendor", "what": "What Observatory does", "o": ["reply to the vendor", "reply and copy the buyer"]}, "c18": {"r": 3, "v": "Returned to vendor", "what": "Which stage", "o": ["Received", "Matched", "Waiting on approval", "Scheduled", "Paid", "Returned to vendor"]}, "c19": {"r": 4, "v": "Waiting on approval", "what": "Which stage", "o": ["Received", "Matched", "Waiting on approval", "Scheduled", "Paid", "Returned to vendor"]}, "c20": {"r": 4, "v": "3 days", "what": "How long", "o": ["1 day", "3 days", "5 days"]}, "c21": {"r": 4, "v": "remind the approver", "what": "What Observatory does", "o": ["remind the approver", "remind the approver and their backup"]}, "c22": {"r": 4, "v": "me", "what": "Who is told", "o": ["me", "Maya", "the AP lead"]}};
+chipDefs.tol.v = t.label;
+const cs0 = { vals: {}, edit: null, text: '', res: null, ruleText: '', ruleRes: null };
+const cs = this.state.chipState || cs0;
+const setCs = (p) => this.setState({ chipState: { ...(this.state.chipState || cs0), ...p } });
+const cval = (id) => (cs.vals[id] !== undefined ? cs.vals[id] : chipDefs[id].v);
+const ruleNames = { 1: 'Take in the invoice', 2: 'Pay what matches', 3: 'Send back invoices without a PO', 4: 'Chase slow approvals' };
+const recheck = (r, first) => [first].concat([1, 2, 3, 4].filter((k) => k !== r).map((k) => 'Rule ' + k + ', ' + ruleNames[k] + ': re-checked against your change, still consistent.'), ['Stages and definitions: re-checked, nothing new needed.', 'Replayed the last 30 days: 6 of 247 invoices would be handled differently. Rehearse to review them before anything goes live.']);
+const applyChip = (id, raw, free) => {
+const d = chipDefs[id];
+const val = String(raw || '').trim();
+const prev = cval(id);
+if (!val || val === prev) { setCs({ edit: null, text: '' }); return; }
+const vals = { ...cs.vals, [id]: val };
+if (id === 'tol') { const ti = tols.findIndex((x) => x.label === val); if (ti >= 0) { delete vals.tol; this.setState({ tolIndex: ti }); } }
+setCs({ vals, edit: null, text: '',
+res: { r: d.r, id, prev, hadPrev: cs.vals[id] !== undefined,
+title: free ? 'Observatory re-read the whole playbook with your change' : 'Rule ' + d.r + ' changed',
+lines: free ? recheck(d.r, 'Rule ' + d.r + ', ' + ruleNames[d.r] + ': "' + prev + '" now follows your words, "' + val + '".') : ['"' + prev + '" is now "' + val + '".', 'Replayed the last 30 days with the new value. No other rule needed to change.'] } });
+};
+const chip = {};
+Object.keys(chipDefs).forEach((id) => {
+chip[id] = { label: cval(id), expanded: cs.edit === id ? 'true' : 'false', border: cs.edit === id ? 'var(--accent-strong)' : 'var(--border-accent)',
+open: () => setCs({ edit: cs.edit === id ? null : id, text: '', res: null }) };
+});
+const edDef = cs.edit ? chipDefs[cs.edit] : null;
+const edCur = cs.edit ? cval(cs.edit) : '';
+const chipVals = {
+chip,
+ed: { r1: !!edDef && edDef.r === 1, r2: !!edDef && edDef.r === 2, r3: !!edDef && edDef.r === 3, r4: !!edDef && edDef.r === 4 },
+edWhat: edDef ? edDef.what + ' · now "' + edCur + '"' : '',
+edOptions: edDef ? edDef.o.map((o) => ({ label: o, pressed: o === edCur ? 'true' : 'false', fg: o === edCur ? '#ffffff' : 'var(--text-heading)', bg: o === edCur ? 'var(--accent-strong)' : 'var(--surface-default)', border: o === edCur ? 'var(--accent)' : 'var(--border-default)', pick: () => applyChip(cs.edit, o, false) })) : [],
+edText: cs.text, edHint: edDef ? 'For example: ' + edDef.o[edDef.o.length - 1] + ', but only for vendors we have paid before' : '',
+edSetText: (e) => setCs({ text: e.target.value }),
+edApply: () => applyChip(cs.edit, cs.text, true),
+edClose: () => setCs({ edit: null, text: '' }),
+res: { r1: !!cs.res && cs.res.r === 1, r2: !!cs.res && cs.res.r === 2, r3: !!cs.res && cs.res.r === 3, r4: !!cs.res && cs.res.r === 4 },
+resTitle: cs.res ? cs.res.title : '',
+resLines: cs.res ? cs.res.lines.map((t) => ({ text: t })) : [],
+resKeep: () => setCs({ res: null }),
+resUndo: () => { const x = cs.res; if (!x) return; const vals = { ...cs.vals }; if (x.hadPrev) vals[x.id] = x.prev; else delete vals[x.id]; if (x.id === 'tol') { const ti = tols.findIndex((y) => y.label === x.prev); if (ti >= 0) { delete vals.tol; this.setState({ tolIndex: ti }); } } setCs({ vals, res: null }); },
+ruleText: cs.ruleText, ruleSetText: (e) => setCs({ ruleText: e.target.value }),
+ruleApply: () => { const t = cs.ruleText.trim(); if (t) setCs({ ruleText: '', ruleRes: { said: t, lines: recheck(2, 'Rule 2, Pay what matches: rewritten to follow your words, "' + t + '".') } }); },
+hasRuleRes: !!cs.ruleRes,
+ruleResLines: cs.ruleRes ? cs.ruleRes.lines.map((t) => ({ text: t })) : [],
+ruleResKeep: () => setCs({ ruleRes: null })
+};
+return {
+...chipVals,
+theme: this.props.dark ? 'dark' : 'light',
+tol: t.label,
+payCount: t.pay,
+gapCount: t.gap,
+cycleTol: () => this.setState({ tolIndex: (this.state.tolIndex + 1) % tols.length }),
+q1Open: q1 === null,
+q1Done: q1 !== null,
+q1Answer: q1 === 'desk' ? 'between tolerance and 5%, ask me in the Desk.' : 'between tolerance and 5%, pay it and tell me.',
+openLabel: q1 === null ? '1 open' : 'All answered',
+answerDesk: () => this.setState({ q1: 'desk' }),
+answerPay: () => this.setState({ q1: 'pay' })
+};
+}
+}
+</script>
+</body>
+</html>

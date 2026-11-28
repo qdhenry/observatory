@@ -1,0 +1,7 @@
+/* Bespoke Agentics — Design System entry point.
+   Consumers link this one file. It only @imports; never add rules here. */
+@import "./tokens/fonts.css";
+@import "./tokens/colors.css";
+@import "./tokens/typography.css";
+@import "./tokens/spacing.css";
+@import "./tokens/effects.css";

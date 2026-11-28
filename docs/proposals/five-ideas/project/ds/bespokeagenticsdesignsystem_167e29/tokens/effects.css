@@ -1,0 +1,39 @@
+/* ─────────────────────────────────────────────────────────────
+   EFFECTS — radii, shadows, ambient glow, motion.
+   Corners are softly rounded (6–20px). Depth comes from dark-on-dark
+   shadows plus a signature brand glow, never heavy drop shadows.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* ── Border radius ── */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   16px;
+  --radius-2xl:  20px;
+  --radius-full: 9999px;
+
+  /* ── Shadows (dark theme) ── */
+  --shadow-sm:   0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md:   0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-lg:   0 8px 30px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 40px rgba(59, 130, 246, 0.08);       /* ambient brand halo */
+  --shadow-cta:  0 4px 20px rgba(59, 130, 246, 0.25);     /* under primary buttons */
+
+  /* ── Motion ── */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* @kind other */
+  --ease-out:      cubic-bezier(0, 0, 0.2, 1); /* @kind other */
+  --duration-fast:   0.2s; /* @kind other */
+  --duration-medium: 0.3s; /* @kind other */
+  --duration-slow:   0.5s; /* @kind other */
+
+  /* ── Effects ── */
+  --blur-backdrop: blur(20px); /* @kind other */
+}
+
+[data-theme="light"] {
+  --shadow-sm:   0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md:   0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg:   0 8px 30px rgba(0, 0, 0, 0.1);
+  --shadow-glow: 0 0 40px rgba(37, 99, 235, 0.06);
+  --shadow-cta:  0 4px 20px rgba(37, 99, 235, 0.18);
+}

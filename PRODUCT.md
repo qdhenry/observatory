@@ -1,0 +1,115 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Q confirmed on 2026-11-27 that Observatory ships as a desktop app and in the browser from day one, with one design language across both. Both are built from the same NSH app in `app/`. It does not adapt its design language per operating system.
+
+## Users
+
+**Primary user: the unit operator.** Confirmed by Q on 2026-11-27. A non-technical person in a business unit, such as Accounts Payable. They describe a process in plain words, edit the playbook that results, rehearse it, and work the Desk. They are not a developer and do not think in flows, nodes or code.
+
+Secondary users, as the spec lists them:
+
+- **Approver:** answers approvals and questions on the Desk.
+- **Unit lead:** watches the unit's numbers, accepts learning suggestions, proposes changes to skills and agents.
+- **Org admin:** governs access, limits, data connections, skills, plugins, agents and logs across every unit.
+- **All activity viewer:** anyone an admin grants the role to, scoped by unit, with sensitive context hidden by role.
+
+When a screen serves more than one of these, the unit operator's needs win.
+
+## Product Purpose
+
+Observatory is a self-hosted platform for AI-native business operations. A business unit describes a process in plain words. Observatory turns it into rules that AI agents run. Every run is logged, explainable and governed by an admin.
+
+Success for the first release means one unit can run one process end to end: describe it, rehearse it on past cases, take it live, answer what it asks on the Desk, and read a receipt for every run.
+
+## Positioning
+
+Q confirmed these three claims on 2026-11-27, ranked in this order:
+
+1. **Plain words in, governed rules out.** A non-technical person describes a process as they would brief a new hire. Observatory reads it back as When, If, Then, Unless sentences, rehearses them on past cases, and only then lets them run.
+2. **Every run is explainable.** Each run leaves a plain-language receipt, a technical trace and an audit record. An admin governs what agents may reach and do.
+3. **Self-hosted.** Observatory runs on the customer's own servers, so data and agent activity stay in their network.
+
+## Operating Context
+
+- Screens are organised by business unit. One Organization menu holds the pages that cover every unit: All activity, Logs, Data connections, Skills, plugins and agents, and Admin.
+- A playbook moves through four lifecycle stages: draft, rehearsal, shadow, live. A draft cannot touch real work.
+- People work in three places most: the playbook editor (authoring), the Desk (answering what waits on a person), and receipts (reading what happened).
+- Unit home and All activity both answer "what needs me right now" first. Healthy things are one line each. Only what needs attention starts open.
+- Customers install Observatory on their own servers. People sign in with the customer's own single sign-on.
+- The working example in the spec and prototype is vendor invoices in Accounts Payable. It is illustration only. No customer or customer system is named yet.
+
+## Capabilities and Constraints
+
+The functional spec in `docs/spec/functional-spec.md` is the detailed record: 13 screens, 9 slide-out flows, 53 features and 28 open questions. It is a draft for validation. It marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
+
+**Decided constraints that shape every surface:**
+
+- Top navigation, no left sidebar. Slide-outs, not modals. A slide-out is one panel deep.
+- Light theme by default, with a dark theme.
+- Destructive confirmations appear inline.
+- Global search opens as a panel under the navigation, with full keyboard control.
+- An icon never stands alone without a label or an accessible name. Each icon has one meaning.
+- Motion shows flow and activity only. With the reduced-motion setting, only a gentle fade remains.
+- At most one short line under a page title. Long explanations move to tooltips or fold away.
+- All activity can pause and stop a run or a process. It cannot edit, retry or reroute.
+- Nothing changes a rule, skill or limit without a person. Every change is logged.
+
+**Technical constraints:**
+
+- The back end is Rust. The front end is NSH (https://nsh.dev), written in TSX and styled with Tailwind classes and theme tokens. Text must sit inside a `<Text>` element.
+- Nothing in the prototype has been checked against a real NSH build.
+
+**Terminology.** Use these words and no synonyms: unit, playbook, rule, stage, case, run, Desk, receipt, rehearsal, shadow, skill, plugin, agent, data connection, All activity, Learning.
+
+**Not decided:**
+
+- Phone use in the first release (spec question Q13). The spec's proposed default is that Desk and receipts work on a phone, and authoring and admin are desktop first.
+- Which desktop operating systems the desktop app supports at first release.
+- The remaining open questions in the spec's register.
+- The app id. `app/nsh.json` still has the generated id `com.example.observatory`.
+
+**Not in the first build:** standing goals.
+
+## Brand Commitments
+
+- The product name is **Observatory**. It is a Bespoke Agentics product.
+- The voice is plain language for non-technical readers: short sentences, everyday words, no jargon. The product says what it did and why. It raises a question for each gap and does not guess.
+- The Bespoke Agentics design system in `docs/prototype/ds/` is a **starting point only**. Q confirmed this on 2026-11-27. The prototype borrowed it for speed. Observatory may get its own visual identity, so that design system is evidence and not a commitment.
+
+## Evidence on Hand
+
+- Functional spec: `docs/spec/functional-spec.md` (live version linked in `docs/README.md`).
+- Claude Design prototype, 13 screens and the unified app: `docs/prototype/`.
+- Design system tokens the prototype uses: `docs/prototype/ds/`.
+- Proposal material: `docs/proposals/five-ideas/`.
+
+Absences that future work must not fabricate:
+
+- No customers, testimonials, case studies, benchmarks, pricing or press exist.
+- Every name, vendor and number in the prototype is sample data.
+- No logo or other brand asset for Observatory is in the repository.
+- The app in `app/` is still the NSH starter counter. No Observatory screen is built.
+
+## Product Principles
+
+1. **Plain words first.** If a unit operator would not say it to a new hire, the product does not say it to them.
+2. **Prove it before it runs.** Nothing acts on real work until it has been rehearsed on past cases and a person has approved it.
+3. **Show what needs a person.** Lead with what is waiting on someone. Keep healthy things quiet.
+4. **Explain every action.** Each run can be read as a receipt, traced step by step and found in the audit trail.
+5. **A person decides.** Observatory suggests and asks. It never changes a rule, a limit or an access grant by itself.
+
+## Accessibility & Inclusion
+
+Observatory must meet **WCAG 2.2 AA**. Q confirmed this on 2026-11-27. The spec already decides these points inside that standard:
+
+- All text has a contrast of at least 4.5 to 1 against its background, in the light and dark themes.
+- No text is smaller than 12px, except uppercase labels at 11.5px.
+- Search, slide-outs and tooltips work fully from the keyboard. Tooltips open on hover, keyboard focus and tap.
+- The reduced-motion setting stops travelling and sliding motion.
+- No icon appears without a label or an accessible name.

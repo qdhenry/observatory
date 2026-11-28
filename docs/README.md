@@ -4,8 +4,9 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 
 | Source | Live version | Copy in this repository | Exported |
 |---|---|---|---|
-| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 37 |
-| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795820893-aab5 |
+| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 37. **Out of date:** the live spec is at revision 54 (Analytics, and the five additions accepted on 2026-11-27). Export it again before relying on this copy. |
+| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795828509-f623 |
+| Five proposals (not in the spec) | https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW | [proposals/five-ideas/](proposals/five-ideas/) | 2026-11-27, version 1795826175-25bf |
 
 ## Spec
 
@@ -31,6 +32,12 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 | `Logs.dc.html` | 11 · Logs, audit and traces |
 | `Learning.dc.html` | 12 · Learning |
 | `Library.dc.html` | 13 · Skills, plugins and agents |
+| `Analytics.dc.html` | 14 · Analytics |
+| `Xray.dc.html` | 15 · What your team already does |
+| `Language.dc.html` | 16 · Business language |
+| `WorkMap.dc.html` | 17 · Work map |
+| `Handover.dc.html` | 3b · Playbook: Handover |
+| `Autonomy.dc.html` | 3c · Playbook: How far it acts alone |
 | `Sidebar.dc.html` | The top navigation component |
 | `canvas.json` | The prototype's page list, screen titles and review notes |
 | `ds/` | The Bespoke Agentics design system the prototype uses: color, type, spacing and effect tokens |

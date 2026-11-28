@@ -1,0 +1,137 @@
+{
+ "source": "BPI Challenge 2019 (CC BY 4.0), doi:10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1",
+ "size": {
+  "cases_po_items": 251734,
+  "events": 1595923,
+  "activities": 42,
+  "purchase_documents": 76349,
+  "vendors": 1975,
+  "events_per_case_median": 5.0
+ },
+ "who_does_the_work": {
+  "event_share": {
+   "batch": 0.0979,
+   "human": 0.6521,
+   "none": 0.2501
+  },
+  "batch_share_of_events_with_a_named_user": 0.1305,
+  "distinct_people": 607,
+  "distinct_batch_users": 20,
+  "cases_with_no_human_event_share": 0.0093,
+  "human_events_per_case_median": 4
+ },
+ "paths": {
+  "cases": 251734,
+  "classes": 11973,
+  "top_k_coverage": {
+   "1": 0.1998,
+   "3": 0.3706,
+   "5": 0.4543,
+   "10": 0.5945,
+   "20": 0.705,
+   "50": 0.8105,
+   "100": 0.862
+  },
+  "classes_needed_for_coverage": {
+   "0.5": 11973,
+   "0.8": 11973,
+   "0.9": 11973,
+   "0.95": 11973,
+   "0.99": 11973
+  },
+  "classes_seen_once": 9030,
+  "share_of_cases_in_classes_seen_once": 0.0359
+ },
+ "step_sets": {
+  "cases": 251734,
+  "classes": 1048,
+  "top_k_coverage": {
+   "1": 0.3392,
+   "3": 0.519,
+   "5": 0.6187,
+   "10": 0.7296,
+   "20": 0.8374,
+   "50": 0.9285,
+   "100": 0.9645
+  },
+  "classes_needed_for_coverage": {
+   "0.5": 1048,
+   "0.8": 1048,
+   "0.9": 1048,
+   "0.95": 1048,
+   "0.99": 1048
+  },
+  "classes_seen_once": 365,
+  "share_of_cases_in_classes_seen_once": 0.0014
+ },
+ "variations": {
+  "definition": "a case with at least one step that is not in the commonest path of its item category",
+  "cases": 142460,
+  "share_of_all_cases": 0.5659,
+  "kinds": {
+   "cases": 142460,
+   "classes": 849,
+   "top_k_coverage": {
+    "1": 0.2175,
+    "3": 0.4825,
+    "5": 0.5688,
+    "10": 0.7174,
+    "20": 0.8248,
+    "50": 0.9109,
+    "100": 0.9587
+   },
+   "classes_needed_for_coverage": {
+    "0.5": 849,
+    "0.8": 849,
+    "0.9": 849,
+    "0.95": 849,
+    "0.99": 849
+   },
+   "classes_seen_once": 289,
+   "share_of_cases_in_classes_seen_once": 0.002
+  },
+  "top_1pct_of_vendors": {
+   "vendors": 20,
+   "share_of_all_cases": 0.4146,
+   "share_of_variations": 0.4534
+  },
+  "share_by_value_quarter": {
+   "Q1 lowest": 0.4605,
+   "Q2": 0.5242,
+   "Q3": 0.5853,
+   "Q4 highest": 0.6938
+  }
+ },
+ "timing": {
+  "median_days_invoice_receipt_to_clearing": 42.1,
+  "share_of_invoiced_cases_with_a_payment_block_removed": 0.2639,
+  "median_days_until_the_block_was_removed": 6.2
+ },
+ "held_out": {
+  "test": "paid cases created 2018-04-01 to 2018-09-30",
+  "test_cases": 107531,
+  "test_variations": 54954,
+  "first_30_days": {
+   "cases_watched": 20302,
+   "paths_seen": 1689,
+   "later_cases_on_a_path_already_seen": 0.9059,
+   "later_cases_with_a_step_set_already_seen": 0.9711,
+   "good_turing_estimate_of_cases_on_an_unseen_path": 0.0635,
+   "kinds_of_variation_seen": 285,
+   "later_variations_of_a_kind_already_seen": 0.9412,
+   "later_variations_in_the_20_biggest_kinds_seen": 0.8154,
+   "later_variations_covered_per_kind_seen": 181.5
+  },
+  "first_90_days": {
+   "cases_watched": 66773,
+   "paths_seen": 4274,
+   "later_cases_on_a_path_already_seen": 0.924,
+   "later_cases_with_a_step_set_already_seen": 0.9753,
+   "good_turing_estimate_of_cases_on_an_unseen_path": 0.0485,
+   "kinds_of_variation_seen": 493,
+   "later_variations_of_a_kind_already_seen": 0.9553,
+   "later_variations_in_the_20_biggest_kinds_seen": 0.8179,
+   "later_variations_covered_per_kind_seen": 106.5
+  }
+ }
+}
