@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 # The back-end gate. Run it from anywhere before a commit; CI runs the same file.
-# It needs only rustup: rust-toolchain.toml pins the compiler, clippy and rustfmt.
+# It needs three things. rustup: rust-toolchain.toml pins the compiler, clippy and
+# rustfmt. cargo-deny, at the version pinned below. Python 3.11 or newer, for the
+# licence check.
 # `--locked` makes each step fail when Cargo.lock is out of date, so every run
 # checks the same dependency versions.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+# A CDPATH from the caller would send the relative `cd` below to a folder of its own.
+unset CDPATH
+cd -- "$(dirname -- "$0")/.."
+
+# The one place that pins the cargo-deny version. CI reads this line to install the
+# same version (scripts/ci-install-cargo-deny.sh). When you change it, change the
+# checksum in that script and the install command in README.md in the same commit.
+CARGO_DENY_VERSION="0.22.2"
 
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -34,6 +43,28 @@ if grep -rnE --include='*.rs' '#!?\[(cfg_attr\(.*)?expect\(' crates | grep -v 'r
   echo 'Every #[expect(..)] needs reason = "...".' >&2
   exit 1
 fi
+
+step "Licences"
+# deny.toml lists the licences a dependency may use. The script runs cargo-deny against
+# it, and fails when THIRD-PARTY-NOTICES.md does not name each MPL-2.0 crate and where
+# its source is.
+# The program is called as `cargo-deny`, here and in the script, and not as `cargo deny`.
+# An alias named `deny` in a .cargo/config.toml would make `cargo deny` run something else.
+found=$(cargo-deny --version 2>/dev/null || true)
+if [ "$found" != "cargo-deny $CARGO_DENY_VERSION" ]; then
+  printf 'The gate needs cargo-deny %s and found %s.\nInstall it with: cargo install --locked cargo-deny@%s\n' \
+    "$CARGO_DENY_VERSION" "${found:-no cargo-deny}" "$CARGO_DENY_VERSION" >&2
+  exit 1
+fi
+if ! command -v python3 >/dev/null; then
+  echo 'The licence check needs Python 3.11 or newer, and there is no python3 on the PATH.' >&2
+  exit 1
+fi
+# `-I` keeps Python to its own standard library. Without it, a file such as
+# scripts/tomllib.py or a folder in PYTHONPATH would run in place of a module.
+python3 -I scripts/check_licences.py
+# The self-test proves that the check above fails on a licence outside the list, and on an MPL-2.0 crate with no notice.
+python3 -I scripts/tests/test_check_licences.py
 
 step "Clippy"
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings

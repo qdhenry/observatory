@@ -1,0 +1,61 @@
+name: Security advisories
+
+# Checks every dependency in Cargo.lock against the published security advisories. The rules
+# are in the [advisories] table of deny.toml, with what to do when this job fails.
+#
+# This is not part of the gate (scripts/lint.sh). The check needs the network, and its answer
+# changes on the day a new advisory is published. So it runs here: when the dependencies or
+# the rules change, and once a day for the advisories published since.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - deny.toml
+      - scripts/ci-install-cargo-deny.sh
+      - scripts/lint.sh
+      - .github/workflows/advisories.yml
+  pull_request:
+    paths:
+      - Cargo.lock
+      - deny.toml
+      - scripts/ci-install-cargo-deny.sh
+      - scripts/lint.sh
+      - .github/workflows/advisories.yml
+  schedule:
+    # Every day at 06:23 UTC, on main. Not on the hour, when GitHub is busiest and starts
+    # scheduled jobs late.
+    - cron: "23 6 * * *"
+  # Lets a person start the job by hand from the Actions page.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: advisories-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  advisories:
+    name: Known advisories in the dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Pinned to a commit so the action cannot change under us. This commit is v7.0.1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # rustup is on the runner. It installs the toolchain that rust-toolchain.toml pins.
+      # cargo-deny asks cargo for the list of dependencies, so it needs that toolchain.
+      - name: Show the toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      # The script installs the version that scripts/lint.sh pins, and checks the download
+      # against the checksum it holds.
+      - name: Install cargo-deny
+        run: ./scripts/ci-install-cargo-deny.sh
+      # `--locked` fails when Cargo.lock is out of date. `--workspace` checks every crate of
+      # ours, also one that the others do not depend on. cargo-deny downloads the advisories
+      # from https://github.com/rustsec/advisory-db on every run.
+      - name: Check the advisories
+        run: cargo-deny --locked --workspace check advisories

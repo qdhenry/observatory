@@ -14,7 +14,7 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 - `crates/observatory-server/` is the server crate. It has a library (`src/lib.rs`) and a binary (`src/main.rs`).
 - `app/` holds the NSH front end. It is built by the `nsh` command, not by Cargo, so the workspace excludes it. `app/App.tsx` is the entry and `app/nsh.json` is the app's configuration.
 - `docs/spec/` and `docs/prototype/` hold dated copies of the spec and the prototype. `docs/README.md` records the live links and export dates.
-- `scripts/lint.sh` is the back-end gate.
+- `scripts/lint.sh` is the back-end gate. `scripts/check_licences.py` is its licence step: it runs cargo-deny against `deny.toml` and fails when `THIRD-PARTY-NOTICES.md` is out of date.
 - `docs/proposals/` holds proposals that are not in the spec yet, each with its screens, sources and evidence. Nothing there is a requirement until Q accepts it into the spec.
 - `intent/` holds one folder per change, each with an `intent.md`: what is wanted, why, and under which constraints. `intent/README.md` has the template and the rules.
 - `wiki/` is the project wiki: plans, decisions, work done, documentation and open questions. It is the source of truth; `AGENTS.md` says how to use it and `wiki/_schema/SCHEMA.md` holds its rules.
@@ -26,7 +26,8 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 Run these from the repository root.
 
 - Back end: `cargo build`, `cargo test`, `cargo run -p observatory-server`.
-- Back end checks: `./scripts/lint.sh`. It must pass before a commit. It runs clippy, the format check, the doc build and the tests, all with warnings as errors. CI runs the same script (`.github/workflows/rust.yml`).
+- Back end checks: `./scripts/lint.sh`. It must pass before a commit. It runs the licence check, clippy, the format check, the doc build and the tests, all with warnings as errors. It needs cargo-deny at the version the script pins, and Python 3.11 or newer. CI runs the same script (`.github/workflows/rust.yml`).
+- Security advisories: `cargo-deny --locked --workspace check advisories`. It is not part of the gate, because it needs the network. A separate CI job (`.github/workflows/advisories.yml`) runs it when `Cargo.lock` changes and once a day. Its rules are in the `[advisories]` table of `deny.toml`. Do not add an advisory to `ignore` without a reason and Q's agreement.
 - Front end: `nsh run app` (macOS window with hot reload), `nsh run app --target web`, `nsh check app` (type check), `nsh test app`.
 
 ## Conventions
@@ -40,7 +41,7 @@ Run these from the repository root.
 - **NSH:** read the model-readable docs at https://nsh.dev/llms.txt before writing front-end code. Every page there is also served as Markdown at its URL plus `.md`. Text must sit inside a `<Text>` element. Style with Tailwind classes and theme tokens.
 - **Design sources:** the copies in `docs/` are snapshots and can be out of date. Check the export date in `docs/README.md`. Do not edit the copies by hand. Refresh them from the live versions instead.
 - **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
-- **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Dependencies may use MIT, Apache-2.0, BSD, ISC, Unicode or MPL-2.0 licences only. Q accepted MPL-2.0 on 2026-11-28, on condition that a third-party notices file names each such crate and where its source is.
+- **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Dependencies may use MIT, Apache-2.0, BSD, ISC, Unicode, zlib or MPL-2.0 licences only. Q added the zlib licence on 2026-11-28, because `sqlx` needs it. Q accepted MPL-2.0 on 2026-11-28, on condition that a third-party notices file names each such crate and where its source is. The gate enforces the list through `deny.toml`. Do not add a licence there: only Q widens the list. An MPL-2.0 crate needs one exception line in `deny.toml` with its exact version, and then `python3 -I scripts/check_licences.py --write-notices`, which writes `THIRD-PARTY-NOTICES.md`. Do not edit that file by hand.
 - **App id:** `app/nsh.json` still has the generated id `com.example.observatory`. Set the real id before the app is packaged for release.
 
 @AGENTS.md

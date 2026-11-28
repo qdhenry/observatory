@@ -42,3 +42,22 @@
 
 - Updated: `plans/install-and-claim.md` (approved), `decisions/install-and-claim-technical-choices.md` (accepted, all fifteen), `questions/recovery-kit-and-the-vault-unlock-key.md` (answered: the kit holds a copy of the unlock key), `decisions/setup-and-onboarding-decisions.md` (three later decisions: company name at step 2, the recovery kit, the priorities of J1 to J15), `plans/onboarding-flow.md` (step 3.1 no longer blocked), `work/unified-app-five-ideas-and-desk.md` (the playbook is Live on all three pages), `_index.md`
 - Outside the wiki: the spec is at revision 123 and the prototype at version 1795893426-a03f.
+
+## 2026-11-28 — work — Licence check in the gate (phase 2, step A1)
+
+- Created: `work/licence-check-in-the-gate.md`, `questions/zlib-licence-for-foldhash.md`, `questions/licence-texts-in-what-we-ship.md`, `questions/security-advisories-check.md`
+- Updated: `plans/install-and-claim.md` (A1 ticked and linked; notes at A4 and F1 on crates outside the licence list; one risk and three open questions added), `decisions/install-and-claim-technical-choices.md` (the gate also needs Python 3.11 or newer), `decisions/install-and-claim-decisions.md` (decision 5 is enforced), `plans/onboarding-flow.md` (the where-it-stands table), `questions/repository-public-date.md` (related), `_index.md`
+- Outside the wiki: `deny.toml`, `THIRD-PARTY-NOTICES.md`, `scripts/check_licences.py` and its self-test are new; `scripts/lint.sh`, the CI workflow, `README.md` and `CLAUDE.md` changed.
+- Research behind it was done the same day: cargo-deny 0.22.2 (documentation, source and trial runs), the MPL-2.0 text and Mozilla's questions and answers, and a trial of the licence list against the crates the plan names.
+
+## 2026-11-28 — decision — Q answered three questions on dependencies: zlib, licence texts, security advisories
+
+- Created: `decisions/dependency-licences-and-advisories.md` (accepted)
+- Updated: `questions/zlib-licence-for-foldhash.md`, `questions/licence-texts-in-what-we-ship.md` and `questions/security-advisories-check.md` (all answered), `plans/install-and-claim.md` (A4 is not blocked; B3 gains the licence texts; the open questions list), `decisions/install-and-claim-decisions.md`, `decisions/install-and-claim-technical-choices.md`, `work/licence-check-in-the-gate.md`, `_index.md`
+- Outside the wiki: `deny.toml`, the rule in `CLAUDE.md` and the self-test of the licence check name the zlib licence.
+
+## 2026-11-28 — work — Security advisories: a daily CI job
+
+- Created: `work/security-advisories-ci-job.md`
+- Updated: `work/licence-check-in-the-gate.md` (the install steps moved into a script), `_index.md`
+- Outside the wiki: `.github/workflows/advisories.yml` and `scripts/ci-install-cargo-deny.sh` are new; `deny.toml` gained an `[advisories]` table; `.github/workflows/rust.yml`, `README.md` and `CLAUDE.md` changed.

@@ -12,6 +12,7 @@ sources:
 related:
   - "[[install-and-claim]]"
   - "[[intent-first-release]]"
+  - "[[licence-texts-in-what-we-ship]]"
 tags:
   - intent
 ---

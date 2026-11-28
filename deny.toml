@@ -1,0 +1,108 @@
+# The rules for every dependency. cargo-deny reads this file. It holds two sets of rules:
+# - Licences, in [graph] and [licenses]. The gate (`scripts/lint.sh`) checks them through
+#   `scripts/check_licences.py`.
+# - Known security advisories, in [advisories] at the end. A separate CI job checks them
+#   (`.github/workflows/advisories.yml`), not the gate.
+#
+# The licence policy: a dependency may use the MIT, Apache-2.0, BSD, ISC, Unicode, zlib or MPL-2.0
+# licence, and no other. Only Q widens this list (see `CLAUDE.md`). If a crate needs another licence,
+# do not add it here. Use a different crate, or ask Q.
+#
+# `scripts/check_licences.py` accepts only the keys below in [graph] and [licenses], and it
+# fixes the value of `all-features`, `include-dev` and `unused-license-exception`. Any other
+# key in these two tables narrows the check or relabels a crate, so the script refuses it.
+# It refuses three more things that cargo-deny would accept:
+# - A key above the first table. cargo-deny still reads the keys of [graph] there. Only the
+#   tables of cargo-deny may be at the top level: advisories, bans, graph, licenses, output
+#   and sources.
+# - A file named `deny.exceptions.toml`, which cargo-deny would read as well.
+# - An exception that does not name one exact version.
+
+[graph]
+# Check the crates behind every feature. cargo-deny checks every target platform by default.
+all-features = true
+
+[licenses]
+# The licences any crate may use. The names are SPDX identifiers. "BSD" and "Unicode" are not
+# identifiers, so each of them is spelled out as the two identifiers in use.
+# Apache-2.0 also covers our own crates, which cargo-deny checks like any other.
+#
+# MPL-2.0 is not in this list on purpose. See `exceptions` below.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    # Q added the zlib licence on 2026-11-28. `sqlx` needs it through the crate `foldhash`.
+    "Zlib",
+]
+
+# Check the crates that only tests use too. The policy has no carve-out for them.
+include-dev = true
+
+# A licence in `allow` that no crate uses yet is not a fault.
+unused-allowed-license = "allow"
+
+# An exception that no crate needs is a fault. So an exception cannot stay after its crate
+# has gone or changed version, and the notices cannot name a crate that is not in use.
+unused-license-exception = "deny"
+
+# MPL-2.0 is allowed one crate at a time. Q accepted MPL-2.0 on one condition: the file
+# `THIRD-PARTY-NOTICES.md` names each MPL-2.0 crate and where its source is. An exception
+# here is what puts the crate in that file, so a crate cannot use MPL-2.0 without its notice.
+#
+# To add an MPL-2.0 crate, add one line with its exact version from `Cargo.lock`:
+#
+#     { crate = "name@1.2.3", allow = ["MPL-2.0"] },
+#
+# Then run these two commands:
+#
+#     python3 -I scripts/check_licences.py --write-notices
+#     ./scripts/lint.sh
+#
+# Do the same when the crate changes version. An exception may allow MPL-2.0 only.
+# cargo-deny ignores the part of a version after `+`. So the line for 1.2.3 also covers
+# 1.2.3+fork, and the notices get one row for each crate that the line covers.
+exceptions = []
+
+# Known security advisories. The gate does not run this check. The check needs the network,
+# and its answer changes on the day a new advisory is published, so the gate on your machine
+# stays offline and gives the same result every time. A CI job runs the check on every change
+# to `Cargo.lock` and once a day (`.github/workflows/advisories.yml`). To run it by hand:
+#
+#     cargo-deny --locked --workspace check advisories
+#
+# The advisories come from https://github.com/rustsec/advisory-db, which is where cargo-deny
+# looks when no other place is named. A known vulnerability always fails, in any crate.
+# cargo-deny has no setting for that.
+#
+# When the check fails, update the crate to a version that the advisory calls fixed
+# (`cargo update -p <name>`), or replace the crate. If no fixed version exists yet, a line in
+# `ignore` below lets the advisory pass for now. That line needs a reason and Q's agreement.
+
+[advisories]
+# An unsound crate fails wherever it is among the dependencies. Unsound means that code
+# without `unsafe` can corrupt memory through the crate.
+unsound = "all"
+
+# An unmaintained crate fails only when one of our own crates depends on it directly. We can
+# replace a crate that we chose. A crate that another crate chose is not ours to replace.
+unmaintained = "workspace"
+
+# A version that its author has withdrawn from crates.io fails.
+yanked = "deny"
+
+# No advisory is ignored. To ignore one, add a line with its identifier and the reason:
+#
+#     { id = "RUSTSEC-0000-0000", reason = "No fixed version exists. Q agreed on <date>." },
+#
+ignore = []
+
+# An ignored advisory fails again as soon as `cargo update` can reach a fixed version.
+patched = "deny"
+
+# A line in `ignore` that matches no crate is a fault, so the list keeps no stale line.
+unused-ignored-advisory = "deny"

@@ -3,22 +3,25 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-28
-**Total Pages**: 50
+**Total Pages**: 56
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (4)
+## Decisions (5)
 
+- [[dependency-licences-and-advisories|Dependencies: Q's decisions of 2026-11-28 on zlib, licence texts and security advisories]] — The zlib licence joins the list, the image build generates the licence texts, a separate CI job checks advisories · accepted
 - [[install-and-claim-decisions|Install and claim: Q's decisions of 2026-11-28]] — https, lost passkey, desktop timing, the gate's database, MPL-2.0, vault timing · accepted
 - [[install-and-claim-technical-choices|Install and claim: technical choices]] — Fifteen choices for phase 2, accepted by Q · accepted
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (1)
+## Work (3)
 
+- [[security-advisories-ci-job|Security advisories: a daily CI job]] — CI compares the dependencies with the known security problems in Rust crates, on dependency changes and once a day · done
+- [[licence-check-in-the-gate|Licence check in the gate]] — Step A1 of phase 2: `deny.toml`, the generated third-party notices, and a self-test of 52 tests · done
 - [[unified-app-five-ideas-and-desk|Unified app: the five ideas' screens and the redesigned Desk]] — Screens 15, 16, 17, 3b and 3c added to the unified app, and its Desk replaced · done
 
 ## Docs (4)
@@ -32,8 +35,11 @@
 
 _None yet._
 
-## Questions (39)
+## Questions (42)
 
+- [[zlib-licence-for-foldhash|May dependencies use the zlib licence, which sqlx needs through foldhash?]] · answered
+- [[licence-texts-in-what-we-ship|Where do the licence texts of our dependencies go in what we ship?]] · answered
+- [[security-advisories-check|Should CI also check dependencies for known security advisories?]] · answered
 - [[nsh-passkey-user-activation|Does a passkey request made through NSH's page host count as the person's own action?]] · open
 - [[nsh-cli-on-linux-ci|Does the nsh command run on the Linux runners that CI uses?]] · open
 - [[recovery-kit-and-the-vault-unlock-key|What must the recovery kit hold so that the bundled vault can be recovered?]] · answered

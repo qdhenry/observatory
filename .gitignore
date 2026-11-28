@@ -1,6 +1,9 @@
 # Rust
 target/
 
+# Python (written when a tool imports a script, for example `python3 -m unittest`)
+__pycache__/
+
 # NSH (generated declarations and build output)
 .nsh/
 

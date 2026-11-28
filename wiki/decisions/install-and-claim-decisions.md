@@ -25,6 +25,9 @@ related:
   - "[[setup-and-onboarding-decisions]]"
   - "[[functional-spec]]"
   - "[[product-facts]]"
+  - "[[licence-check-in-the-gate]]"
+  - "[[zlib-licence-for-foldhash]]"
+  - "[[dependency-licences-and-advisories]]"
 tags:
   - onboarding
   - install
@@ -74,4 +77,5 @@ Planning phase 2 of the [[onboarding-flow|onboarding plan]] met six points that 
 - Until phase 3 the product works in the browser only. The onboarding plan gains a step for the macOS app's sign-in.
 - The gate needs Docker running on Q's Mac and in CI.
 - A changed MPL-2.0 file would have to be published under MPL-2.0. The plan uses these crates unchanged.
+- Decision 5 is enforced by the gate since 2026-11-28: [[licence-check-in-the-gate]]. MPL-2.0 is allowed one crate at a time, and each such crate gets a line in `THIRD-PARTY-NOTICES.md`. The first crate outside the list came up the same day, and Q added the zlib licence to the list: [[dependency-licences-and-advisories]].
 - The plan that carries these out is [[install-and-claim]].

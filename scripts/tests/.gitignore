@@ -1,0 +1,2 @@
+# Python writes this folder when a tool imports the self-test, for example `python3 -m unittest`.
+__pycache__/

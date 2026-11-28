@@ -25,5 +25,10 @@ jobs:
       # rustup is on the runner. It installs the toolchain that rust-toolchain.toml pins.
       - name: Show the toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      # The gate checks licences with cargo-deny. The script installs the version that
+      # scripts/lint.sh pins, and checks the download against the checksum it holds. The
+      # licence check also needs Python 3.11 or newer; the runner has 3.12.
+      - name: Install cargo-deny
+        run: ./scripts/ci-install-cargo-deny.sh
       - name: Run the gate
         run: ./scripts/lint.sh

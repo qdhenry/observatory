@@ -33,6 +33,12 @@ related:
   - "[[nsh-cli-on-linux-ci]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[repository-public-date]]"
+  - "[[licence-check-in-the-gate]]"
+  - "[[zlib-licence-for-foldhash]]"
+  - "[[licence-texts-in-what-we-ship]]"
+  - "[[security-advisories-check]]"
+  - "[[dependency-licences-and-advisories]]"
+  - "[[security-advisories-ci-job]]"
 tags:
   - onboarding
   - first-release
@@ -169,10 +175,12 @@ Estimates are for one developer and are not measured. The total is about 14 work
 
 ### A. Foundations (about 2.5 days)
 
-- [ ] **A1. Licence check.** Add `deny.toml` that allows MIT, Apache-2.0, BSD, ISC, Unicode and MPL-2.0, a `THIRD-PARTY-NOTICES.md` that names each MPL-2.0 crate and where its source is, and a gate step for both. *Check:* the gate fails on a test crate with a licence outside the list, and fails when an MPL-2.0 crate is missing from the notices.
+- [x] **A1. Licence check.** Add `deny.toml` that allows MIT, Apache-2.0, BSD, ISC, Unicode and MPL-2.0, a `THIRD-PARTY-NOTICES.md` that names each MPL-2.0 crate and where its source is, and a gate step for both. *Check:* the gate fails on a test crate with a licence outside the list, and fails when an MPL-2.0 crate is missing from the notices.
+  - Done on 2026-11-28: [[licence-check-in-the-gate]]. Built differently in three points. MPL-2.0 is allowed one crate at a time and not in the general list, so that no crate can use it without its line in the notices. The notices file is written by a script. The gate also needs Python 3.11 or newer.
 - [ ] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
 - [ ] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
 - [ ] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
+  - Found in A1 on 2026-11-28: `sqlx` always needs `foldhash`, which is under the zlib licence, outside the list. Q added the zlib licence to the list the same day ([[dependency-licences-and-advisories]]), so this step is not blocked. Give `sqlx` no TLS feature or a `-native-roots` one; rustls with bundled root certificates brings `CDLA-Permissive-2.0`. The five passkey crates and the test passkey crate each need an MPL-2.0 line in `deny.toml`.
 - [ ] **A5. Audit log.** One function records an event. The application role may only add and read rows, and a trigger refuses changes from any role. *Check:* tests prove an update and a delete of an audit event fail for both roles.
 
 ### B. Install (about 3 days)
@@ -180,6 +188,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 - [ ] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
 - [ ] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
 - [ ] **B3. Images and start.** `deploy/Dockerfile` builds the server image (the program plus the packaged web app, run as a non-root user with a read-only file system) and the static host tool. `install` can load images from a file with `--images`. It starts the containers, waits for `/readyz`, asks the server for the first setup code, and prints the address and the code in the prototype's wording. `status` says what runs and whether the install is claimed. *Check:* on a developer machine, `observatory install --local --dir <folder>` ends with a reachable setup page.
+  - Added on 2026-11-28 by Q's decision ([[dependency-licences-and-advisories]]), about half a day: the build writes one file with the licence text of every dependency and puts it in the image and beside the host tool. *Check:* the file in the image names every crate in `Cargo.lock` that is compiled into the server.
 - [ ] **B4. Install test in CI.** A new job on a clean Ubuntu runner builds the files, runs `observatory install --local`, and asserts that `/readyz` answers and the setup page loads. *Check:* this is check 2.1 in its automated form.
 - [ ] **B5. Install on a real server.** Once with the automatic certificate and once with a supplied one. *Check:* check 2.1 by hand. Needs from Q: a Linux server with a public hostname, about 30 minutes.
 
@@ -202,6 +211,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### F. The app (about 3 days)
 
 - [ ] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
+  - Found in A1 on 2026-11-28: leave the `format` feature of `ts-rs` off. It brings a crate under `Apache-2.0 WITH LLVM-exception`, outside the list.
 - [ ] **F2. Step 1, the setup code.** *Check:* tests for the right code, a wrong one, an expired one, too many tries and an install already claimed. Each error is announced and takes the focus.
 - [ ] **F3. Step 2, your account.** Name, work email, company name, and the passkey by the route chosen in A2. *Check:* tests for success, a cancelled passkey and a browser without passkeys.
 - [ ] **F4. Sign-in.** The passkey, the recovery code when the server asks for it, and the reset code. *Check:* tests for each path.
@@ -218,7 +228,7 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 
 ## Verification
 
-- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current.
+- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]).
 - **The app:** `nsh check app` and `nsh test app` pass.
 - **Check 2.1:** B4 in CI on every change, and B5 once by hand on a real server.
 - **Check 2.2:** the tests of C1 and C2.
@@ -239,6 +249,7 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 | New crates under the strict lint gate | Steps take longer than estimated | The estimates include documentation for every public item; each step ends with the gate |
 | The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start |
 | One passkey on one device | A lost device locks out the only admin | `observatory reset-admin`; phase 3 adds the recovery kit and other admins |
+| A crate the plan needs has a licence outside the list | The gate fails as soon as the crate is added | A trial in A1 checked the plan's crates. One had no way around, and Q added its licence to the list ([[zlib-licence-for-foldhash]]). Two more are avoided by feature choices, noted at A4 and F1 |
 
 Open questions:
 
@@ -246,5 +257,8 @@ Open questions:
 - [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
 - [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
 - [[repository-public-date]] decides when the one command can download from a public address.
+- [[zlib-licence-for-foldhash]] was found in A1 and blocked A4. Q answered it on 2026-11-28: the zlib licence joins the list.
+- [[licence-texts-in-what-we-ship]] was found in A1. Q answered it on 2026-11-28: step B3 generates the file.
+- [[security-advisories-check]] was found in A1. Q answered it on 2026-11-28: a separate CI job, built the same day ([[security-advisories-ci-job]]).
 
 ## Outcome
