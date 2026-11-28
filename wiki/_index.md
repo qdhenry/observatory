@@ -3,7 +3,7 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-28
-**Total Pages**: 56
+**Total Pages**: 57
 
 ## Plans (2)
 
@@ -35,8 +35,9 @@
 
 _None yet._
 
-## Questions (42)
+## Questions (43)
 
+- [[github-actions-startup-failure|Why does GitHub refuse to start any workflow run for this repository?]] · open
 - [[zlib-licence-for-foldhash|May dependencies use the zlib licence, which sqlx needs through foldhash?]] · answered
 - [[licence-texts-in-what-we-ship|Where do the licence texts of our dependencies go in what we ship?]] · answered
 - [[security-advisories-check|Should CI also check dependencies for known security advisories?]] · answered

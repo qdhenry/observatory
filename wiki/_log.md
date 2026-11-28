@@ -61,3 +61,8 @@
 - Created: `work/security-advisories-ci-job.md`
 - Updated: `work/licence-check-in-the-gate.md` (the install steps moved into a script), `_index.md`
 - Outside the wiki: `.github/workflows/advisories.yml` and `scripts/ci-install-cargo-deny.sh` are new; `deny.toml` gained an `[advisories]` table; `.github/workflows/rust.yml`, `README.md` and `CLAUDE.md` changed.
+
+## 2026-11-28 — question — GitHub starts no workflow run for the repository
+
+- Created: `questions/github-actions-startup-failure.md` (open, P1)
+- Updated: `work/licence-check-in-the-gate.md` and `work/security-advisories-ci-job.md` (verification after the push: a container run from commit `32b564f` passed; GitHub's own runner is not verified), `plans/install-and-claim.md` (the open questions list), `_index.md`

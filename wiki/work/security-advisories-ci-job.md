@@ -25,6 +25,7 @@ related:
   - "[[dependency-licences-and-advisories]]"
   - "[[security-advisories-check]]"
   - "[[licence-check-in-the-gate]]"
+  - "[[github-actions-startup-failure]]"
 tags:
   - security
   - dependencies
@@ -79,7 +80,9 @@ Committed together with [[licence-check-in-the-gate]].
 - Both workflow files parse. The install script's download, checksum and unpacking were run on a Mac with its platform check lifted in a scratch copy. The real script refuses a Mac in one sentence.
 - The licence check's self-test (52 tests) and the gate still pass with the new table.
 
-Not verified before the push: the two workflows on GitHub's runner, the daily schedule and the path filters.
+- After the push, the steps of both workflows were run in an `ubuntu:24.04` container for x86-64 from commit `32b564f`. The install script verified the checksum and printed `cargo-deny 0.22.2`, the gate passed, and the advisories check downloaded the list (1,566 advisories) and printed "advisories ok". With one character of the checksum changed the script stopped before unpacking, and on arm64 it refused in one sentence.
+
+Not verified: the two workflows on GitHub's runner, the daily schedule and the path filters. GitHub ends every run of this repository with "startup failure" since the push, also when the job is started by hand: [[github-actions-startup-failure]].
 
 ## Deviations from the plan
 

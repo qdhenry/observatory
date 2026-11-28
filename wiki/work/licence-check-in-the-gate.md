@@ -33,6 +33,7 @@ related:
   - "[[security-advisories-check]]"
   - "[[dependency-licences-and-advisories]]"
   - "[[security-advisories-ci-job]]"
+  - "[[github-actions-startup-failure]]"
 tags:
   - licence
   - gate
@@ -90,7 +91,9 @@ Not committed when this page was written; the commit that adds this page carries
   | Rejected, avoidable | `webpki-roots` (`CDLA-Permissive-2.0`), only when `sqlx` uses rustls with bundled root certificates. `ar_archive_writer` (`Apache-2.0 WITH LLVM-exception`), only with the `format` feature of `ts-rs` |
   | MPL-2.0, will need a line each | `webauthn-rs`, `webauthn-rs-core`, `webauthn-rs-proto`, `webauthn-attestation-ca` (all 0.6.2), `crypto-glue` 0.2.3, and for tests `webauthn-authenticator-rs` 0.6.2 |
 
-Not verified: the workflow on GitHub's own runner. Its first run is the push that carries this work.
+- **After the push.** The steps of `rust.yml` were run once more in the container from commit `32b564f`, with the install script in its final place: the checksum matched, and the gate passed.
+
+Not verified: the workflow on GitHub's own runner. The push of `32b564f` started no run at all. GitHub ends every run of this repository with "startup failure", also a re-run of the run that passed for the commit before, so the cause is outside these files: [[github-actions-startup-failure]].
 
 ## Deviations from the plan
 

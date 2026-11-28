@@ -39,6 +39,7 @@ related:
   - "[[security-advisories-check]]"
   - "[[dependency-licences-and-advisories]]"
   - "[[security-advisories-ci-job]]"
+  - "[[github-actions-startup-failure]]"
 tags:
   - onboarding
   - first-release
@@ -257,6 +258,7 @@ Open questions:
 - [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
 - [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
 - [[repository-public-date]] decides when the one command can download from a public address.
+- [[github-actions-startup-failure]] blocks every check that needs CI (A4, B4, G1). Since the push of step A1 on 2026-11-28, GitHub starts no workflow run for the repository. Q has to read the reason on the run's page.
 - [[zlib-licence-for-foldhash]] was found in A1 and blocked A4. Q answered it on 2026-11-28: the zlib licence joins the list.
 - [[licence-texts-in-what-we-ship]] was found in A1. Q answered it on 2026-11-28: step B3 generates the file.
 - [[security-advisories-check]] was found in A1. Q answered it on 2026-11-28: a separate CI job, built the same day ([[security-advisories-ci-job]]).
