@@ -3,7 +3,7 @@
 2026-11-28. Status: design done, build not started.
 
 - **Intent:** [intent/first-release/intent.md](../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
-- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../docs/spec/functional-spec.md) (revision 70). Ids below (S18, O-F1, O-Q1) come from it.
+- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../docs/spec/functional-spec.md) (revision 97). Ids below (S18, J1, O-Q1) come from it.
 - **Decisions and screen sources:** [docs/proposals/onboarding/](../docs/proposals/onboarding/README.md).
 
 ## Goal
@@ -17,14 +17,14 @@ A new company installs Observatory and its org admin sets it up in under 1 hour,
 | Decisions | 20 decided by Q on 2026-11-28. 12 smaller points decided by Claude and listed for Q to overrule. |
 | Screens | S18, S19 and S20 are in the live prototype, and the unified app opens on setup. |
 | Checks | 64 of 64 views pass: every step, light and dark, 1440 and 390 wide. |
-| Spec | Written. Its screens, features and records are not merged into the spec's main tables and counts yet. |
+| Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
 | Code | None. `app/` is still the NSH starter. |
 
 ## Phase 1: finish the design (about 1 day)
 
 1. Q reviews screens 18 to 20 and the 12 points Claude decided.
 2. Done on 2026-11-28: Q answered O-Q1 to O-Q7. Only the date the repository becomes public is still open.
-3. Merge S18 to S20, O-F1 to O-F15 and the 11 new records into the spec's main tables, and update Q2 and Q11 there.
+3. Done on 2026-11-28: S18 to S20, J1 to J15, the 11 new records and 5 services are in the spec's main tables, and Q2 and Q11 show the new answers.
 4. Add the five additions' screens to the unified app, so setup can end in "Start by watching" there too. Today the app's checklist can only open Describe a process.
 
 Done when: Q has accepted the section, and the spec's counts include onboarding.

@@ -42,7 +42,7 @@ Observatory is a platform for AI-native business operations. A business unit des
 
 ## Screens and routes
 
-The prototype has ten screens, one shared top navigation and five slide-out flows. Ids here are used for traceability in the rest of the spec.
+The prototype has 22 screens, one shared top navigation and 12 slide-out flows. Ids here are used for traceability in the rest of the spec.
 
 | Id | Screen | Reached from | Who uses it |
 | --- | --- | --- | --- |
@@ -64,6 +64,9 @@ The prototype has ten screens, one shared top navigation and five slide-out flow
 | S15 | What your team already does | S1: Add a process | Unit operators and leads |
 | S16 | Business language | Organization menu | Org admin. Unit leads confirm matches for their own unit |
 | S17 | Work map | Organization menu | Org admin and people granted All activity |
+| S18 | Set up Observatory | The server address, on a fresh install | Org admin |
+| S19 | Interviews | S18, or an invite | Org admin, unit leads, anyone handed an interview |
+| S20 | Setup checklist | S18 when setup ends, S7, search | Org admin |
 | S3b | Playbook: Handover | S3, the pages under the playbook's title | Unit operators and leads |
 | S3c | Playbook: How far it acts alone | S3, the pages under the playbook's title. Also from an answered Desk item | Unit leads |
 
@@ -246,7 +249,7 @@ You asked for this page on 2026-11-27 and answered five questions about it the s
 
 ## Data model
 
-The screens imply 42 kinds of record. Fields are the ones visible in the prototype; storage details belong in the implementation plan.
+The screens imply 53 kinds of record. Fields are the ones visible in the prototype; storage details belong in the implementation plan.
 
 | Entity | What it is | Key fields seen | Seen on |
 | --- | --- | --- | --- |
@@ -292,12 +295,23 @@ The screens imply 42 kinds of record. Fields are the ones visible in the prototy
 | Kind of decision | A rule plus a band of cases, with its own autonomy level | rule, band, level, cases, agreement, spot check results, bad outcomes, whether held by a ceiling, level changes with reasons | S3c, S5 |
 | Standing answer | A Desk answer that covers later cases of the same kind | the group it answered, the answer, reach (these, 30 days, from now on), expiry, who gave it, receipts that followed it | S5 |
 | Spot check | A finished run a person judges without seeing the result first | run, whether it is a past case shown again, the person's answer, what Observatory did, same or different, correction made | S5, S3c |
+| Setup code | The one-time claim on an install | when made, expiry, used by, used at | S18 |
+| Setup step | Progress through setup | step, state, who, when | S18, S20 |
+| Vault setting | Where secrets are kept | kind (bundled, own), address, unlock mode, recovery kit saved by and when | S18 |
+| Model provider | The AI model in use | provider, address, key reference in the vault, last test | S18 |
+| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test and with whom | S18 |
+| Local account | An account Observatory keeps itself | person, passkeys, invited by, end date, emergency flag | S18, S19, S7 |
+| Invite | A one-time way in | person, link state, expiry, sent how | S19, S20 |
+| Interview | One set of questions | kind (company, unit), unit, assigned to, asked by, state, reminders, reopened by and when | S19, S20 |
+| Interview answer | One answer, kept in full | question, text or the choice picked, attachments, who, when, blanked passages with who and when | S19, S20 |
+| Fact | One thing Observatory learned in setup | kind, value, source, state (said in interview, confirmed, measured, in question, replaced), confirmed by | S19, S20 |
+| Limit proposal | Limits a lead suggests for a unit | unit, values, proposed by, confirmed or changed by | S19, S18 |
 
 Two more records sit behind several screens. An **intervention** is a pause, resume or stop with who, when and scope (S8, S9). An **audit event** is any logged read, write, grant or change (S7, S8, S10).
 
 ## Feature inventory
 
-There are 75 features in 9 domains. Priority is my proposal for you to confirm or change: P0 is needed for one unit to run one process end to end, P1 completes the first release, P2 can follow.
+There are 90 features in 10 domains. Priority is my proposal for you to confirm or change: P0 is needed for one unit to run one process end to end, P1 completes the first release, P2 can follow.
 
 | Id | Feature | Proposed | Source |
 | --- | --- | --- | --- |
@@ -385,12 +399,27 @@ There are 75 features in 9 domains. Priority is my proposal for you to confirm o
 | I12 | Review quality, shown per unit | P1 | S3c |
 | I13 | Work map, with what to hand over next | P1 | S17 |
 | I14 | List of automations Observatory did not build | P2 | S17 |
+| J1 | Claim a fresh install with a one-time setup code | P0 | S18 |
+| J2 | Vault choice: bundled OpenBao or the company's own, with a recovery kit | P0 | S18 |
+| J3 | AI model key and test, with a statement of what leaves the network | P0 | S18 |
+| J4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
+| J5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
+| J6 | Interview: ask, follow up, offer up to four answers, show what was understood, confirm | P0 | S19 |
+| J7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
+| J8 | Hand an interview to someone else, with reminders | P0 | S19, S20 |
+| J9 | Units, leads and people drafted from the interview and the directory | P0 | S19 |
+| J10 | Proposed limits from a unit lead, confirmed by the org admin | P0 | S18 |
+| J11 | Facts marked "said in interview" and checked against records | P1 | S20 |
+| J12 | Setup checklist with a suggested first process | P0 | S20 |
+| J13 | Sample unit, marked and removable | P1 | S20 |
+| J14 | Blank out a passage of an answer, logged | P1 | S20 |
+| J15 | Mail server, optional, for invites and reminders | P2 | S20 |
 
 Sign-in, units and roles are not a row because every feature depends on them. They are covered under shared services.
 
 ## Shared services
 
-Twelve capabilities appear on two or more screens and need to be built once, underneath the features.
+Seventeen capabilities appear on two or more screens and need to be built once, underneath the features.
 
 | Service | What it must do | Seen on |
 | --- | --- | --- |
@@ -406,15 +435,20 @@ Twelve capabilities appear on two or more screens and need to be built once, und
 | Record matching | Match the same thing across systems with a confidence, and send uncertain matches to a person | S16, S5 |
 | Sampling | Pick finished runs at random for spot checks, hide the result until the person answers, and mix in past cases with a known answer | S5, S3c |
 | Evidence and levels | Keep the evidence for each kind of decision, move its level up or down by the rules people set, and enforce hold windows | S3c, S5, S7 |
+| Install and claim | Install the server and, if wanted, the vault, as containers with one command. Make and check setup codes | S18 |
+| Vault adapter | Read and write secrets in OpenBao or HashiCorp Vault, and report a locked vault | S18, S10 |
+| Identity | OpenID Connect and SAML sign-in, directory import, passkeys, invites, and the emergency account's recovery codes | S18, S19 |
+| Interviews | Ask, follow up, read answers and documents, and turn them into facts with sources | S19, S20 |
+| Records check | Compare facts with connected records and raise questions on the Desk | S20, S5 |
 
 ## Open questions
 
-Sixteen things the prototype does not settle. The first four blocked the implementation plan and you answered all four on 2026-11-26. The rest have a default I will use unless you change it.
+33 things the prototype does not settle. Later sections add their own questions. The first four blocked the implementation plan and you answered all four on 2026-11-26. The rest have a default I will use unless you change it.
 
 | Id | Question | Blocking | Recommended answer |
 | --- | --- | --- | --- |
 | Q1 | Which process and customer does the first release serve? | Yes | Decided 2026-11-26: stay generic for now. The plan names no customer systems, and the first connectors are chosen later |
-| Q2 | How do people sign in? | Yes | Decided 2026-11-26: the customer's own single sign-on, with one local admin account for setup |
+| Q2 | How do people sign in? | Yes | Decided 2026-11-26 and changed 2026-11-28: the customer's own single sign-on, or local accounts with passkeys. The account made with the setup code stays as the emergency admin account |
 | Q3 | Which AI models does a self-hosted install use, and where do they run? | Yes | Decided 2026-11-26: the customer's own key for a hosted model at first, behind a layer that lets a local model be swapped in later |
 | Q4 | What format are skills and plugins? | Yes | Decided 2026-11-26: open formats, Agent Skills for skills and the Model Context Protocol for plugins, so existing ones can be reused |
 | Q5 | Is free-text rule editing applied at once with undo, or proposed for acceptance first? | No | Proposed first when it changes more than the one rule; applied with undo when it does not |
@@ -423,7 +457,7 @@ Sixteen things the prototype does not settle. The first four blocked the impleme
 | Q8 | Who decides which fields are sensitive for which role? | No | Observatory suggests, the org admin confirms per connection |
 | Q9 | Slide-outs one panel deep with a Back link, and destructive confirmations inline? | No | Yes to both, as the prototype shows |
 | Q10 | Does voice input run in the browser or on the server? | No | On the customer's server, so speech never leaves their network |
-| Q11 | Which secrets vaults are supported? | No | HashiCorp Vault first, as shown, behind a layer that allows others |
+| Q11 | Which secrets vaults are supported? | No | Decided 2026-11-28: OpenBao and HashiCorp Vault, behind a layer that allows others. The install can add OpenBao |
 | Q12 | What starts a run in the first release? | No | An email arriving, a new row or record in a data connection, and a schedule |
 | Q13 | Is phone use part of the first release? | No | Desk and receipts work on a phone; authoring and admin are desktop first |
 | Q14 | Does a failing test case block a new playbook version or only warn? | No | Block going live; warn in draft and rehearsal |
@@ -610,7 +644,7 @@ From: `intent/first-release/intent.md`.
 
 ### Screens, features, records and services
 
-These are listed here only. The main tables and their counts above do not include them yet.
+The main tables above include all of these: screens S18 to S20, features J1 to J15, 11 records and 5 services.
 
 | Id | Screen | Reached from | Who uses it |
 | --- | --- | --- | --- |
@@ -622,21 +656,21 @@ The setup checklist shows the suggested first process, what waits on others, wha
 
 | Id | Feature | Proposed | Source |
 | --- | --- | --- | --- |
-| O-F1 | Claim a fresh install with a one-time setup code | P0 | S18 |
-| O-F2 | Vault choice: bundled OpenBao with a recovery kit, or the company's own | P0 | S18 |
-| O-F3 | AI model key, test, and a statement of what leaves the network | P0 | S18 |
-| O-F4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
-| O-F5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
-| O-F6 | Interview: ask, follow up, show what was understood, confirm | P0 | S19 |
-| O-F7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
-| O-F8 | Hand an interview to someone else, with reminders | P0 | S19, S20 |
-| O-F9 | Units, leads and people drafted from the interview and the directory | P0 | S19 |
-| O-F10 | Proposed limits from a unit lead, confirmed by the org admin | P0 | S18 |
-| O-F11 | Facts marked "said in interview" and checked against records | P1 | S20 |
-| O-F12 | Setup checklist with a suggested first process | P0 | S20 |
-| O-F13 | Sample unit, marked and removable | P1 | S20 |
-| O-F14 | Blank out a passage of an answer, logged | P1 | S20 |
-| O-F15 | Mail server, optional, for invites and reminders | P2 | S20 |
+| J1 | Claim a fresh install with a one-time setup code | P0 | S18 |
+| J2 | Vault choice: bundled OpenBao with a recovery kit, or the company's own | P0 | S18 |
+| J3 | AI model key, test, and a statement of what leaves the network | P0 | S18 |
+| J4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
+| J5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
+| J6 | Interview: ask, follow up, show what was understood, confirm | P0 | S19 |
+| J7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
+| J8 | Hand an interview to someone else, with reminders | P0 | S19, S20 |
+| J9 | Units, leads and people drafted from the interview and the directory | P0 | S19 |
+| J10 | Proposed limits from a unit lead, confirmed by the org admin | P0 | S18 |
+| J11 | Facts marked "said in interview" and checked against records | P1 | S20 |
+| J12 | Setup checklist with a suggested first process | P0 | S20 |
+| J13 | Sample unit, marked and removable | P1 | S20 |
+| J14 | Blank out a passage of an answer, logged | P1 | S20 |
+| J15 | Mail server, optional, for invites and reminders | P2 | S20 |
 
 The priorities are proposals for Q to confirm.
 
@@ -666,7 +700,7 @@ The Unit record gains a sample flag. The Person record gains how they sign in.
 
 ### Changed and still open
 
-**Changed by these decisions:** The open questions table above still shows the old wording for two answers. Q2 becomes "the customer's own single sign-on, or local accounts with passkeys; the account made with the setup code stays as the emergency admin account". Q11 becomes "OpenBao and HashiCorp Vault, with OpenBao offered by the install". Q13 was answered on 2026-11-27: the Desk and receipts work on a phone.
+**Changed by these decisions:** The open questions table above shows the new wording for two answers. Q2 becomes "the customer's own single sign-on, or local accounts with passkeys; the account made with the setup code stays as the emergency admin account". Q11 becomes "OpenBao and HashiCorp Vault, with OpenBao offered by the install". Q13 was answered on 2026-11-27: the Desk and receipts work on a phone.
 
 Q answered these on 2026-11-28. One part stays open.
 
