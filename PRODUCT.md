@@ -84,11 +84,15 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record, wi
 - Interview answers are kept in full and linked to the facts drawn from them. An org admin can blank out a passage.
 - A company with no vault can use the open-source vault the install adds. A company with no single sign-on can use local accounts with passkeys. The two ways to sign in can mix.
 - A marked sample unit lets a company look around before it connects real systems.
+- The licence is Apache 2.0.
+- Observatory installs with one command that starts containers. The first release supports Anthropic and any service that speaks the OpenAI API.
+- An interview can be redone later. Its answers are kept as long as audit records.
+- The emergency admin account needs its passkey and a code from the recovery kit.
 - Setup fits companies of 20 to 500 people in 2 to 15 units. Screens are in English; answers can be in any language.
 
 **Not decided:**
 
-- The open-source licence, and when the repository becomes public.
+- When the repository becomes public.
 - The remaining open questions in the spec's register.
 - The app id. `app/nsh.json` still has the generated id `com.example.observatory`.
 

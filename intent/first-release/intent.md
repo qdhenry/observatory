@@ -46,7 +46,7 @@ The longer aim is that any business, however many data sources and workflows it 
 
 Each constraint gives its reason, so that a later decision can honour the reason when the wording does not fit.
 
-- **Open source.** Observatory will ultimately be an open-source project. So no part of setup may depend on a person from Bespoke Agentics, and the repository must never hold a customer's data or secrets.
+- **Open source.** Observatory will ultimately be an open-source project, under the Apache 2.0 licence. So no part of setup may depend on a person from Bespoke Agentics, and the repository must never hold a customer's data or secrets.
 - **Self-serve onboarding.** The initialization steps and interviews must be enough to configure Observatory for a business, because an open-source user has no vendor to call.
 - **Self-hosted.** Observatory runs on the customer's servers, because data and agent activity must stay in the customer's network.
 - **A person decides.** Nothing changes a rule, a skill, a limit or an access grant without a person, and every change is logged. This is what "people above the loop" means in practice.
@@ -62,7 +62,7 @@ Each constraint gives its reason, so that a later decision can honour the reason
 
 ## Open questions
 
-- Answered on 2026-11-28: what the initialization steps and interviews cover, their order and who answers them. See "Setup and onboarding" in the spec and `plans/onboarding-flow.md`. Seven smaller questions (O-Q1 to O-Q7) are carried forward in the spec.
+- Answered on 2026-11-28: what the initialization steps and interviews cover, their order and who answers them. See "Setup and onboarding" in the spec and `plans/onboarding-flow.md`. Q answered the seven follow-up questions (O-Q1 to O-Q7) the same day.
 - Which process do we use to test the first release ourselves? No process is named for this. Vendor invoices in Accounts Payable is an illustration only.
-- Which open-source licence applies, and when does the repository become public?
+- When does the repository become public? The licence is decided: Apache 2.0.
 - The spec's register holds the remaining open questions. The spec answers them or carries them forward.

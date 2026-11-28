@@ -57,6 +57,23 @@ Decided by Q on 2026-11-28.
 | 19 | Add this to the live spec? | Yes, as a new section. |
 | 20 | Is the interview complete? | Yes. |
 
+## Follow-up decisions
+
+Decided by Q on 2026-11-28, after the screens were built.
+
+| Id | Question | Decision |
+| --- | --- | --- |
+| O-Q1 | How is Observatory installed? | One command that starts the server, the database and the optional vault as containers. |
+| O-Q2 | Which AI model providers? | Anthropic, and any service that speaks the OpenAI API. |
+| O-Q3 | What does a unit lead see before their unit's first process? | Their unit's home, with what setup still needs and a link to the sample unit. |
+| O-Q4 | Can an interview be redone? | Yes. A new fact replaces an old one only when a person confirms it. The old one stays in history. |
+| O-Q5 | How long are answers kept? | As long as audit records: 7 years unless the org admin changes it. |
+| O-Q6 | What does the emergency admin account need? | Its passkey and a code from the recovery kit. |
+| O-Q7 | Which licence, and when public? | Apache 2.0. The date the repository becomes public is still open. |
+| Interview answers | How does a person answer? | Each question offers up to four answers to pick from, and a field for their own words. |
+
+The prototype does not show O-Q3, O-Q4 and O-Q6 yet. Its AI model step still lists four providers.
+
 ## Decided by Claude, for Q to overrule
 
 | Point | Choice | Reason |

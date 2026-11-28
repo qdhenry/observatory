@@ -39,4 +39,5 @@ Run these from the repository root.
 - **NSH:** read the model-readable docs at https://nsh.dev/llms.txt before writing front-end code. Every page there is also served as Markdown at its URL plus `.md`. Text must sit inside a `<Text>` element. Style with Tailwind classes and theme tokens.
 - **Design sources:** the copies in `docs/` are snapshots and can be out of date. Check the export date in `docs/README.md`. Do not edit the copies by hand. Refresh them from the live versions instead.
 - **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
+- **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Do not add a dependency whose licence forbids commercial use or is incompatible with Apache 2.0.
 - **App id:** `app/nsh.json` still has the generated id `com.example.observatory`. Set the real id before the app is packaged for release.

@@ -41,3 +41,7 @@ Run these from the repository root.
 ## Design sources
 
 The spec and the prototype are maintained on claude.ai. The copies in `docs/` are snapshots. See [docs/README.md](docs/README.md) for the links and the export dates.
+
+## License
+
+Observatory is licensed under the [Apache License 2.0](LICENSE). The repository is private for now; the date it becomes public is not decided.

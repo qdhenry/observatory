@@ -668,15 +668,17 @@ The Unit record gains a sample flag. The Person record gains how they sign in.
 
 **Changed by these decisions:** The open questions table above still shows the old wording for two answers. Q2 becomes "the customer's own single sign-on, or local accounts with passkeys; the account made with the setup code stays as the emergency admin account". Q11 becomes "OpenBao and HashiCorp Vault, with OpenBao offered by the install". Q13 was answered on 2026-11-27: the Desk and receipts work on a phone.
 
-| Id | Question | Recommended answer |
+Q answered these on 2026-11-28. One part stays open.
+
+| Id | Question | Answer |
 | --- | --- | --- |
-| O-Q1 | How is Observatory installed: one command, a container image, or both? | One command that starts containers, so the same install works on any Linux server |
-| O-Q2 | Which AI model providers does the first release support? | Anthropic and any OpenAI-compatible service, behind the layer Q3 describes |
-| O-Q3 | What does a unit lead see between their interview and their unit's first process? | Their unit's home with the sample unit and the state of their unit's setup |
-| O-Q4 | Can a company interview be redone later, for example after a reorganisation? | Yes. New facts replace old ones only when a person confirms, and the old ones stay in history |
-| O-Q5 | How long are interview answers kept? | As long as audit records (Q20), since settings cite them |
-| O-Q6 | Is a passkey enough for the emergency admin account, or is a second factor needed? | A passkey plus the recovery kit's code, because this account bypasses single sign-on |
-| O-Q7 | Which open-source licence applies, and when does the repository become public? | Q's decision. It is also open in the intent |
+| O-Q1 | How is Observatory installed? | Decided: one command that starts the server, the database and the optional vault as containers, on any Linux server with Docker |
+| O-Q2 | Which AI model providers does the first release support? | Decided: Anthropic, and any service that speaks the OpenAI API, behind the layer Q3 describes |
+| O-Q3 | What does a unit lead see between their interview and their unit's first process? | Decided: their unit's home, showing what setup still needs for the unit and a link to the sample unit |
+| O-Q4 | Can an interview be redone later? | Decided: yes. A new fact replaces an old one only when a person confirms it, and the old one stays in history |
+| O-Q5 | How long are interview answers kept? | Decided: as long as audit records (Q20), 7 years unless the org admin changes it |
+| O-Q6 | What does the emergency admin account need? | Decided: its passkey and a code from the recovery kit |
+| O-Q7 | Which open-source licence, and when does the repository become public? | Decided: Apache 2.0. Still open: the date the repository becomes public |
 
 ## What comes next
 
