@@ -6,7 +6,7 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 |---|---|---|---|
 | Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 37. **Out of date:** the live spec is at revision 54 (Analytics, and the five additions accepted on 2026-11-27). Export it again before relying on this copy. |
 | Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795828509-f623 |
-| Five proposals (not in the spec) | https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW | [proposals/five-ideas/](proposals/five-ideas/) | 2026-11-27, version 1795826175-25bf |
+| Five ideas, accepted into the spec on 2026-11-27 (the original proposal canvas) | https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW | [proposals/five-ideas/](proposals/five-ideas/) | 2026-11-27, version 1795826175-25bf |
 
 ## Spec
 
