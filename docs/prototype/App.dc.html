@@ -580,21 +580,12 @@ Open https://{{ setup.host }} and enter this code:
 </div>
 </section>
 <section aria-labelledby="su-stest" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<h2 id="su-stest" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Test it with two people</h2>
-<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Nobody else is invited until a second person has signed in.</p>
-<ol aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
-<li style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">1. You sign in with your work account</span>
+<h2 id="su-stest" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Test sign-in</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Sign in once with your own work account before you invite anyone.</p>
+<div aria-live="polite" style="display: flex; flex-direction: column; gap: 8px">
 <sc-if value="{{ setup.sNone }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.testMine }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="sign-in" aria-hidden="true"></i>Sign in with Microsoft Entra ID</button></sc-if>
-<sc-if value="{{ setup.sMine }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Signed in as jordan.reyes@northfield.example</span></sc-if>
-</li>
-<li style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">2. A second person signs in</span>
-<sc-if value="{{ setup.sAsk }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.testSecond }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send a test link to Lee Tanaka</button></sc-if>
-<sc-if value="{{ setup.sWait }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="loader-circle" data-spin aria-hidden="true" style="color: var(--accent)"></i>Waiting for Lee Tanaka to sign in</span></sc-if>
-<sc-if value="{{ setup.sDone }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Lee Tanaka signed in. Single sign-on works.</span></sc-if>
-</li>
-</ol>
+<sc-if value="{{ setup.sMine }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Signed in as jordan.reyes@northfield.example. Single sign-on works.</span></sc-if>
+</div>
 <button onClick="{{ setup.toggleFail }}" aria-expanded="{{ setup.sFail }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">{{ setup.failLabel }}</button>
 <sc-if value="{{ setup.sFail }}" hint-placeholder-val="{{ false }}">
 <div data-open style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--error); border-radius: 10px">
@@ -5578,7 +5569,7 @@ if (has('code')) st.code = SU_CODE;
 if (has('account')) st.passkey = true;
 if (has('vault')) { st.kit = true; st.kitSaved = true; }
 if (has('model')) { st.key = 'sk-sample-0000'; st.mTest = 3; }
-if (has('signin')) { st.issuer = 'https://login.microsoftonline.com/northfield/v2.0'; st.client = 'observatory'; st.secret = 'sample-secret'; st.sTest = 3; }
+if (has('signin')) { st.issuer = 'https://login.microsoftonline.com/northfield/v2.0'; st.client = 'observatory'; st.secret = 'sample-secret'; st.sTest = 1; }
 if (has('company')) st.iv.company = this.ivFilled('company');
 if (has('people')) st.invites = true;
 if (has('unit')) { st.iv.unit = this.ivFilled('unit'); st.unitSent = true; }
@@ -5685,7 +5676,7 @@ if (k === 'code') return s.code.replace(/\s/g, '').toUpperCase() === SU_CODE ? '
 if (k === 'account') return s.passkey && s.name.trim() && s.email.trim() ? '' : 'Create a passkey to continue.';
 if (k === 'vault') return s.vault === 'own' && s.vTest !== 3 ? 'Test your vault to continue.' : s.kitSaved ? '' : 'Save the recovery kit, then tick the box.';
 if (k === 'model') return s.mTest === 3 ? '' : 'Test the model to continue.';
-if (k === 'signin') return s.signin === 'local' || s.sTest === 3 ? '' : 'Finish the sign-in test with a second person to continue.';
+if (k === 'signin') return s.signin === 'local' || s.sTest >= 1 ? '' : 'Sign in with your work account to continue.';
 if (k === 'company' || k === 'unit') return s.iv[k].phase === 'done' ? '' : 'Answer every question to continue.';
 if (k === 'people') return s.invites ? '' : 'Send the unit interviews to continue.';
 if (k === 'limits') return s.limitsOk ? '' : 'Confirm the limits to continue.';
@@ -5802,9 +5793,8 @@ callback: 'https://' + SU_HOST + '/auth/callback',
 copyCallback: () => this.setState({ copied: 'callback' }), callbackCopied: s.copied === 'callback', callbackLabel: s.copied === 'callback' ? 'Copied' : 'Copy',
 dir: s.dir ? 'true' : 'false', dirTrack: s.dir ? 'var(--fill-primary)' : 'var(--text-wordmark)', dirKnob: s.dir ? '20px' : '2px', dirLabel: s.dir ? 'On' : 'Off',
 toggleDir: () => this.setState({ dir: !this.state.dir }),
-sTest: s.sTest, sNone: s.sTest === 0, sMine: s.sTest >= 1, sAsk: s.sTest === 1, sWait: s.sTest === 2, sDone: s.sTest === 3,
+sNone: s.sTest === 0, sMine: s.sTest >= 1,
 testMine: () => { const t = this.state; if (!t.issuer || !t.client || !t.secret) { this.setState({ err: 'Fill in the three details first, or use the sample details.' }); return; } this.setState({ sTest: 1, err: '' }); },
-testSecond: () => { this.setState({ sTest: 2 }); this.later(2400, () => this.setState({ sTest: 3 })); },
 sFail: s.sFail, toggleFail: () => this.setState({ sFail: !this.state.sFail }), failLabel: s.sFail ? 'Hide the failed test' : 'See what a failed test looks like',
 copyNote: () => this.setState({ copied: 'note' }), noteLabel: s.copied === 'note' ? 'Copied the note for IT' : 'Copy a note for IT',
 /* interviews */
@@ -5865,7 +5855,7 @@ code: ['Setup code used', 'By Jordan Reyes. It cannot be used again.'],
 account: ['Emergency admin account', 'Jordan Reyes. It needs the passkey and a code from the recovery kit. Each use is flagged in the audit log.'],
 vault: ['Vault', s.vault === 'bundled' ? 'OpenBao on this server. Unlocks itself after a restart. Recovery kit saved.' : 'Your own vault, tested. Recovery kit saved.'],
 model: ['AI model', prov + ', with your own key, tested.'],
-signin: ['Sign-in', s.signin === 'sso' ? idp + ', tested with Lee Tanaka.' + (s.dir ? ' 182 people came from the directory.' : '') : 'Local accounts with passkeys. Invites are links you send.'],
+signin: ['Sign-in', s.signin === 'sso' ? idp + ', tested.' + (s.dir ? ' 182 people came from the directory.' : '') : 'Local accounts with passkeys. Invites are links you send.'],
 company: ['Company interview', suPlural(fc, 'fact') + ' confirmed by Jordan Reyes.'],
 people: ['Units and people', '3 units. Their leads were sent their interviews.'],
 unit: ['Accounts Payable interview', suPlural(fu, 'fact') + ' confirmed by Maya Chen.'],
@@ -5921,10 +5911,10 @@ const OBS_UNITS = {
 ap: { name: 'Accounts Payable', role: 'AP lead', desk: 4, menu: '1 playbook live · 4 waiting on you', pill: '1 playbook live, 1 in shadow', sample: false,
 stats: [{ value: '4', label: 'Waiting on you' }, { value: '38', label: 'Runs today' }, { value: '86%', label: 'Handled without a person' }, { value: '$1.52', label: 'AI cost today' }],
 waiting: [
+{ tone: 'brand', kind: 'Question', ago: 'oldest 1 hour ago', title: '9 invoices are 2 to 5% over the PO, with freight added', sub: 'One answer covers them' },
 { tone: 'warning', kind: 'Approval', ago: '12 min ago', title: 'Approve $18,400 payment to Halcyon Freight?', sub: 'New vendor, and over the $10,000 limit' },
-{ tone: 'brand', kind: 'Question', ago: '1 hour ago', title: 'Brightline Supply invoice is 3.1% over its PO. Pay it?', sub: 'No rule covers 2 to 5% yet' },
-{ tone: 'neutral', kind: 'Shadow', ago: '2 hours ago', title: 'Vendor onboarding disagreed with Sam on Orchard Catering', sub: 'Observatory would have asked for a W-9 first' },
-{ tone: 'error', kind: 'No rule', ago: 'Yesterday', title: 'Credit note from Meridian Labs matched no rule', sub: 'Tell Observatory what should happen' }],
+{ tone: 'error', kind: 'No rule', ago: 'Yesterday', title: 'Credit note from Meridian Labs matched no rule', sub: 'Tell Observatory what should happen' },
+{ tone: 'neutral', kind: 'Spot check', ago: 'This week', title: 'Check 3 that Observatory handled alone', sub: 'Picked at random from 212 this week' }],
 playbooks: [
 { name: 'Vendor invoices', sub: '4 rules, 6 exceptions. 247 invoices in the last 30 days.', tone: 'success', stage: 'Live', open: true },
 { name: 'Vendor onboarding', sub: 'Agreed with your team on 91% of cases this week.', tone: 'warning', stage: 'Shadow' },
@@ -5969,6 +5959,7 @@ Approval: 'Observatory is ready to act and needs a yes from a person first.',
 Question: 'No rule covers this case yet, so Observatory is asking what to do.',
 Shadow: 'A playbook in shadow would have decided differently from the person who handled it.',
 'No rule': 'Nothing in the playbook matched. Say what should happen and it becomes a rule.',
+'Spot check': 'Finished runs that a person judges without seeing the result first.',
 Live: 'Live: acting on real cases, inside the limits set for this unit.',
 Rehearsal: 'Rehearsal: it replays past cases. Nothing real happens.',
 Draft: 'Draft: still being written. It cannot touch real work.',
@@ -5991,6 +5982,8 @@ const u = OBS_UNITS[unit] || OBS_UNITS.ap;
 const isAp = unit === 'ap';
 const bt = (i) => (i === 0 ? '0' : '1px solid var(--border-default)');
 const rot = (open) => (open ? '0deg' : '-90deg');
+const dk = inApp && isAp && this.app.state.desk ? this.app.state.desk : null;
+const waits = dk ? u.waiting.filter((w, i) => [!dk.group, !dk.ap, !dk.nr, dk.spotAt < 3][i]) : u.waiting;
 const playbooks = u.playbooks.map((p) => p).sort((a, b) => (b.attn ? 1 : 0) - (a.attn ? 1 : 0)).map((p, i) => {
 const k = unit + ':' + p.name;
 const isOpen = s.openPb[k] === undefined ? !!p.attn : s.openPb[k];
@@ -6003,10 +5996,10 @@ toggle: () => this.setState({ openPb: { ...s.openPb, [k]: !isOpen } }) };
 return {
 theme: this.props.dark ? 'dark' : 'light', yes: true, n16: 16,
 unit, setUnit, unitName: u.name, pill: u.pill, isAp, isSample: !isAp, backToAp: () => setUnit('ap'),
-stats: u.stats,
+stats: u.stats.map((st, i) => (i === 0 && dk ? Object.assign({}, st, { value: String(waits.length) }) : st)),
 facts: u.stats.slice(1).map((st, i) => ({ value: st.value, label: st.label.slice(0, 2) === 'AI' ? st.label : st.label.charAt(0).toLowerCase() + st.label.slice(1), tip: HOME_TIPS[st.label] || '', tipId: 'home-tip-fact-' + i })),
-waitTitle: u.waiting.length + ' waiting on you',
-waiting: u.waiting.map((w, i) => ({ ...w, bt: bt(i), link: isAp, plain: !isAp, tip: HOME_TIPS[w.kind] || '', tipId: 'home-tip-wait-' + i })),
+waitTitle: waits.length ? waits.length + ' waiting on you' : 'Nothing is waiting on you',
+waiting: waits.map((w, i) => ({ ...w, bt: bt(i), link: isAp, plain: !isAp, tip: HOME_TIPS[w.kind] || '', tipId: 'home-tip-wait-' + i })),
 playbooks,
 receipts: u.receipts.map((r, i) => ({ ...r, link: isAp, plain: !isAp })),
 rcOpen: s.rcOpen, rcExp: s.rcOpen ? 'true' : 'false', rcRot: rot(s.rcOpen),

@@ -25,3 +25,8 @@
 
 - Q decided on 2026-11-28 that the wiki copy stays. `plans/onboarding-flow.md` was removed from the repository; git history keeps it.
 - Links to the plan in `docs/README.md`, `docs/proposals/onboarding/README.md`, `intent/first-release/intent.md` and `plans/README.md` now point to the wiki page.
+
+## 2026-11-28 — decision — Q reviewed the open points: F2 dropped, sign-in test changed, intent accepted
+
+- Updated: `questions/desk-slide-out-f2-in-spec.md` (answered: drop F2), `decisions/setup-and-onboarding-decisions.md` (the 12 smaller points are reviewed; the sign-in test now needs only the org admin's own sign-in), `work/unified-app-five-ideas-and-desk.md` (two follow-ups done), `_index.md`
+- Outside the wiki: the spec is at revision 117, the prototype at version 1795891044-0b68, and `intent/first-release/intent.md` is `Status: accepted`.

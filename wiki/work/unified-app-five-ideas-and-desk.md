@@ -43,7 +43,7 @@ The unified app in the prototype now holds every screen. This carries out phase 
 - `docs/prototype/App.dc.html`: 18 edits and 16 icon rules, written by the tool.
 - `docs/prototype/canvas.json`: the two review notes say what changed.
 - `docs/README.md`, `docs/proposals/five-ideas/README.md`: updated.
-- Live prototype version 1795889971-19a8.
+- Live prototype version 1795889971-19a8 (was the version when this work finished; see Follow-ups for the later one).
 - The tool ran on the app as committed in `7d5da99`, after `docs/proposals/onboarding/tools/build_onboarding.py`. It stops if the app already has these screens.
 
 ## Verification
@@ -65,6 +65,6 @@ Run in a browser against a local copy of the built prototype, on 2026-11-28.
 
 ## Follow-ups
 
-- The spec still lists F2 as a slide-out flow: [[desk-slide-out-f2-in-spec]].
-- Unit home still lists the four items of the old Desk and says "4 waiting on you" after some are answered. The Unit home artboard has the same list.
+- Done later on 2026-11-28: the spec dropped F2 ([[desk-slide-out-f2-in-spec]]).
+- Done later on 2026-11-28, at Q's request: Unit home lists the Desk's four decisions on screen 1 and in the app, and in the app its list and count follow what the Desk still has open. Checked in a browser: paying the group of 9 takes Unit home from "4 waiting on you" to 3. Live prototype version 1795891044-0b68.
 - In the app, the Rules page shows the playbook as Draft and the Handover and autonomy pages show it as Live. The artboards have the same mismatch.

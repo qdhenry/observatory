@@ -42,7 +42,7 @@ Observatory is a platform for AI-native business operations. A business unit des
 
 ## Screens and routes
 
-The prototype has 22 screens, one shared top navigation and 12 slide-out flows. Ids here are used for traceability in the rest of the spec.
+The prototype has 22 screens, one shared top navigation and 11 slide-out flows. F2, Work a Desk item, was dropped on 2026-11-28: the redesigned Desk answers each decision on the page. Ids here are used for traceability in the rest of the spec.
 
 | Id | Screen | Reached from | Who uses it |
 | --- | --- | --- | --- |
@@ -72,9 +72,8 @@ The prototype has 22 screens, one shared top navigation and 12 slide-out flows. 
 
 | Id | Slide-out flow | Opens from |
 | --- | --- | --- |
-| F1 | Edit a rule | S3, any highlighted word in a rule. Also from F2 and F3 |
-| F2 | Work a Desk item | S5, any item |
-| F3 | Inspect a run | S8 feed, S9, F2 |
+| F1 | Edit a rule | S3, any highlighted word in a rule. Also from F3 |
+| F3 | Inspect a run | S8 feed, S9 |
 | F4 | Add a connection, six steps | S10 |
 | F5 | Grant access to All activity | S7 |
 | F6 | Inspect a log record, with links to connected records | S11 |
@@ -143,7 +142,7 @@ Each screen lists what it shows, what a person can do, and what the system must 
 - For each differing case: a would-be receipt, what the team really did, and two answers. "Looks right" saves it as a test case. "This is wrong" asks what should have happened, proposes a rule change with its impact, and replays on acceptance.
 - Actions: go back to the rules, or start shadow mode.
 
-### S5 · Desk and F2 · Work a Desk item
+### S5 · Desk
 
 - Lists everything waiting on a person in the unit: approvals, questions, shadow disagreements and cases no rule matched. Each shows who it is for and how long it has waited.
 - Opening an item shows the case, why the person is being asked, what was checked, the rule that fired with each clause marked, and the evidence.
@@ -259,7 +258,7 @@ The screens imply 53 kinds of record. Fields are the ones visible in the prototy
 | Role grant | Permission to see All activity | person, units, sensitive context setting, granted by, date | S7, S8 |
 | Playbook | A process a unit runs | name, unit, lifecycle stage, version, stages, skills used | S1, S3, S4 |
 | Stage | A step a case moves through | name, order, live count | S3, S6, S8 |
-| Rule | One When, If, Then, Unless sentence | number, title, clauses, editable values, 30-day count | S3, F1, F2 |
+| Rule | One When, If, Then, Unless sentence | number, title, clauses, editable values, 30-day count | S3, F1, S5 |
 | Rule value | One editable slot in a rule | current value, preset choices, free-text override | S3 |
 | Exception | An Unless clause | condition, action, on or off, 30-day count, suggested or not | S3, F1 |
 | Definition | A shared term such as "new vendor" | name, meaning, scope | S3 |
@@ -299,7 +298,7 @@ The screens imply 53 kinds of record. Fields are the ones visible in the prototy
 | Setup step | Progress through setup | step, state, who, when | S18, S20 |
 | Vault setting | Where secrets are kept | kind (bundled, own), address, unlock mode, recovery kit saved by and when | S18 |
 | Model provider | The AI model in use | provider, address, key reference in the vault, last test | S18 |
-| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test and with whom | S18 |
+| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test | S18 |
 | Local account | An account Observatory keeps itself | person, passkeys, invited by, end date, emergency flag | S18, S19, S7 |
 | Invite | A one-time way in | person, link state, expiry, sent how | S19, S20 |
 | Interview | One set of questions | kind (company, unit), unit, assigned to, asked by, state, reminders, reopened by and when | S19, S20 |
@@ -344,7 +343,7 @@ There are 90 features in 10 domains. Priority is my proposal for you to confirm 
 | C4 | Reminders and backup approvers when nobody answers | P1 | S3, S5 |
 | **D** | **People in the loop** |  |  |
 | D1 | Desk: approvals, questions, shadow disagreements, no-rule cases | P0 | S1, S5 |
-| D2 | Work an item with the case, the rule that fired and the evidence together | P0 | F2 |
+| D2 | Work an item with the case, the rule that fired and the evidence together | P0 | S5 |
 | D3 | Plugin-supplied cards on the Desk | P2 | S5, S7 |
 | **E** | **Explain** |  |  |
 | E1 | Receipt for every run in plain language | P0 | S6 |
@@ -353,7 +352,7 @@ There are 90 features in 10 domains. Priority is my proposal for you to confirm 
 | E4 | Unit home with today's numbers | P1 | S1 |
 | **F** | **Oversee** |  |  |
 | F1 | All activity: live view across units with a feed and alerts | P1 | S8 |
-| F2 | Pause, resume and stop a process or a run, each logged | P0 | S8, S9 |
+| S5 | Pause, resume and stop a process or a run, each logged | P0 | S8, S9 |
 | F3 | Process and run drill-down: actions, logs, agents, context | P1 | S9, F3 |
 | F4 | Grant the All activity role by person and unit, with redaction by role | P1 | S7, F5 |
 | **G** | **Govern** |  |  |
@@ -402,7 +401,7 @@ There are 90 features in 10 domains. Priority is my proposal for you to confirm 
 | J1 | Claim a fresh install with a one-time setup code | P0 | S18 |
 | J2 | Vault choice: bundled OpenBao or the company's own, with a recovery kit | P0 | S18 |
 | J3 | AI model key and test, with a statement of what leaves the network | P0 | S18 |
-| J4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
+| J4 | Single sign-on with a sign-in test, and directory import | P0 | S18 |
 | J5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
 | J6 | Interview: ask, follow up, offer up to four answers, show what was understood, confirm | P0 | S19 |
 | J7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
@@ -565,10 +564,10 @@ Setup has ten steps in four parts. The order is forced: secrets need the vault, 
 | Step | What happens | Who | Basis |
 | --- | --- | --- | --- |
 | 1 Setup code | The install prints a one-time code on the server. The first person enters it to claim the install. It works once and expires after 24 hours. In the desktop app the person types the server address first. | The person who installed it | Decided |
-| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log. | Org admin | Decided, emergency use Inferred |
+| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log. | Org admin | Decided |
 | 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. With either choice, a recovery kit is shown once and must be saved before going on. It holds the one-time codes for the emergency account and, for the bundled vault, the vault's recovery keys. | Org admin | Decided |
-| 4 AI model | Choose Anthropic or an OpenAI-compatible service, paste the company's own key, and test it. A compatible service also needs its address. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided (Q3), the list Inferred |
-| 5 Sign-in | Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account and then with a second person. People and teams can come from the directory. | Org admin | Decided, the second-person test Inferred |
+| 4 AI model | Choose Anthropic or an OpenAI-compatible service, paste the company's own key, and test it. A compatible service also needs its address. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided |
+| 5 Sign-in | Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account before anyone is invited. People and teams can come from the directory. | Org admin | Decided |
 | 6 Company interview | Observatory asks one question at a time and can follow up. Each question offers up to four answers to pick from and a field for the person's own words. After each answer it shows what it understood, and the person confirms, changes or leaves out each fact. The interview can be handed to someone else. | Org admin or a person they choose | Decided |
 | 7 Units and people | The units and their leads, drafted from the interview and the directory. The org admin checks each lead and sends the unit interviews. People outside the directory get a local account with an end date. | Org admin | Decided |
 | 8 Unit interview | The same kind of interview, about one unit: its work and hours, who approves what, its systems and written procedure, and proposed limits. When it is sent, the lead's unit home shows what the unit still needs (limits, a connected system, the first process), each marked done or waiting, with a link to the sample unit. | Unit lead | Decided |
@@ -604,14 +603,14 @@ All decided by Q on 2026-11-28.
 ### Rules
 
 - No secret typed in setup is stored in Observatory's database. The model key, the sign-in secret and connection details all go to the vault.
-- Nobody is invited until sign-in works. With single sign-on, that means a second person has signed in.
+- Nobody is invited until sign-in works. With single sign-on, that means the org admin has signed in with their own work account.
 - Every fact from an interview is a draft until a person confirms it. A fact found only in an attached document is flagged, and the person keeps it or leaves it out.
 - Each confirmed fact shows its source: the answer, the document, the directory or the records.
 - Only an org admin confirms limits and autonomy. A unit with no confirmed limits cannot act.
-- A records check that disagrees with an answer becomes a question on the Desk of the person who gave the answer. Inferred.
-- A lead who has not answered gets a reminder after 3 working days. The org admin can remind at once or answer instead. Inferred.
+- A records check that disagrees with an answer becomes a question on the Desk of the person who gave the answer.
+- A lead who has not answered gets a reminder after 3 working days. The org admin can remind at once or answer instead.
 - The sample unit never reaches a real system and cannot go live.
-- A lost or expired setup code is replaced with a command on the server, so only someone with server access can claim the install. Inferred.
+- A lost or expired setup code is replaced with a command on the server, so only someone with server access can claim the install.
 - Everything set in setup can be changed later on its normal page, and each change is logged.
 
 **When a step fails**
@@ -659,7 +658,7 @@ The setup checklist shows the suggested first process, what waits on others, wha
 | J1 | Claim a fresh install with a one-time setup code | P0 | S18 |
 | J2 | Vault choice: bundled OpenBao with a recovery kit, or the company's own | P0 | S18 |
 | J3 | AI model key, test, and a statement of what leaves the network | P0 | S18 |
-| J4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
+| J4 | Single sign-on with a sign-in test, and directory import | P0 | S18 |
 | J5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
 | J6 | Interview: ask, follow up, show what was understood, confirm | P0 | S19 |
 | J7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
@@ -680,7 +679,7 @@ The priorities are proposals for Q to confirm.
 | Setup step | Progress through setup | step, state, who, when |
 | Vault setting | Where secrets are kept | kind (bundled, own), address, unlock mode, recovery kit saved by and when |
 | Model provider | The AI model in use | provider, key reference in the vault, last test |
-| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test and with whom |
+| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test |
 | Local account | An account Observatory keeps itself | person, passkeys, invited by, end date, emergency flag |
 | Invite | A one-time way in | person, link state, expiry, sent how |
 | Interview | One set of questions | kind (company, unit), unit, assigned to, asked by, state, reminders |

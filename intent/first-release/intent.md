@@ -1,6 +1,6 @@
 # Intent: Observatory first release
 
-Author: Q (product owner). Drafted by Claude from `PRODUCT.md` and Q's statements on 2026-11-27. Status: draft.
+Author: Q (product owner). Drafted by Claude from `PRODUCT.md` and Q's statements on 2026-11-27. Status: accepted. Q accepted it on 2026-11-28.
 
 ## Problem
 

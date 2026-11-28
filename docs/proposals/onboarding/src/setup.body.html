@@ -209,21 +209,12 @@ Open https://{{ setup.host }} and enter this code:
 </div>
 </section>
 <section aria-labelledby="su-stest" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<h2 id="su-stest" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Test it with two people</h2>
-<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Nobody else is invited until a second person has signed in.</p>
-<ol aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
-<li style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">1. You sign in with your work account</span>
+<h2 id="su-stest" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Test sign-in</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Sign in once with your own work account before you invite anyone.</p>
+<div aria-live="polite" style="display: flex; flex-direction: column; gap: 8px">
 <sc-if value="{{ setup.sNone }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.testMine }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="sign-in" aria-hidden="true"></i>Sign in with Microsoft Entra ID</button></sc-if>
-<sc-if value="{{ setup.sMine }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Signed in as jordan.reyes@northfield.example</span></sc-if>
-</li>
-<li style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">2. A second person signs in</span>
-<sc-if value="{{ setup.sAsk }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.testSecond }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send a test link to Lee Tanaka</button></sc-if>
-<sc-if value="{{ setup.sWait }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="loader-circle" data-spin aria-hidden="true" style="color: var(--accent)"></i>Waiting for Lee Tanaka to sign in</span></sc-if>
-<sc-if value="{{ setup.sDone }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Lee Tanaka signed in. Single sign-on works.</span></sc-if>
-</li>
-</ol>
+<sc-if value="{{ setup.sMine }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Signed in as jordan.reyes@northfield.example. Single sign-on works.</span></sc-if>
+</div>
 <button onClick="{{ setup.toggleFail }}" aria-expanded="{{ setup.sFail }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">{{ setup.failLabel }}</button>
 <sc-if value="{{ setup.sFail }}" hint-placeholder-val="{{ false }}">
 <div data-open style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--error); border-radius: 10px">

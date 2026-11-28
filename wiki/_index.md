@@ -22,7 +22,7 @@
 
 - [[design-sources|Design sources: spec and prototype copies]] — Where the spec and prototype copies live and how fresh they are · current
 - [[functional-spec|Functional spec]] — Pointer to the spec, and its open-question register · current
-- [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (draft) · current
+- [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (accepted on 2026-11-28; was draft) · current
 - [[product-facts|Product facts (PRODUCT.md)]] — Pointer to PRODUCT.md, the confirmed product facts · current
 
 ## Components (0)
@@ -31,7 +31,7 @@ _None yet._
 
 ## Questions (36)
 
-- [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · open
+- [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · answered
 - [[first-release-test-process|Which process do we use to test the first release ourselves?]] · open
 - [[repository-public-date|When does the repository become public?]] · open
 - [[spec-q01-process-customer-first-release-serve|Which process and customer does the first release serve?]] · answered

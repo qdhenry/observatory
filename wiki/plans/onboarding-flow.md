@@ -24,7 +24,7 @@ tags:
 2026-11-28. Status: design done, build not started.
 
 - **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
-- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 97). Ids below (S18, J1, O-Q1) come from it.
+- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 117). Ids below (S18, J1, O-Q1) come from it.
 - **Decisions and screen sources:** [docs/proposals/onboarding/](../../docs/proposals/onboarding/README.md).
 
 ### Where it stands

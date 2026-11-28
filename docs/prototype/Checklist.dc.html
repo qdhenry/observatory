@@ -622,7 +622,7 @@ if (has('code')) st.code = SU_CODE;
 if (has('account')) st.passkey = true;
 if (has('vault')) { st.kit = true; st.kitSaved = true; }
 if (has('model')) { st.key = 'sk-sample-0000'; st.mTest = 3; }
-if (has('signin')) { st.issuer = 'https://login.microsoftonline.com/northfield/v2.0'; st.client = 'observatory'; st.secret = 'sample-secret'; st.sTest = 3; }
+if (has('signin')) { st.issuer = 'https://login.microsoftonline.com/northfield/v2.0'; st.client = 'observatory'; st.secret = 'sample-secret'; st.sTest = 1; }
 if (has('company')) st.iv.company = this.ivFilled('company');
 if (has('people')) st.invites = true;
 if (has('unit')) { st.iv.unit = this.ivFilled('unit'); st.unitSent = true; }
@@ -729,7 +729,7 @@ if (k === 'code') return s.code.replace(/\s/g, '').toUpperCase() === SU_CODE ? '
 if (k === 'account') return s.passkey && s.name.trim() && s.email.trim() ? '' : 'Create a passkey to continue.';
 if (k === 'vault') return s.vault === 'own' && s.vTest !== 3 ? 'Test your vault to continue.' : s.kitSaved ? '' : 'Save the recovery kit, then tick the box.';
 if (k === 'model') return s.mTest === 3 ? '' : 'Test the model to continue.';
-if (k === 'signin') return s.signin === 'local' || s.sTest === 3 ? '' : 'Finish the sign-in test with a second person to continue.';
+if (k === 'signin') return s.signin === 'local' || s.sTest >= 1 ? '' : 'Sign in with your work account to continue.';
 if (k === 'company' || k === 'unit') return s.iv[k].phase === 'done' ? '' : 'Answer every question to continue.';
 if (k === 'people') return s.invites ? '' : 'Send the unit interviews to continue.';
 if (k === 'limits') return s.limitsOk ? '' : 'Confirm the limits to continue.';
@@ -846,9 +846,8 @@ callback: 'https://' + SU_HOST + '/auth/callback',
 copyCallback: () => this.setState({ copied: 'callback' }), callbackCopied: s.copied === 'callback', callbackLabel: s.copied === 'callback' ? 'Copied' : 'Copy',
 dir: s.dir ? 'true' : 'false', dirTrack: s.dir ? 'var(--fill-primary)' : 'var(--text-wordmark)', dirKnob: s.dir ? '20px' : '2px', dirLabel: s.dir ? 'On' : 'Off',
 toggleDir: () => this.setState({ dir: !this.state.dir }),
-sTest: s.sTest, sNone: s.sTest === 0, sMine: s.sTest >= 1, sAsk: s.sTest === 1, sWait: s.sTest === 2, sDone: s.sTest === 3,
+sNone: s.sTest === 0, sMine: s.sTest >= 1,
 testMine: () => { const t = this.state; if (!t.issuer || !t.client || !t.secret) { this.setState({ err: 'Fill in the three details first, or use the sample details.' }); return; } this.setState({ sTest: 1, err: '' }); },
-testSecond: () => { this.setState({ sTest: 2 }); this.later(2400, () => this.setState({ sTest: 3 })); },
 sFail: s.sFail, toggleFail: () => this.setState({ sFail: !this.state.sFail }), failLabel: s.sFail ? 'Hide the failed test' : 'See what a failed test looks like',
 copyNote: () => this.setState({ copied: 'note' }), noteLabel: s.copied === 'note' ? 'Copied the note for IT' : 'Copy a note for IT',
 /* interviews */
@@ -909,7 +908,7 @@ code: ['Setup code used', 'By Jordan Reyes. It cannot be used again.'],
 account: ['Emergency admin account', 'Jordan Reyes. It needs the passkey and a code from the recovery kit. Each use is flagged in the audit log.'],
 vault: ['Vault', s.vault === 'bundled' ? 'OpenBao on this server. Unlocks itself after a restart. Recovery kit saved.' : 'Your own vault, tested. Recovery kit saved.'],
 model: ['AI model', prov + ', with your own key, tested.'],
-signin: ['Sign-in', s.signin === 'sso' ? idp + ', tested with Lee Tanaka.' + (s.dir ? ' 182 people came from the directory.' : '') : 'Local accounts with passkeys. Invites are links you send.'],
+signin: ['Sign-in', s.signin === 'sso' ? idp + ', tested.' + (s.dir ? ' 182 people came from the directory.' : '') : 'Local accounts with passkeys. Invites are links you send.'],
 company: ['Company interview', suPlural(fc, 'fact') + ' confirmed by Jordan Reyes.'],
 people: ['Units and people', '3 units. Their leads were sent their interviews.'],
 unit: ['Accounts Payable interview', suPlural(fu, 'fact') + ' confirmed by Maya Chen.'],

@@ -46,7 +46,7 @@ async (page) => {
     ['account', async () => { await btn('Create a passkey').click(); }],
     ['vault', async () => { await btn('Download the recovery kit').click(); await page.getByRole('checkbox').click(); }],
     ['model', async () => { await btn('Use a sample key').click(); await btn('Test the model').click(); await wait(1500); }],
-    ['signin', async () => { await btn('Fill in sample details').click(); await btn('Sign in with Microsoft Entra ID').click(); await btn('Send a test link to Lee Tanaka').click(); await wait(2700); await btn('See what a failed test looks like').click(); }],
+    ['signin', async () => { await btn('Fill in sample details').click(); await btn('Sign in with Microsoft Entra ID').click(); await btn('See what a failed test looks like').click(); }],
     ['company', async () => { await answer(1, []); await page.locator('[data-choice]').first().click(); await wait(1150); }],
     // Question 3 has a follow-up (who is the CEO), so three more answers remain after question 2.
     ['company-done', async () => { await btn('That is right').click(); await wait(250); await answer(2, []); await answer(1, [0]); }],

@@ -2,7 +2,7 @@
 title: "Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P3
 owner: Q
 created: 2026-11-28
@@ -27,4 +27,6 @@ The spec lists F2, "Work a Desk item", as a slide-out flow opened from the Desk.
 The prototype and the spec disagree. The unified app no longer has the F2 slide-out since [[unified-app-five-ideas-and-desk]]. The spec counts 12 slide-out flows, and its S5 entry is titled "Desk and F2". A build that follows the spec would build a panel the design no longer shows.
 
 ## Answer
+
+Q decided on 2026-11-28: drop F2. The spec (revision 117) no longer lists F2. Its flow table has 11 slide-out flows, the S5 heading is "S5 · Desk", and the rows that named F2 now name S5.
 

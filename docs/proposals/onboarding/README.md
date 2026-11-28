@@ -74,13 +74,15 @@ Decided by Q on 2026-11-28, after the screens were built.
 
 The prototype shows all of these. O-Q3 is the last view of step 8, O-Q4 is "Reopen the interview" on the setup checklist, and O-Q6 is in the account and vault steps.
 
-## Decided by Claude, for Q to overrule
+## Smaller points, proposed by Claude and reviewed by Q
+
+Q reviewed these points on 2026-11-28. Q changed one: the sign-in test. The rest stand as written and are now Q's decisions. Three were already settled by Q's other answers (the emergency account, email, and the order of steps, which each step's needs force).
 
 | Point | Choice | Reason |
 | --- | --- | --- |
 | Order of steps | Code, account, vault, AI model, sign-in, interviews, limits, first system | Each step needs the one before it. |
 | The account made with the setup code | Kept as the emergency admin account once single sign-on works. Each use is flagged in the audit log. | Spec Q2 already has one local admin account for setup; this says what happens to it afterwards. |
-| Sign-in test | A second person must sign in before anyone else is invited. | A test with only the admin's own account misses group and redirect faults. |
+| Sign-in test | The org admin's own sign-in is enough before anyone is invited. Was "a second person must sign in first" until Q changed it on 2026-11-28. | Q's decision: setup stays short, and a sign-in fault shows when the first invited person cannot get in. |
 | A lost or expired setup code | `observatory setup-code` on the server prints a new one. | Only someone with server access can claim the install. |
 | Reminders | A lead who has not answered gets a reminder after 3 working days. The org admin can remind at once. | Setup must not stall on one unit. |
 | A second org admin | Recommended on the checklist, not required. | One admin is a single point of failure, but a small company may have only one. |

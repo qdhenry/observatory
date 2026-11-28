@@ -13,9 +13,13 @@ The redesigned Desk works each decision on the page, so the app's Desk slide-out
 Run it on a prototype folder that already has setup in the app (build_onboarding.py runs first).
 It stops if the app already has these screens, or if an edit does not match exactly once.
 
+It also writes Main.dc.html (screen 1) and canvas.json beside OUT_APP_FILE: Unit home lists the same decisions
+as the Desk, and the review notes say what the app holds.
+
 Usage, from the repository root:
   python3 docs/proposals/five-ideas/tools/add_to_app.py PROTO docs/proposals/five-ideas/src OUT_APP_FILE
 """
+import json
 import pathlib
 import re
 import sys
@@ -209,6 +213,61 @@ for why, find, repl in EDITS:
     if n != 1:
         raise SystemExit(f"edit '{why}' matched {n} times, expected 1")
     app = app.replace(find, repl)
+
+# ---------------------------------------------------------------- Unit home lists the redesigned Desk's decisions
+# The same edits go to the app and to the Unit home artboard (screen 1), which share this code.
+HOME = [
+    ("the four decisions of the redesigned Desk",
+     "{ tone: 'warning', kind: 'Approval', ago: '12 min ago', title: 'Approve $18,400 payment to Halcyon Freight?', sub: 'New vendor, and over the $10,000 limit' },\n"
+     "{ tone: 'brand', kind: 'Question', ago: '1 hour ago', title: 'Brightline Supply invoice is 3.1% over its PO. Pay it?', sub: 'No rule covers 2 to 5% yet' },\n"
+     "{ tone: 'neutral', kind: 'Shadow', ago: '2 hours ago', title: 'Vendor onboarding disagreed with Sam on Orchard Catering', sub: 'Observatory would have asked for a W-9 first' },\n"
+     "{ tone: 'error', kind: 'No rule', ago: 'Yesterday', title: 'Credit note from Meridian Labs matched no rule', sub: 'Tell Observatory what should happen' }],",
+     "{ tone: 'brand', kind: 'Question', ago: 'oldest 1 hour ago', title: '9 invoices are 2 to 5% over the PO, with freight added', sub: 'One answer covers them' },\n"
+     "{ tone: 'warning', kind: 'Approval', ago: '12 min ago', title: 'Approve $18,400 payment to Halcyon Freight?', sub: 'New vendor, and over the $10,000 limit' },\n"
+     "{ tone: 'error', kind: 'No rule', ago: 'Yesterday', title: 'Credit note from Meridian Labs matched no rule', sub: 'Tell Observatory what should happen' },\n"
+     "{ tone: 'neutral', kind: 'Spot check', ago: 'This week', title: 'Check 3 that Observatory handled alone', sub: 'Picked at random from 212 this week' }],"),
+    ("a tip for the new kind", "'No rule': 'Nothing in the playbook matched. Say what should happen and it becomes a rule.',",
+     "'No rule': 'Nothing in the playbook matched. Say what should happen and it becomes a rule.',\n"
+     "'Spot check': 'Finished runs that a person judges without seeing the result first.',"),
+    ("in the app, the list follows what the Desk still has open", "const playbooks = u.playbooks.map((p) => p).sort(",
+     "const dk = inApp && isAp && this.app.state.desk ? this.app.state.desk : null;\n"
+     "const waits = dk ? u.waiting.filter((w, i) => [!dk.group, !dk.ap, !dk.nr, dk.spotAt < 3][i]) : u.waiting;\n"
+     "const playbooks = u.playbooks.map((p) => p).sort("),
+    ("the count follows the list", "waitTitle: u.waiting.length + ' waiting on you',\nwaiting: u.waiting.map((w, i) => ({",
+     "waitTitle: waits.length ? waits.length + ' waiting on you' : 'Nothing is waiting on you',\nwaiting: waits.map((w, i) => ({"),
+    ("the number tile follows the list", "stats: u.stats,\n", "stats: u.stats.map((st, i) => (i === 0 && dk ? Object.assign({}, st, { value: String(waits.length) }) : st)),\n"),
+]
+home = (proto / "Main.dc.html").read_text()
+for why, find, repl in HOME:
+    for label in ("app", "home"):
+        text = app if label == "app" else home
+        if text.count(find) != 1:
+            raise SystemExit(f"Unit home edit '{why}' matched {text.count(find)} times in the {label}, expected 1")
+        if label == "app":
+            app = text.replace(find, repl)
+        else:
+            home = text.replace(find, repl)
+(out.parent / "Main.dc.html").write_text(home)
+
+# ---------------------------------------------------------------- the canvas notes say what the app now holds
+canvas = json.loads((proto / "canvas.json").read_text())
+NOTES = [
+    ("additions", "The unified app on the first page does not include these screens yet.",
+     "Since 2026-11-28 the unified app includes screens 15, 16, 17, 3b and 3c, and its Desk is the redesigned screen 5."),
+    ("apphowto", "Admin links back to the setup checklist.",
+     "Admin links back to the setup checklist. Add a process now starts from what your team already does. Playbooks has three pages: "
+     "Rules, Handover and How far it acts alone. The Organization menu has Work map and Business language."),
+    ("apphowto", "2. Desk: open an item to see the case, the rule that fired and the evidence side by side.",
+     "2. Desk: this is no longer a slide-out. Pick a decision on the left and answer it on the right: pay a group with one answer, "
+     "stop a payment, do the spot checks."),
+    ("apphowto", "Five flows open as slide-outs from the right:", "Four flows open as slide-outs from the right (the Desk works on the page):"),
+]
+for note, find, repl in NOTES:
+    text = canvas["notes"][note]["text"]
+    if text.count(find) != 1:
+        raise SystemExit(f"canvas note '{note}': {find[:40]!r} matched {text.count(find)} times")
+    canvas["notes"][note]["text"] = text.replace(find, repl)
+(out.parent / "canvas.json").write_text(json.dumps(canvas, indent=1))
 
 # ---------------------------------------------------------------- icons and small rules the screens need
 ICON = re.compile(r'^\[data-i="[^{]*\{--i:', re.M)
