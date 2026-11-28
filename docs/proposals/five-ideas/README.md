@@ -118,6 +118,8 @@ python3 docs/proposals/five-ideas/tools/build_boards.py docs/prototype docs/prop
 
 On 2026-11-27 these screens were added to the live prototype, so `docs/prototype/` now already contains them and the edits. The build command above is kept as a record: it needs the prototype as it was before that date (git history has it). The build copies the existing screens from `docs/prototype/` and applies the edits listed in `src/patches.json`. It stops if an edit no longer matches, so it is safe to run after the live prototype changes.
 
+`tools/add_to_app.py` adds screens 15, 16, 17, 3b and 3c to the unified app from the same sources. It also replaces the app's Desk with the redesigned screen 5 and removes the Desk slide-out. It ran on 2026-11-28, after the onboarding build, on the app as committed in `7d5da99`.
+
 To view locally, save the Design type's `artifact-type/dc-runtime.js` as `project/support.js` (ignored by git) and serve `project/`. `tools/check_boards.js` then checks every proposed screen in light and dark, at 1440 and 390 wide: console errors, text size, contrast and overflow. Result on 2026-11-27: 24 of 24 pass.
 
 ## Sources

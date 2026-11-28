@@ -6,7 +6,7 @@ Observatory is a self-hosted platform for AI-native business operations. The bac
 
 This is scaffolding. It builds, runs and passes its tests, and it contains no Observatory features.
 
-Do not start feature work from the spec alone. The functional spec in `docs/spec/functional-spec.md` is a draft for validation. Its implementation plan, backlog and gap register are not written yet. Feature work starts from a plan in `plans/`.
+Do not start feature work from the spec alone. The functional spec in `docs/spec/functional-spec.md` is a draft for validation. Its implementation plan, backlog and gap register are not written yet. Feature work starts from a plan in `wiki/plans/`.
 
 ## Layout
 
@@ -17,7 +17,8 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 - `scripts/lint.sh` is the back-end gate.
 - `docs/proposals/` holds proposals that are not in the spec yet, each with its screens, sources and evidence. Nothing there is a requirement until Q accepts it into the spec.
 - `intent/` holds one folder per change, each with an `intent.md`: what is wanted, why, and under which constraints. `intent/README.md` has the template and the rules.
-- `plans/` holds implementation plans.
+- `wiki/` is the project wiki: plans, decisions, work done, documentation and open questions. It is the source of truth; `AGENTS.md` says how to use it and `wiki/_schema/SCHEMA.md` holds its rules.
+- `plans/` holds the plans written before the wiki existed. New plans go in `wiki/plans/`.
 - `PRODUCT.md` records confirmed product facts for design work: users, positioning, constraints, brand commitments and the accessibility standard. Read it before any front-end design work. Update it when Q confirms a product decision.
 
 ## Commands
@@ -31,7 +32,7 @@ Run these from the repository root.
 ## Conventions
 
 - **Intent:** read the change's `intent/<change>/intent.md` before you write a spec or a plan for it, and name that file in the plan. If a change has no intent file, draft one from `intent/README.md` and ask Q to accept it first. Only Q sets `Status: accepted`. The intent states the reason behind each constraint, and a plan that honours the wording but defeats the reason is wrong.
-- **Plans:** save each plan to `plans/` as `kebab-case.md`, named after its subject.
+- **Plans:** save each plan to `wiki/plans/` as `kebab-case.md`, named after its subject, starting from `wiki/_schema/templates/plan.md`.
 - **Rust:** edition 2024. The toolchain version is pinned in `rust-toolchain.toml`.
 - **Rust lints:** every lint level lives in the root `Cargo.toml`. Thresholds and banned methods live in the root `clippy.toml`, and formatting in `rustfmt.toml`. Each crate has `[lints] workspace = true` in its manifest and `#![forbid(unsafe_code)]` at the top of every crate root (`lib.rs`, `main.rs`). The gate script fails when either is missing. Do not set a lint level in a crate.
 - **Lint suppressions:** fix the code first. If a suppression is right, use `#[expect(lint, reason = "...")]` on the smallest item. `#[allow]` and a suppression without a reason fail the gate. Never lower a workspace level to silence one site.
@@ -41,3 +42,5 @@ Run these from the repository root.
 - **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
 - **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Do not add a dependency whose licence forbids commercial use or is incompatible with Apache 2.0.
 - **App id:** `app/nsh.json` still has the generated id `com.example.observatory`. Set the real id before the app is packaged for release.
+
+@AGENTS.md

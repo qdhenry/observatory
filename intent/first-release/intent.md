@@ -62,7 +62,7 @@ Each constraint gives its reason, so that a later decision can honour the reason
 
 ## Open questions
 
-- Answered on 2026-11-28: what the initialization steps and interviews cover, their order and who answers them. See "Setup and onboarding" in the spec and `plans/onboarding-flow.md`. Q answered the seven follow-up questions (O-Q1 to O-Q7) the same day.
+- Answered on 2026-11-28: what the initialization steps and interviews cover, their order and who answers them. See "Setup and onboarding" in the spec and `wiki/plans/onboarding-flow.md`. Q answered the seven follow-up questions (O-Q1 to O-Q7) the same day.
 - Which process do we use to test the first release ourselves? No process is named for this. Vendor invoices in Accounts Payable is an illustration only.
 - When does the repository become public? The licence is decided: Apache 2.0.
 - The spec's register holds the remaining open questions. The spec answers them or carries them forward.

@@ -1,16 +1,33 @@
-# Onboarding flow
+---
+title: "Onboarding flow"
+type: plan
+project: observatory
+status: in-progress
+owner:
+target-date:
+created: 2026-11-28
+updated: 2026-11-28
+sources:
+  - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
+related:
+  - "[[unified-app-five-ideas-and-desk]]"
+  - "[[setup-and-onboarding-decisions]]"
+  - "[[intent-first-release]]"
+  - "[[functional-spec]]"
+  - "[[repository-public-date]]"
+tags:
+  - onboarding
+  - first-release
+---
+## Context
 
 2026-11-28. Status: design done, build not started.
 
-- **Intent:** [intent/first-release/intent.md](../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
-- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../docs/spec/functional-spec.md) (revision 97). Ids below (S18, J1, O-Q1) come from it.
-- **Decisions and screen sources:** [docs/proposals/onboarding/](../docs/proposals/onboarding/README.md).
+- **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
+- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 97). Ids below (S18, J1, O-Q1) come from it.
+- **Decisions and screen sources:** [docs/proposals/onboarding/](../../docs/proposals/onboarding/README.md).
 
-## Goal
-
-A new company installs Observatory and its org admin sets it up in under 1 hour, with no outside help, until the first process can start.
-
-## Where it stands
+### Where it stands
 
 | Part | State |
 | --- | --- |
@@ -20,16 +37,34 @@ A new company installs Observatory and its org admin sets it up in under 1 hour,
 | Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
 | Code | None. `app/` is still the NSH starter. |
 
-## Phase 1: finish the design (about 1 day)
+Decisions: [[setup-and-onboarding-decisions]]. Intent: [[intent-first-release]]. Spec: [[functional-spec]].
+
+## Goal
+
+A new company installs Observatory and its org admin sets it up in under 1 hour, with no outside help, until the first process can start.
+
+### Not in this plan
+
+Voice answers, translated screens, several organisations in one install, and running a process beside the existing workflow.
+
+## Approach
+
+Five phases: finish the design, then build install and claim, keys and sign-in, interviews, and the checklist with the records check and sample unit. The phases and their steps are below, in the source plan's words.
+
+## Steps
+
+### Phase 1: finish the design (about 1 day)
 
 1. Q reviews screens 18 to 20 and the 12 points Claude decided.
 2. Done on 2026-11-28: Q answered O-Q1 to O-Q7. Only the date the repository becomes public is still open.
 3. Done on 2026-11-28: S18 to S20, J1 to J15, the 11 new records and 5 services are in the spec's main tables, and Q2 and Q11 show the new answers.
-4. Add the five additions' screens to the unified app, so setup can end in "Start by watching" there too. Today the app's checklist can only open Describe a process.
+4. Done on 2026-11-28: the five additions' screens are in the unified app, and its setup checklist ends in "Start by watching". The app's Desk is the redesigned screen 5.
+   - Work done: [[unified-app-five-ideas-and-desk]]
+   - was "Still to do: the app's Desk is the earlier one, by case" until later on 2026-11-28, per `plans/onboarding-flow.md`
 
 Done when: Q has accepted the section, and the spec's counts include onboarding.
 
-## Phase 2: install and claim
+### Phase 2: install and claim
 
 | Step | Work | Check |
 | --- | --- | --- |
@@ -38,7 +73,7 @@ Done when: Q has accepted the section, and the spec's counts include onboarding.
 | 2.3 | First account with a passkey, marked as the emergency admin account. After single sign-on works, it also needs a code from the recovery kit (O-Q6) | Each sign-in with it writes a flagged audit event; the passkey alone is refused |
 | 2.4 | Setup steps saved after each step | Closing the app at any step resumes at that step |
 
-## Phase 3: keys and sign-in
+### Phase 3: keys and sign-in
 
 | Step | Work | Check |
 | --- | --- | --- |
@@ -47,7 +82,7 @@ Done when: Q has accepted the section, and the spec's counts include onboarding.
 | 3.3 | OpenID Connect and SAML sign-in, with the two-person test and directory import | Nobody can be invited before the second person signs in |
 | 3.4 | Local accounts: passkeys, one-time invite links, end dates, the mark in Admin | An invite link works once; an account past its end date cannot sign in |
 
-## Phase 4: interviews
+### Phase 4: interviews
 
 | Step | Work | Check |
 | --- | --- | --- |
@@ -61,7 +96,7 @@ Done when: Q has accepted the section, and the spec's counts include onboarding.
 
 Measure before building 4.2: run the question sets with 5 people from outside the project and count the facts each person had to change. That number decides how much checking the screen needs.
 
-## Phase 5: checklist, records check and sample unit
+### Phase 5: checklist, records check and sample unit
 
 | Step | Work | Check |
 | --- | --- | --- |
@@ -70,7 +105,11 @@ Measure before building 4.2: run the question sets with 5 people from outside th
 | 5.3 | Sample unit: seeded, marked, kept apart, removable | It cannot reach a data connection or go live |
 | 5.4 | Optional mail server for invites and reminders | Setup finishes with no mail server |
 
-## Risks
+## Verification
+
+Each step in phases 2 to 5 carries its own check in the "Check" column above. Phase 1 is done when Q has accepted the section and the spec's counts include onboarding.
+
+## Risks and open questions
 
 | Risk | Effect | Answer |
 | --- | --- | --- |
@@ -80,6 +119,6 @@ Measure before building 4.2: run the question sets with 5 people from outside th
 | The first process cannot be watched for 30 days | A long wait after a fast setup | The sample unit shows the Desk and receipts meanwhile; a forced draft can skip the watching period |
 | Local accounts widen what must be secured | More sign-in code to get right | Passkeys only, no passwords; the emergency account also needs a recovery code |
 
-## Not in this plan
+Open: [[repository-public-date]].
 
-Voice answers, translated screens, several organisations in one install, and running a process beside the existing workflow.
+## Outcome

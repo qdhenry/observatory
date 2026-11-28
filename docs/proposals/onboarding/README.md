@@ -1,6 +1,6 @@
 # Setup and onboarding
 
-2026-11-28. Status: **decided**. Q answered 20 questions in an interview on 2026-11-28. The decisions are in the live spec under "Setup and onboarding". The plan is [plans/onboarding-flow.md](../../../plans/onboarding-flow.md).
+2026-11-28. Status: **decided**. Q answered 20 questions in an interview on 2026-11-28. The decisions are in the live spec under "Setup and onboarding". The plan is [wiki/plans/onboarding-flow.md](../../../wiki/plans/onboarding-flow.md).
 
 From: [intent/first-release/intent.md](../../../intent/first-release/intent.md), open question 1: what the initialization steps and interviews cover, in what order, and who answers them.
 

@@ -1,0 +1,77 @@
+# Wiki Index
+
+> Catalog of every wiki page. Add a line here whenever a page is created.
+
+**Last Updated**: 2026-11-28
+**Total Pages**: 44
+
+## Plans (1)
+
+- [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
+
+## Decisions (2)
+
+- [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
+- [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
+
+## Work (1)
+
+- [[unified-app-five-ideas-and-desk|Unified app: the five ideas' screens and the redesigned Desk]] — Screens 15, 16, 17, 3b and 3c added to the unified app, and its Desk replaced · done
+
+## Docs (4)
+
+- [[design-sources|Design sources: spec and prototype copies]] — Where the spec and prototype copies live and how fresh they are · current
+- [[functional-spec|Functional spec]] — Pointer to the spec, and its open-question register · current
+- [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (draft) · current
+- [[product-facts|Product facts (PRODUCT.md)]] — Pointer to PRODUCT.md, the confirmed product facts · current
+
+## Components (0)
+
+_None yet._
+
+## Questions (36)
+
+- [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · open
+- [[first-release-test-process|Which process do we use to test the first release ourselves?]] · open
+- [[repository-public-date|When does the repository become public?]] · open
+- [[spec-q01-process-customer-first-release-serve|Which process and customer does the first release serve?]] · answered
+- [[spec-q02-people-sign|How do people sign in?]] · answered
+- [[spec-q03-ai-models-selfhosted-install-use|Which AI models does a self-hosted install use, and where do they run?]] · answered
+- [[spec-q04-format-skills-plugins|What format are skills and plugins?]] · answered
+- [[spec-q05-freetext-rule-editing-applied-once|Is free-text rule editing applied at once with undo, or proposed for acceptance first?]] · open
+- [[spec-q06-30-days-past-cases-come|Where do 30 days of past cases come from before Observatory has run anything?]] · open
+- [[spec-q07-roles-fixed-set-organisation-define|Are roles a fixed set or can an organisation define its own?]] · open
+- [[spec-q08-decides-fields-sensitive-role|Who decides which fields are sensitive for which role?]] · open
+- [[spec-q09-slideouts-one-panel-deep-back|Slide-outs one panel deep with a Back link, and destructive confirmations inline?]] · open
+- [[spec-q10-voice-input-run-browser-server|Does voice input run in the browser or on the server?]] · open
+- [[spec-q11-secrets-vaults-supported|Which secrets vaults are supported?]] · answered
+- [[spec-q12-starts-run-first-release|What starts a run in the first release?]] · open
+- [[spec-q13-phone-use-part-first-release|Is phone use part of the first release?]] · open
+- [[spec-q14-failing-test-case-block-new|Does a failing test case block a new playbook version or only warn?]] · open
+- [[spec-q15-technical-trace-contain-telemetry-exported|What does the technical trace contain, and is telemetry exported?]] · open
+- [[spec-q16-one-organisation-per-install|One organisation per install?]] · open
+- [[spec-q17-org-admin-see-answer-access|Where does the org admin see and answer access requests?]] · open
+- [[spec-q18-unit-lead-approve-any-write|Can a unit lead approve any write for their own unit, or do writes that move money always need the org admin?]] · open
+- [[spec-q19-person-switches-unit-while-page|When a person switches unit while on a page inside a playbook or a Desk item, where do they land?]] · open
+- [[spec-q20-audit-records-system-logs-traces|How long are audit records, system logs and traces kept?]] · open
+- [[spec-q21-open-logs|Who can open Logs?]] · open
+- [[spec-q22-cases-agree-before-observatory-makes|How many cases must agree before Observatory makes a suggestion?]] · open
+- [[spec-q23-accept-suggestion|Who can accept a suggestion?]] · open
+- [[spec-q24-shadow-run-before-version-promoted|How long must a shadow run be before a version can be promoted?]] · open
+- [[spec-q25-approve-script-came-skill|Who may approve a script that came with a skill?]] · open
+- [[spec-q26-watched-repository-has-new-version|When a watched repository has a new version, what happens?]] · open
+- [[spec-q27-page-need-own-item-top|Does this page need its own item in the top navigation?]] · answered
+- [[spec-q28-search-cover-first-build-names|What does search cover in the first build: names, numbers and titles only, or also the full text of documents, logs and run steps? And should it answer a plain question ('what is stuck over $10,000') with a worked-out list, using an AI model?]] · open
+- [[spec-q29-fresh-numbers-analytics|How fresh must the numbers in Analytics be?]] · open
+- [[spec-q30-unit-lead-see-ai-cost|Can a unit lead see AI cost and limits for their own unit?]] · open
+- [[spec-q31-numbers-have-target-unit-lead|Which numbers can have a target, and can a unit lead set one?]] · open
+- [[spec-q32-plainwords-question-read-only-numbers|What may a plain-words question read: only the numbers, or also the contents of runs?]] · open
+- [[spec-q33-analytics-sits-organization-menu-also|Analytics sits in the Organization menu. Should it also be in the top navigation of each unit?]] · open
+
+## Meetings (0)
+
+_None yet._
+
+## Schema
+
+- [[SCHEMA]] — the wiki's rules

@@ -5,7 +5,7 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 | Source | Live version | Copy in this repository | Exported |
 |---|---|---|---|
 | Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-28, document revision 97 |
-| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-28, version 1795886138-5e08 (setup and onboarding added) |
+| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-28, version 1795889971-19a8 (setup and onboarding added; the five ideas are in the unified app) |
 | Five ideas, accepted into the spec on 2026-11-27 (the original proposal canvas) | https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW | [proposals/five-ideas/](proposals/five-ideas/) | 2026-11-27, version 1795826175-25bf |
 
 ## Spec
@@ -18,7 +18,7 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 
 | File | Screen |
 |---|---|
-| `App.dc.html` | The unified app. It opens on setup. It does not include screens 15 to 17, 3b and 3c, or the redesigned Desk, yet |
+| `App.dc.html` | The unified app. It opens on setup and reaches every screen, with the redesigned Desk |
 | `Main.dc.html` | 1 · Unit home |
 | `Describe.dc.html` | 2 · Describe a process |
 | `Editor.dc.html` | 3 · Playbook editor |
@@ -55,4 +55,4 @@ When the live versions change, export them again, replace the files here, and up
 
 ## Setup and onboarding
 
-`proposals/onboarding/` holds the decisions, sources, build and check for screens 18 to 20, decided by Q on 2026-11-28. The plan is [plans/onboarding-flow.md](../plans/onboarding-flow.md).
+`proposals/onboarding/` holds the decisions, sources, build and check for screens 18 to 20, decided by Q on 2026-11-28. The plan is [wiki/plans/onboarding-flow.md](../wiki/plans/onboarding-flow.md).

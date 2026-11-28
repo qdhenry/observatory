@@ -1,0 +1,25 @@
+---
+title: "When does the repository become public?"
+type: question
+project: observatory
+status: open
+priority:
+owner:
+created: 2026-11-28
+updated: 2026-11-28
+sources:
+  - intent/first-release/intent.md
+related:
+  - "[[intent-first-release]]"
+tags:
+  - intent
+---
+## Question
+
+When does the repository become public?
+
+## Why it matters
+
+Listed under "Open questions" in the first-release intent. The licence is decided: Apache 2.0. The date is the one point of O-Q7 still open; see [[setup-and-onboarding-decisions]].
+
+## Answer
