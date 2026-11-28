@@ -531,13 +531,13 @@ Setup has ten steps in four parts. The order is forced: secrets need the vault, 
 | Step | What happens | Who | Basis |
 | --- | --- | --- | --- |
 | 1 Setup code | The install prints a one-time code on the server. The first person enters it to claim the install. It works once and expires after 24 hours. In the desktop app the person types the server address first. | The person who installed it | Decided |
-| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only, and each use is flagged in the audit log. | Org admin | Decided, emergency use Inferred |
-| 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. Its recovery kit is shown once and must be saved before going on. | Org admin | Decided |
-| 4 AI model | Choose a provider, paste the company's own key, and test it. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided (Q3), the list Inferred |
+| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log. | Org admin | Decided, emergency use Inferred |
+| 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. With either choice, a recovery kit is shown once and must be saved before going on. It holds the one-time codes for the emergency account and, for the bundled vault, the vault's recovery keys. | Org admin | Decided |
+| 4 AI model | Choose Anthropic or an OpenAI-compatible service, paste the company's own key, and test it. A compatible service also needs its address. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided (Q3), the list Inferred |
 | 5 Sign-in | Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account and then with a second person. People and teams can come from the directory. | Org admin | Decided, the second-person test Inferred |
-| 6 Company interview | Observatory asks one question at a time and can follow up. After each answer it shows what it understood, and the person confirms, changes or leaves out each fact. The interview can be handed to someone else. | Org admin or a person they choose | Decided |
+| 6 Company interview | Observatory asks one question at a time and can follow up. Each question offers up to four answers to pick from and a field for the person's own words. After each answer it shows what it understood, and the person confirms, changes or leaves out each fact. The interview can be handed to someone else. | Org admin or a person they choose | Decided |
 | 7 Units and people | The units and their leads, drafted from the interview and the directory. The org admin checks each lead and sends the unit interviews. People outside the directory get a local account with an end date. | Org admin | Decided |
-| 8 Unit interview | The same kind of interview, about one unit: its work and hours, who approves what, its systems and written procedure, and proposed limits. | Unit lead | Decided |
+| 8 Unit interview | The same kind of interview, about one unit: its work and hours, who approves what, its systems and written procedure, and proposed limits. When it is sent, the lead's unit home shows what the unit still needs (limits, a connected system, the first process), each marked done or waiting, with a link to the sample unit. | Unit lead | Decided |
 | 9 Limits | The org admin confirms or changes the limits a lead proposed. A unit with no confirmed limits cannot act. | Org admin | Decided |
 | 10 First system | One data connection, read only, chosen from the systems named in the interviews. It uses the six-step Add a connection flow (F4). | Org admin | Decided |
 
@@ -618,7 +618,7 @@ These are listed here only. The main tables and their counts above do not includ
 | S19 | Interviews (steps 6 to 8) | S18, or an invite | Org admin, unit leads, anyone handed an interview |
 | S20 | Setup checklist | S18 when setup ends, S7 Admin, search | Org admin |
 
-The setup checklist shows the suggested first process, what waits on others, what the interviews said checked against the records, the done steps folded away, the sample unit, and the interview answers.
+The setup checklist shows the suggested first process, what waits on others, what the interviews said checked against the records, the done steps folded away, the sample unit, and the interview answers. An interview can be reopened from here: Observatory asks what changed and shows each new fact beside the old one, and nothing changes until a person confirms. The old fact stays in history.
 
 | Id | Feature | Proposed | Source |
 | --- | --- | --- | --- |

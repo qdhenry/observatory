@@ -25,7 +25,7 @@ Setup ends when the first process can start. The setup checklist then suggests w
 | --- | --- | --- | --- |
 | 18 · Set up Observatory | `Setup.dc.html` | The setup code | Use the sample code, then follow Continue. Every test runs by itself. The sign-in step has a failed example. |
 | 19 · Interviews | `Interview.dc.html` | The company interview | Pick one of up to four answers or type your own, change or leave out a fact, attach the sample document, hand the interview to someone else, then send the unit interviews. |
-| 20 · Setup checklist | `Checklist.dc.html` | Setup done | Remind a lead, add a second org admin, blank out a passage of an answer, remove the sample unit. |
+| 20 · Setup checklist | `Checklist.dc.html` | Setup done | Reopen the company interview, remind a lead, add a second org admin, blank out a passage of an answer, remove the sample unit. |
 | The unified app | `App.dc.html` | Setup | Setup comes first. "Skip setup in this prototype" goes straight to the app. Admin links to the checklist. |
 
 All names, answers and numbers are sample data.
@@ -72,7 +72,7 @@ Decided by Q on 2026-11-28, after the screens were built.
 | O-Q7 | Which licence, and when public? | Apache 2.0. The date the repository becomes public is still open. |
 | Interview answers | How does a person answer? | Each question offers up to four answers to pick from, and a field for their own words. |
 
-The prototype does not show O-Q3, O-Q4 and O-Q6 yet. Its AI model step still lists four providers.
+The prototype shows all of these. O-Q3 is the last view of step 8, O-Q4 is "Reopen the interview" on the setup checklist, and O-Q6 is in the account and vault steps.
 
 ## Decided by Claude, for Q to overrule
 

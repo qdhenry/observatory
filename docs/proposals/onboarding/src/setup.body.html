@@ -83,7 +83,7 @@ Open https://{{ setup.host }} and enter this code:
 <p role="status" style="margin: 0; font-size: 15px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Passkey saved on this device.</p>
 </sc-if>
 </div>
-<p style="margin: 0; padding: 12px 14px; font-size: 14px; color: var(--text-primary); background: var(--surface-raised); border-radius: 10px"><i data-i="shield-alert" aria-hidden="true" style="color: var(--text-wordmark)"></i>Once single sign-on works, use this account only when sign-in breaks. Each use is flagged in the audit log.</p>
+<p style="margin: 0; padding: 12px 14px; font-size: 14px; color: var(--text-primary); background: var(--surface-raised); border-radius: 10px"><i data-i="shield-alert" aria-hidden="true" style="color: var(--text-wordmark)"></i>Once single sign-on works, use this account only when sign-in breaks. It then needs this passkey and a code from the recovery kit, and each use is flagged in the audit log.</p>
 </section>
 </sc-if>
 
@@ -96,17 +96,6 @@ Open https://{{ setup.host }} and enter this code:
 </button>
 </sc-for>
 </div>
-<sc-if value="{{ setup.bundled }}" hint-placeholder-val="{{ true }}">
-<section aria-labelledby="su-kit" style="display: flex; flex-direction: column; gap: 14px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
-<h2 id="su-kit" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Save the recovery kit</h2>
-<p style="margin: 0; font-size: 15px; color: var(--text-primary)">After a restart the vault unlocks itself, with a key kept on this server. If the server is lost or that key is damaged, the recovery kit is the only way back in. Keep it somewhere off this server, such as a password manager or a safe. It is shown once.</p>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
-<sc-if value="{{ setup.noKit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.getKit }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="download" aria-hidden="true"></i>Download the recovery kit</button></sc-if>
-<sc-if value="{{ setup.kit }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Downloaded northfield-recovery-kit.pdf</span></sc-if>
-<button role="checkbox" aria-checked="{{ setup.kitSaved }}" aria-disabled="{{ setup.kitDisabled }}" onClick="{{ setup.toggleKit }}" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: none; border: 0; cursor: pointer"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--accent-strong); border-radius: 5px; background: {{ setup.kitBox }}"><span style="width: 10px; height: 5px; margin-top: -3px; border-left: 2px solid #ffffff; border-bottom: 2px solid #ffffff; transform: rotate(-45deg); opacity: {{ setup.kitTick }}"></span></span>I saved the recovery kit somewhere off this server</button>
-</div>
-</section>
-</sc-if>
 <sc-if value="{{ setup.ownVault }}" hint-placeholder-val="{{ false }}">
 <section aria-label="Your vault" style="display: flex; flex-direction: column; gap: 14px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
@@ -126,6 +115,15 @@ Open https://{{ setup.host }} and enter this code:
 </sc-if>
 </section>
 </sc-if>
+<section aria-labelledby="su-kit" style="display: flex; flex-direction: column; gap: 14px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-kit" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Save the recovery kit</h2>
+<p style="margin: 0; font-size: 15px; color: var(--text-primary)">{{ setup.kitText }}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<sc-if value="{{ setup.noKit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.getKit }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="download" aria-hidden="true"></i>Download the recovery kit</button></sc-if>
+<sc-if value="{{ setup.kit }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Downloaded northfield-recovery-kit.pdf</span></sc-if>
+<button role="checkbox" aria-checked="{{ setup.kitSaved }}" aria-disabled="{{ setup.kitDisabled }}" onClick="{{ setup.toggleKit }}" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: none; border: 0; cursor: pointer"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--accent-strong); border-radius: 5px; background: {{ setup.kitBox }}"><span style="width: 10px; height: 5px; margin-top: -3px; border-left: 2px solid #ffffff; border-bottom: 2px solid #ffffff; transform: rotate(-45deg); opacity: {{ setup.kitTick }}"></span></span>I saved the recovery kit somewhere off this server</button>
+</div>
+</section>
 </sc-if>
 
 <sc-if value="{{ setup.is.model }}" hint-placeholder-val="{{ false }}">
@@ -138,7 +136,11 @@ Open https://{{ setup.host }} and enter this code:
 <button role="radio" aria-checked="{{ c.checked }}" onClick="{{ c.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ c.bg }}; border: 1px solid {{ c.border }}; border-radius: 9999px; cursor: pointer">{{ c.name }}</button>
 </sc-for>
 </div>
+<span style="font-size: 13px; color: var(--text-wordmark)">OpenAI, Azure OpenAI and most local model servers are OpenAI-compatible.</span>
 </div>
+<sc-if value="{{ setup.compatible }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-maddr" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Service address</label><input id="su-maddr" type="url" value="{{ setup.mAddr }}" onChange="{{ setup.onMAddr }}" placeholder="https://models.example/v1" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+</sc-if>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <label for="su-key" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Your company's key for this provider</label>
 <input id="su-key" type="password" autocomplete="off" value="{{ setup.key }}" onChange="{{ setup.onKey }}" aria-describedby="su-key-help" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font-family: var(--font-mono); font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">
@@ -146,7 +148,7 @@ Open https://{{ setup.host }} and enter this code:
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
 <button onClick="{{ setup.testModel }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="play" aria-hidden="true"></i>Test the model</button>
-<button onClick="{{ setup.sampleKey }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Use a sample key</button>
+<button onClick="{{ setup.sampleKey }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">{{ setup.sampleKeyLabel }}</button>
 </div>
 <sc-if value="{{ setup.mTesting }}" hint-placeholder-val="{{ false }}">
 <ul aria-label="Model test" aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--border-default); border-radius: 10px">
@@ -305,8 +307,30 @@ Open https://{{ setup.host }} and enter this code:
 </section>
 </sc-if>
 
-<sc-if value="{{ setup.is.unit }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ setup.unitAsk }}" hint-placeholder-val="{{ false }}">
 <!--frag:interview:unit-->
+</sc-if>
+<sc-if value="{{ setup.unitHome }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="su-home" style="flex: 1.5 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 id="su-home" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">What your unit still needs</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ setup.homeRows }}" as="r" hint-placeholder-count="4">
+<li style="display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-top: {{ r.bt }}">
+<sc-if value="{{ r.isDone }}" hint-placeholder-val="{{ false }}"><i data-i="circle-check" data-n data-s="20" aria-hidden="true" style="margin-top: 2px; color: var(--success)"></i></sc-if>
+<sc-if value="{{ r.isWait }}" hint-placeholder-val="{{ true }}"><i data-i="hourglass" data-n data-s="20" aria-hidden="true" style="margin-top: 2px; color: var(--warning)"></i></sc-if>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">{{ r.name }}</span><span style="font-size: 14px; color: var(--text-primary)">{{ r.text }}</span></span>
+</li>
+</sc-for>
+</ol>
+</section>
+<section aria-labelledby="su-home-sample" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-home-sample" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)"><i data-i="sample" aria-hidden="true" style="color: var(--accent)"></i>While you wait</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-primary)">The sample unit shows a Desk, receipts and a rehearsal with sample vendor invoices. It never mixes with your records.</p>
+<sc-if value="{{ setup.standalone }}" hint-placeholder-val="{{ true }}"><a href="Main.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; text-decoration: none">Open the sample unit</a></sc-if>
+<sc-if value="{{ setup.inApp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.ck.openSample }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Open the sample unit</button></sc-if>
+</section>
+</div>
 </sc-if>
 
 <sc-if value="{{ setup.is.limits }}" hint-placeholder-val="{{ false }}">

@@ -23,7 +23,7 @@ unit: ['Tell Observatory about Accounts Payable', 'Jordan Reyes asked you. About
 limits: ['Confirm the limits for Accounts Payable', 'Maya Chen proposed them. Only an org admin can confirm limits.'],
 connect: ['Connect one system', 'So Observatory can read real records. Read only to start.']
 };
-const SU_PROVIDERS = [['anthropic', 'Anthropic'], ['openai', 'OpenAI'], ['azure', 'Azure OpenAI'], ['other', 'Another OpenAI-compatible service']];
+const SU_PROVIDERS = [['anthropic', 'Anthropic'], ['compatible', 'An OpenAI-compatible service']];
 const SU_IDPS = [['entra', 'Microsoft Entra ID'], ['google', 'Google Workspace'], ['okta', 'Okta'], ['other', 'Other OpenID Connect or SAML']];
 const SU_COMPANY = [
 { q: 'In a sentence or two, what does your company do, and about how many people work there?',
@@ -79,6 +79,8 @@ const SU_CHECKS = [
 { said: 'About 250 invoices a month', who: 'Said by Jordan Reyes', found: 'NetSuite shows 247 bills in the last 30 days.', state: 'Matches', tone: 'success', ic: 'circle-check' },
 { said: 'Unit leads approve up to $10,000', who: 'Said by Jordan Reyes', found: 'NetSuite shows Maya Chen approved 6 bills over $10,000 last month.', state: 'Asked you on the Desk', tone: 'warning', ic: 'question' },
 { said: 'Vendor invoices take about 25 hours a week', who: 'Said by Maya Chen', found: 'Measured once Observatory watches the work.', state: 'Not checked yet', tone: 'neutral', ic: 'clock' }];
+const SU_REDO = ['We grew to about 210 people and opened a third office. We also started a Sales team for quotes and orders.', 'Nothing changed. I opened this by mistake.'];
+const SU_REDO_FACTS = [{ kind: 'People', was: 'About 180 people, in two offices', now: 'About 210 people, in three offices' }, { kind: 'Unit', was: '', now: 'Sales: quotes and orders' }];
 const SU_ANSWER = ['Sam Ortiz enters and matches invoices.', 'I approve up to $10,000, and Dana approves anything over that.', 'Sam is on medical leave until January, so I cover for now.'];
 const suPlural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
 const suBt = (i) => (i === 0 ? '0' : '1px solid var(--border-default)');
@@ -103,7 +105,7 @@ fresh() {
 return { step: 'code', finished: false, done: {}, err: '',
 code: '', codeErr: false, name: 'Jordan Reyes', email: 'jordan.reyes@northfield.example', passkey: false,
 vault: 'bundled', kit: false, kitSaved: false, vAddr: '', vToken: '', vTest: 0,
-provider: 'anthropic', key: '', mTest: 0,
+provider: 'anthropic', key: '', mAddr: '', mTest: 0, unitSent: false, redo: '', redoDraft: '',
 signin: 'sso', idp: 'entra', issuer: '', client: '', secret: '', copied: '', dir: true, sTest: 0, sFail: false,
 iv: { company: this.ivFresh('company'), unit: this.ivFresh('unit') }, hand: '', handTo: 'Lee Tanaka',
 leads: { ap: 'Maya Chen', cs: 'Aisha Bello', proc: 'Priya Nair' }, invites: false, outsider: false,
@@ -123,7 +125,7 @@ if (has('model')) { st.key = 'sk-sample-0000'; st.mTest = 3; }
 if (has('signin')) { st.issuer = 'https://login.microsoftonline.com/northfield/v2.0'; st.client = 'observatory'; st.secret = 'sample-secret'; st.sTest = 3; }
 if (has('company')) st.iv.company = this.ivFilled('company');
 if (has('people')) st.invites = true;
-if (has('unit')) st.iv.unit = this.ivFilled('unit');
+if (has('unit')) { st.iv.unit = this.ivFilled('unit'); st.unitSent = true; }
 if (has('limits')) st.limitsOk = true;
 if (has('connect')) { st.conn = 6; st.connPick = 'netsuite'; }
 }
@@ -225,7 +227,7 @@ check(k) {
 const s = this.state;
 if (k === 'code') return s.code.replace(/\s/g, '').toUpperCase() === SU_CODE ? '' : 'code';
 if (k === 'account') return s.passkey && s.name.trim() && s.email.trim() ? '' : 'Create a passkey to continue.';
-if (k === 'vault') return (s.vault === 'bundled' ? s.kitSaved : s.vTest === 3) ? '' : (s.vault === 'bundled' ? 'Save the recovery kit, then tick the box.' : 'Test your vault to continue.');
+if (k === 'vault') return s.vault === 'own' && s.vTest !== 3 ? 'Test your vault to continue.' : s.kitSaved ? '' : 'Save the recovery kit, then tick the box.';
 if (k === 'model') return s.mTest === 3 ? '' : 'Test the model to continue.';
 if (k === 'signin') return s.signin === 'local' || s.sTest === 3 ? '' : 'Finish the sign-in test with a second person to continue.';
 if (k === 'company' || k === 'unit') return s.iv[k].phase === 'done' ? '' : 'Answer every question to continue.';
@@ -239,6 +241,7 @@ const s = this.state;
 const problem = this.check(s.step);
 if (problem === 'code') { this.setState({ codeErr: true }); this.focus('su-code'); return; }
 if (problem) { this.setState({ err: problem }); return; }
+if (s.step === 'unit' && !s.unitSent) { this.setState({ unitSent: true, err: '' }); try { window.scrollTo(0, 0); } catch (x) {} this.focus('su-h'); return; }
 const done = Object.assign({}, s.done, { [s.step]: true });
 const i = SU_STEPS.findIndex((x) => x.k === s.step);
 if (i === SU_STEPS.length - 1) { this.setState({ done, finished: true }); this.toChecklist(); return; }
@@ -284,10 +287,12 @@ const here = SU_STEPS[Math.max(0, at)].ph === pi && !s.finished;
 return { name: p[0], time: p[1], steps, ink: here ? 'var(--text-heading)' : 'var(--text-primary)',
 bar: nDone === all.length ? 'var(--success)' : here || nDone ? 'var(--accent)' : 'var(--border-default)' };
 });
-const head = SU_HEADS[s.step];
 const isUnit = s.step === 'unit';
+const home = isUnit && s.unitSent;
+const head = home ? ['Accounts Payable', 'Your unit is being set up. This is its home until the first process starts.'] : SU_HEADS[s.step];
+const homeRow = (name, text, ok) => ({ name, text, isDone: ok, isWait: !ok });
 const vaultTest = ['Reached the vault', 'The token was accepted', 'Wrote and read back a test secret'];
-const modelTest = ['Reached ' + (SU_PROVIDERS.find((p) => p[0] === s.provider) || SU_PROVIDERS[0])[1], 'The key was accepted', 'The model answered in 1.4 seconds'];
+const modelTest = [s.provider === 'anthropic' ? 'Reached Anthropic' : 'Reached the service at your address', 'The key was accepted', 'The model answered in 1.4 seconds'];
 const conn = SU_SYSTEMS.find((x) => x.k === s.connPick);
 const out = {
 inApp: this.inApp, standalone: !this.inApp, org: SU_ORG, host: SU_HOST,
@@ -296,10 +301,10 @@ toggleTheme: () => app.setState({ dark: !dark }),
 skip: () => this.host({ screen: 'home' }),
 hasPersona: at > 0, persona: isUnit ? 'Maya Chen · AP lead' : 'Jordan Reyes · Org admin',
 hasNote: isUnit || s.step === 'limits',
-note: isUnit ? 'Prototype: this is what Maya Chen sees after opening the invite from Jordan Reyes.' : 'Prototype: back to Jordan Reyes, the org admin.',
+note: home ? 'Prototype: Maya Chen\u2019s unit home, between the interview and the first process.' : isUnit ? 'Prototype: this is what Maya Chen sees after opening the invite from Jordan Reyes.' : 'Prototype: back to Jordan Reyes, the org admin.',
 phases, is, title: head[0], sub: head[1], stepLine: 'Step ' + (at + 1) + ' of ' + SU_STEPS.length,
 hasBack: at > 0, back: () => this.back(), next: () => this.next(),
-nextLabel: s.step === 'people' ? 'See the Accounts Payable interview' : s.step === 'unit' ? 'Send to Jordan Reyes' : s.step === 'connect' ? 'Finish setup' : 'Continue',
+nextLabel: s.step === 'people' ? 'See the Accounts Payable interview' : s.step === 'unit' ? (s.unitSent ? 'Continue as Jordan Reyes' : 'Send to Jordan Reyes') : s.step === 'connect' ? 'Finish setup' : 'Continue',
 err: s.err, hasErr: !!s.err,
 finishLink: !this.inApp && s.step === 'connect' && s.conn === 6, nextButton: !(!this.inApp && s.step === 'connect' && s.conn === 6),
 /* code and account */
@@ -312,6 +317,8 @@ passkey: s.passkey, noPasskey: !s.passkey, makePasskey: () => this.setState({ pa
 vaults: this.choices([['bundled', 'Use the vault that came with the install', 'OpenBao, the open-source vault, running on this server. Found and ready.', 'If you have no vault'],
 ['own', 'Use your own vault', 'HashiCorp Vault or OpenBao, at an address you give.']], s.vault, (k) => this.setState({ vault: k, err: '' })),
 bundled: s.vault === 'bundled', ownVault: s.vault === 'own',
+kitText: s.vault === 'bundled' ? 'After a restart the vault unlocks itself, with a key kept on this server. If the server is lost or that key is damaged, the recovery kit is the only way back in. It also holds the one-time codes for your emergency account. Keep it somewhere off this server, such as a password manager or a safe. It is shown once.'
+: 'The recovery kit holds the one-time codes for your emergency account. Once single sign-on works, that account needs its passkey and one of these codes. Keep the kit somewhere off this server, such as a password manager or a safe. It is shown once.',
 kit: s.kit, noKit: !s.kit, getKit: () => this.setState({ kit: true }),
 kitSaved: s.kitSaved ? 'true' : 'false', kitBox: s.kitSaved ? 'var(--accent-strong)' : 'transparent', kitTick: s.kitSaved ? '1' : '0', kitDisabled: !s.kit,
 toggleKit: () => { if (this.state.kit) this.setState({ kitSaved: !this.state.kitSaved, err: '' }); },
@@ -321,8 +328,11 @@ testVault: () => { if (!this.state.vAddr || !this.state.vToken) { this.setState(
 vTesting: s.vTest > 0, vSteps: this.steps(vaultTest, s.vTest), vDone: s.vTest === 3,
 /* model */
 providers: this.choices(SU_PROVIDERS, s.provider, (k) => this.setState({ provider: k, mTest: 0, err: '' })),
-key: s.key, onKey: (e) => this.setState({ key: e.target.value, mTest: 0 }), sampleKey: () => this.setState({ key: 'sk-sample-0000', mTest: 0 }),
-testModel: () => { if (!this.state.key) { this.setState({ err: 'Paste a key, or use the sample key.' }); return; } this.run('mTest', 3, 600); },
+compatible: s.provider === 'compatible', mAddr: s.mAddr, onMAddr: (e) => this.setState({ mAddr: e.target.value, mTest: 0 }),
+key: s.key, onKey: (e) => this.setState({ key: e.target.value, mTest: 0 }),
+sampleKey: () => this.setState({ key: 'sk-sample-0000', mAddr: this.state.provider === 'compatible' ? 'https://models.northfield.example/v1' : this.state.mAddr, mTest: 0 }),
+sampleKeyLabel: s.provider === 'compatible' ? 'Use a sample address and key' : 'Use a sample key',
+testModel: () => { const t = this.state; if (!t.key || (t.provider === 'compatible' && !t.mAddr)) { this.setState({ err: t.provider === 'compatible' ? 'Fill in the address and the key, or use the sample.' : 'Paste a key, or use the sample key.' }); return; } this.run('mTest', 3, 600); },
 mTesting: s.mTest > 0, mSteps: this.steps(modelTest, s.mTest), mDone: s.mTest === 3,
 /* sign-in */
 signins: this.choices([['sso', 'Single sign-on', 'People use their work account: Microsoft Entra ID, Google Workspace, Okta, or any OpenID Connect or SAML provider.', 'Most companies'],
@@ -343,6 +353,12 @@ sFail: s.sFail, toggleFail: () => this.setState({ sFail: !this.state.sFail }), f
 copyNote: () => this.setState({ copied: 'note' }), noteLabel: s.copied === 'note' ? 'Copied the note for IT' : 'Copy a note for IT',
 /* interviews */
 company: this.ivVals('company'), unit: this.ivVals('unit'),
+unitAsk: isUnit && !s.unitSent, unitHome: home,
+homeRows: [
+homeRow('Your interview', 'Done. ' + suPlural(s.iv.unit.facts.length, 'fact') + ' confirmed. You can reopen it when something changes.', true),
+homeRow('Limits', s.limitsOk ? 'Confirmed by Jordan Reyes: ' + s.lim.autonomy.toLowerCase() + ', ' + s.lim.run + ' a run.' : 'Waiting on Jordan Reyes, who confirms what you proposed. Nothing can act until then.', s.limitsOk),
+homeRow('A connected system', s.conn === 6 ? 'NetSuite is connected, read only.' : 'None yet. You named NetSuite and the ap@ inbox, and Jordan Reyes connects them.', s.conn === 6),
+homeRow('First process', 'Starts when the steps above are done. Observatory will suggest vendor invoices, your largest kind of work.', false)].map((r, i) => Object.assign(r, { bt: suBt(i) })),
 handOpen: s.hand === 'open', handSent: s.hand === 'sent', handNone: s.hand === '',
 openHand: () => this.setState({ hand: 'open' }), closeHand: () => this.setState({ hand: '' }), sendHand: () => this.setState({ hand: 'sent' }),
 handTo: s.handTo, handPeople: [['Lee Tanaka', 'Finance manager'], ['Dana Whitaker', 'Controller'], ['Elena Brooks', 'CEO']].map((p) => ({ name: p[0], role: p[1], checked: p[0] === s.handTo ? 'true' : 'false', bg: p[0] === s.handTo ? 'var(--interactive-active)' : 'var(--surface-default)', border: p[0] === s.handTo ? 'var(--accent-strong)' : 'var(--border-default)', pick: () => this.setState({ handTo: p[0] }) })),
@@ -376,6 +392,7 @@ ck: this.ckVals()
 };
 return out;
 }
+redoSend() { this.setState({ redo: 'reading' }); this.later(900, () => { this.setState({ redo: 'check' }); this.focus('ck-redo-check'); }); }
 /* ---------- screen 20: the setup checklist ---------- */
 ckVals() {
 const s = this.state;
@@ -389,8 +406,8 @@ const prov = (SU_PROVIDERS.find((p) => p[0] === s.provider) || SU_PROVIDERS[0])[
 const conn = SU_SYSTEMS.find((x) => x.k === s.connPick);
 const lines = {
 code: ['Setup code used', 'By Jordan Reyes. It cannot be used again.'],
-account: ['Emergency admin account', 'Jordan Reyes, with a passkey. Each use is flagged in the audit log.'],
-vault: ['Vault', s.vault === 'bundled' ? 'OpenBao on this server. Unlocks itself after a restart. Recovery kit saved.' : 'Your own vault, tested.'],
+account: ['Emergency admin account', 'Jordan Reyes. It needs the passkey and a code from the recovery kit. Each use is flagged in the audit log.'],
+vault: ['Vault', s.vault === 'bundled' ? 'OpenBao on this server. Unlocks itself after a restart. Recovery kit saved.' : 'Your own vault, tested. Recovery kit saved.'],
 model: ['AI model', prov + ', with your own key, tested.'],
 signin: ['Sign-in', s.signin === 'sso' ? idp + ', tested with Lee Tanaka.' + (s.dir ? ' 182 people came from the directory.' : '') : 'Local accounts with passkeys. Invites are links you send.'],
 company: ['Company interview', suPlural(fc, 'fact') + ' confirmed by Jordan Reyes.'],
@@ -424,6 +441,15 @@ askRemoveSample: () => this.setState({ sampleAsk: true }), keepSample: () => thi
 openSample: () => this.host({ screen: 'home', unit: 'ap' }),
 startFirst: () => this.host({ screen: 'describe' }),
 hasAnswer: s.iv.unit.phase === 'done',
+hasRedo: s.iv.company.phase === 'done', redoLine: suPlural(fc, 'fact') + ' confirmed by Jordan Reyes on Nov 28.',
+redoIdle: s.redo === '', redoOpen: s.redo === 'open', redoReading: s.redo === 'reading', redoCheck: s.redo === 'check', redoDone: s.redo === 'done',
+reopen: () => { this.setState({ redo: 'open', redoDraft: '' }); this.focus('ck-redo-q'); },
+redoCancel: () => this.setState({ redo: '', redoDraft: '' }),
+redoDraft: s.redoDraft, onRedoDraft: (e) => this.setState({ redoDraft: e.target.value }),
+redoChoices: SU_REDO.map((t, j) => ({ text: t, pick: () => (j === SU_REDO.length - 1 ? this.setState({ redo: '', redoDraft: '' }) : this.redoSend()) })),
+redoSend: () => { if (this.state.redoDraft.trim()) this.redoSend(); },
+redoFacts: SU_REDO_FACTS.map((f, i) => ({ kind: f.kind, now: f.now, was: 'Was: ' + f.was, hasWas: !!f.was, isNew: !f.was, bt: suBt(i) })),
+redoConfirm: () => { this.setState({ redo: 'done' }); this.focus('ck-redo-done'); },
 answer: SU_ANSWER.map((t, j) => ({ text: s.blanked[j] ? 'Blanked out by Jordan Reyes on Nov 28.' : t, blank: !!s.blanked[j], open: !s.blanked[j],
 pressed: s.sel === j ? 'true' : 'false', bg: s.sel === j ? 'var(--interactive-active)' : 'transparent', label: 'Select the passage: ' + t,
 pick: () => this.setState({ sel: this.state.sel === j ? -1 : j, blankAsk: false }) })),

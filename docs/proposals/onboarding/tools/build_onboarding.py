@@ -216,7 +216,7 @@ c["notes"]["onboarding"] = {
             "checklist an org admin sees when setup is done. Admin links to 20.\n\n"
             "18: press Play, use the sample code, and follow the Continue buttons. Every test runs by itself, and "
             "the sign-in test has a failed example. 19: pick one of the answers or type your own, change or leave out a "
-            "fact, attach the sample document, then hand the unit interview to Maya Chen. 20: remind a lead, "
+            "fact, attach the sample document, then hand the unit interview to Maya Chen and see the unit home during setup. 20: reopen the company interview, remind a lead, "
             "add a second org admin, blank out a passage of an answer, or remove the sample unit.\n\n"
             "The unified app now opens on setup.\n\nAll names, answers and numbers are sample data.",
 }

@@ -52,10 +52,11 @@ async (page) => {
     ['company-done', async () => { await btn('That is right').click(); await wait(250); await answer(2, []); await answer(1, [0]); }],
     ['people', async () => { await btn('Add a local account').click(); await btn('Send the 3 unit interviews').click(); }],
     ['unit', async () => { await answer(4, [2]); }],
+    ['unit-home', async () => {}],
     ['limits', async () => { await page.getByRole('button', { name: 'Change money per day' }).click(); await page.getByRole('radio', { name: '$100,000' }).click(); await btn('Confirm these limits').click(); }],
     ['connect', async () => {}]
   ];
-  const NEXT = { code: 'Continue', account: 'Continue', vault: 'Continue', model: 'Continue', signin: 'Continue', 'company-done': 'Continue', people: 'See the Accounts Payable interview', unit: 'Send to Jordan Reyes', limits: 'Continue' };
+  const NEXT = { code: 'Continue', account: 'Continue', vault: 'Continue', model: 'Continue', signin: 'Continue', 'company-done': 'Continue', people: 'See the Accounts Payable interview', unit: 'Send to Jordan Reyes', 'unit-home': 'Continue as Jordan Reyes', limits: 'Continue' };
   const run = async (label, url, width, theme, drive) => {
     const errs = [];
     const onMsg = (m) => { if (m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '')) errs.push(m.text().slice(0, 160)); };
