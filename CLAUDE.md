@@ -16,6 +16,7 @@ Do not start feature work from the spec alone. The functional spec in `docs/spec
 - `docs/spec/` and `docs/prototype/` hold dated copies of the spec and the prototype. `docs/README.md` records the live links and export dates.
 - `scripts/lint.sh` is the back-end gate.
 - `docs/proposals/` holds proposals that are not in the spec yet, each with its screens, sources and evidence. Nothing there is a requirement until Q accepts it into the spec.
+- `intent/` holds one folder per change, each with an `intent.md`: what is wanted, why, and under which constraints. `intent/README.md` has the template and the rules.
 - `plans/` holds implementation plans.
 - `PRODUCT.md` records confirmed product facts for design work: users, positioning, constraints, brand commitments and the accessibility standard. Read it before any front-end design work. Update it when Q confirms a product decision.
 
@@ -29,6 +30,7 @@ Run these from the repository root.
 
 ## Conventions
 
+- **Intent:** read the change's `intent/<change>/intent.md` before you write a spec or a plan for it, and name that file in the plan. If a change has no intent file, draft one from `intent/README.md` and ask Q to accept it first. Only Q sets `Status: accepted`. The intent states the reason behind each constraint, and a plan that honours the wording but defeats the reason is wrong.
 - **Plans:** save each plan to `plans/` as `kebab-case.md`, named after its subject.
 - **Rust:** edition 2024. The toolchain version is pinned in `rust-toolchain.toml`.
 - **Rust lints:** every lint level lives in the root `Cargo.toml`. Thresholds and banned methods live in the root `clippy.toml`, and formatting in `rustfmt.toml`. Each crate has `[lints] workspace = true` in its manifest and `#![forbid(unsafe_code)]` at the top of every crate root (`lib.rs`, `main.rs`). The gate script fails when either is missing. Do not set a lint level in a crate.

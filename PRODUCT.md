@@ -67,10 +67,17 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record: 13
 
 **Terminology.** Use these words and no synonyms: unit, playbook, rule, stage, case, run, Desk, receipt, rehearsal, shadow, skill, plugin, agent, data connection, All activity, Learning.
 
+**Decided by Q on 2026-11-27 for the first release:**
+
+- Observatory will ultimately be an open-source project. A new company onboards through a series of initialization steps and interviews that configure Observatory for its business. No onboarding screen is designed yet.
+- On a phone, the Desk and receipts work. Authoring and admin are desktop first. This answers spec question Q13.
+- The desktop app supports macOS only. Other desktop users use the browser.
+- Of the five additions accepted on 2026-11-27, four are in the first release: business language, watch first then write, autonomy earned per kind of decision, and the work map. Running beside the existing workflow is not.
+- The intent for the first release is in `intent/first-release/intent.md`.
+
 **Not decided:**
 
-- Phone use in the first release (spec question Q13). The spec's proposed default is that Desk and receipts work on a phone, and authoring and admin are desktop first.
-- Which desktop operating systems the desktop app supports at first release.
+- The open-source licence, and when the repository becomes public.
 - The remaining open questions in the spec's register.
 - The app id. `app/nsh.json` still has the generated id `com.example.observatory`.
 

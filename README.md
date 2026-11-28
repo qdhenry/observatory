@@ -14,6 +14,7 @@ This repository is the starting point. It builds and runs, and it has no Observa
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (13 screens and the unified app). |
 | `scripts/lint.sh` | The back-end gate. CI runs the same script. |
+| `intent/` | One `intent.md` per change: what is wanted, why, and under which constraints. |
 | `plans/` | Implementation plans, one Markdown file per plan. |
 
 ## What you need
