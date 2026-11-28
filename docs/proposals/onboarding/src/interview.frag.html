@@ -1,0 +1,116 @@
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Interview" style="flex: 1.6 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ IV.qLine }}</span>
+<ol aria-label="Conversation" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ IV.thread }}" as="m" hint-placeholder-count="2">
+<li data-enter="{{ m.enter }}" style="display: flex; flex-direction: column">
+<sc-if value="{{ m.isObs }}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-start; max-width: 85%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 4px 14px 14px 14px">
+<span style="font-size: 13px; font-weight: 600; color: var(--accent)">Observatory</span>
+<span style="font-size: 15px; color: var(--text-heading)">{{ m.text }}</span>
+</div>
+</sc-if>
+<sc-if value="{{ m.isYou }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 85%; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--interactive-active); border-radius: 14px 4px 14px 14px">
+<span style="font-size: 13px; font-weight: 600; color: var(--text-heading)">{{ IV.who }}</span>
+<span style="font-size: 15px; color: var(--text-heading)">{{ m.text }}</span>
+<sc-if value="{{ m.hasFile }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; padding: 4px 10px; font-size: 13px; color: var(--text-heading); background: var(--surface-default); border-radius: 6px"><i data-i="paperclip" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ m.file }}</span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ m.isNote }}" hint-placeholder-val="{{ false }}">
+<span style="align-self: center; font-size: 13px; color: var(--text-wordmark)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ m.text }}</span>
+</sc-if>
+</li>
+</sc-for>
+</ol>
+
+<div aria-live="polite" style="display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ IV.reading }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; color: var(--text-heading)"><i data-i="loader-circle" data-spin aria-hidden="true" style="color: var(--accent)"></i>Observatory is reading your answer</p>
+</sc-if>
+<sc-if value="{{ IV.check }}" hint-placeholder-val="{{ false }}">
+<section id="su-check" tabindex="-1" data-open aria-labelledby="su-check-h" style="display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; background: var(--surface-default); border: 2px solid var(--accent-strong); border-radius: 14px">
+<h2 id="su-check-h" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading)">What I understood</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{ IV.pending }}" as="p" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: {{ p.bt }}">
+<sc-if value="{{ p.notEditing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px">
+<span style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12.5px; color: var(--text-wordmark)">{{ p.kind }}</span>
+<span style="font-size: 15px; color: var(--text-heading)">{{ p.text }}</span>
+<sc-if value="{{ p.isNew }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: var(--warning)"><i data-i="circle-alert" aria-hidden="true"></i>Not in your answer. Found in the attached policy. Keep it?</span></sc-if>
+<sc-if value="{{ p.changed }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--text-wordmark)"><i data-i="pencil" aria-hidden="true"></i>Changed by you</span></sc-if>
+</span>
+<span style="display: flex; gap: 16px">
+<button onClick="{{ p.startEdit }}" aria-label="{{ p.changeLabel }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Change</button>
+<button onClick="{{ p.drop }}" aria-label="{{ p.dropLabel }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Leave out</button>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{ p.editing }}" hint-placeholder-val="{{ false }}">
+<label for="{{ p.inputId }}" style="font-size: 12.5px; color: var(--text-wordmark)">{{ p.kind }}</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<input id="{{ p.inputId }}" type="text" value="{{ p.editVal }}" onChange="{{ p.onEdit }}" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--accent-strong); border-radius: 6px">
+<button onClick="{{ p.save }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Save</button>
+<button onClick="{{ p.cancel }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Cancel</button>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding-top: 6px">
+<button onClick="{{ IV.confirm }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer"><i data-i="check" aria-hidden="true"></i>That is right</button>
+<span style="font-size: 13px; color: var(--text-wordmark)">Each fact is marked as said in the interview until the records confirm it.</span>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ IV.done }}" hint-placeholder-val="{{ false }}">
+<section id="su-ivdone" tabindex="-1" style="display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; background: var(--surface-default); border: 1px solid var(--success); border-radius: 14px">
+<span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Interview done</span>
+<span style="font-size: 15px; color: var(--text-primary)">{{ IV.doneLine }} Each one shows the answer it came from.</span>
+</section>
+</sc-if>
+</div>
+
+<sc-if value="{{ IV.ask }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Your answer" style="display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<span id="su-pick" tabindex="-1" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Pick an answer</span>
+<div role="group" aria-labelledby="su-pick" style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ IV.choices }}" as="ch" hint-placeholder-count="3">
+<button data-choice onClick="{{ ch.pick }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 15px; line-height: 1.45; text-align: left; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 10px; cursor: pointer"><span>{{ ch.text }}</span><i data-i="arrow-right" data-n aria-hidden="true" style="color: var(--accent)"></i></button>
+</sc-for>
+</div>
+<label for="su-answer" style="margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text-heading)">Or answer in your own words</label>
+<textarea id="su-answer" rows="3" value="{{ IV.draft }}" onChange="{{ IV.onDraft }}" placeholder="In your own words, in any language." style="box-sizing: border-box; width: 100%; padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.55; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 10px; resize: vertical"></textarea>
+<sc-if value="{{ IV.attached }}" hint-placeholder-val="{{ false }}">
+<span style="align-self: flex-start; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 4px 4px 12px; font-size: 14px; color: var(--text-heading); background: var(--surface-raised); border-radius: 8px"><span><i data-i="paperclip" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ IV.fileName }} · {{ IV.fileInfo }}</span><button onClick="{{ IV.detach }}" aria-label="Remove the attached document" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Remove</button></span>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px">
+<button onClick="{{ IV.send }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send</button>
+<sc-if value="{{ IV.canAttach }}" hint-placeholder-val="{{ false }}"><button onClick="{{ IV.attach }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer"><i data-i="paperclip" aria-hidden="true"></i>Attach a document</button></sc-if>
+</div>
+<sc-if value="{{ IV.hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--error)"><i data-i="circle-alert" aria-hidden="true"></i>{{ IV.err }}</p></sc-if>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">Prototype: Observatory reads the first choice, whatever you pick or type. Attaching adds the sample document.</p>
+</section>
+</sc-if>
+</section>
+
+<aside aria-labelledby="su-facts-h" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--surface-raised); border-radius: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+<h2 id="su-facts-h" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading)">What Observatory has so far</h2>
+<span style="font-size: 13px; color: var(--text-wordmark)">{{ IV.count }}</span>
+</div>
+<sc-if value="{{ IV.noFacts }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Nothing yet. Facts appear here as you confirm them.</p></sc-if>
+<sc-for list="{{ IV.groups }}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">{{ g.label }}</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border-radius: 10px">
+<sc-for list="{{ g.items }}" as="f" hint-placeholder-count="2">
+<li style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-top: {{ f.bt }}"><span style="font-size: 14px; color: var(--text-heading)">{{ f.text }}</span><span style="font-size: 12.5px; color: var(--text-wordmark)">{{ f.src }}</span></li>
+</sc-for>
+</ul>
+</div>
+</sc-for>
+</aside>
+</div>

@@ -4,4 +4,6 @@ Implementation plans live here, one Markdown file per plan. Name each file after
 
 Each plan names the intent file in `intent/` and the spec that it implements.
 
-There are no plans yet. The first plan follows the validation of the functional spec in `docs/spec/`.
+| Plan | Subject |
+| --- | --- |
+| [onboarding-flow.md](onboarding-flow.md) | Setup and onboarding: design done, build not started |

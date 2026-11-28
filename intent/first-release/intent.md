@@ -29,14 +29,15 @@ The longer aim is that any business, however many data sources and workflows it 
 
 **Users**
 
-- The person who sets Observatory up for a new company. Their role is not named yet.
+- The person who installs Observatory. They become the first org admin and set it up. They can hand each interview to someone else: a business owner for the company interview, the unit lead for a unit interview.
 - Unit operator (primary): a non-technical person in a business unit. When a screen serves several users, their needs win.
 - Approver, unit lead, org admin and All activity viewer, as `PRODUCT.md` defines them.
 
 **Systems**
 
 - The customer's own servers, where Observatory is installed.
-- The customer's single sign-on.
+- The customer's single sign-on, or local accounts with passkeys when a company has none.
+- A secrets vault: the company's own, or the open-source one the install can add.
 - The customer's existing systems, reached through data connections.
 - The Observatory back end (Rust) and the app (NSH), shipped as a macOS desktop app and in the browser.
 - Phones, for the Desk and receipts only.
@@ -61,7 +62,7 @@ Each constraint gives its reason, so that a later decision can honour the reason
 
 ## Open questions
 
-- What do the initialization steps and interviews cover, in what order, and who in the company answers them? The spec and the prototype have no onboarding screens yet.
+- Answered on 2026-11-28: what the initialization steps and interviews cover, their order and who answers them. See "Setup and onboarding" in the spec and `plans/onboarding-flow.md`. Seven smaller questions (O-Q1 to O-Q7) are carried forward in the spec.
 - Which process do we use to test the first release ourselves? No process is named for this. Vendor invoices in Accounts Payable is an illustration only.
 - Which open-source licence applies, and when does the repository become public?
 - The spec's register holds the remaining open questions. The spec answers them or carries them forward.

@@ -30,11 +30,12 @@ Observatory is a platform for AI-native business operations. A business unit des
 | Observability | Logging, telemetry and evals are built in | Decided |
 | All activity view | Can pause and stop a run or a whole process. Every intervention is logged. It cannot edit, retry or reroute | Decided 2026-11-26 |
 | Access to that view | A role an admin grants to anyone, scoped by unit, with sensitive context hidden by role | Decided 2026-11-26 |
-| Layout | Top navigation, no left sidebar. The bar holds the unit switcher and the unit's own pages (Home, Playbooks, Desk, Receipts, Learning). One Organization menu holds the pages that cover every unit (All activity, Logs, Data connections, Skills, plugins and agents, Admin). You chose this grouping on 2026-11-27. Slide-outs, not modals. Light theme by default | Decided 2026-11-26 |
+| Layout | Top navigation, no left sidebar. The bar holds the unit switcher and the unit's own pages (Home, Playbooks, Desk, Receipts, Learning). One Organization menu holds the pages that cover every unit (All activity, Analytics, Logs, Data connections, Skills, plugins and agents, Admin). You chose this grouping on 2026-11-27. Slide-outs, not modals. Light theme by default | Decided 2026-11-26 |
 | Dashboards (Unit home and All activity) | Both pages answer "what needs me right now" at first glance: alerts and anything waiting on a person lead. Healthy units, processes, playbooks and recent receipts are one line each and open on click; only what needs attention starts open. On All activity, Pause stays on the process row and Stop sits inside the opened process with its confirmation inline. Tooltips explain terms and numbers (status words, stage names, counts and costs) on hover, keyboard focus and tap. No feature is removed. | Decided by Q on 2026-11-27 (five-question interview); prototype Version 30. |
 | Icons, motion and amount of text (every screen) | One icon set with one meaning per icon: navigation items, units, kinds of Desk item, statuses, stages, rule parts (when, if, then, unless), people versus agents versus the system, and the main actions. An icon never stands alone without a label or an accessible name. Motion is used only to show flow and activity: a dot travels along the connector between stages while work is flowing, holds when the process is paused and is absent on drafts; finished paths draw in once; live marks pulse; running steps spin; new feed lines slide in; slide-outs and opened rows ease in. With the reduced-motion setting, travelling and sliding stop and only a gentle fade remains. Text: no label above page titles, one short line under a title at most, long explanations move to tooltips or fold away, and on Learning only the first suggestion starts open. | Asked by Q on 2026-11-27; prototype Version 31. The specific icon choices and wording are proposals for Q to review. |
 | Global search (every screen) | One search reaches everything a person may see: Desk items, runs and receipts, playbooks and rules, learning suggestions, people, agents, skills, plugins, data connections, pages and actions. It opens from a magnifier in the top navigation, with Ctrl or Cmd + K, or with the / key when the person is not typing in a field. It is a panel under the navigation, not a dimmed dialog. Matching is forgiving: parts of words, initials ("vi" finds Vendor invoices), spelling mistakes ("halcoyn"), everyday words ("bills" is read as invoices, "supplier" as vendor, "stuck" as waiting) and short questions ("who approves", "bills waiting on dana"). When it reads a word differently or corrects a spelling it says so in one line above the results. Results are grouped by kind, with what needs the person first, and the matching letters are marked. With nothing typed it suggests what is waiting on the person and the most used pages and actions. Keys: Up and Down move and wrap, Enter opens, Tab and Shift + Tab narrow to one group, Esc closes and returns focus to where it was; > limits to actions, @ to people, # to invoices and runs. Choosing a result goes straight to it: a Desk item opens that item, a run opens that run, a result in another unit switches unit first. Actions include adding a process, adding a data connection, granting access, switching unit and switching theme. | Asked by Q on 2026-11-27; prototype Version 32. The index in the prototype is sample data. What search covers in the first build is question Q28. |
 | Contrast and legibility (every screen, light and dark) | All text meets a contrast of 4.5 to 1 against its background in both themes, including white text on filled buttons, status labels on tinted rows, small labels on number tiles and placeholder text. Filled buttons use a fixed fill that passes with white text in both themes. No text is smaller than 12px, except uppercase labels at 11.5px. No coloured glow under buttons or around cards; elevation uses neutral shadows only. A bordered box always has space between its edge and its text, and a card does not sit inside another card. | Q asked for the design checker findings to be fixed on 2026-11-27; prototype Version 34. Checked with the design checker on every screen in light and dark. |
+| Analytics (screen 14) | One Analytics page serves unit leads and the org admin, scoped by role. The headline is four numbers side by side: work done, handled without a person, how often it was right, and cost per item. Any number breaks down by unit, playbook, rule and stage and opens the list of runs behind it, each linking to its receipt and technical trace. Three sections: operations (volume, speed from arrival to done, bottlenecks), AI cost (by unit, playbook, agent and model, against limits) and quality (accuracy, overrides, corrections, test cases per agent and skill, shadow against live). No timing per person; waiting is shown by role or team. Every number is compared with the previous period, with a target line where the admin set one. People can export, schedule reports, set alerts and ask questions in plain words. Chart rules: every chart has a table view and a tooltip on hover, focus and tap; colour is never the only signal; the three series colours pass a colour-blind safety check in both themes; a day with nothing finished shows as a gap in words, not as zero. | Decided by Q on 2026-11-27 (six-question interview); prototype Version 35. Not yet confirmed by Q: its place in the Organization menu, the 7, 30 and 90 day periods, the 'Worth a look' list of noticed changes, the proposed priorities of G19 to G25, and questions Q29 to Q33. All numbers in the prototype are sample data. |
 | Working example | Vendor invoices in Accounts Payable | Illustration only. Decided 2026-11-26: the plan stays generic, with no customer or systems named yet |
 
 **Not in the first build:** standing goals. You asked to keep it on the list as a future item, so it appears in the feature inventory as later work.
@@ -59,6 +60,12 @@ The prototype has ten screens, one shared top navigation and five slide-out flow
 | S11 | Logs | Nav: Logs | Org admin, auditors, and unit leads for their own units |
 | S12 | Learning | Nav: Learning, S1: suggestions banner, S6: after a correction | Unit operators and leads |
 | S13 | Skills, plugins and agents | Organization menu, S7: Manage skills, plugins and agents | Org admin. Unit leads can look and propose |
+| S14 | Analytics | Organization menu: Analytics. Search | Org admin for every unit. Unit leads for their own unit |
+| S15 | What your team already does | S1: Add a process | Unit operators and leads |
+| S16 | Business language | Organization menu | Org admin. Unit leads confirm matches for their own unit |
+| S17 | Work map | Organization menu | Org admin and people granted All activity |
+| S3b | Playbook: Handover | S3, the pages under the playbook's title | Unit operators and leads |
+| S3c | Playbook: How far it acts alone | S3, the pages under the playbook's title. Also from an answered Desk item | Unit leads |
 
 | Id | Slide-out flow | Opens from |
 | --- | --- | --- |
@@ -71,6 +78,9 @@ The prototype has ten screens, one shared top navigation and five slide-out flow
 | F7 | Inspect an agent, skill or plugin: contents, where it is used, versions and rollout, history | S13 |
 | F8 | Add to the library from Git, an upload or plain words | S13 |
 | F9 | Review a commit or a proposal, publish it, send it back or undo it | S13 |
+| F10 | Follow a number down to the runs behind it: break it down by unit, playbook, rule and stage, then open a run's receipt or trace | S14, S6, S11 |
+| F11 | Ask a question in plain words and get an answer, a small chart, how it was worked out and the runs behind it | S14 |
+| F12 | Schedule a report, add an alert, set a target | S14 |
 
 A slide-out is one panel deep. Opening a second one from inside the first replaces it and shows a Back link. Destructive confirmations appear inline, not in a second panel. Both are shown in the prototype and still need your confirmation (question Q9).
 
@@ -236,7 +246,7 @@ You asked for this page on 2026-11-27 and answered five questions about it the s
 
 ## Data model
 
-The screens imply 28 kinds of record. Fields are the ones visible in the prototype; storage details belong in the implementation plan.
+The screens imply 42 kinds of record. Fields are the ones visible in the prototype; storage details belong in the implementation plan.
 
 | Entity | What it is | Key fields seen | Seen on |
 | --- | --- | --- | --- |
@@ -268,12 +278,26 @@ The screens imply 28 kinds of record. Fields are the ones visible in the prototy
 | Commit | One change in the built-in Git store | hash, message, who, when, how (edited here, imported, uploaded, proposed, promoted, moved back, undone), file, diff | S13, S11 |
 | Proposal | A change waiting for the org admin | commit, item, would-be version, who proposed it, where it came from, checks, decision and note | S13 |
 | Library source | Where an item came from and whether it is watched | kind (Git, upload, written here), address, branch or tag, folder, access key reference, watch on or off, mirror target | S13 |
+| Metric | A number Observatory measures the same way everywhere | name, definition in plain words, unit of measure, which direction is better, what it can be split by (unit, playbook, rule, stage, agent, model), how fresh it is | S14 |
+| Target | The level the org admin wants a number to reach | metric, scope (organization or one unit), value, who set it, when | S14 |
+| Scheduled report | A summary of a view, sent on a schedule | name, view (scope, period, section), how often, who receives it, on or off, last sent | S14 |
+| Alert | A rule that tells someone when a number crosses a line | metric, scope, above or below, value, for how long, who to tell, on or off, last time it fired | S14, S5 |
+| Analytics question | A question a person asked in plain words, and the answer given | who asked, question, scope and period, answer, how it was worked out, the runs behind it, whether it was marked wrong | S14, S11 |
+| Observed path | One way cases really moved, read from the records | steps in order, count, who or what did each step, time taken, sample cases, rule drafted from it | S15, S17 |
+| Business object | A thing the business runs on, such as a vendor, with one meaning in every system | name, meaning, systems that hold it, fields with their source of truth and who they are hidden from, playbooks that use it | S16 |
+| Match | Two records in different systems that may be the same thing | the two records, reasons, confidence, state (joined, kept apart, waiting), who decided | S16, S5 |
+| Conflict | A field where two systems disagree | object, field, the two values, which system wins, who decided | S16 |
+| Imported source | A procedure, a list of limits or an existing automation brought in as rules | name, kind, rules found, where each rule came from in the source, differences from what people do | S3b |
+| Stage handover | Who does one stage of a playbook now | stage, step (the old way, watching, Observatory does it, old way retired), what did it before, agreement while watching, date, who moved it | S3b |
+| Kind of decision | A rule plus a band of cases, with its own autonomy level | rule, band, level, cases, agreement, spot check results, bad outcomes, whether held by a ceiling, level changes with reasons | S3c, S5 |
+| Standing answer | A Desk answer that covers later cases of the same kind | the group it answered, the answer, reach (these, 30 days, from now on), expiry, who gave it, receipts that followed it | S5 |
+| Spot check | A finished run a person judges without seeing the result first | run, whether it is a past case shown again, the person's answer, what Observatory did, same or different, correction made | S5, S3c |
 
 Two more records sit behind several screens. An **intervention** is a pause, resume or stop with who, when and scope (S8, S9). An **audit event** is any logged read, write, grant or change (S7, S8, S10).
 
 ## Feature inventory
 
-There are 53 features in 8 domains. Priority is my proposal for you to confirm or change: P0 is needed for one unit to run one process end to end, P1 completes the first release, P2 can follow.
+There are 75 features in 9 domains. Priority is my proposal for you to confirm or change: P0 is needed for one unit to run one process end to end, P1 completes the first release, P2 can follow.
 
 | Id | Feature | Proposed | Source |
 | --- | --- | --- | --- |
@@ -337,14 +361,36 @@ There are 53 features in 8 domains. Priority is my proposal for you to confirm o
 | G16 | Rollout of a new version: publish, shadow run on real work with a report, promote per unit, move back in one step | P0 | S13, F7 |
 | G17 | Proposals: unit leads and watched repositories propose, the org admin reviews the diff and checks, then publishes or sends it back | P1 | S13, F9 |
 | G18 | Undo any commit with a new commit | P1 | S13, F9 |
+| G19 | Analytics page: four headline numbers side by side (work done, handled without a person, how often it was right, cost per item), each compared with the previous period and with a target where one is set. One page scoped by role: a unit lead sees their unit; an org admin sees every unit, compares them and narrows to one. Periods of 7, 30 and 90 days | P1 | S14 |
+| G20 | Operations section: work done over time split by whether a person was needed, typical time from arrival to done, where the time goes (the agent working, waiting on a person, waiting on another system), the slowest steps, and waiting time by role or team. No timing per person | P1 | S14 |
+| G21 | AI cost section: spend over time, split by unit, playbook, agent and model, cost per item, the busiest day against each unit's daily limit, and the most expensive runs with the reason for each | P1 | S14, S7 |
+| G22 | Quality section: how often it was right over time, what counted as not right (overruled, corrected, disputed later), the rules people overrule most with a link to Learning, test cases passing per agent and skill, and shadow against live | P1 | S14, S12, S13 |
+| G23 | Every number opens down to the single run: break it down by unit, playbook, rule and stage, list the runs behind it, open each run's receipt and trace, and export the list | P1 | S14, F10 |
+| G24 | Targets set by the org admin, scheduled reports, and alerts when a number crosses a line | P2 | S14, F12 |
+| G25 | Questions in plain words: an answer, a small chart, how it was worked out and the runs behind it, limited to what the asker's role may see | P2 | S14, F11 |
 | **H** | **Later** |  |  |
 | H1 | Standing goals | Later | Your note, 2026-11-26 |
+| I | The five additions of 2026-11-27 |  |  |
+| I1 | Read connected systems and show the paths the work takes | P0 | S15 |
+| I2 | Compare the description with the records and ask about each difference | P0 | S15 |
+| I3 | Score draft rules on cases they were not written from | P1 | S15 |
+| I4 | Business language: things, fields, sources of truth, hidden fields set once | P0 | S16 |
+| I5 | Match the same record across systems, with a person confirming uncertain matches | P0 | S16 |
+| I6 | Bring in procedures, limits and existing automations as rules that cite their source | P1 | S3b |
+| I7 | Hand a stage over one step at a time, with a one-step return | P1 | S3b |
+| I8 | Act unless stopped: a hold window a person can stop, under a money ceiling | P0 | S5, S3c |
+| I9 | A level per kind of decision, moved up and down by evidence | P0 | S3c |
+| I10 | Grouped Desk items, and answers with a chosen reach | P0 | S5 |
+| I11 | Spot checks: random, answer hidden, some past cases shown again | P1 | S5 |
+| I12 | Review quality, shown per unit | P1 | S3c |
+| I13 | Work map, with what to hand over next | P1 | S17 |
+| I14 | List of automations Observatory did not build | P2 | S17 |
 
 Sign-in, units and roles are not a row because every feature depends on them. They are covered under shared services.
 
 ## Shared services
 
-Eight capabilities appear on two or more screens and need to be built once, underneath the features.
+Twelve capabilities appear on two or more screens and need to be built once, underneath the features.
 
 | Service | What it must do | Seen on |
 | --- | --- | --- |
@@ -356,6 +402,10 @@ Eight capabilities appear on two or more screens and need to be built once, unde
 | Live updates | Push counts, feed events and run states to open screens without a reload | NAV, S8, S9 |
 | Replay | Re-run a playbook version against past cases without side effects, for rehearsal, impact counts and test cases | S3, S4, F1 |
 | Telemetry and cost | Measure time, AI cost and outcomes per run, unit and day | S1, S6, S7, S8 |
+| Record reading | Read the history of records in connected systems, read only, and rebuild the paths each case took. Keep nothing per person | S15, S17 |
+| Record matching | Match the same thing across systems with a confidence, and send uncertain matches to a person | S16, S5 |
+| Sampling | Pick finished runs at random for spot checks, hide the result until the person answers, and mix in past cases with a known answer | S5, S3c |
+| Evidence and levels | Keep the evidence for each kind of decision, move its level up or down by the rules people set, and enforce hold windows | S3c, S5, S7 |
 
 ## Open questions
 
@@ -391,6 +441,242 @@ Sixteen things the prototype does not settle. The first four blocked the impleme
 | Q26 | When a watched repository has a new version, what happens? | No | It appears as a proposal and is never applied by itself |
 | Q27 | Does this page need its own item in the top navigation? | No | Settled by the simpler navigation of 2026-11-27: it sits in the Organization menu, and Admin still links to it |
 | Q28 | What does search cover in the first build: names, numbers and titles only, or also the full text of documents, logs and run steps? And should it answer a plain question ("what is stuck over $10,000") with a worked-out list, using an AI model? | No | First build: names, numbers, amounts, people, pages and actions, matched on the server without an AI model, limited to what the person may see. Full text and worked-out answers come later, behind the same panel |
+| Q29 | How fresh must the numbers in Analytics be? | No | Counts, time and cost within 15 minutes. Quality numbers are marked as still settling for 30 days, because disputes and corrections arrive late |
+| Q30 | Can a unit lead see AI cost and limits for their own unit? | No | Yes, for their own unit. Only the org admin sees other units and compares them |
+| Q31 | Which numbers can have a target, and can a unit lead set one? | No | Handled without a person, how often it was right, and cost per item, set by the org admin for the organization and for each unit. Unit leads see targets and cannot change them |
+| Q32 | What may a plain-words question read: only the numbers, or also the contents of runs? | No | The numbers and run summaries the asker's role may see, never hidden values. Every answer shows how it was worked out and the runs behind it, can be marked wrong, and is logged |
+| Q33 | Analytics sits in the Organization menu. Should it also be in the top navigation of each unit? | No | Keep it in the Organization menu, where a unit lead sees it limited to their unit. Unit home keeps its own short summary. Say if you want it promoted |
+
+## Five additions accepted on 2026-11-27
+
+You accepted five ideas into the spec on 2026-11-27. Each answers one part of the goal: any existing business, however complicated, with any number of data sources and existing workflows, run by AI with people above the loop. The screens are in the [five proposals canvas](https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW). The evidence and sources are in the repository under `docs/proposals/five-ideas/`. Everything in this section is Decided on 2026-11-27 unless marked Shown. The screens, features, records and services below are also listed in the tables earlier in this document.
+
+### New screens
+
+| Id | Screen | Reached from | What it does |
+| --- | --- | --- | --- |
+| S15 | What your team already does | S1: Add a process | Reads the records in the connected systems, read only. Shows the paths the work really takes, who does each, and how long it takes. Lays the person's description next to what happened and asks about each difference. Scores the draft rules on recent cases they were not written from. Replaces a blank page as the first step of S2. Describing in words stays available. |
+| S16 | Business language | Organization menu | One meaning for each thing (vendor, invoice, order) across every system. Proposes which system holds what, matches the same record across systems, and asks a person only about uncertain matches. Each field has one source of truth. Hidden fields are set once per thing. |
+| S17 | Work map | Organization menu | Every kind of work found, sized by people's hours and marked by who does it now. A ranked list of what to hand over next. Decisions asked of people per 100 cases, over time. Automations Observatory did not build, each with an owner. |
+| S3b | Playbook: Handover | S3, a page of the playbook | Brings in the written procedure, approval limits and existing automations as rules that cite their source. Each stage moves one step at a time: the old way, Observatory watches, Observatory does it, old way retired. A stage can go back in one step. |
+| S3c | Playbook: How far it acts alone | S3, a page of the playbook | Each kind of decision has its own level, the evidence behind it, what it takes to move up, and what makes it step down. |
+| S5 | Desk, redesigned | Nav: Desk | Cases that are alike are grouped, and one answer covers the group. Shows what is going ahead unless stopped. Holds spot checks. |
+
+### Autonomy
+
+- A fourth level, **Act unless stopped**, sits between Act with approval and Act and report. The action is held for a set time, then goes ahead unless a person stops it.
+- It may be used for money, under a ceiling the org admin sets per unit.
+- Levels apply per kind of decision (a rule plus a band of cases), not per playbook. The unit's ceiling still applies.
+- People set what it takes to move up. A level steps down at once when a receipt is marked wrong, when spot checks disagree, or when the rule, agent or skill changes.
+
+### The Desk
+
+- One answer can cover a group. The person chooses its reach: just these cases, these and any like them for 30 days, or from now on.
+- Any approver may give an answer that lasts from now on. It is rehearsed on the last 30 days before it takes effect.
+- After Observatory acts alone, people check a random sample without seeing its answer first.
+- Some spot checks are past cases shown again, where the right answer is known. People are always told this before they start.
+- Observatory measures whether review is real: how long approvals take and how often they change anything. These numbers are shown per unit only. Each person may see their own.
+
+### Watching
+
+- Observatory watches until new paths stop appearing, with 30 days as the floor.
+- A user can force rules to be drafted earlier. A forced draft skips only the watching. It still goes through rehearsal and shadow before it acts on real work.
+- It reads records, not people. Nothing is counted per person.
+
+### Business language
+
+- Built in Rust as part of Observatory. The design borrows the matching steps and review states of the open-source AWS context-ontology-accelerator, which is not used as a dependency.
+
+### New features
+
+| Id | Feature | Proposed | Source |
+| --- | --- | --- | --- |
+| I1 | Read connected systems and show the paths the work takes | P0 | S15 |
+| I2 | Compare the description with the records and ask about each difference | P0 | S15 |
+| I3 | Score draft rules on cases they were not written from | P1 | S15 |
+| I4 | Business language: things, fields, sources of truth, hidden fields set once | P0 | S16 |
+| I5 | Match the same record across systems, with a person confirming uncertain matches | P0 | S16 |
+| I6 | Bring in procedures, limits and existing automations as rules that cite their source | P1 | S3b |
+| I7 | Hand a stage over one step at a time, with a one-step return | P1 | S3b |
+| I8 | Act unless stopped: a hold window a person can stop | P0 | S5, S3c |
+| I9 | A level per kind of decision, moved up and down by evidence | P0 | S3c |
+| I10 | Grouped Desk items and answers with a chosen reach | P0 | S5 |
+| I11 | Spot checks: random, answer hidden, some past cases shown again | P1 | S5 |
+| I12 | Review quality per unit | P1 | S3c |
+| I13 | Work map with what to hand over next | P1 | S17 |
+| I14 | List of automations Observatory did not build | P2 | S17 |
+
+You confirmed these priorities on 2026-11-27, and moved business language (I4 and I5) to P0.
+
+### New records
+
+Observed path. Business object, field, match and conflict. Imported source. Stage handover. Kind of decision, with its level and evidence. Standing answer, with its reach and expiry. Hold window. Spot check. External automation.
+
+### Still open
+
+| Id | Question | Recommended answer |
+| --- | --- | --- |
+| Q34 | How long is the hold window for Act unless stopped? | Set per kind of decision by the unit lead, with a floor the org admin sets |
+| Q35 | How many cases in a row does a level need to move up? | 150 by default, which means 95% sure it is wrong less than 2% of the time. Changeable per unit |
+| Q36 | Which records may Observatory read when watching a unit? | Only connections the unit is already allowed to use, read only, approved as today |
+
+## Setup and onboarding
+
+Decided by Q on 2026-11-28, in a 20-question interview. A new company installs Observatory on its own server, and its org admin sets it up in under an hour with no outside help. This answers open question 1 of the first-release intent, `intent/first-release/intent.md`. The prototype shows it in screens 18 to 20, and the unified app now opens on setup.
+
+### The flow
+
+Setup has ten steps in four parts. The order is forced: secrets need the vault, interviews need the AI model, and inviting people needs sign-in. Progress is saved after every step. Setup ends when the first process can start.
+
+| Step | What happens | Who | Basis |
+| --- | --- | --- | --- |
+| 1 Setup code | The install prints a one-time code on the server. The first person enters it to claim the install. It works once and expires after 24 hours. In the desktop app the person types the server address first. | The person who installed it | Decided |
+| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only, and each use is flagged in the audit log. | Org admin | Decided, emergency use Inferred |
+| 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. Its recovery kit is shown once and must be saved before going on. | Org admin | Decided |
+| 4 AI model | Choose a provider, paste the company's own key, and test it. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided (Q3), the list Inferred |
+| 5 Sign-in | Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account and then with a second person. People and teams can come from the directory. | Org admin | Decided, the second-person test Inferred |
+| 6 Company interview | Observatory asks one question at a time and can follow up. After each answer it shows what it understood, and the person confirms, changes or leaves out each fact. The interview can be handed to someone else. | Org admin or a person they choose | Decided |
+| 7 Units and people | The units and their leads, drafted from the interview and the directory. The org admin checks each lead and sends the unit interviews. People outside the directory get a local account with an end date. | Org admin | Decided |
+| 8 Unit interview | The same kind of interview, about one unit: its work and hours, who approves what, its systems and written procedure, and proposed limits. | Unit lead | Decided |
+| 9 Limits | The org admin confirms or changes the limits a lead proposed. A unit with no confirmed limits cannot act. | Org admin | Decided |
+| 10 First system | One data connection, read only, chosen from the systems named in the interviews. It uses the six-step Add a connection flow (F4). | Org admin | Decided |
+
+The org admin's own part takes under 1 hour when sign-in, a vault and one system are ready: 3, 15, 25 and 15 minutes for the four parts. Each unit interview takes its lead about 20 minutes.
+
+### Decisions
+
+All decided by Q on 2026-11-28.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| O1 | Who sets Observatory up? | The person who installs it becomes the first org admin and can hand any interview to someone else. No new role. |
+| O2 | What is an interview? | Observatory asks, follows up, and shows what it understood. A person confirms or corrects it. Technical facts are ordinary forms. |
+| O3 | Where does setup end? | When the first process can start. Units not yet interviewed stay on the setup checklist. |
+| O4 | How is a fresh install claimed? | A one-time setup code, valid once, for 24 hours. |
+| O5 | What may interviews set up? | Units and their work, people and approvals, systems and documents, limits and autonomy, and the company's own words. Each is a draft a person confirms. |
+| O6 | What happens to answers once records can be read? | Each fact is a claim marked "said in interview". When records disagree, Observatory asks a person. Measured numbers replace estimates. |
+| O7 | How can people answer? | Type, attach documents, import people from the directory. Not by voice. |
+| O8 | What size of company? | 20 to 500 people, in 2 to 15 units. |
+| O9 | No vault? | The install can add OpenBao on the same server. Secrets still never go into Observatory's database. |
+| O10 | No single sign-on? | Local accounts with passkeys are allowed. This changes Q2. |
+| O11 | Sample data? | A marked sample unit that never mixes with real records, cannot go live, and is removed in one step. |
+| O12 | Time for the org admin's part? | Under 1 hour. |
+| O13 | How do people with local accounts get in? | A one-time invite link the org admin sends. Email is optional. The person makes a passkey on first visit. |
+| O14 | Can single sign-on and local accounts mix? | Yes. Local accounts are marked in Admin with who invited them and an end date. |
+| O15 | What is kept of the answers? | The full answers, each linked to its facts. An org admin can blank out a passage, and the blanking is logged. |
+| O16 | How does the bundled vault unlock after a restart? | By itself, with a key kept on the server, plus a recovery kit shown once. |
+| O17 | Which languages? | English screens and questions. Answers in any language. The company's words keep their spelling. |
+
+### Rules
+
+- No secret typed in setup is stored in Observatory's database. The model key, the sign-in secret and connection details all go to the vault.
+- Nobody is invited until sign-in works. With single sign-on, that means a second person has signed in.
+- Every fact from an interview is a draft until a person confirms it. A fact found only in an attached document is flagged, and the person keeps it or leaves it out.
+- Each confirmed fact shows its source: the answer, the document, the directory or the records.
+- Only an org admin confirms limits and autonomy. A unit with no confirmed limits cannot act.
+- A records check that disagrees with an answer becomes a question on the Desk of the person who gave the answer. Inferred.
+- A lead who has not answered gets a reminder after 3 working days. The org admin can remind at once or answer instead. Inferred.
+- The sample unit never reaches a real system and cannot go live.
+- A lost or expired setup code is replaced with a command on the server, so only someone with server access can claim the install. Inferred.
+- Everything set in setup can be changed later on its normal page, and each change is logged.
+
+**When a step fails**
+
+| Case | What the person sees | Way forward |
+| --- | --- | --- |
+| Wrong or expired setup code | The code does not match | Run the setup-code command on the server for a new one |
+| Model test fails | Which check failed, in plain words | Fix the key or provider and test again. Interviews stay closed until it passes |
+| Sign-in test fails | The failing check, the fix, and a note to copy for IT | The org admin's own account keeps working meanwhile |
+| Bundled vault cannot unlock | Observatory stops and says the vault is locked | Use the recovery kit |
+| A unit lead never answers | The interview stays under "Waiting on others" | Remind, hand it to someone else, or answer it. Other units are not blocked |
+| No system can be connected yet | Setup cannot finish | Explore the sample unit until a system is ready |
+
+### How setup meets the intent's constraints
+
+From: `intent/first-release/intent.md`.
+
+| Constraint | How setup meets it |
+| --- | --- |
+| Open source | No step needs a person from Bespoke Agentics. The bundled vault is open source. Secrets go to the vault, never to the repository or the database. |
+| Self-serve onboarding | Ten steps and two kinds of interview configure units, people, approvals, systems, words and limits. Each failure names its fix. |
+| Self-hosted | Everything runs on the company's server. The AI model step states the one exception: what is sent to the hosted model. |
+| A person decides | Every fact is confirmed by a person. Only the org admin confirms limits. Each confirmation is logged. |
+| Prove it before it runs | Setup ends before any process exists. The first process still goes through watching, rehearsal and approval. Answers are checked against records. |
+| Every run is explainable | Each setting links to the answer or document it came from. |
+| Plain words | Interviews are plain questions. Technical steps explain each term. |
+| Accessibility | Checked at every step in light and dark, at 1440 and 390 wide: contrast, text size, keyboard focus, no sideways scroll. |
+| Platforms | Setup works in the browser and in the macOS app. It is desktop first; a unit lead can answer an interview on a phone. Inferred for the phone. |
+| No invented facts | Interview numbers are marked "said in interview" until measured. |
+
+### Screens, features, records and services
+
+These are listed here only. The main tables and their counts above do not include them yet.
+
+| Id | Screen | Reached from | Who uses it |
+| --- | --- | --- | --- |
+| S18 | Set up Observatory (steps 1 to 5, 9 and 10) | The server address, on a fresh install | Org admin |
+| S19 | Interviews (steps 6 to 8) | S18, or an invite | Org admin, unit leads, anyone handed an interview |
+| S20 | Setup checklist | S18 when setup ends, S7 Admin, search | Org admin |
+
+The setup checklist shows the suggested first process, what waits on others, what the interviews said checked against the records, the done steps folded away, the sample unit, and the interview answers.
+
+| Id | Feature | Proposed | Source |
+| --- | --- | --- | --- |
+| O-F1 | Claim a fresh install with a one-time setup code | P0 | S18 |
+| O-F2 | Vault choice: bundled OpenBao with a recovery kit, or the company's own | P0 | S18 |
+| O-F3 | AI model key, test, and a statement of what leaves the network | P0 | S18 |
+| O-F4 | Single sign-on with a two-person test, and directory import | P0 | S18 |
+| O-F5 | Local accounts with passkeys and one-time invite links | P0 | S18, S19 |
+| O-F6 | Interview: ask, follow up, show what was understood, confirm | P0 | S19 |
+| O-F7 | Attach documents to an answer and flag facts found only there | P1 | S19 |
+| O-F8 | Hand an interview to someone else, with reminders | P0 | S19, S20 |
+| O-F9 | Units, leads and people drafted from the interview and the directory | P0 | S19 |
+| O-F10 | Proposed limits from a unit lead, confirmed by the org admin | P0 | S18 |
+| O-F11 | Facts marked "said in interview" and checked against records | P1 | S20 |
+| O-F12 | Setup checklist with a suggested first process | P0 | S20 |
+| O-F13 | Sample unit, marked and removable | P1 | S20 |
+| O-F14 | Blank out a passage of an answer, logged | P1 | S20 |
+| O-F15 | Mail server, optional, for invites and reminders | P2 | S20 |
+
+The priorities are proposals for Q to confirm.
+
+| Record | What it is | Key fields |
+| --- | --- | --- |
+| Setup code | The one-time claim on an install | when made, expiry, used by, used at |
+| Setup step | Progress through setup | step, state, who, when |
+| Vault setting | Where secrets are kept | kind (bundled, own), address, unlock mode, recovery kit saved by and when |
+| Model provider | The AI model in use | provider, key reference in the vault, last test |
+| Sign-in provider | The company's single sign-on | kind, address, app id, secret reference, directory import on or off, last test and with whom |
+| Local account | An account Observatory keeps itself | person, passkeys, invited by, end date, emergency flag |
+| Invite | A one-time way in | person, link state, expiry, sent how |
+| Interview | One set of questions | kind (company, unit), unit, assigned to, asked by, state, reminders |
+| Interview answer | One answer, kept in full | question, text, attachments, who, when, blanked passages with who and when |
+| Fact | One thing Observatory learned | kind, value, source, state (said in interview, confirmed, measured, in question), confirmed by |
+| Limit proposal | Limits a lead suggests for a unit | unit, values, proposed by, confirmed or changed by |
+
+The Unit record gains a sample flag. The Person record gains how they sign in.
+
+| Service | What it must do |
+| --- | --- |
+| Install and claim | Install the server and, if wanted, the vault. Make and check setup codes |
+| Vault adapter | Read and write secrets in OpenBao or HashiCorp Vault, and report a locked vault |
+| Identity | OpenID Connect and SAML sign-in, directory import, passkeys, invites |
+| Interviews | Ask, follow up, read answers and documents, and turn them into facts with sources |
+| Records check | Compare facts with connected records and raise questions |
+
+### Changed and still open
+
+**Changed by these decisions:** The open questions table above still shows the old wording for two answers. Q2 becomes "the customer's own single sign-on, or local accounts with passkeys; the account made with the setup code stays as the emergency admin account". Q11 becomes "OpenBao and HashiCorp Vault, with OpenBao offered by the install". Q13 was answered on 2026-11-27: the Desk and receipts work on a phone.
+
+| Id | Question | Recommended answer |
+| --- | --- | --- |
+| O-Q1 | How is Observatory installed: one command, a container image, or both? | One command that starts containers, so the same install works on any Linux server |
+| O-Q2 | Which AI model providers does the first release support? | Anthropic and any OpenAI-compatible service, behind the layer Q3 describes |
+| O-Q3 | What does a unit lead see between their interview and their unit's first process? | Their unit's home with the sample unit and the state of their unit's setup |
+| O-Q4 | Can a company interview be redone later, for example after a reorganisation? | Yes. New facts replace old ones only when a person confirms, and the old ones stay in history |
+| O-Q5 | How long are interview answers kept? | As long as audit records (Q20), since settings cite them |
+| O-Q6 | Is a passkey enough for the emergency admin account, or is a second factor needed? | A passkey plus the recovery kit's code, because this account bypasses single sign-on |
+| O-Q7 | Which open-source licence applies, and when does the repository become public? | Q's decision. It is also open in the intent |
 
 ## What comes next
 

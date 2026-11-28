@@ -213,6 +213,15 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 [data-i="spot check" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 7 17l-5-5'/%3E%3Cpath d='m22 10-7.5 7.5L13 16'/%3E%3C/svg%3E")}
 [data-i="going ahead" i]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E")}
 [style*="font-size: 11px"]{font-size:11.5px !important}
+[data-i][data-spin]{animation:obs-spin 1s linear infinite}
+@media (prefers-reduced-motion: reduce){[data-i][data-spin]{animation:obs-fade 1.6s ease-in-out infinite !important}}
+[data-su] [tabindex="-1"]:focus:not(:focus-visible),#ck-h:focus:not(:focus-visible){outline:none}
+[data-su] [tabindex="-1"]:focus-visible,#ck-h:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+[data-su] button:focus-visible,[data-su] a:focus-visible,[data-su] input:focus-visible,[data-su] textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width: 720px){[data-su-bar]{padding:10px 16px !important}[data-su-steps]{padding:16px 16px 0 !important}[data-su-steps] ol[style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}[data-su] pre{font-size:12px !important;padding:16px !important}}
+[data-pass][aria-pressed="false"]:hover,[data-choice]:hover{background:var(--interactive-subtle) !important}
+[data-choice]:hover{border-color:var(--accent-strong) !important}
+[aria-disabled="true"]{cursor:default !important}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 1000px; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5">
@@ -238,7 +247,7 @@ aside[role="dialog"]{animation:obs-slide 340ms cubic-bezier(.16,1,.3,1)}
 
 <sc-if value="{{ isSample }}" hint-placeholder-val="{{ false }}">
 <div role="note" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 14px">
-<span style="font-size: 14px; color: var(--text-primary)">Sample unit. Only Accounts Payable has its Playbooks, Desk and Receipts filled in.</span>
+<span style="font-size: 14px; color: var(--text-primary)">Not filled in for this prototype. Only Accounts Payable has its Playbooks, Desk and Receipts.</span>
 <button onClick="{{ backToAp }}" style="min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back to Accounts Payable</button>
 </div>
 </sc-if>

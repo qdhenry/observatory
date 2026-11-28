@@ -1,0 +1,96 @@
+# Setup and onboarding
+
+2026-11-28. Status: **decided**. Q answered 20 questions in an interview on 2026-11-28. The decisions are in the live spec under "Setup and onboarding". The plan is [plans/onboarding-flow.md](../../../plans/onboarding-flow.md).
+
+From: [intent/first-release/intent.md](../../../intent/first-release/intent.md), open question 1: what the initialization steps and interviews cover, in what order, and who answers them.
+
+## The flow
+
+A new company installs Observatory on its own server. The org admin then sets it up in one sitting of under an hour, and hands each unit's interview to that unit's lead.
+
+| Part | Steps | Time | Who |
+| --- | --- | --- | --- |
+| Claim it | 1 Setup code, 2 Your account | 3 min | The person who installed it. They become the first org admin. |
+| Keys and sign-in | 3 Vault, 4 AI model, 5 Sign-in | 15 min | Org admin |
+| Interviews | 6 Company interview, 7 Units and people, 8 Unit interview | 25 min of the org admin's time, 20 min of each lead's | Org admin, or someone they choose; each unit lead |
+| Limits and a first system | 9 Limits, 10 First system | 15 min | Org admin |
+
+The order is forced by what each step needs. Secrets need the vault, so the vault comes before the AI model's key. Interviews need the AI model. Inviting people needs sign-in to work.
+
+Setup ends when the first process can start. The setup checklist then suggests which process to take first, and keeps what still waits on others.
+
+## Screens
+
+| Screen | File | Starts at | Try this |
+| --- | --- | --- | --- |
+| 18 · Set up Observatory | `Setup.dc.html` | The setup code | Use the sample code, then follow Continue. Every test runs by itself. The sign-in step has a failed example. |
+| 19 · Interviews | `Interview.dc.html` | The company interview | Pick one of up to four answers or type your own, change or leave out a fact, attach the sample document, hand the interview to someone else, then send the unit interviews. |
+| 20 · Setup checklist | `Checklist.dc.html` | Setup done | Remind a lead, add a second org admin, blank out a passage of an answer, remove the sample unit. |
+| The unified app | `App.dc.html` | Setup | Setup comes first. "Skip setup in this prototype" goes straight to the app. Admin links to the checklist. |
+
+All names, answers and numbers are sample data.
+
+## Decisions
+
+Decided by Q on 2026-11-28.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Who sets Observatory up? | The person who installs it becomes the first org admin. They can hand any interview to someone else. No new role. |
+| 2 | What is an interview? | Observatory asks one plain question at a time and can follow up. After each answer it shows what it understood, and the person confirms or corrects it. Technical facts are ordinary forms. |
+| 3 | Where does setup end? | When the first process can start: sign-in, the AI model, the vault, one unit with its people and one data connection work, and Observatory suggests which process to take first. Units not yet interviewed stay on the checklist. |
+| 4 | How does the first person prove they own the install? | A one-time setup code that the install prints. It works once and expires after 24 hours. |
+| 5 | What may the interviews set up? | Units and their work, people and approvals, systems and documents, and limits and autonomy, besides the company's own words. Each is a draft a person confirms. Only the org admin confirms limits. |
+| 6 | What happens to answers once records can be read? | Each fact is a claim marked "said in interview". When records disagree, Observatory asks a person. Measured numbers replace the estimates. |
+| 7 | How can people answer? | Type, attach documents, and import people from the directory. Not by voice. |
+| 8 | What size of company must setup fit? | 20 to 500 people, in 2 to 15 units. |
+| 9 | What if the company has no vault? | The install can add OpenBao, the open-source fork of HashiCorp Vault, on the same server. Secrets still never go into Observatory's database. |
+| 10 | What if the company has no single sign-on? | Local accounts with passkeys are allowed too. This changes spec Q2. |
+| 11 | Can a company look around with sample data first? | Yes: a marked sample unit that never mixes with real records and is removed in one step. |
+| 12 | How long may the org admin's part take? | Under 1 hour, when sign-in, a vault and one system are ready. |
+| 13 | How do people with local accounts get in? | A one-time invite link that the org admin sends however they like. Observatory can email it if a mail server is added. The person makes a passkey on first visit. |
+| 14 | Can single sign-on and local accounts mix? | Yes. Local accounts are marked in Admin with who invited them and an end date. |
+| 15 | What is kept of the answers? | The full answers, each linked to the facts drawn from it. An org admin can blank out a passage; the blanking is logged. |
+| 16 | How do the screens appear in the prototype? | Three playable artboards, and setup in the unified app as the first thing it shows. |
+| 17 | How does the bundled vault unlock after a restart? | By itself, with a key kept on the server. Setup shows a recovery kit once, and the org admin must save it before going on. |
+| 18 | Which languages? | English screens and questions. People may answer in any language, and the company's words keep their spelling. |
+| 19 | Add this to the live spec? | Yes, as a new section. |
+| 20 | Is the interview complete? | Yes. |
+
+## Decided by Claude, for Q to overrule
+
+| Point | Choice | Reason |
+| --- | --- | --- |
+| Order of steps | Code, account, vault, AI model, sign-in, interviews, limits, first system | Each step needs the one before it. |
+| The account made with the setup code | Kept as the emergency admin account once single sign-on works. Each use is flagged in the audit log. | Spec Q2 already has one local admin account for setup; this says what happens to it afterwards. |
+| Sign-in test | A second person must sign in before anyone else is invited. | A test with only the admin's own account misses group and redirect faults. |
+| A lost or expired setup code | `observatory setup-code` on the server prints a new one. | Only someone with server access can claim the install. |
+| Reminders | A lead who has not answered gets a reminder after 3 working days. The org admin can remind at once. | Setup must not stall on one unit. |
+| A second org admin | Recommended on the checklist, not required. | One admin is a single point of failure, but a small company may have only one. |
+| What leaves the network | The AI model step lists what is sent to the provider and what never is. | The positioning promises data stays in the customer's network; a hosted model is the exception, so it is stated. |
+| A fact found only in a document | Flagged "Not in your answer. Keep it?" | The person confirms what Observatory read, not only what they said. |
+| A records check that disagrees | Becomes a question on the Desk of the person who gave the answer. | They know why they said it. |
+| The first process suggested | Ranked by hours, by how written-down the work is, and by whether its data is connected. | The same factors as the work map's ranking. |
+| Email | Optional. Without it, invites and reminders are links and Desk items. | Setup needs no mail server. |
+| The prototype's own "Sample unit" note | Renamed "Not filled in for this prototype". | "Sample unit" now means the product's sample unit. |
+
+## Rebuild and check
+
+```
+python3 docs/proposals/onboarding/tools/build_onboarding.py docs/prototype docs/proposals/onboarding/src docs/proposals/onboarding/project
+```
+
+The build copies `docs/prototype/` into `project/`, writes the three new artboards, and applies the edits in `src/patches.txt` to the unified app, Admin, Unit home and the navigation. It stops when an edit does not match exactly once. `project/` is build output and git ignores it.
+
+The live prototype already contains these screens, so `docs/prototype/` does too. To build again, start from the prototype as it was before 2026-11-28: extract `docs/prototype` from the commit before this change with `git archive` and pass that folder as the first argument.
+
+To view locally, save the Design type's `artifact-type/dc-runtime.js` as `project/support.js` and serve `project/` on port 8767. `tools/check_onboarding.js` plays all 10 steps and checks every step, the checklist, the unified app and Admin in light and dark, at 1440 and 390 wide: console errors, text size, contrast and overflow.
+
+| Source | What it holds |
+| --- | --- |
+| `src/setup.js` | `SetupC`, the one logic class behind every setup screen and the unified app's setup |
+| `src/setup.body.html` | The ten setup steps |
+| `src/interview.frag.html` | One interview, used for the company and for each unit |
+| `src/checklist.body.html` | The setup checklist |
+| `src/standalone.js` | The host for a single artboard |
+| `src/boards.json`, `src/icons.json`, `src/patches.txt` | Artboard settings, new icons and CSS, and the edits to existing files |

@@ -1,0 +1,23 @@
+{
+  "Setup": {
+    "title": "Set up Observatory",
+    "start": "code",
+    "body": "setup",
+    "canvas": "18 · Set up Observatory",
+    "height": 1100
+  },
+  "Interview": {
+    "title": "Interviews: Northfield Co.",
+    "start": "company",
+    "body": "setup",
+    "canvas": "19 · Interviews",
+    "height": 1200
+  },
+  "Checklist": {
+    "title": "Setup checklist",
+    "start": "done",
+    "body": "checklist",
+    "canvas": "20 · Setup checklist",
+    "height": 1600
+  }
+}

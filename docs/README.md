@@ -4,8 +4,8 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 
 | Source | Live version | Copy in this repository | Exported |
 |---|---|---|---|
-| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-27, document revision 37. **Out of date:** the live spec is at revision 54 (Analytics, and the five additions accepted on 2026-11-27). Export it again before relying on this copy. |
-| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-27, version 1795828509-f623 |
+| Functional spec | https://claude.ai/artifact/WRdcRKtCcUMkRQ6kJe2oQK | [spec/functional-spec.md](spec/functional-spec.md) | 2026-11-28, document revision 63 |
+| Prototype | https://claude.ai/artifact/ED4fXtFieQLomD8L2YheST | [prototype/](prototype/) | 2026-11-28, version 1795883641-5a28 (setup and onboarding added) |
 | Five ideas, accepted into the spec on 2026-11-27 (the original proposal canvas) | https://claude.ai/artifact/Cf7sDN4P7JrupyggCotDqW | [proposals/five-ideas/](proposals/five-ideas/) | 2026-11-27, version 1795826175-25bf |
 
 ## Spec
@@ -18,7 +18,7 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 
 | File | Screen |
 |---|---|
-| `App.dc.html` | The unified app, with every screen in one place |
+| `App.dc.html` | The unified app. It opens on setup. It does not include screens 15 to 17, 3b and 3c, or the redesigned Desk, yet |
 | `Main.dc.html` | 1 · Unit home |
 | `Describe.dc.html` | 2 · Describe a process |
 | `Editor.dc.html` | 3 · Playbook editor |
@@ -38,6 +38,9 @@ The spec and the prototype are maintained on claude.ai. The files in this folder
 | `WorkMap.dc.html` | 17 · Work map |
 | `Handover.dc.html` | 3b · Playbook: Handover |
 | `Autonomy.dc.html` | 3c · Playbook: How far it acts alone |
+| `Setup.dc.html` | 18 · Set up Observatory |
+| `Interview.dc.html` | 19 · Interviews |
+| `Checklist.dc.html` | 20 · Setup checklist |
 | `Sidebar.dc.html` | The top navigation component |
 | `canvas.json` | The prototype's page list, screen titles and review notes |
 | `ds/` | The Bespoke Agentics design system the prototype uses: color, type, spacing and effect tokens |
@@ -49,3 +52,7 @@ All names, vendors and numbers in the prototype are sample data.
 ## Refreshing the copies
 
 When the live versions change, export them again, replace the files here, and update the dates and versions in the table above.
+
+## Setup and onboarding
+
+`proposals/onboarding/` holds the decisions, sources, build and check for screens 18 to 20, decided by Q on 2026-11-28. The plan is [plans/onboarding-flow.md](../plans/onboarding-flow.md).

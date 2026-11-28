@@ -41,12 +41,12 @@ Q confirmed these three claims on 2026-11-27, ranked in this order:
 - A playbook moves through four lifecycle stages: draft, rehearsal, shadow, live. A draft cannot touch real work.
 - People work in three places most: the playbook editor (authoring), the Desk (answering what waits on a person), and receipts (reading what happened).
 - Unit home and All activity both answer "what needs me right now" first. Healthy things are one line each. Only what needs attention starts open.
-- Customers install Observatory on their own servers. People sign in with the customer's own single sign-on.
+- Customers install Observatory on their own servers. People sign in with the customer's own single sign-on, or with a local account and a passkey.
 - The working example in the spec and prototype is vendor invoices in Accounts Payable. It is illustration only. No customer or customer system is named yet.
 
 ## Capabilities and Constraints
 
-The functional spec in `docs/spec/functional-spec.md` is the detailed record: 13 screens, 9 slide-out flows, 53 features and 28 open questions. It is a draft for validation. It marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
+The functional spec in `docs/spec/functional-spec.md` is the detailed record, with every screen, feature, record and open question. It is a draft for validation. It marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
 
 **Decided constraints that shape every surface:**
 
@@ -65,15 +65,26 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record: 13
 - The back end is Rust. The front end is NSH (https://nsh.dev), written in TSX and styled with Tailwind classes and theme tokens. Text must sit inside a `<Text>` element.
 - Nothing in the prototype has been checked against a real NSH build.
 
-**Terminology.** Use these words and no synonyms: unit, playbook, rule, stage, case, run, Desk, receipt, rehearsal, shadow, skill, plugin, agent, data connection, All activity, Learning.
+**Terminology.** Use these words and no synonyms: unit, playbook, rule, stage, case, run, Desk, receipt, rehearsal, shadow, skill, plugin, agent, data connection, All activity, Learning, setup, interview, setup checklist, sample unit.
 
 **Decided by Q on 2026-11-27 for the first release:**
 
-- Observatory will ultimately be an open-source project. A new company onboards through a series of initialization steps and interviews that configure Observatory for its business. No onboarding screen is designed yet.
+- Observatory will ultimately be an open-source project. A new company onboards through a series of initialization steps and interviews that configure Observatory for its business.
 - On a phone, the Desk and receipts work. Authoring and admin are desktop first. This answers spec question Q13.
 - The desktop app supports macOS only. Other desktop users use the browser.
 - Of the five additions accepted on 2026-11-27, four are in the first release: business language, watch first then write, autonomy earned per kind of decision, and the work map. Running beside the existing workflow is not.
 - The intent for the first release is in `intent/first-release/intent.md`.
+
+**Decided by Q on 2026-11-28 for setup and onboarding** (details in `docs/proposals/onboarding/README.md`):
+
+- The person who installs Observatory becomes the first org admin and sets it up. They can hand any interview to someone else. There is no separate setup role.
+- Setup has ten steps and ends when the first process can start. The org admin's own part takes under 1 hour.
+- An interview asks one plain question at a time. It shows what it understood, and a person confirms it. People type, attach documents or import people from the directory. There is no voice input in setup.
+- Interview answers are claims. They are marked "said in interview" until the records confirm them.
+- Interview answers are kept in full and linked to the facts drawn from them. An org admin can blank out a passage.
+- A company with no vault can use the open-source vault the install adds. A company with no single sign-on can use local accounts with passkeys. The two ways to sign in can mix.
+- A marked sample unit lets a company look around before it connects real systems.
+- Setup fits companies of 20 to 500 people in 2 to 15 units. Screens are in English; answers can be in any language.
 
 **Not decided:**
 

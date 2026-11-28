@@ -1,0 +1,120 @@
+Edits to the existing prototype files. Each block is one edit and must match exactly once.
+A block starts with "=== <File>: <why>", then "--- find" and "--- replace" sections.
+<!--frag:...--> and /*frag:...*/ markers are filled in by the build.
+
+=== App: hide the top navigation while setup runs
+--- find
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<nav aria-label="Main"
+--- replace
+<sc-if value="{{ at.shell }}" hint-placeholder-val="{{ false }}">
+<div data-m="rail" style="flex: 1 1 100%; max-width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<nav aria-label="Main"
+=== App: add setup and the setup checklist as screens; setup comes first
+--- find
+</div>
+<sc-if value="{{ at.home }}" hint-placeholder-val="{{ true }}">
+--- replace
+</div>
+</sc-if>
+<sc-if value="{{ at.setup }}" hint-placeholder-val="{{ true }}">
+<!--frag:setup-body-->
+</sc-if>
+<sc-if value="{{ at.checklist }}" hint-placeholder-val="{{ false }}">
+<!--frag:checklist-body-->
+</sc-if>
+<sc-if value="{{ at.home }}" hint-placeholder-val="{{ false }}">
+=== App: link Admin to the setup checklist
+--- find
+Self-hosted · version 0.1</x-import>
+</header>
+--- replace
+Self-hosted · version 0.1</x-import>
+</header>
+<div role="note" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 14px">
+<span style="font-size: 14px; color: var(--text-primary)"><i data-i="list-checks" aria-hidden="true" style="color: var(--accent)"></i>{{ setup.ck.adminLine }}</span>
+<button onClick="{{ go.checklist }}" style="font: inherit; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap">Open the setup checklist<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
+</div>
+=== App: add the setup logic
+--- find
+const OBS_UNITS = {
+--- replace
+/*frag:setup-js*/
+const OBS_UNITS = {
+=== App: host the setup screens
+--- find
+main: new MainC(this, 'main'), describe:
+--- replace
+setup: new SetupC(this, 'setup', { inApp: true }), main: new MainC(this, 'main'), describe:
+=== App: open on setup
+--- find
+const st = { screen: 'home', stack: []
+--- replace
+const st = { screen: 'setup', stack: []
+=== App: two new screens
+--- find
+const screens = ['home', 'describe', 'editor', 'rehearsal', 'desk', 'receipt', 'admin', 'live', 'process', 'connections', 'logs', 'learning', 'library', 'analytics'];
+--- replace
+const screens = ['home', 'describe', 'editor', 'rehearsal', 'desk', 'receipt', 'admin', 'live', 'process', 'connections', 'logs', 'learning', 'library', 'analytics', 'setup', 'checklist'];
+=== App: the navigation shows on every screen except setup
+--- find
+at.other = other;
+--- replace
+at.other = other;
+at.shell = s.screen !== 'setup';
+=== App: the checklist belongs to Admin in the navigation
+--- find
+library: 'library', analytics: 'analytics' }[s.screen];
+--- replace
+library: 'library', analytics: 'analytics', setup: 'home', checklist: 'admin' }[s.screen];
+=== App: search stays closed while setup runs, because the navigation is hidden
+--- find
+findSet(p) {
+const n = { find: Object.assign({}, this.state.find) };
+--- replace
+findSet(p) {
+if (this.state.screen === 'setup') return;
+const n = { find: Object.assign({}, this.state.find) };
+=== App: search finds the setup checklist
+--- find
+['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
+--- replace
+['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
+['page', 'list-checks', 'Setup checklist', 'What setup did, and what still waits', 'checklist', 'setup onboarding interview invite install checklist sample', 0],
+=== App: search knows the checklist artboard
+--- find
+library: 'Library', analytics: 'Analytics' };
+--- replace
+library: 'Library', analytics: 'Analytics', checklist: 'Checklist' };
+=== App: "sample unit" now means the product's sample unit, so the prototype's own note says something else
+--- find
+Sample unit. Only Accounts Payable has its Playbooks, Desk and Receipts filled in.
+--- replace
+Not filled in for this prototype. Only Accounts Payable has its Playbooks, Desk and Receipts.
+=== Main: "sample unit" now means the product's sample unit, so the prototype's own note says something else
+--- find
+Sample unit. Only Accounts Payable has its Playbooks, Desk and Receipts filled in.
+--- replace
+Not filled in for this prototype. Only Accounts Payable has its Playbooks, Desk and Receipts.
+=== Admin: link Admin to the setup checklist
+--- find
+Self-hosted · version 0.1</x-import>
+</header>
+--- replace
+Self-hosted · version 0.1</x-import>
+</header>
+<div role="note" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 14px">
+<span style="font-size: 14px; color: var(--text-primary)"><i data-i="list-checks" aria-hidden="true" style="color: var(--accent)"></i>Setup is done. 2 unit interviews and 1 recommended step are still open.</span>
+<a href="Checklist.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap">Open the setup checklist<i data-i="arrow-right" aria-hidden="true" data-a></i></a>
+</div>
+=== Sidebar: search finds the setup checklist
+--- find
+['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
+--- replace
+['page', 'settings', 'Admin', 'What each unit can use, and its limits', 'admin', 'limits autonomy access grant people units', 0],
+['page', 'list-checks', 'Setup checklist', 'What setup did, and what still waits', 'checklist', 'setup onboarding interview invite install checklist sample', 0],
+=== Sidebar: search can open the checklist artboard
+--- find
+xray: 'Xray', handover: 'Handover', autonomy: 'Autonomy' }
+--- replace
+xray: 'Xray', handover: 'Handover', autonomy: 'Autonomy', checklist: 'Checklist' }

@@ -1,0 +1,383 @@
+<div data-su style="flex: 1 1 100%; max-width: 100%; min-width: 0; display: flex; flex-direction: column; min-height: 100vh">
+<header data-su-bar style="position: sticky; top: 0; z-index: 5; box-sizing: border-box; min-height: 64px; padding: 10px max(40px, calc((100% - 1200px) / 2)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; background: var(--surface-default); border-bottom: 1px solid var(--border-default)">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px">
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-heading)">Observatory</span>
+<span style="font-size: 14px; color: var(--text-wordmark)">Setting up {{ setup.org }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+<sc-if value="{{ setup.hasPersona }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; color: var(--text-heading)"><i data-i="user" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ setup.persona }}</span>
+</sc-if>
+<sc-if value="{{ setup.inApp }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ setup.skip }}" style="min-height: 44px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; border-radius: 6px; cursor: pointer">Skip setup in this prototype</button>
+</sc-if>
+<button onClick="{{ setup.toggleTheme }}" aria-label="{{ setup.themeLabel }}" title="{{ setup.themeLabel }}" style="display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; color: var(--text-wordmark); background: transparent; border: 0; border-radius: 10px; cursor: pointer"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Icon" name="{{ setup.themeIcon }}" size="{{ n18 }}"></x-import></button>
+</div>
+</header>
+
+<div data-su-steps style="align-self: center; box-sizing: border-box; width: 100%; max-width: 1280px; padding: 24px 40px 0">
+<ol aria-label="Setup steps" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{ setup.phases }}" as="ph" hint-placeholder-count="4">
+<li style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span aria-hidden="true" style="display: block; height: 4px; border-radius: 2px; background: {{ ph.bar }}"></span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px"><span style="font-size: 14px; font-weight: 700; color: {{ ph.ink }}">{{ ph.name }}</span><span style="font-size: 12.5px; color: var(--text-wordmark)">{{ ph.time }}</span></span>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{ ph.steps }}" as="st" hint-placeholder-count="3">
+<li>
+<sc-if value="{{ st.can }}" hint-placeholder-val="{{ false }}"><button onClick="{{ st.go }}" aria-label="{{ st.label }}" style="display: inline-flex; align-items: center; min-height: 32px; padding: 2px 10px; font: inherit; font-size: 13px; font-weight: {{ st.w }}; color: {{ st.fg }}; background: {{ st.bg }}; border: 0; border-radius: 9999px; cursor: pointer"><i data-i="{{ st.ic }}" aria-hidden="true" data-s="14" style="color: {{ st.icInk }}"></i>{{ st.name }}</button></sc-if>
+<sc-if value="{{ st.cannot }}" hint-placeholder-val="{{ true }}"><span aria-current="{{ st.cur }}" aria-label="{{ st.label }}" style="display: inline-flex; align-items: center; min-height: 32px; box-sizing: border-box; padding: 2px 10px; font-size: 13px; font-weight: {{ st.w }}; color: {{ st.fg }}; background: {{ st.bg }}; border-radius: 9999px"><i data-i="{{ st.ic }}" aria-hidden="true" data-s="14" style="color: {{ st.icInk }}"></i>{{ st.name }}</span></sc-if>
+</li>
+</sc-for>
+</ol>
+</li>
+</sc-for>
+</ol>
+</div>
+
+<main style="align-self: center; flex: 1 1 auto; min-width: 0; box-sizing: border-box; width: 100%; max-width: 1280px; padding: 28px 40px 56px; display: flex; flex-direction: column; gap: 24px">
+
+<sc-if value="{{ setup.hasNote }}" hint-placeholder-val="{{ false }}">
+<p role="note" style="margin: 0; padding: 12px 16px; font-size: 14px; color: var(--text-primary); background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 10px"><i data-i="info" aria-hidden="true" style="color: var(--accent)"></i>{{ setup.note }}</p>
+</sc-if>
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<h1 id="su-h" tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">{{ setup.title }}</h1>
+<p style="margin: 0; font-size: 15px; color: var(--text-wordmark)">{{ setup.stepLine }}. {{ setup.sub }}</p>
+</header>
+
+<sc-if value="{{ setup.is.code }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Setup code" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<label for="su-code" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Setup code</label>
+<input id="su-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ setup.code }}" onChange="{{ setup.onCode }}" aria-invalid="{{ setup.codeInvalid }}" aria-describedby="su-code-help" placeholder="ABCD-1234" style="box-sizing: border-box; width: 100%; max-width: 300px; min-height: 52px; padding: 8px 14px; font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.08em; color: var(--text-heading); background: var(--surface-default); border: 1px solid {{ setup.codeBorder }}; border-radius: 6px">
+<sc-if value="{{ setup.codeErr }}" hint-placeholder-val="{{ false }}"><p id="su-code-help" role="alert" style="margin: 0; font-size: 14px; color: var(--error)"><i data-i="circle-x" aria-hidden="true"></i>That code does not match. For a new one, run <code style="font-family: var(--font-mono)">observatory setup-code</code> on the server.</p></sc-if>
+<sc-if value="{{ setup.codeOk }}" hint-placeholder-val="{{ true }}"><p id="su-code-help" style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Capitals and the dash do not matter.</p></sc-if>
+<button onClick="{{ setup.sampleCode }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Use the sample code</button>
+</section>
+<figure style="flex: 1 1 420px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
+<pre aria-label="What the install printed on the server" style="margin: 0; padding: 20px 22px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; color: #e2e8f0; background: #0f172a; border-radius: 12px; white-space: pre-wrap">$ observatory install
+<span style="color: #86efac">✓</span> Observatory is running at https://{{ setup.host }}
+<span style="color: #86efac">✓</span> Vault is running (OpenBao). It unlocks itself after a restart.
+<span style="color: #86efac">✓</span> Database is ready
+
+Open https://{{ setup.host }} and enter this code:
+
+    <span style="color: #ffffff; font-weight: 700">7KQ4-M9TX</span>    works once, until Nov 29, 9:00 AM</pre>
+<figcaption style="font-size: 13px; color: var(--text-wordmark)"><i data-i="system" aria-hidden="true"></i>In the desktop app you type the server address first: {{ setup.host }}</figcaption>
+</figure>
+</div>
+</sc-if>
+
+<sc-if value="{{ setup.is.account }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Your account" style="display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-name" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Your name</label><input id="su-name" type="text" autocomplete="name" value="{{ setup.name }}" onChange="{{ setup.onName }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-email" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Work email</label><input id="su-email" type="email" autocomplete="email" value="{{ setup.email }}" onChange="{{ setup.onEmail }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border-default)">
+<sc-if value="{{ setup.noPasskey }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ setup.makePasskey }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="passkey" aria-hidden="true"></i>Create a passkey</button>
+<span style="font-size: 14px; color: var(--text-wordmark)">No password. Your device's fingerprint, face or PIN signs you in.</span>
+</sc-if>
+<sc-if value="{{ setup.passkey }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; font-size: 15px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Passkey saved on this device.</p>
+</sc-if>
+</div>
+<p style="margin: 0; padding: 12px 14px; font-size: 14px; color: var(--text-primary); background: var(--surface-raised); border-radius: 10px"><i data-i="shield-alert" aria-hidden="true" style="color: var(--text-wordmark)"></i>Once single sign-on works, use this account only when sign-in breaks. Each use is flagged in the audit log.</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ setup.is.vault }}" hint-placeholder-val="{{ false }}">
+<div role="radiogroup" aria-label="Which vault" style="display: flex; flex-wrap: wrap; gap: 12px; max-width: none">
+<sc-for list="{{ setup.vaults }}" as="c" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{ c.checked }}" onClick="{{ c.pick }}" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 18px; text-align: left; font: inherit; color: var(--text-primary); background: {{ c.bg }}; border: 2px solid {{ c.border }}; border-radius: 12px; cursor: pointer">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px"><span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="vault" aria-hidden="true" style="color: var(--accent)"></i>{{ c.name }}</span><sc-if value="{{ c.hasTag }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface-default); border: 1px solid var(--border-accent); border-radius: 9999px">{{ c.tag }}</span></sc-if></span>
+<span style="font-size: 14px; color: var(--text-primary)">{{ c.desc }}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ setup.bundled }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="su-kit" style="display: flex; flex-direction: column; gap: 14px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-kit" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Save the recovery kit</h2>
+<p style="margin: 0; font-size: 15px; color: var(--text-primary)">After a restart the vault unlocks itself, with a key kept on this server. If the server is lost or that key is damaged, the recovery kit is the only way back in. Keep it somewhere off this server, such as a password manager or a safe. It is shown once.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<sc-if value="{{ setup.noKit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.getKit }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="download" aria-hidden="true"></i>Download the recovery kit</button></sc-if>
+<sc-if value="{{ setup.kit }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Downloaded northfield-recovery-kit.pdf</span></sc-if>
+<button role="checkbox" aria-checked="{{ setup.kitSaved }}" aria-disabled="{{ setup.kitDisabled }}" onClick="{{ setup.toggleKit }}" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: none; border: 0; cursor: pointer"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--accent-strong); border-radius: 5px; background: {{ setup.kitBox }}"><span style="width: 10px; height: 5px; margin-top: -3px; border-left: 2px solid #ffffff; border-bottom: 2px solid #ffffff; transform: rotate(-45deg); opacity: {{ setup.kitTick }}"></span></span>I saved the recovery kit somewhere off this server</button>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ setup.ownVault }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Your vault" style="display: flex; flex-direction: column; gap: 14px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-vaddr" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Vault address</label><input id="su-vaddr" type="url" value="{{ setup.vAddr }}" onChange="{{ setup.onVAddr }}" placeholder="https://vault.example:8200" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-vtoken" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Access token for Observatory</label><input id="su-vtoken" type="password" value="{{ setup.vToken }}" onChange="{{ setup.onVToken }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button onClick="{{ setup.testVault }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="play" aria-hidden="true"></i>Test the vault</button>
+<button onClick="{{ setup.fillVault }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Fill in sample details</button>
+</div>
+<sc-if value="{{ setup.vTesting }}" hint-placeholder-val="{{ false }}">
+<ul aria-label="Vault test" aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--border-default); border-radius: 10px">
+<sc-for list="{{ setup.vSteps }}" as="t" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: {{ t.bt }}; font-size: 14px; color: var(--text-heading)"><sc-if value="{{ t.isDone }}" hint-placeholder-val="{{ false }}"><i data-i="circle-check" data-n data-s="18" aria-hidden="true" style="color: var(--success)"></i></sc-if><sc-if value="{{ t.isRun }}" hint-placeholder-val="{{ false }}"><i data-i="loader-circle" data-n data-spin data-s="18" aria-hidden="true" style="color: var(--accent)"></i></sc-if><sc-if value="{{ t.isWait }}" hint-placeholder-val="{{ true }}"><i data-i="minus" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i></sc-if><span style="flex: 1 1 auto">{{ t.text }}</span><span data-sr>{{ t.mark }}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</section>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ setup.is.model }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="AI model" style="flex: 1.3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="su-prov" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Provider</span>
+<div role="radiogroup" aria-labelledby="su-prov" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ setup.providers }}" as="c" hint-placeholder-count="4">
+<button role="radio" aria-checked="{{ c.checked }}" onClick="{{ c.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ c.bg }}; border: 1px solid {{ c.border }}; border-radius: 9999px; cursor: pointer">{{ c.name }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="su-key" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Your company's key for this provider</label>
+<input id="su-key" type="password" autocomplete="off" value="{{ setup.key }}" onChange="{{ setup.onKey }}" aria-describedby="su-key-help" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font-family: var(--font-mono); font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px">
+<span id="su-key-help" style="font-size: 13px; color: var(--text-wordmark)"><i data-i="vault" aria-hidden="true"></i>The key goes straight to the vault.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button onClick="{{ setup.testModel }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="play" aria-hidden="true"></i>Test the model</button>
+<button onClick="{{ setup.sampleKey }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Use a sample key</button>
+</div>
+<sc-if value="{{ setup.mTesting }}" hint-placeholder-val="{{ false }}">
+<ul aria-label="Model test" aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--border-default); border-radius: 10px">
+<sc-for list="{{ setup.mSteps }}" as="t" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: {{ t.bt }}; font-size: 14px; color: var(--text-heading)"><sc-if value="{{ t.isDone }}" hint-placeholder-val="{{ false }}"><i data-i="circle-check" data-n data-s="18" aria-hidden="true" style="color: var(--success)"></i></sc-if><sc-if value="{{ t.isRun }}" hint-placeholder-val="{{ false }}"><i data-i="loader-circle" data-n data-spin data-s="18" aria-hidden="true" style="color: var(--accent)"></i></sc-if><sc-if value="{{ t.isWait }}" hint-placeholder-val="{{ true }}"><i data-i="minus" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i></sc-if><span style="flex: 1 1 auto">{{ t.text }}</span><span data-sr>{{ t.mark }}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</section>
+<aside aria-labelledby="su-leaves" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--surface-raised); border-radius: 14px">
+<h2 id="su-leaves" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">What leaves your network</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Sent to the provider</span>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-primary)"><li>Interview answers, so the model can read them</li><li>Playbook text</li><li>The cases a playbook works on</li></ul>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Never sent</span>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-primary)"><li>Keys and passwords</li><li>Fields hidden from agents</li><li>Anything from a system you have not connected</li></ul>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">Nothing is sent until the first interview starts.</p>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{ setup.is.signin }}" hint-placeholder-val="{{ false }}">
+<div role="radiogroup" aria-label="How people sign in" style="display: flex; flex-wrap: wrap; gap: 12px; max-width: none">
+<sc-for list="{{ setup.signins }}" as="c" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{ c.checked }}" onClick="{{ c.pick }}" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 18px; text-align: left; font: inherit; color: var(--text-primary); background: {{ c.bg }}; border: 2px solid {{ c.border }}; border-radius: 12px; cursor: pointer">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px"><span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="sign-in" aria-hidden="true" style="color: var(--accent)"></i>{{ c.name }}</span><sc-if value="{{ c.hasTag }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface-default); border: 1px solid var(--border-accent); border-radius: 9999px">{{ c.tag }}</span></sc-if></span>
+<span style="font-size: 14px; color: var(--text-primary)">{{ c.desc }}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ setup.sso }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Single sign-on details" style="flex: 1.2 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="su-idp" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Your sign-in provider</span>
+<div role="radiogroup" aria-labelledby="su-idp" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ setup.idps }}" as="c" hint-placeholder-count="4">
+<button role="radio" aria-checked="{{ c.checked }}" onClick="{{ c.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ c.bg }}; border: 1px solid {{ c.border }}; border-radius: 9999px; cursor: pointer">{{ c.name }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-issuer" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Sign-in address</label><input id="su-issuer" type="url" value="{{ setup.issuer }}" onChange="{{ setup.onIssuer }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-client" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">App ID</label><input id="su-client" type="text" value="{{ setup.client }}" onChange="{{ setup.onClient }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="su-secret" style="font-size: 14px; font-weight: 600; color: var(--text-heading)">App secret</label><input id="su-secret" type="password" value="{{ setup.secret }}" onChange="{{ setup.onSecret }}" aria-describedby="su-secret-help" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px"><span id="su-secret-help" style="font-size: 13px; color: var(--text-wordmark)"><i data-i="vault" aria-hidden="true"></i>Goes straight to the vault.</span></div>
+</div>
+<button onClick="{{ setup.fillSso }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Fill in sample details</button>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--surface-raised); border-radius: 10px">
+<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">Give your provider this return address</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><code style="flex: 1 1 260px; min-width: 0; font-family: var(--font-mono); font-size: 13px; color: var(--text-heading); overflow-wrap: anywhere">{{ setup.callback }}</code><button onClick="{{ setup.copyCallback }}" aria-label="Copy the return address" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">{{ setup.callbackLabel }}</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--border-default)">
+<span id="su-dir" style="font-size: 14px; color: var(--text-heading)">Bring in people and teams from the directory</span>
+<button role="switch" aria-checked="{{ setup.dir }}" aria-labelledby="su-dir" onClick="{{ setup.toggleDir }}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-heading); background: none; border: 0; cursor: pointer"><span aria-hidden="true" style="position: relative; display: block; width: 44px; height: 26px; border-radius: 9999px; background: {{ setup.dirTrack }}"><span style="position: absolute; top: 2px; left: {{ setup.dirKnob }}; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; transition: left 160ms ease-out"></span></span><span style="min-width: 24px">{{ setup.dirLabel }}</span></button>
+</div>
+</section>
+<section aria-labelledby="su-stest" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-stest" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Test it with two people</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Nobody else is invited until a second person has signed in.</p>
+<ol aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">1. You sign in with your work account</span>
+<sc-if value="{{ setup.sNone }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.testMine }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="sign-in" aria-hidden="true"></i>Sign in with Microsoft Entra ID</button></sc-if>
+<sc-if value="{{ setup.sMine }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Signed in as jordan.reyes@northfield.example</span></sc-if>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: var(--text-heading)">2. A second person signs in</span>
+<sc-if value="{{ setup.sAsk }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.testSecond }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send a test link to Lee Tanaka</button></sc-if>
+<sc-if value="{{ setup.sWait }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="loader-circle" data-spin aria-hidden="true" style="color: var(--accent)"></i>Waiting for Lee Tanaka to sign in</span></sc-if>
+<sc-if value="{{ setup.sDone }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Lee Tanaka signed in. Single sign-on works.</span></sc-if>
+</li>
+</ol>
+<button onClick="{{ setup.toggleFail }}" aria-expanded="{{ setup.sFail }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">{{ setup.failLabel }}</button>
+<sc-if value="{{ setup.sFail }}" hint-placeholder-val="{{ false }}">
+<div data-open style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--error); border-radius: 10px">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="circle-x" aria-hidden="true" style="color: var(--error)"></i>Microsoft Entra ID did not accept the return address</span>
+<span style="font-size: 14px; color: var(--text-primary)">Fix: in Entra ID, add the return address above to the app's redirect addresses, then test again. Your own account still works while this is fixed.</span>
+<button onClick="{{ setup.copyNote }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">{{ setup.noteLabel }}</button>
+</div>
+</sc-if>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ setup.local }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Local accounts" style="display: flex; flex-direction: column; gap: 10px; max-width: none; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<p style="margin: 0; font-size: 15px; color: var(--text-primary)"><i data-i="passkey" aria-hidden="true" style="color: var(--accent)"></i>Each person gets a one-time invite link, which you send however you like. On their first visit they make a passkey. No passwords are kept.</p>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">If you add a mail server later in Admin, Observatory can send the links for you. You can switch to single sign-on later without losing anyone.</p>
+</section>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ setup.is.company }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 12px">
+<span style="font-size: 14px; color: var(--text-heading)"><i data-i="user" aria-hidden="true" style="color: var(--text-wordmark)"></i>Answering: Jordan Reyes (you)</span>
+<sc-if value="{{ setup.handNone }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.openHand }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer"><i data-i="forward" aria-hidden="true"></i>Ask someone else to answer</button></sc-if>
+</div>
+<sc-if value="{{ setup.handOpen }}" hint-placeholder-val="{{ false }}">
+<section data-open aria-labelledby="su-hand" style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--surface-default); border: 1px solid var(--border-accent); border-radius: 12px">
+<h2 id="su-hand" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading)">Who should answer the company interview?</h2>
+<div role="radiogroup" aria-labelledby="su-hand" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ setup.handPeople }}" as="p" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{ p.checked }}" onClick="{{ p.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; min-height: 52px; padding: 6px 14px; font: inherit; text-align: left; color: var(--text-heading); background: {{ p.bg }}; border: 1px solid {{ p.border }}; border-radius: 10px; cursor: pointer"><span style="font-size: 14px; font-weight: 600">{{ p.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ p.role }}</span></button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">They get a sign-in link and an item on their Desk. What you have confirmed so far stays.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button onClick="{{ setup.sendHand }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send the interview to {{ setup.handTo }}</button>
+<button onClick="{{ setup.closeHand }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep answering myself</button>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ setup.handSent }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; font-size: 14px; color: var(--text-primary); background: var(--interactive-subtle); border: 1px solid var(--border-accent); border-radius: 12px"><span><i data-i="send" aria-hidden="true" style="color: var(--accent)"></i>Sent to {{ setup.handTo }}. You can keep answering until they start.</span><button onClick="{{ setup.closeHand }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Take it back</button></p>
+</sc-if>
+<!--frag:interview:company-->
+</sc-if>
+
+<sc-if value="{{ setup.is.people }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ setup.fromDir }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; color: var(--text-primary)"><i data-i="users" aria-hidden="true" style="color: var(--accent)"></i>182 people in 9 teams came from Microsoft Entra ID. Payroll stays out, as you said.</p></sc-if>
+<sc-if value="{{ setup.noDir }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; color: var(--text-primary)"><i data-i="upload" aria-hidden="true" style="color: var(--accent)"></i>No directory is connected, so add people from a staff list or one by one. Payroll stays out, as you said.</p></sc-if>
+<section aria-label="Units" style="display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ setup.units }}" as="u" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; padding: 18px 22px; border-top: {{ u.bt }}">
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700; color: var(--text-heading)"><i data-i="{{ u.name }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ u.name }}</span>
+<span style="font-size: 14px; color: var(--text-wordmark)">{{ u.does }} · {{ u.people }}</span>
+</div>
+<div style="flex: 2 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: var(--text-wordmark)">Lead, who answers the unit interview</span>
+<div role="radiogroup" aria-label="{{ u.groupLabel }}" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ u.leads }}" as="p" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{ p.checked }}" aria-disabled="{{ p.locked }}" onClick="{{ p.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ p.bg }}; border: 1px solid {{ p.border }}; border-radius: 9999px; cursor: pointer">{{ p.name }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ u.sent }}" hint-placeholder-val="{{ false }}"><span data-enter="a" style="font-size: 14px; color: var(--text-heading)"><i data-i="send" aria-hidden="true" style="color: var(--success)"></i>{{ u.sentLine }}</span></sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+<sc-if value="{{ setup.noInvites }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ setup.sendInvites }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer"><i data-i="send" aria-hidden="true"></i>Send the 3 unit interviews</button>
+</sc-if>
+<section aria-labelledby="su-out" style="display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-out" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading)">People outside the directory</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">An outside accountant or a contractor gets a local account with an end date. Each is marked in Admin with who invited them.</p>
+<sc-if value="{{ setup.noOutsider }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.addOutsider }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="plus" aria-hidden="true"></i>Add a local account</button></sc-if>
+<sc-if value="{{ setup.outsider }}" hint-placeholder-val="{{ false }}">
+<div data-enter="a" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; background: var(--surface-raised); border-radius: 10px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600; color: var(--text-heading)">Ruth Kim · Outside accountant</span><span style="font-size: 13px; color: var(--text-wordmark)">Local account. Invited by Jordan Reyes. Ends Mar 31, 2027.</span></span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px 16px"><button onClick="{{ setup.copyInvite }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="link-2" aria-hidden="true"></i>{{ setup.inviteLabel }}</button><button onClick="{{ setup.removeOutsider }}" aria-label="Remove Ruth Kim" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Remove</button></span>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{ setup.is.unit }}" hint-placeholder-val="{{ false }}">
+<!--frag:interview:unit-->
+</sc-if>
+
+<sc-if value="{{ setup.is.limits }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Limits for Accounts Payable" style="display: flex; flex-direction: column; max-width: none; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ setup.limits }}" as="l" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; border-top: {{ l.bt }}">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; color: var(--text-wordmark)">{{ l.name }}</span><span style="font-size: 18px; font-weight: 700; color: var(--text-heading)">{{ l.value }}</span></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px"><span style="font-size: 13px; color: var(--text-wordmark)">{{ l.from }}</span><sc-if value="{{ l.canChange }}" hint-placeholder-val="{{ true }}"><button onClick="{{ l.toggle }}" aria-expanded="{{ l.open }}" aria-label="{{ l.changeLabel }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Change</button></sc-if></span>
+</div>
+<sc-if value="{{ l.open }}" hint-placeholder-val="{{ false }}">
+<div data-open role="radiogroup" aria-label="{{ l.groupLabel }}" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ l.opts }}" as="o" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{ o.checked }}" onClick="{{ o.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ o.bg }}; border: 1px solid {{ o.border }}; border-radius: 9999px; cursor: pointer">{{ o.name }}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-width: none; font-size: 14px; color: var(--text-primary)">
+<li style="padding: 12px 14px; background: var(--surface-raised); border-radius: 10px"><i data-i="document" aria-hidden="true" style="color: var(--text-wordmark)"></i>From the approval policy: a payment to a new vendor needs two approvers. This applies in every unit.</li>
+<li style="padding: 12px 14px; background: var(--surface-raised); border-radius: 10px"><i data-i="ceiling" aria-hidden="true" style="color: var(--text-wordmark)"></i>Customer Support and Procurement have no limits yet, so nothing there can act until their interviews are done and you confirm their limits.</li>
+</ul>
+<sc-if value="{{ setup.limitsOpen }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.confirmLimits }}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer"><i data-i="check" aria-hidden="true"></i>Confirm these limits</button></sc-if>
+<sc-if value="{{ setup.limitsOk }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 15px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Confirmed by Jordan Reyes just now. Logged.</p></sc-if>
+</sc-if>
+
+<sc-if value="{{ setup.is.connect }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="su-named" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 id="su-named" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Systems named in the interviews</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ setup.systems }}" as="x" hint-placeholder-count="4">
+<li style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px 18px; border-top: {{ x.bt }}">
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="{{ x.ic }}" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ x.name }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ x.by }} · {{ x.unit }}</span></span>
+<sc-if value="{{ x.canAdd }}" hint-placeholder-val="{{ true }}"><button onClick="{{ x.add }}" aria-label="{{ x.label }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="plus" aria-hidden="true"></i>Add</button></sc-if>
+<sc-if value="{{ x.picked }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: var(--accent)">{{ x.state }}</span></sc-if>
+</li>
+</sc-for>
+</ul>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)">Add the others later in Data connections. One is enough to start.</p>
+</section>
+<sc-if value="{{ setup.connOn }}" hint-placeholder-val="{{ false }}">
+<section data-open aria-labelledby="su-conn" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="su-conn" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)">Add {{ setup.connName }}</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">The same six steps as Add a connection in Data connections.</p>
+<ol aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--border-default); border-radius: 10px">
+<sc-for list="{{ setup.connSteps }}" as="t" hint-placeholder-count="6">
+<li style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: {{ t.bt }}; font-size: 14px; color: var(--text-heading)"><sc-if value="{{ t.isDone }}" hint-placeholder-val="{{ false }}"><i data-i="circle-check" data-n data-s="18" aria-hidden="true" style="color: var(--success)"></i></sc-if><sc-if value="{{ t.isRun }}" hint-placeholder-val="{{ false }}"><i data-i="loader-circle" data-n data-spin data-s="18" aria-hidden="true" style="color: var(--accent)"></i></sc-if><sc-if value="{{ t.isWait }}" hint-placeholder-val="{{ true }}"><i data-i="minus" data-n data-s="18" aria-hidden="true" style="color: var(--text-wordmark)"></i></sc-if><span style="flex: 1 1 auto">{{ t.text }}</span><span data-sr>{{ t.mark }}</span></li>
+</sc-for>
+</ol>
+<sc-if value="{{ setup.connReady }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button onClick="{{ setup.connFill }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="play" aria-hidden="true"></i>Fill in sample details and test</button>
+<button onClick="{{ setup.connCancel }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer">Choose another system</button>
+</div>
+</sc-if>
+<sc-if value="{{ setup.connDone }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 15px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>{{ setup.connName }} is connected, read only, for {{ setup.connUnit }}. Bank account numbers are hidden from agents.</p></sc-if>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding-top: 8px">
+<sc-if value="{{ setup.nextButton }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.next }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; font: inherit; font-size: 15px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer">{{ setup.nextLabel }}<i data-i="arrow-right" aria-hidden="true" data-a></i></button></sc-if>
+<sc-if value="{{ setup.finishLink }}" hint-placeholder-val="{{ false }}"><a href="Checklist.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; font-size: 15px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border-radius: 6px; text-decoration: none">Finish setup<i data-i="arrow-right" aria-hidden="true" data-a></i></a></sc-if>
+<sc-if value="{{ setup.hasBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.back }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Back</button></sc-if>
+<sc-if value="{{ setup.hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 14px; color: var(--error)"><i data-i="circle-alert" aria-hidden="true"></i>{{ setup.err }}</p></sc-if>
+<span style="margin-left: auto; font-size: 13px; color: var(--text-wordmark)">Saved after every step. You can stop and come back.</span>
+</footer>
+
+</main>
+</div>

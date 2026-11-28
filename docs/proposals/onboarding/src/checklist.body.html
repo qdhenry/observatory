@@ -1,0 +1,169 @@
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<h1 id="ck-h" tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">Setup checklist</h1>
+<p style="margin: 0; font-size: 15px; color: var(--text-wordmark)">{{ setup.org }} {{ setup.ck.started }}</p>
+</header>
+
+<sc-if value="{{ setup.ck.finished }}" hint-placeholder-val="{{ true }}">
+<p role="status" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--success); border-radius: 14px"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Observatory is set up. Your first process can start.</p>
+</sc-if>
+<sc-if value="{{ setup.ck.unfinished }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--surface-default); border: 1px solid var(--warning); border-radius: 14px">
+<span style="font-size: 16px; font-weight: 600; color: var(--text-heading)"><i data-i="hourglass" aria-hidden="true" style="color: var(--warning)"></i>Setup is not finished. {{ setup.ck.progress }}</span>
+<sc-if value="{{ setup.inApp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.ck.resume }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer">Continue setup<i data-i="arrow-right" aria-hidden="true" data-a></i></button></sc-if>
+<sc-if value="{{ setup.standalone }}" hint-placeholder-val="{{ true }}"><a href="Setup.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border-radius: 6px; text-decoration: none">Continue setup<i data-i="arrow-right" aria-hidden="true" data-a></i></a></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ setup.ck.finished }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="ck-first" style="flex: 1.3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 28px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 16px">
+<h2 id="ck-first" style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-heading)">Start with vendor invoices, in Accounts Payable</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px">
+<li style="padding: 10px 14px; border-radius: 10px; background: var(--surface-raised); color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>The most time: about 25 hours a week, said by Maya Chen</li>
+<li style="padding: 10px 14px; border-radius: 10px; background: var(--surface-raised); color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>Its data is connected: NetSuite, read only</li>
+<li style="padding: 10px 14px; border-radius: 10px; background: var(--surface-raised); color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>The approval policy and the AP procedure already cover most decisions</li>
+</ul>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Next after it: vendor statements, about 9 hours a week. Ranked by hours, by how written-down the work is and by whether its data is connected.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 16px; border-top: 1px solid var(--border-default)">
+<sc-if value="{{ setup.standalone }}" hint-placeholder-val="{{ true }}">
+<a href="Xray.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="watching" aria-hidden="true"></i>Start by watching what your team does</a>
+<a href="Describe.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none">Describe it in words instead</a>
+</sc-if>
+<sc-if value="{{ setup.inApp }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ setup.ck.startFirst }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: var(--gradient-brand); border: 0; border-radius: 6px; cursor: pointer">Start with vendor invoices<i data-i="arrow-right" aria-hidden="true" data-a></i></button>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="ck-wait" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 id="ck-wait" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-heading)">Waiting on others</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<sc-for list="{{ setup.ck.waits }}" as="w" hint-placeholder-count="2">
+<li style="display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border-top: {{ w.bt }}">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="interview" aria-hidden="true" style="color: var(--text-wordmark)"></i>{{ w.name }}</span>
+<span style="font-size: 14px; color: var(--text-primary)">{{ w.who }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px"><span style="font-size: 13px; color: var(--text-wordmark)">{{ w.line }}</span><sc-if value="{{ w.notReminded }}" hint-placeholder-val="{{ true }}"><button onClick="{{ w.remind }}" aria-label="{{ w.remindLabel }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer"><i data-i="bell" aria-hidden="true"></i>Remind now</button></sc-if></span>
+</li>
+</sc-for>
+<li style="display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border-default)">
+<span style="font-size: 15px; font-weight: 600; color: var(--text-heading)"><i data-i="user-check" aria-hidden="true" style="color: var(--text-wordmark)"></i>Add a second org admin</span>
+<sc-if value="{{ setup.ck.noAdmin2 }}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 14px; color: var(--text-primary)">Recommended. If Jordan Reyes is away, nobody else can confirm limits or fix sign-in.</span>
+<div role="radiogroup" aria-label="Second org admin" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ setup.ck.admin2People }}" as="p" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{ p.checked }}" onClick="{{ p.pick }}" style="min-height: 40px; padding: 4px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: {{ p.bg }}; border: 1px solid {{ p.border }}; border-radius: 9999px; cursor: pointer">{{ p.name }}</button>
+</sc-for>
+</div>
+<button onClick="{{ setup.ck.makeAdmin2 }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">{{ setup.ck.admin2Button }}</button>
+</sc-if>
+<sc-if value="{{ setup.ck.admin2 }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>{{ setup.ck.admin2Line }}</span></sc-if>
+</li>
+</ul>
+<p style="margin: 0; font-size: 13px; color: var(--text-wordmark)"><i data-i="mail" aria-hidden="true"></i>Email is not set up, so invites and reminders are links on the Desk. Add a mail server in Admin to send them by email.</p>
+</section>
+
+</div>
+
+<section aria-labelledby="ck-checks" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+<h2 id="ck-checks" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-heading)">What the interviews said, checked against the records</h2>
+<span style="font-size: 13px; color: var(--text-wordmark)">From NetSuite, read in the last hour</span>
+</div>
+<div style="overflow-x: auto; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px">
+<thead><tr>
+<th scope="col" style="padding: 12px 20px; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Said in an interview</th>
+<th scope="col" style="padding: 12px 20px; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">What the records show</th>
+<th scope="col" style="padding: 12px 20px; text-align: left; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-wordmark)">Result</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ setup.ck.checks }}" as="c" hint-placeholder-count="3">
+<tr>
+<td style="padding: 14px 20px; border-top: 1px solid var(--border-default); vertical-align: top"><span style="display: flex; flex-direction: column"><span style="font-weight: 600; color: var(--text-heading)">{{ c.said }}</span><span style="font-size: 13px; color: var(--text-wordmark)">{{ c.who }}</span></span></td>
+<td style="padding: 14px 20px; border-top: 1px solid var(--border-default); vertical-align: top; color: var(--text-primary)">{{ c.found }}</td>
+<td style="padding: 14px 20px; border-top: 1px solid var(--border-default); vertical-align: top; white-space: nowrap; font-weight: 600; color: var(--text-heading)"><i data-i="{{ c.ic }}" aria-hidden="true" style="color: {{ c.ink }}"></i>{{ c.state }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+<section aria-labelledby="ck-done" style="display: flex; flex-direction: column; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<button onClick="{{ setup.ck.doneToggle }}" aria-expanded="{{ setup.ck.doneExp }}" aria-controls="ck-done-list" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 20px; font: inherit; text-align: left; color: var(--text-heading); background: none; border: 0; border-radius: 14px; cursor: pointer">
+<span id="ck-done" style="font-size: 16px; font-weight: 700"><i data-i="list-checks" aria-hidden="true" style="color: var(--success)"></i>{{ setup.ck.doneCount }}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--accent)"><span data-sr>{{ setup.ck.doneToggleLabel }}</span><span data-chev style="display: inline-flex; transform: rotate({{ setup.ck.doneRot }})"><x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Icon" name="chevron-down" size="{{ n16 }}"></x-import></span></span>
+</button>
+<sc-if value="{{ setup.ck.doneOpen }}" hint-placeholder-val="{{ false }}">
+<ul id="ck-done-list" data-open style="margin: 0; padding: 0 0 8px; list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--border-default)">
+<sc-for list="{{ setup.ck.doneRows }}" as="d" hint-placeholder-count="10">
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 12px 20px; border-top: {{ d.bt }}"><span style="flex: 0 1 240px; font-size: 14px; font-weight: 600; color: var(--text-heading)"><i data-i="check" aria-hidden="true" style="color: var(--success)"></i>{{ d.name }}</span><span style="flex: 1 1 320px; min-width: 0; font-size: 14px; color: var(--text-primary)">{{ d.text }}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="ck-sample" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<h2 id="ck-sample" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)"><i data-i="sample" aria-hidden="true" style="color: var(--accent)"></i>Sample unit</h2>
+<sc-if value="{{ setup.ck.sample }}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; font-size: 14px; color: var(--text-primary)">A filled-in Accounts Payable with sample vendor invoices: a Desk, receipts and a rehearsal to try. It is marked Sample everywhere, it never mixes with your records, and it cannot go live.</p>
+<sc-if value="{{ setup.ck.sampleIdle }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<sc-if value="{{ setup.standalone }}" hint-placeholder-val="{{ true }}"><a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; text-decoration: none">Open the sample unit</a></sc-if>
+<sc-if value="{{ setup.inApp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setup.ck.openSample }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Open the sample unit</button></sc-if>
+<button onClick="{{ setup.ck.askRemoveSample }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer"><i data-i="trash-2" aria-hidden="true"></i>Remove it</button>
+</div>
+</sc-if>
+<sc-if value="{{ setup.ck.sampleAsk }}" hint-placeholder-val="{{ false }}">
+<div data-open role="group" aria-label="Remove the sample unit" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--error); border-radius: 10px">
+<span style="font-size: 14px; color: var(--text-heading)">Remove the sample unit and all its sample records? Your own units are not touched.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button onClick="{{ setup.ck.removeSample }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: #b91c1c; border: 0; border-radius: 6px; cursor: pointer">Remove the sample unit</button>
+<button onClick="{{ setup.ck.keepSample }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ setup.ck.noSample }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 14px; color: var(--text-heading)"><i data-i="circle-check" aria-hidden="true" style="color: var(--success)"></i>Removed, with all its sample records. Logged.</p></sc-if>
+</section>
+
+<sc-if value="{{ setup.ck.hasAnswer }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="ck-ans" style="flex: 1.2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="ck-ans" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-heading)"><i data-i="interview" aria-hidden="true" style="color: var(--text-wordmark)"></i>Interview answers</h2>
+<p style="margin: 0; font-size: 14px; color: var(--text-wordmark)">Kept in full, so every setting can show where it came from. Select a passage to blank it out.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--surface-raised); border-radius: 10px">
+<span style="font-size: 13px; color: var(--text-wordmark)">Accounts Payable interview · answer 2 · Maya Chen</span>
+<div style="display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: 15px; line-height: 1.5">
+<sc-for list="{{ setup.ck.answer }}" as="a" hint-placeholder-count="3">
+<sc-if value="{{ a.open }}" hint-placeholder-val="{{ true }}"><button data-pass onClick="{{ a.pick }}" aria-pressed="{{ a.pressed }}" aria-label="{{ a.label }}" style="display: inline; min-height: 32px; padding: 2px 4px; font: inherit; text-align: left; color: var(--text-heading); background: {{ a.bg }}; border: 0; border-radius: 4px; cursor: pointer">{{ a.text }}</button></sc-if>
+<sc-if value="{{ a.blank }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 6px; font-size: 13px; font-style: italic; color: var(--text-primary); background: var(--surface-default); border: 1px dashed var(--border-default); border-radius: 4px">{{ a.text }}</span></sc-if>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ setup.ck.hasSel }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ setup.ck.blankIdle }}" hint-placeholder-val="{{ true }}"><button onClick="{{ setup.ck.askBlank }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer"><i data-i="eye-off" aria-hidden="true"></i>Blank out the selected passage</button></sc-if>
+<sc-if value="{{ setup.ck.blankAsk }}" hint-placeholder-val="{{ false }}">
+<div data-open role="group" aria-label="Blank out the passage" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--error); border-radius: 10px">
+<span style="font-size: 14px; color: var(--text-heading)">Blank it out for good? Nobody can read it again, and the blanking is logged. Facts drawn from it stay.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button onClick="{{ setup.ck.doBlank }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: #b91c1c; border: 0; border-radius: 6px; cursor: pointer">Blank it out</button>
+<button onClick="{{ setup.ck.keepPassage }}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 1px solid var(--border-default); border-radius: 6px; cursor: pointer">Keep it</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ setup.ck.blankedAny }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 13px; color: var(--text-wordmark)"><i data-i="scroll-text" aria-hidden="true"></i>{{ setup.ck.blankLog }}</p></sc-if>
+</section>
+</sc-if>
+
+</div>
+
+</main>

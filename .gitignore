@@ -21,3 +21,6 @@ docs/proposals/*/project/support.js
 
 # Design hook cache
 .impeccable/hook.cache.json
+
+# Build output of the onboarding screens (recreate with docs/proposals/onboarding/tools/build_onboarding.py)
+docs/proposals/onboarding/project/

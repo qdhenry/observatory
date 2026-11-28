@@ -1,0 +1,20 @@
+{
+  "new": {
+    "vault": "<rect width='18' height='16' x='3' y='3' rx='2'/><circle cx='12' cy='11' r='3'/><path d='M12 8v.01'/><path d='M7 19v2'/><path d='M17 19v2'/>",
+    "passkey": "<path d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/><circle cx='16.5' cy='7.5' r='.5'/>",
+    "sign-in": "<path d='m10 17 5-5-5-5'/><path d='M15 12H3'/><path d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4'/>",
+    "interview": "<path d='M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'/><path d='M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'/>",
+    "sample": "<path d='M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z'/><rect x='3' y='14' width='7' height='7' rx='1'/><circle cx='17.5' cy='17.5' r='3.5'/>"
+  },
+  "css": [
+    "[data-i][data-spin]{animation:obs-spin 1s linear infinite}",
+    "@media (prefers-reduced-motion: reduce){[data-i][data-spin]{animation:obs-fade 1.6s ease-in-out infinite !important}}",
+    "[data-su] [tabindex=\"-1\"]:focus:not(:focus-visible),#ck-h:focus:not(:focus-visible){outline:none}",
+    "[data-su] [tabindex=\"-1\"]:focus-visible,#ck-h:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}",
+    "[data-su] button:focus-visible,[data-su] a:focus-visible,[data-su] input:focus-visible,[data-su] textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
+    "@media (max-width: 720px){[data-su-bar]{padding:10px 16px !important}[data-su-steps]{padding:16px 16px 0 !important}[data-su-steps] ol[style*=\"repeat(4\"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}[data-su] pre{font-size:12px !important;padding:16px !important}}",
+    "[data-pass][aria-pressed=\"false\"]:hover,[data-choice]:hover{background:var(--interactive-subtle) !important}",
+    "[data-choice]:hover{border-color:var(--accent-strong) !important}",
+    "[aria-disabled=\"true\"]{cursor:default !important}"
+  ]
+}
