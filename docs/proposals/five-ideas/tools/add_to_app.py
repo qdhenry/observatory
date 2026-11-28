@@ -13,8 +13,9 @@ The redesigned Desk works each decision on the page, so the app's Desk slide-out
 Run it on a prototype folder that already has setup in the app (build_onboarding.py runs first).
 It stops if the app already has these screens, or if an edit does not match exactly once.
 
-It also writes Main.dc.html (screen 1) and canvas.json beside OUT_APP_FILE: Unit home lists the same decisions
-as the Desk, and the review notes say what the app holds.
+It also writes Main.dc.html (screen 1), Editor.dc.html (screen 3) and canvas.json beside OUT_APP_FILE: Unit home
+lists the same decisions as the Desk, the playbook is Live on all three of its pages, and the review notes say
+what the app holds.
 
 Usage, from the repository root:
   python3 docs/proposals/five-ideas/tools/add_to_app.py PROTO docs/proposals/five-ideas/src OUT_APP_FILE
@@ -248,6 +249,44 @@ for why, find, repl in HOME:
         else:
             home = text.replace(find, repl)
 (out.parent / "Main.dc.html").write_text(home)
+
+# ---------------------------------------------------------------- the playbook is Live on all three of its pages
+# Handover and "How far it acts alone" show Vendor invoices as Live, and so does Unit home. The Rules page
+# showed it as Draft. Q decided on 2026-11-28 that all three say Live. The same edit goes to the app and to
+# the Rules artboard (screen 3).
+BADGE = ('tone="neutral"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</x-import>\n</div>\n'
+         '<nav aria-label="Pages of this playbook"')
+BADGE_LIVE = ('tone="success"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</x-import>\n</div>\n'
+              '<nav aria-label="Pages of this playbook"')
+NOW = "background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"
+NOT_NOW = "border: 1px solid var(--border-default); color: var(--text-wordmark)"
+LI = '<li style="padding: 6px 12px; border-radius: 9999px; {style}"><i data-i="{ic}" aria-hidden="true" data-s="14"></i>{label}</li>'
+
+
+def playbook_live(text, where):
+    if text.count(BADGE) != 1:
+        raise SystemExit(f"{where}: the Draft badge matched {text.count(BADGE)} times, expected 1")
+    text = text.replace(BADGE, BADGE_LIVE)
+    start = '<ol aria-label="Playbook status"'
+    if text.count(start) != 1:
+        raise SystemExit(f"{where}: the stage list matched {text.count(start)} times, expected 1")
+    a = text.index(start)
+    b = text.index("</ol>", a)
+    stages = text[a:b]
+    for old, new in ((LI.format(style=NOW, ic="draft", label="Draft"), LI.format(style=NOT_NOW, ic="draft", label="Draft")),
+                     (LI.format(style=NOT_NOW, ic="live", label="Live"), LI.format(style=NOW, ic="live", label="Live"))):
+        if stages.count(old) != 1:
+            raise SystemExit(f"{where}: a stage of the list did not match exactly once")
+        stages = stages.replace(old, new)
+    # The three connectors between the four stages are finished paths now.
+    if stages.count('data-flow="idle"') != 3:
+        raise SystemExit(f"{where}: expected 3 connectors in the stage list")
+    stages = stages.replace('data-flow="idle"', 'data-flow="done"')
+    return text[:a] + stages + text[b:]
+
+
+app = playbook_live(app, "app")
+(out.parent / "Editor.dc.html").write_text(playbook_live((proto / "Editor.dc.html").read_text(), "Editor"))
 
 # ---------------------------------------------------------------- the canvas notes say what the app now holds
 canvas = json.loads((proto / "canvas.json").read_text())

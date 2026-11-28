@@ -1,0 +1,250 @@
+---
+title: "Phase 2: install and claim"
+type: plan
+project: observatory
+status: approved
+owner: Q
+target-date:
+created: 2026-11-28
+updated: 2026-11-28
+sources:
+  - intent/first-release/intent.md
+  - docs/spec/functional-spec.md
+  - docs/proposals/onboarding/README.md
+  - docs/prototype/Setup.dc.html
+  - Cargo.toml
+  - clippy.toml
+  - scripts/lint.sh
+  - .github/workflows/rust.yml
+  - app/App.tsx
+  - https://nsh.dev/llms.txt
+  - https://www.w3.org/TR/webauthn-3/
+  - https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+  - https://caddyserver.com/docs/automatic-https
+  - https://www.mozilla.org/en-US/MPL/2.0/FAQ/
+related:
+  - "[[onboarding-flow]]"
+  - "[[install-and-claim-decisions]]"
+  - "[[install-and-claim-technical-choices]]"
+  - "[[setup-and-onboarding-decisions]]"
+  - "[[intent-first-release]]"
+  - "[[functional-spec]]"
+  - "[[nsh-passkey-user-activation]]"
+  - "[[nsh-cli-on-linux-ci]]"
+  - "[[recovery-kit-and-the-vault-unlock-key]]"
+  - "[[repository-public-date]]"
+tags:
+  - onboarding
+  - first-release
+  - install
+  - sign-in
+---
+
+## Context
+
+This is the detailed plan for phase 2 of the [[onboarding-flow|onboarding plan]]. It is the first plan that writes product code. Today `crates/observatory-server` prints its name and version, and `app/` is the NSH starter.
+
+- **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md), accepted by Q on 2026-11-28. See [[intent-first-release]].
+- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md): steps 1 and 2 of the flow, screen S18, feature J1 and the passkey part of J5, the records Setup code, Setup step and Local account, and the services "Install and claim" and "Identity". See [[functional-spec]].
+- **Design:** screen 18, steps 1 and 2, in `docs/prototype/Setup.dc.html`.
+- **Decisions:** Q's six decisions for this phase are in [[install-and-claim-decisions]]. The technical choices this plan rests on are in [[install-and-claim-technical-choices]]; Q accepted them on 2026-11-28. Q approved this plan the same day (it was a draft until then).
+
+Research on 2026-11-28 found four facts that shape the plan:
+
+1. **Passkeys need a trusted https address.** A passkey works only on an https page whose certificate the browser trusts, or on `localhost`. An IP address never works, and accepting a certificate warning does not help in Chrome or Firefox. (W3C Web Authentication Level 3; Chromium and Mozilla sources.)
+2. **The macOS app cannot make passkeys for a company's own address.** Apple ties passkeys in an app to domains fixed when the app is built. Apple's advice is to sign in through the browser. (Apple developer documentation and forum answers.)
+3. **NSH has no passkey API.** In the browser, app code reaches the browser's passkey functions through a page "host" script. On macOS, NSH can open the browser and receive a link back. NSH documents no Keychain storage. (nsh.dev documentation, version 0.7.2.)
+4. **The lint gate is strict.** Clippy's pedantic, nursery and cargo groups fail the gate, every public item needs documentation, and tests run with all features. (`Cargo.toml`, `scripts/lint.sh`.)
+
+## Goal
+
+On a clean Linux server with Docker, one command brings Observatory up at the company's https address. The first person types the setup code, creates the first org admin account with a passkey, and can close the browser at any point and come back to the same place.
+
+The phase is done when the four checks of the onboarding plan pass:
+
+| Check | From the onboarding plan |
+| --- | --- |
+| 2.1 | A clean Linux server reaches the setup screen with one command |
+| 2.2 | A used or expired code is refused; a second claim is refused |
+| 2.3 | Each sign-in with the emergency account writes a flagged audit event; the passkey alone is refused once single sign-on works |
+| 2.4 | Closing the app at any step resumes at that step |
+
+### Not in this phase
+
+- The vault, its container and the recovery kit: phase 3, step 3.1 (Q's decision).
+- The macOS app's sign-in: phase 3 (Q's decision). In phase 2 the desktop app shows one notice that points to the browser.
+- Single sign-on, invites and other local accounts: phase 3.
+- A public download address and published images: they wait for [[repository-public-date]]. Phase 2 installs from files built in this repository.
+- Upgrades and backups. The install's layout must not block them.
+
+## Approach
+
+### What the company runs
+
+```
+sudo observatory install
+```
+
+The command asks two things: the hostname, and how to get the certificate.
+
+| Certificate | When | What happens |
+| --- | --- | --- |
+| Automatic | The hostname is public and the server can be reached from the internet on ports 80 and 443 | The https front gets a free public certificate by itself. The install says first that the hostname will appear in public certificate logs |
+| The company's own | Any other server | The install asks for a certificate file and a key file. It checks that they match each other and the hostname, and that the certificate has not expired. It warns when browsers may not trust it |
+| None, local trial | `observatory install --local` | Observatory runs at `http://localhost` and can be reached from that machine only |
+
+It then starts three containers, waits until they are healthy, and prints the address and the setup code, as the prototype shows.
+
+| Container | Image | Job |
+| --- | --- | --- |
+| https front | Caddy 2 | Holds the certificate and passes requests to the server |
+| server | built here | Serves the web app and the API |
+| database | PostgreSQL 19 | Holds all records |
+
+Files live in `/etc/observatory/` (or the folder given with `--dir`): the settings, the generated container file, and a `secrets/` folder that only root can read. No secret is written into the settings, the container file or an environment variable. No file is named `.env`.
+
+### Parts in this repository
+
+| Part | Kind | Holds |
+| --- | --- | --- |
+| `crates/observatory-server` | library and program, exists | The API, the rules for claiming and signing in, the audit log and the database code. The program gains `serve` and `admin` commands |
+| `crates/observatory-cli` | new program, named `observatory` | The host tool: `install`, `setup-code`, `reset-admin`, `status`. It is a static program with no database or passkey code. For work on the database it calls the server program inside its container |
+| `app/` | NSH app, exists | The setup shell, steps 1 and 2, sign-in, and the page host script for passkeys |
+| `deploy/` | new folder | The one build file that produces the server image and the static host tool |
+| `e2e/` | new folder | One browser test of the installed product |
+
+### How claiming works
+
+1. The install makes a setup code and stores only its hash. The code is 8 characters without look-alikes, shown as `XXXX-XXXX`, and valid for 24 hours (spec decision O4).
+2. The person types the code at step 1. A correct code gives that browser a claim ticket for 30 minutes. The code is **not** used up yet.
+3. At step 2 the person gives their name, work email and the company's name, and creates a passkey.
+4. In one database transaction the server checks the code again, creates the organisation, the person, the account, the passkey and the org admin role, marks the code used, marks steps 1 and 2 done, and signs the person in.
+
+This order means a closed browser between steps 1 and 2 does not lock the install: the code still works until it expires. Two people racing to claim cannot both win, because step 4 locks the code.
+
+Wrong codes are limited to 5 in any 15 minutes for the whole install, and a code is cancelled after 30 wrong tries. Each wrong try is an audit event. After the claim, `observatory setup-code` refuses and names `observatory reset-admin`.
+
+### Sign-in and the emergency rule
+
+- A passkey signs the person in with no typed name. Sessions are kept in the database, so they can be ended at once. A session ends after 12 hours without use and after 7 days at most.
+- The account made with the setup code carries an emergency mark. A setting records whether single sign-on works; phase 3 turns it on.
+- While that setting is on, the passkey alone is refused: the person must also give a one-time recovery code, and every attempt writes a flagged audit event. Phase 2 builds the storing, checking and using up of recovery codes and proves the rule with tests. Phase 3 hands the codes out in the recovery kit.
+- `observatory reset-admin` prints a one-time code, valid 24 hours. With it the first org admin registers a new passkey. The old passkeys and sessions are removed, and the reset is a flagged audit event (Q's decision).
+
+### Resuming
+
+Each step's completion is a fact in the database, not in the browser. On load the app asks the server where setup stands and goes there.
+
+| The server says | The app shows |
+| --- | --- |
+| Not claimed, no ticket | Step 1 |
+| Not claimed, ticket valid | Step 2 |
+| Claimed, not signed in | Sign-in |
+| Claimed, signed in | The next open step. In phase 2 that is a plain page saying setup continues with the vault |
+
+### The app
+
+- The screens follow screen 18 of the prototype. All wording sits in one file so it stays in plain words. The server answers with error codes, and the app owns the sentences.
+- The theme tokens are ported from the prototype's design system into `nsh.json`. `PRODUCT.md` says that design system is a starting point only, so the tokens stay in one place where a later identity can replace them.
+- The passkey button calls the page host script. Nobody has documented whether the browser still counts that as the person's own action, which passkeys require: [[nsh-passkey-user-activation]]. Step A2 proves it before anything is built on it. If it fails, step 2 opens a small page served by the server that does the same job.
+- The request and answer types are generated from the Rust types, and the gate fails when they are out of date.
+
+### How this honours the intent's constraints
+
+| Constraint | In this phase |
+| --- | --- |
+| Open source | Apache-2.0 code. MPL-2.0 dependencies are allowed with a notice (Q's decision). No step needs a person from Bespoke Agentics. No secret is in the repository |
+| Self-serve onboarding | One command. Every failure names its fix in plain words |
+| Self-hosted | Everything runs on the company's server. The one outside call is the automatic certificate, which the install announces before it makes it |
+| A person decides | The claim, the account and every reset are audit events with who and when |
+| Every run is explainable | The audit log exists from the first table, and the application cannot change or delete its rows |
+| Plain words | One wording file. Error codes become sentences in the app |
+| Accessibility | WCAG 2.2 AA: labelled fields, errors announced, focus moved to errors, targets of 44 points, light and dark |
+| Technology | Rust and NSH |
+| Platforms | The browser in this phase. The macOS app follows in phase 3 |
+
+## Steps
+
+Estimates are for one developer and are not measured. The total is about 14 working days. Q's own time is about 2 hours: the passkey trial in Safari, a test server, and reviews.
+
+### A. Foundations (about 2.5 days)
+
+- [ ] **A1. Licence check.** Add `deny.toml` that allows MIT, Apache-2.0, BSD, ISC, Unicode and MPL-2.0, a `THIRD-PARTY-NOTICES.md` that names each MPL-2.0 crate and where its source is, and a gate step for both. *Check:* the gate fails on a test crate with a licence outside the list, and fails when an MPL-2.0 crate is missing from the notices.
+- [ ] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
+- [ ] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
+- [ ] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
+- [ ] **A5. Audit log.** One function records an event. The application role may only add and read rows, and a trigger refuses changes from any role. *Check:* tests prove an update and a delete of an audit event fail for both roles.
+
+### B. Install (about 3 days)
+
+- [ ] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
+- [ ] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
+- [ ] **B3. Images and start.** `deploy/Dockerfile` builds the server image (the program plus the packaged web app, run as a non-root user with a read-only file system) and the static host tool. `install` can load images from a file with `--images`. It starts the containers, waits for `/readyz`, asks the server for the first setup code, and prints the address and the code in the prototype's wording. `status` says what runs and whether the install is claimed. *Check:* on a developer machine, `observatory install --local --dir <folder>` ends with a reachable setup page.
+- [ ] **B4. Install test in CI.** A new job on a clean Ubuntu runner builds the files, runs `observatory install --local`, and asserts that `/readyz` answers and the setup page loads. *Check:* this is check 2.1 in its automated form.
+- [ ] **B5. Install on a real server.** Once with the automatic certificate and once with a supplied one. *Check:* check 2.1 by hand. Needs from Q: a Linux server with a public hostname, about 30 minutes.
+
+### C. Claim (about 1 day)
+
+- [ ] **C1. Setup codes.** Make, hash, expire and cancel codes. The try limits. `admin setup-code` replaces an unused code and refuses once the install is claimed. *Check:* tests for a wrong, expired, used and cancelled code, the 5-in-15-minutes limit and the 30-try cancel.
+- [ ] **C2. Claim endpoints.** `GET /api/v1/status`, `POST /api/v1/setup/claim`, and the claim ticket. *Check:* tests for each error code; two claims at the same moment end with exactly one account. Together with C1 this is check 2.2.
+
+### D. First account, sign-in and the emergency rule (about 3 days)
+
+- [ ] **D1. Create the account with a passkey.** The two passkey endpoints for step 2 and the one transaction described above. *Check:* a test with a software passkey creates the account; when any part fails, nothing is written and the code still works.
+- [ ] **D2. Sign in and out.** Passkey sign-in, `GET /api/v1/me`, sign-out, session expiry, a limit on wrong tries. *Check:* tests for each, including a session that is ended on the server and then refused.
+- [ ] **D3. The emergency rule.** Recovery codes: store hashed, check, use once. With the single sign-on setting on, the emergency account needs passkey and code, and each attempt is a flagged audit event. *Check:* this is check 2.3: with the setting on, the passkey alone is refused, a used code is refused, and the audit log holds one flagged event per attempt.
+- [ ] **D4. Reset.** `admin reset-admin` and the endpoints that register a new passkey with its code. *Check:* after a reset the old passkey and sessions no longer work, the new passkey does, and the audit log holds a flagged event.
+
+### E. Resuming (about 0.5 day)
+
+- [ ] **E1. Setup state.** `GET /api/v1/setup` and the landing rules of the table above. *Check:* this is check 2.4 on the server side: one test per row of the table.
+
+### F. The app (about 3 days)
+
+- [ ] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
+- [ ] **F2. Step 1, the setup code.** *Check:* tests for the right code, a wrong one, an expired one, too many tries and an install already claimed. Each error is announced and takes the focus.
+- [ ] **F3. Step 2, your account.** Name, work email, company name, and the passkey by the route chosen in A2. *Check:* tests for success, a cancelled passkey and a browser without passkeys.
+- [ ] **F4. Sign-in.** The passkey, the recovery code when the server asks for it, and the reset code. *Check:* tests for each path.
+- [ ] **F5. What comes after.** The page that says setup continues with the vault, and the desktop notice that points to the browser. *Check:* screenshots of F2 to F5 at 1440 and 390 points wide, in light and dark, compared with screen 18 of the prototype; text size and contrast checked as for the prototype.
+
+### G. End to end, and the record (about 1.5 days)
+
+- [ ] **G1. Browser test of the installed product.** In CI, on the stack that B4 installs: claim, create the account with a virtual passkey, close and reopen at each point, sign out, sign in, try a second claim, and reset. Then search the logs for the code and the session token. *Check:* the test passes, and the logs hold neither value.
+- [ ] **G2. The record.** Component pages for the server, the host tool and the app; an install guide under `wiki/docs/`; a work item per step; the onboarding plan's phase 2 ticked. Bring the spec in line with what was built: the claim ticket and the try limits are accepted choices that the spec does not describe yet. (The company name at step 2 went into the spec on 2026-11-28.)
+
+### Order
+
+A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B and C need A3; D needs A5 and C. F1 can start after A3, and F2 to F4 follow C2, D1 and D2. E follows D. G comes last.
+
+## Verification
+
+- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current.
+- **The app:** `nsh check app` and `nsh test app` pass.
+- **Check 2.1:** B4 in CI on every change, and B5 once by hand on a real server.
+- **Check 2.2:** the tests of C1 and C2.
+- **Check 2.3:** the tests of D3.
+- **Check 2.4:** the tests of E1 and F1, and the close-and-reopen part of G1.
+- **Secrets:** G1 finds neither the setup code nor a session token in any log.
+
+## Risks and open questions
+
+| Risk | Effect | Answer |
+| --- | --- | --- |
+| The browser refuses a passkey request made through NSH's page host | Step 2 cannot stay inside the app | A2 finds out first. The fallback is a small page served by the server. [[nsh-passkey-user-activation]] |
+| The `nsh` command may not run on Linux | The app cannot be checked or packaged on the usual CI runners | Find out in F1. The fallback is a macOS runner that hands the packaged web app to the image build. [[nsh-cli-on-linux-ci]] |
+| The passkey library may need OpenSSL to build | A static build of everything would be hard | The host tool holds no passkey code, so only the server image needs it |
+| Many company servers cannot be reached from the internet | No automatic certificate | The install checks this first and asks for the company's own certificate |
+| A certificate from a company's own authority is trusted only on devices that trust that authority | Passkeys fail on other devices | The install guide says so. Research confidence here is medium: no vendor states it outright |
+| This is the first real NSH build, and the prototype was never checked against NSH | Screens may differ from the prototype | F5 compares them at two widths and two themes |
+| New crates under the strict lint gate | Steps take longer than estimated | The estimates include documentation for every public item; each step ends with the gate |
+| The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start |
+| One passkey on one device | A lost device locks out the only admin | `observatory reset-admin`; phase 3 adds the recovery kit and other admins |
+
+Open questions:
+
+- [[nsh-passkey-user-activation]] blocks F3.
+- [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
+- [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
+- [[repository-public-date]] decides when the one command can download from a public address.
+
+## Outcome

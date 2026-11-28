@@ -564,8 +564,8 @@ Setup has ten steps in four parts. The order is forced: secrets need the vault, 
 | Step | What happens | Who | Basis |
 | --- | --- | --- | --- |
 | 1 Setup code | The install prints a one-time code on the server. The first person enters it to claim the install. It works once and expires after 24 hours. In the desktop app the person types the server address first. | The person who installed it | Decided |
-| 2 Your account | Name, work email and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log. | Org admin | Decided |
-| 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. With either choice, a recovery kit is shown once and must be saved before going on. It holds the one-time codes for the emergency account and, for the bundled vault, the vault's recovery keys. | Org admin | Decided |
+| 2 Your account | Name, work email, the company's name and a passkey. This person becomes the first org admin. Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log. | Org admin | Decided |
+| 3 Vault | Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. With either choice, a recovery kit is shown once and must be saved before going on. It holds the one-time codes for the emergency account and, for the bundled vault, a copy of the vault's unlock key. In this mode the vault's own recovery keys cannot open it, so without that copy a lost key file would lose every secret. The kit must be kept offline. | Org admin | Decided |
 | 4 AI model | Choose Anthropic or an OpenAI-compatible service, paste the company's own key, and test it. A compatible service also needs its address. The key goes straight to the vault. The step lists what is sent to the provider and what never is. | Org admin | Decided |
 | 5 Sign-in | Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account before anyone is invited. People and teams can come from the directory. | Org admin | Decided |
 | 6 Company interview | Observatory asks one question at a time and can follow up. Each question offers up to four answers to pick from and a field for the person's own words. After each answer it shows what it understood, and the person confirms, changes or leaves out each fact. The interview can be handed to someone else. | Org admin or a person they choose | Decided |
@@ -597,8 +597,11 @@ All decided by Q on 2026-11-28.
 | O13 | How do people with local accounts get in? | A one-time invite link the org admin sends. Email is optional. The person makes a passkey on first visit. |
 | O14 | Can single sign-on and local accounts mix? | Yes. Local accounts are marked in Admin with who invited them and an end date. |
 | O15 | What is kept of the answers? | The full answers, each linked to its facts. An org admin can blank out a passage, and the blanking is logged. |
-| O16 | How does the bundled vault unlock after a restart? | By itself, with a key kept on the server, plus a recovery kit shown once. |
+| O16 | How does the bundled vault unlock after a restart? | By itself, with a key kept on the server, plus a recovery kit shown once. The kit holds a copy of that key (decided 2026-11-28). |
 | O17 | Which languages? | English screens and questions. Answers in any language. The company's words keep their spelling. |
+| O18 | What does an install need for https? | A real hostname and a certificate that browsers trust. Passkeys and single sign-on do not work without them, and an IP address never works. The install gets a free public certificate by itself when the hostname is public and the server can be reached from the internet. Otherwise the company supplies its own certificate and key. One machine can try Observatory at localhost with no certificate. |
+| O19 | The first org admin loses their passkey before a second admin or the recovery kit exists. How do they get back in? | A reset command on the server prints a one-time code, valid 24 hours, to register a new passkey for that account. The old passkeys are removed, and the reset is flagged in the audit log. |
+| O20 | How does the macOS app sign in? | Through the browser. The app opens the server's sign-in page and takes the result back, because Apple does not let one app create passkeys for an address chosen at run time. This is built in phase 3; phase 2 works in the browser only. |
 
 ### Rules
 
@@ -623,6 +626,8 @@ All decided by Q on 2026-11-28.
 | Bundled vault cannot unlock | Observatory stops and says the vault is locked | Use the recovery kit |
 | A unit lead never answers | The interview stays under "Waiting on others" | Remind, hand it to someone else, or answer it. Other units are not blocked |
 | No system can be connected yet | Setup cannot finish | Explore the sample unit until a system is ready |
+| The first org admin loses their passkey | They cannot sign in | Run the reset command on the server for a one-time code, then register a new passkey |
+| The certificate is not trusted, or the address is an IP address | The browser warns before the page loads, and the passkey step says passkeys are not available at this address | Give the install a hostname and a certificate that browsers trust |
 
 ### How setup meets the intent's constraints
 
@@ -671,7 +676,7 @@ The setup checklist shows the suggested first process, what waits on others, wha
 | J14 | Blank out a passage of an answer, logged | P1 | S20 |
 | J15 | Mail server, optional, for invites and reminders | P2 | S20 |
 
-The priorities are proposals for Q to confirm.
+Q confirmed these priorities on 2026-11-28.
 
 | Record | What it is | Key fields |
 | --- | --- | --- |
@@ -701,7 +706,7 @@ The Unit record gains a sample flag. The Person record gains how they sign in.
 
 **Changed by these decisions:** The open questions table above shows the new wording for two answers. Q2 becomes "the customer's own single sign-on, or local accounts with passkeys; the account made with the setup code stays as the emergency admin account". Q11 becomes "OpenBao and HashiCorp Vault, with OpenBao offered by the install". Q13 was answered on 2026-11-27: the Desk and receipts work on a phone.
 
-Q answered these on 2026-11-28. One part stays open.
+Q answered these on 2026-11-28. One part stays open. Decisions O18 to O20 above were added the same day, while phase 2 was planned.
 
 | Id | Question | Answer |
 | --- | --- | --- |

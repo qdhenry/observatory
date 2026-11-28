@@ -3,14 +3,17 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-28
-**Total Pages**: 44
+**Total Pages**: 50
 
-## Plans (1)
+## Plans (2)
 
+- [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (2)
+## Decisions (4)
 
+- [[install-and-claim-decisions|Install and claim: Q's decisions of 2026-11-28]] — https, lost passkey, desktop timing, the gate's database, MPL-2.0, vault timing · accepted
+- [[install-and-claim-technical-choices|Install and claim: technical choices]] — Fifteen choices for phase 2, accepted by Q · accepted
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
@@ -29,8 +32,11 @@
 
 _None yet._
 
-## Questions (36)
+## Questions (39)
 
+- [[nsh-passkey-user-activation|Does a passkey request made through NSH's page host count as the person's own action?]] · open
+- [[nsh-cli-on-linux-ci|Does the nsh command run on the Linux runners that CI uses?]] · open
+- [[recovery-kit-and-the-vault-unlock-key|What must the recovery kit hold so that the bundled vault can be recovered?]] · answered
 - [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · answered
 - [[first-release-test-process|Which process do we use to test the first release ourselves?]] · open
 - [[repository-public-date|When does the repository become public?]] · open

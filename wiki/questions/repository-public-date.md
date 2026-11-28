@@ -10,6 +10,7 @@ updated: 2026-11-28
 sources:
   - intent/first-release/intent.md
 related:
+  - "[[install-and-claim]]"
   - "[[intent-first-release]]"
 tags:
   - intent

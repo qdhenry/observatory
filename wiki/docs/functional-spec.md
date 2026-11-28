@@ -12,6 +12,9 @@ updated: 2026-11-28
 sources:
   - docs/spec/functional-spec.md
 related:
+  - "[[install-and-claim]]"
+  - "[[install-and-claim-decisions]]"
+  - "[[install-and-claim-technical-choices]]"
   - "[[design-sources]]"
   - "[[setup-and-onboarding-decisions]]"
   - "[[five-additions-accepted]]"
@@ -25,7 +28,7 @@ Points to the functional spec and tracks its open-question register as wiki page
 
 ## Content
 
-The copy in this repository is [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md): document revision 97, exported 2026-11-28. The live version on claude.ai is the source of truth; see [[design-sources]]. The spec is a draft for validation. Its implementation plan, backlog and gap register are not written yet, and feature work does not start from the spec alone.
+The copy in this repository is [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md): document revision 123, exported 2026-11-28 (was revision 97 when this page was written; the register's questions did not change in between, except that decisions O18 to O20 were added to the setup section). The live version on claude.ai is the source of truth; see [[design-sources]]. The spec is a draft for validation. Its implementation plan, backlog and gap register are not written yet, and feature work does not start from the spec alone.
 
 The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
 

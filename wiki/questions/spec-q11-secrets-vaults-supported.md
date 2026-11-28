@@ -10,6 +10,7 @@ updated: 2026-11-28
 sources:
   - docs/spec/functional-spec.md
 related:
+  - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[functional-spec]]"
 tags:
   - spec-register

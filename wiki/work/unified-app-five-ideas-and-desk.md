@@ -67,4 +67,4 @@ Run in a browser against a local copy of the built prototype, on 2026-11-28.
 
 - Done later on 2026-11-28: the spec dropped F2 ([[desk-slide-out-f2-in-spec]]).
 - Done later on 2026-11-28, at Q's request: Unit home lists the Desk's four decisions on screen 1 and in the app, and in the app its list and count follow what the Desk still has open. Checked in a browser: paying the group of 9 takes Unit home from "4 waiting on you" to 3. Live prototype version 1795891044-0b68.
-- In the app, the Rules page shows the playbook as Draft and the Handover and autonomy pages show it as Live. The artboards have the same mismatch.
+- Done later on 2026-11-28, by Q's decision: the playbook is Live on all three of its pages, in the app and on screen 3. The Rules page showed it as Draft until then. Checked in a browser at 1440 and 390 wide, light and dark. Live prototype version 1795893426-a03f.

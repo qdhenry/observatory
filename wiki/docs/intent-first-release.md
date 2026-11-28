@@ -12,6 +12,7 @@ updated: 2026-11-28
 sources:
   - intent/first-release/intent.md
 related:
+  - "[[install-and-claim]]"
   - "[[onboarding-flow]]"
   - "[[five-additions-accepted]]"
   - "[[first-release-test-process]]"

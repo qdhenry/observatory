@@ -30,7 +30,7 @@ Says where the functional spec and the prototype live, and how fresh the copies 
 
 The spec and the prototype are maintained on claude.ai. The files under `docs/spec/` and `docs/prototype/` are dated copies; the live versions are the source of truth. The links, export dates and the file-to-screen table are in [docs/README.md](../../docs/README.md), which is the maintained record. Check the export date there before relying on a copy, and do not edit the copies by hand.
 
-On 2026-11-28 that file recorded: the spec at document revision 97, and the prototype exported the same day with setup and onboarding added.
+On 2026-11-28 that file recorded: the spec at document revision 123 (was 97 when this page was written), and the prototype exported the same day with setup and onboarding added.
 
 It holds:
 

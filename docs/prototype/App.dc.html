@@ -1468,7 +1468,7 @@ Open https://{{ setup.host }} and enter this code:
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-heading)">Vendor invoices</h1>
-<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="neutral"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</x-import>
+<x-import component-from-global-scope="BespokeAgenticsDesignSystem_167e29.Badge" tone="success"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</x-import>
 </div>
 <nav aria-label="Pages of this playbook" style="display: flex; flex-wrap: wrap; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-raised)">
 <button onClick="{{ go.editor }}" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 4px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-heading); background: var(--surface-default); border: 0; border-radius: 6px; cursor: pointer"><i data-i="rule" aria-hidden="true"></i>Rules</button>
@@ -1478,13 +1478,13 @@ Open https://{{ setup.host }} and enter this code:
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
 <ol aria-label="Playbook status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase">
-<li style="padding: 6px 12px; border-radius: 9999px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</li>
-<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
+<li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="draft" aria-hidden="true" data-s="14"></i>Draft</li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="done" aria-hidden="true"><b></b></span></li>
 <li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="rehearsal" aria-hidden="true" data-s="14"></i>Rehearsal</li>
-<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="done" aria-hidden="true"><b></b></span></li>
 <li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="shadow" aria-hidden="true" data-s="14"></i>Shadow</li>
-<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="idle" aria-hidden="true"><b></b></span></li>
-<li style="padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border-default); color: var(--text-wordmark)"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</li>
+<li aria-hidden="true" style="color: var(--text-wordmark)"><span data-flow="done" aria-hidden="true"><b></b></span></li>
+<li style="padding: 6px 12px; border-radius: 9999px; background: var(--interactive-active); border: 1px solid var(--accent-strong); color: var(--text-heading)"><i data-i="live" aria-hidden="true" data-s="14"></i>Live</li>
 </ol>
 <button onClick="{{ go.rehearsal }}" style="font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--gradient-brand); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><i data-i="play" aria-hidden="true"></i>Rehearse on the last 30 days</button>
 </div>
@@ -5764,7 +5764,7 @@ passkey: s.passkey, noPasskey: !s.passkey, makePasskey: () => this.setState({ pa
 vaults: this.choices([['bundled', 'Use the vault that came with the install', 'OpenBao, the open-source vault, running on this server. Found and ready.', 'If you have no vault'],
 ['own', 'Use your own vault', 'HashiCorp Vault or OpenBao, at an address you give.']], s.vault, (k) => this.setState({ vault: k, err: '' })),
 bundled: s.vault === 'bundled', ownVault: s.vault === 'own',
-kitText: s.vault === 'bundled' ? 'After a restart the vault unlocks itself, with a key kept on this server. If the server is lost or that key is damaged, the recovery kit is the only way back in. It also holds the one-time codes for your emergency account. Keep it somewhere off this server, such as a password manager or a safe. It is shown once.'
+kitText: s.vault === 'bundled' ? 'After a restart the vault unlocks itself, with a key kept on this server. The recovery kit holds a copy of that key. If the server is lost or the key is damaged, the kit is the only way back in. It also holds the one-time codes for your emergency account. Whoever has the kit and a backup can open the vault, so keep it off this server and offline, such as in a safe. It is shown once.'
 : 'The recovery kit holds the one-time codes for your emergency account. Once single sign-on works, that account needs its passkey and one of these codes. Keep the kit somewhere off this server, such as a password manager or a safe. It is shown once.',
 kit: s.kit, noKit: !s.kit, getKit: () => this.setState({ kit: true }),
 kitSaved: s.kitSaved ? 'true' : 'false', kitBox: s.kitSaved ? 'var(--accent-strong)' : 'transparent', kitTick: s.kitSaved ? '1' : '0', kitDisabled: !s.kit,

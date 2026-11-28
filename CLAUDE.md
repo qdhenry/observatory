@@ -40,7 +40,7 @@ Run these from the repository root.
 - **NSH:** read the model-readable docs at https://nsh.dev/llms.txt before writing front-end code. Every page there is also served as Markdown at its URL plus `.md`. Text must sit inside a `<Text>` element. Style with Tailwind classes and theme tokens.
 - **Design sources:** the copies in `docs/` are snapshots and can be out of date. Check the export date in `docs/README.md`. Do not edit the copies by hand. Refresh them from the live versions instead.
 - **Prototype:** the prototype's sample data (names, vendors, numbers) is illustration only. The spec marks each behaviour as Decided, Shown or Inferred. Treat Inferred behaviour as an open question, not as a requirement.
-- **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Do not add a dependency whose licence forbids commercial use or is incompatible with Apache 2.0.
+- **License:** Apache 2.0, in `LICENSE`. A new crate takes `license.workspace = true`. Dependencies may use MIT, Apache-2.0, BSD, ISC, Unicode or MPL-2.0 licences only. Q accepted MPL-2.0 on 2026-11-28, on condition that a third-party notices file names each such crate and where its source is.
 - **App id:** `app/nsh.json` still has the generated id `com.example.observatory`. Set the real id before the app is packaged for release.
 
 @AGENTS.md

@@ -30,3 +30,15 @@
 
 - Updated: `questions/desk-slide-out-f2-in-spec.md` (answered: drop F2), `decisions/setup-and-onboarding-decisions.md` (the 12 smaller points are reviewed; the sign-in test now needs only the org admin's own sign-in), `work/unified-app-five-ideas-and-desk.md` (two follow-ups done), `_index.md`
 - Outside the wiki: the spec is at revision 117, the prototype at version 1795891044-0b68, and `intent/first-release/intent.md` is `Status: accepted`.
+
+## 2026-11-28 — plan — Phase 2 planned: install and claim
+
+- Created: `plans/install-and-claim.md` (draft), `decisions/install-and-claim-decisions.md` (accepted: Q's six decisions), `decisions/install-and-claim-technical-choices.md` (proposed: fifteen choices), `questions/nsh-passkey-user-activation.md`, `questions/nsh-cli-on-linux-ci.md`, `questions/recovery-kit-and-the-vault-unlock-key.md`
+- Updated: `plans/onboarding-flow.md` (phase 2 links the detailed plan; the vault moved from step 2.1 to 3.1; step 3.5 added for the macOS app's sign-in; step 3.3 no longer asks for a second person; the where-it-stands table), `_index.md`, `docs/functional-spec.md` and `docs/design-sources.md` (spec revision 119), and the `related` lists of six pages
+- Outside the wiki: the spec gained decisions O18 to O20 and two failure cases (revision 119); `PRODUCT.md` and the licence rule in `CLAUDE.md` record Q's decisions.
+- Research behind the plan was done the same day: NSH 0.7.2 documentation, the Web Authentication Level 3 recommendation, Apple's passkey documentation, OpenBao, Caddy and crates.io.
+
+## 2026-11-28 — decision — Q approved the phase 2 plan and answered six open points
+
+- Updated: `plans/install-and-claim.md` (approved), `decisions/install-and-claim-technical-choices.md` (accepted, all fifteen), `questions/recovery-kit-and-the-vault-unlock-key.md` (answered: the kit holds a copy of the unlock key), `decisions/setup-and-onboarding-decisions.md` (three later decisions: company name at step 2, the recovery kit, the priorities of J1 to J15), `plans/onboarding-flow.md` (step 3.1 no longer blocked), `work/unified-app-five-ideas-and-desk.md` (the playbook is Live on all three pages), `_index.md`
+- Outside the wiki: the spec is at revision 123 and the prototype at version 1795893426-a03f.

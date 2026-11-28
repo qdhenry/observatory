@@ -817,7 +817,7 @@ passkey: s.passkey, noPasskey: !s.passkey, makePasskey: () => this.setState({ pa
 vaults: this.choices([['bundled', 'Use the vault that came with the install', 'OpenBao, the open-source vault, running on this server. Found and ready.', 'If you have no vault'],
 ['own', 'Use your own vault', 'HashiCorp Vault or OpenBao, at an address you give.']], s.vault, (k) => this.setState({ vault: k, err: '' })),
 bundled: s.vault === 'bundled', ownVault: s.vault === 'own',
-kitText: s.vault === 'bundled' ? 'After a restart the vault unlocks itself, with a key kept on this server. If the server is lost or that key is damaged, the recovery kit is the only way back in. It also holds the one-time codes for your emergency account. Keep it somewhere off this server, such as a password manager or a safe. It is shown once.'
+kitText: s.vault === 'bundled' ? 'After a restart the vault unlocks itself, with a key kept on this server. The recovery kit holds a copy of that key. If the server is lost or the key is damaged, the kit is the only way back in. It also holds the one-time codes for your emergency account. Whoever has the kit and a backup can open the vault, so keep it off this server and offline, such as in a safe. It is shown once.'
 : 'The recovery kit holds the one-time codes for your emergency account. Once single sign-on works, that account needs its passkey and one of these codes. Keep the kit somewhere off this server, such as a password manager or a safe. It is shown once.',
 kit: s.kit, noKit: !s.kit, getKit: () => this.setState({ kit: true }),
 kitSaved: s.kitSaved ? 'true' : 'false', kitBox: s.kitSaved ? 'var(--accent-strong)' : 'transparent', kitTick: s.kitSaved ? '1' : '0', kitDisabled: !s.kit,

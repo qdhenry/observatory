@@ -12,6 +12,7 @@ updated: 2026-11-28
 sources:
   - PRODUCT.md
 related:
+  - "[[install-and-claim-decisions]]"
   - "[[intent-first-release]]"
   - "[[design-sources]]"
 tags:

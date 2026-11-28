@@ -11,6 +11,8 @@ updated: 2026-11-28
 sources:
   - docs/proposals/onboarding/README.md
 related:
+  - "[[install-and-claim-decisions]]"
+  - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[onboarding-flow]]"
   - "[[intent-first-release]]"
   - "[[functional-spec]]"
@@ -82,6 +84,9 @@ Decided by Q on 2026-11-28, after the screens were built.
 | O-Q6 | What does the emergency admin account need? | Its passkey and a code from the recovery kit. |
 | O-Q7 | Which licence, and when public? | Apache 2.0. The date the repository becomes public is still open. |
 | Interview answers | How does a person answer? | Each question offers up to four answers to pick from, and a field for their own words. |
+| Company name | Where does Observatory ask for the company's name? | At step 2, beside the person's name. Until then the header reads "Setting up Observatory". |
+| Recovery kit | What must the kit hold so the bundled vault can be recovered? | A copy of the vault's unlock key, with the emergency sign-in codes. In this mode the vault's own recovery keys cannot open it. The kit must be kept offline. |
+| Priorities | Are the priorities of features J1 to J15 confirmed? | Yes, as proposed: ten at P0, four at P1 and the mail server at P2. |
 
 The prototype shows all of these. O-Q3 is the last view of step 8, O-Q4 is "Reopen the interview" on the setup checklist, and O-Q6 is in the account and vault steps.
 

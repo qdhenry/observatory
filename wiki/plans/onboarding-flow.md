@@ -10,6 +10,10 @@ updated: 2026-11-28
 sources:
   - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
 related:
+  - "[[install-and-claim]]"
+  - "[[install-and-claim-decisions]]"
+  - "[[install-and-claim-technical-choices]]"
+  - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[unified-app-five-ideas-and-desk]]"
   - "[[setup-and-onboarding-decisions]]"
   - "[[intent-first-release]]"
@@ -24,18 +28,18 @@ tags:
 2026-11-28. Status: design done, build not started.
 
 - **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
-- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 117). Ids below (S18, J1, O-Q1) come from it.
+- **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 123). Ids below (S18, J1, O-Q1) come from it.
 - **Decisions and screen sources:** [docs/proposals/onboarding/](../../docs/proposals/onboarding/README.md).
 
 ### Where it stands
 
 | Part | State |
 | --- | --- |
-| Decisions | 20 decided by Q on 2026-11-28. 12 smaller points decided by Claude and listed for Q to overrule. |
+| Decisions | 20 decided by Q on 2026-11-28, then 8 follow-ups, then Q's review of the 12 smaller points, then 6 for phase 2 ([[install-and-claim-decisions]]). Was "12 smaller points decided by Claude and listed for Q to overrule" until Q reviewed them on 2026-11-28. |
 | Screens | S18, S19 and S20 are in the live prototype, and the unified app opens on setup. |
-| Checks | 64 of 64 views pass: every step, light and dark, 1440 and 390 wide. |
+| Checks | 68 of 68 views pass: every step, light and dark, 1440 and 390 wide. Was 64 of 64 until the unit home view was added on 2026-11-28. |
 | Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
-| Code | None. `app/` is still the NSH starter. |
+| Code | None. `app/` is still the NSH starter. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. |
 
 Decisions: [[setup-and-onboarding-decisions]]. Intent: [[intent-first-release]]. Spec: [[functional-spec]].
 
@@ -66,9 +70,11 @@ Done when: Q has accepted the section, and the spec's counts include onboarding.
 
 ### Phase 2: install and claim
 
+Detailed plan: [[install-and-claim]] (written and approved on 2026-11-28). Q's decisions for it: [[install-and-claim-decisions]].
+
 | Step | Work | Check |
 | --- | --- | --- |
-| 2.1 | One install command that starts the server, the database and the optional OpenBao vault as containers (O-Q1) | A clean Linux server reaches the setup screen with one command |
+| 2.1 | One install command that starts the server, the database and the https front as containers (O-Q1). Was "the server, the database and the optional OpenBao vault" until Q moved the vault to step 3.1 on 2026-11-28 | A clean Linux server reaches the setup screen with one command |
 | 2.2 | Setup code: made at install, stored hashed, valid once for 24 hours, replaced by a server command | A used or expired code is refused; a second claim is refused |
 | 2.3 | First account with a passkey, marked as the emergency admin account. After single sign-on works, it also needs a code from the recovery kit (O-Q6) | Each sign-in with it writes a flagged audit event; the passkey alone is refused |
 | 2.4 | Setup steps saved after each step | Closing the app at any step resumes at that step |
@@ -77,10 +83,11 @@ Done when: Q has accepted the section, and the spec's counts include onboarding.
 
 | Step | Work | Check |
 | --- | --- | --- |
-| 3.1 | Vault adapter for OpenBao and HashiCorp Vault; unlock key on the server; recovery kit shown once | No secret appears in the database or the logs; a locked vault stops all runs and says why |
+| 3.1 | The optional OpenBao container in the install (moved here from 2.1 on 2026-11-28). Vault adapter for OpenBao and HashiCorp Vault; unlock key on the server; recovery kit shown once. The kit holds a copy of the unlock key ([[recovery-kit-and-the-vault-unlock-key]], answered by Q on 2026-11-28; this step was blocked by that question until then) | No secret appears in the database or the logs; a locked vault stops all runs and says why |
 | 3.2 | Model provider layer with two adapters, Anthropic and OpenAI-compatible, and a live test (O-Q2) | A wrong key fails the test with the provider's reason in plain words |
-| 3.3 | OpenID Connect and SAML sign-in, with the two-person test and directory import | Nobody can be invited before the second person signs in |
+| 3.3 | OpenID Connect and SAML sign-in, with a sign-in test and directory import. Was "with the two-person test" until Q changed the test on 2026-11-28 | Nobody can be invited before the org admin has signed in with their own work account. Was "before the second person signs in" until 2026-11-28 |
 | 3.4 | Local accounts: passkeys, one-time invite links, end dates, the mark in Admin | An invite link works once; an account past its end date cannot sign in |
+| 3.5 | The macOS app's sign-in: a connect screen for the server address, sign-in handed to the browser and taken back through the app's own link scheme, and the session kept in the Keychain. Added on 2026-11-28 by [[install-and-claim-decisions]] | A person signs in to the macOS app with a passkey made in the browser; the session is not readable in the app's plain storage |
 
 ### Phase 4: interviews
 
@@ -119,6 +126,6 @@ Each step in phases 2 to 5 carries its own check in the "Check" column above. Ph
 | The first process cannot be watched for 30 days | A long wait after a fast setup | The sample unit shows the Desk and receipts meanwhile; a forced draft can skip the watching period |
 | Local accounts widen what must be secured | More sign-in code to get right | Passkeys only, no passwords; the emergency account also needs a recovery code |
 
-Open: [[repository-public-date]].
+Open: [[repository-public-date]]. Answered on 2026-11-28: [[recovery-kit-and-the-vault-unlock-key]].
 
 ## Outcome

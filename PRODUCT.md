@@ -88,6 +88,10 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record, wi
 - Observatory installs with one command that starts containers. The first release supports Anthropic and any service that speaks the OpenAI API.
 - An interview can be redone later. Its answers are kept as long as audit records.
 - The emergency admin account needs its passkey and a code from the recovery kit.
+- The recovery kit also holds a copy of the bundled vault's unlock key, because nothing else can open that vault if the server's key file is lost. It must be kept offline.
+- An install needs a real hostname and a certificate that browsers trust, because passkeys and single sign-on do not work without them. It gets a free public certificate by itself when it can. Otherwise the company supplies its own. One machine can try Observatory at localhost.
+- If the first org admin loses their passkey, a command on the server gives a one-time code to register a new one.
+- The macOS app signs in through the browser. Until that is built, Observatory works in the browser only.
 - Setup fits companies of 20 to 500 people in 2 to 15 units. Screens are in English; answers can be in any language.
 
 **Not decided:**
