@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-11-28T00:37:58.453Z",
         "reason": "Claude triage: the flagged box wraps a table whose cells carry 14px by 20px padding, so no text touches the border"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/prototype/WorkMap.dc.html"
+        ],
+        "createdAt": "2026-11-28T01:18:10.303Z",
+        "reason": "Claude triage: same file as docs/proposals/five-ideas/project/WorkMap.dc.html; the flagged box wraps a table whose cells carry 14px by 20px padding"
       }
     ]
   }
