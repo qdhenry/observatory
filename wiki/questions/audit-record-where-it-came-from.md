@@ -2,7 +2,7 @@
 title: "What is \"where it came from\" in an audit record, and what does phase 2 record of it?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P2
 owner: Q
 created: 2026-11-29
@@ -16,6 +16,12 @@ related:
   - "[[database-choices]]"
   - "[[database-and-the-gate]]"
   - "[[functional-spec]]"
+  - "[[when-the-audit-chain-is-sealed]]"
+  - "[[audit-log]]"
+  - "[[audit-log-choices]]"
+  - "[[a-person-acting-in-no-role]]"
+  - "[[removing-a-person-named-in-the-audit-log]]"
+  - "[[observatory-server]]"
 tags:
   - database
   - audit
@@ -39,3 +45,16 @@ The spec's own words are in [docs/spec/functional-spec.md](../../docs/spec/funct
 
 ## Answer
 
+
+Q answered on 2026-11-29, before step A5 started.
+
+| Part of the spec's sentence | Q's answer for phase 2 |
+| --- | --- |
+| Where it came from | The way in and the request's id. The way in is the API or a command on the server. The request's id links the event to the server's log lines. The caller's network address is not recorded: it would be personal data kept for as long as the audit log. |
+| Acting as what | A column for the role the person acted in. |
+| What changed as before and after | Kept inside the event's details, under fixed names. No column of its own. |
+| Sealed in a checked chain (G8) | Not in phase 2. See [[when-the-audit-chain-is-sealed]]. |
+
+Step A5 of [[install-and-claim]] builds the first three. What "where it came from" means beyond phase 2, for example the run, playbook or rule that caused an event, is for the phase that builds runs and the Logs page.
+
+Step A5 built the answer on 2026-11-29 ([[audit-log]]): the columns `way_in`, `request_id` and `acting_as`, and the keys `before` and `after` in the details. Q's four answers are recorded as decided choices 1 to 4 of [[audit-log-choices]]. Building it raised one more question: the spec does not say whether a person may act in no role ([[a-person-acting-in-no-role]]).

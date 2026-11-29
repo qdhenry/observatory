@@ -12,6 +12,7 @@ sources:
   - docs/proposals/onboarding/README.md
 related:
   - "[[install-and-claim-decisions]]"
+  - "[[install-and-claim]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[onboarding-flow]]"
   - "[[intent-first-release]]"

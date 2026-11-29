@@ -13,20 +13,31 @@ created: 2026-11-29
 updated: 2026-11-29
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
+  - crates/observatory-server/migrations/0002_audit_log.sql
+  - crates/observatory-server/migrations/0003_triggers_always_on.sql
   - crates/observatory-server/src/db.rs
   - crates/observatory-server/src/db/scram.rs
+  - crates/observatory-server/src/audit.rs
   - crates/observatory-server/tests/database/rights.rs
   - crates/observatory-server/tests/database/support.rs
+  - crates/observatory-server/tests/database/audit.rs
+  - crates/observatory-server/tests/database/triggers.rs
   - Cargo.toml
 related:
   - "[[observatory-server]]"
   - "[[back-end-gate]]"
   - "[[database-and-the-gate]]"
   - "[[database-choices]]"
+  - "[[audit-log]]"
+  - "[[audit-log-choices]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[spec-q16-one-organisation-per-install]]"
   - "[[audit-record-where-it-came-from]]"
+  - "[[when-the-audit-chain-is-sealed]]"
+  - "[[when-old-audit-events-are-removed]]"
+  - "[[removing-a-person-named-in-the-audit-log]]"
+  - "[[a-person-acting-in-no-role]]"
   - "[[where-the-reset-code-is-stored]]"
   - "[[where-the-passkey-ceremony-state-lives]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
@@ -38,23 +49,30 @@ tags:
 
 ## Purpose
 
-PostgreSQL 19 holds every record of an install. This page describes the first migration's twelve tables, the two roles and their rights, the rules the database keeps itself, and the `db` module of the server crate that prepares the database, migrates it and connects to it.
+PostgreSQL 19 holds every record of an install. This page describes the first migration's twelve tables, the audit log's rules of the second migration, the two roles and their rights, the rules the database keeps itself, and the `db` module of the server crate that prepares the database, migrates it and connects to it.
 
-Step A4 of [[install-and-claim]] built it ([[database-and-the-gate]]). Its design choices are proposed in [[database-choices]].
+Step A4 of [[install-and-claim]] built it ([[database-and-the-gate]]), and step A5 added the audit log's rules ([[audit-log]]). Their design choices are proposed in [[database-choices]] and [[audit-log-choices]]. The module `audit` of the server crate, which writes and reads the audit log, is described in [[observatory-server]].
+
+| Migration | File | Step |
+| --- | --- | --- |
+| 1 | `migrations/0001_install_and_claim.sql` | A4: the twelve tables, the type `plain_name`, three triggers, the grants |
+| 2 | `migrations/0002_audit_log.sql` | A5: the audit log's triggers, three columns and eleven rules, the type `person_role`, an index, the rights of types |
+| 3 | `migrations/0003_triggers_always_on.sql` | A5: the three triggers of migration 1 fire ALWAYS. A fix found while A5's record was written |
 
 Only the tests use it today. The settings file, `serve` and `/readyz` of [[observatory-server]] do not know the database yet: step C1 adds `[database]` to the settings file, and step C2 gives `serve` its pool and `/readyz` its check.
 
 ## Responsibilities
 
 - Hold the records of phase 2: the organisation, people, accounts, passkeys, role grants, setup codes, claim tickets, sessions, recovery codes, setup steps, the settings and the audit log.
-- Keep rules that hold whatever the server does: every time, every expiry, every mark, and the rules of one.
+- Keep rules that hold whatever the server does: every time, every expiry, every mark, and the rules of one. Since step A5 also: no audit event changes, and each new event has its parts in their form.
 - Give the application role exactly the rights each table names, and nothing more.
 
 It deliberately does not:
 
 - Store a secret. A code that a person types is an Argon2id hash. A token that a browser holds is its SHA-256 digest. A role's password is a SCRAM-SHA-256 verifier.
 - Encrypt its connections. The database runs beside the server on the install's own container network, and the build has no TLS.
-- Guard the audit log against the owner yet. The application cannot change or delete an audit event; the trigger that stops every role is step A5.
+- Stop the owner from changing the audit log's definition. Since step A5 no role can change or delete an audit event, the owner and a superuser included; but the owner can still change the table itself, and nothing shows such a change afterwards (see "What the audit log's rule cannot stop"). Was "Guard the audit log against the owner yet. The application cannot change or delete an audit event; the trigger that stops every role is step A5." until 2026-11-29.
+- Hold free text in an audit event. Its details hold only flags, whole numbers, ids and words.
 
 ## Interfaces
 
@@ -113,16 +131,18 @@ Never print the `PgConnectOptions` that a login is made from: their `Debug` form
 | `person` | Someone who signs in: name, work email. The email is unique whatever its letters' case | Read; add `organisation_id`, `name`, `email` |
 | `account` | The spec's "Local account", one per person. The emergency mark. Its id is also the user handle of its passkeys | Read; add `id`, `person_id`, `emergency` |
 | `passkey` | A passkey of an account: the credential id (1 to 1023 bytes, unique) and the passkey library's object | Read and delete; add `account_id`, `credential_id`, `credential`; change `credential` |
-| `role_grant` | A role that a person holds. Phase 2 knows `org_admin` only | Read; add `person_id`, `role`, `granted_by` |
+| `role_grant` | A role that a person holds. Phase 2 knows `org_admin` only. Since migration 2 `role` has the type `person_role`, which the audit log shares | Read; add `person_id`, `role`, `granted_by` |
 | `setup_code` | The code that claims the install, as an Argon2id hash. Its wrong tries, its cancel and its use | Read; add `code_hash`; change `wrong_tries`, `cancelled_because`, `used_by` |
 | `claim_ticket` | What a browser gets for a correct code, as the digest of its token | Read; add `setup_code_id`, `token_hash` |
 | `session` | A signed-in browser, as the digest of its token | Read and delete; add `account_id`, `token_hash`; change `last_used_at` |
 | `recovery_code` | A one-time code of the emergency account, as an Argon2id hash | Read; add `account_id`, `code_hash`; change `used_at` |
 | `setup_step` | Progress through setup: `setup_code` and `account`, each `done` once | Read; add `step`, `state`, `changed_by` |
 | `setting` | One row. `single_sign_on_works`, off by default | Read; change `single_sign_on_works` |
-| `audit_event` | Who did what, to what, and when. A flag for the events a person must see | Read; add `action`, `flagged`, `actor`, `person_id`, `target_kind`, `target_id`, `details` |
+| `audit_event` | Who did what, acting as what, to what, where it came from, what changed, and when. A flag for the events a person must see. No role may change or delete an event (migration 2) | Read; add `action`, `flagged`, `actor`, `person_id`, `acting_as`, `way_in`, `request_id`, `target_kind`, `target_id`, `details` (the three in the middle since migration 2) |
 
-Besides these, the application may connect to the install's database and look into the schema `public`. It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. The exact list, 50 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. A migration that adds a table, a column grant or a right changes that list in the same change.
+Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. The exact list, 54 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Was 50 lines until 2026-11-29: migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
+
+Since migration 2 the test also compares the rights to types: the domains and the row type of each table, not the array types. No role but the owner may use a type of the schema, not `PUBLIC` and not the application, and no statement of the application needs that right: a value goes into a column of a domain without it. Migration 2 took USAGE from every type there, and its default rights take it from every type and domain made later. They do not reach the row type of a table made later, so **a migration that makes a table also runs `REVOKE USAGE ON TYPE <table> FROM PUBLIC`**. The test of the rights fails until it does.
 
 ### Times the database gives
 
@@ -156,7 +176,13 @@ Intervals are written in hours or minutes, never in days: a day in PostgreSQL fo
 
 ### Triggers
 
-Each runs before an update of a row, for every role, with `search_path = pg_catalog`. Each breach raises SQLSTATE 23514 with the rule's name as the constraint.
+The three of migration 1. Each runs before an update of a row, for every role, with `search_path = pg_catalog`. Each breach raises SQLSTATE 23514 with the rule's name as the constraint. Since migration 3 each fires ALWAYS: also in a session whose `session_replication_role` is `replica`, the setting with which a superuser turns ordinary triggers off. Was "They have PostgreSQL's ordinary setting, not ALWAYS, so they do not fire in a session whose `session_replication_role` is `replica`, which a superuser may set." until 2026-11-29. The audit log's triggers are below.
+
+**Every trigger and rule fires ALWAYS.** The schema has six triggers, three of migration 1 and three of the audit log, and no rule. A later migration that makes a trigger or a rule makes it ALWAYS in the same file (`ALTER TABLE ... ENABLE ALWAYS TRIGGER ...`). The test `every_trigger_and_rule_of_the_schema_fires_always` fails until it does.
+
+**What `replica` still turns off: the foreign keys.** PostgreSQL keeps a foreign key with triggers of its own, which a session in `replica` skips. Such a session can write a row that points at a row that does not exist, or remove a row that others point at. Only a superuser may change those triggers, and the owner, which runs the migrations, is none, so no migration can make them fire ALWAYS. A check, NOT NULL, a unique index and the rule of a domain rest on no trigger, and still hold.
+
+Only a superuser may set `session_replication_role`, or a role to which a superuser gave the right (`GRANT SET ON PARAMETER`). Neither `observatory_owner` nor `observatory_app` may; the test of the rights would find such a grant to the application. A test shows each of these (`replica_turns_off_the_foreign_keys_and_nothing_else_and_only_a_superuser_may_set_it`).
 
 | Trigger | Refuses | Writes |
 | --- | --- | --- |
@@ -168,13 +194,87 @@ Checks worth knowing beside them: a setup code is cancelled in the same change a
 
 Names of people and companies have the type `plain_name`: 1 to 200 characters, no white space at either end, and no control character, line or paragraph separator, or character that turns the direction of the text. The joiners U+200C and U+200D are allowed.
 
-An audit event's `action` has the form `<thing>.<what_happened>`, such as `setup_code.wrong_try`. Its `actor` is `person`, `visitor` or `server`, and `person_id` is set exactly when the actor is a person. Its `details` is an object, and never holds a code, a token or a password.
+An audit event's `action` has the form `<thing>.<what_happened>`, such as `setup_code.wrong_try`. Its `actor` is `person`, `visitor` or `server`, and `person_id` is set exactly when the actor is a person. Its `details` is an object, and never holds a code, a token or a password. Migration 2 added the rest of its rules: see the next section.
+
+### The audit log
+
+Step A5 built it ([[audit-log]]), from Q's answer to [[audit-record-where-it-came-from]]. Its choices are in [[audit-log-choices]]. The server writes and reads it through the module `audit` alone ([[observatory-server]]).
+
+**Columns.**
+
+| Column | Holds | Since |
+| --- | --- | --- |
+| `id` | The event's place in the order, from the database. Taken when the event is written, not when it commits | 1 |
+| `at` | The time, from the database: the time the writing transaction began | 1 |
+| `action` | What happened, `<thing>.<what_happened>`, at most 100 characters | 1 |
+| `flagged` | Whether a person must see it | 1 |
+| `actor`, `person_id` | Who: `person` with the person's id, `visitor` or `server` | 1 |
+| `acting_as` | The role the person acted in, of the type `person_role`. Empty when a person acted in no role, and always for a visitor and the server | 2 |
+| `way_in` | `api` for a request to the API, `command` for a command on the server | 2 |
+| `request_id` | The server's own id of the request (`x-request-id`), for the API alone | 2 |
+| `target_kind`, `target_id` | To what: the name of a table and a row's id, both or neither | 1 |
+| `details` | The facts, and what changed under `before` and `after` | 1 |
+
+An event written before migration 2 has its three new columns empty, which says that these facts were not recorded then.
+
+**Rules.** A rule that is NOT VALID holds for every event written since migration 2, and was never checked on the older ones, which could break it. No event changes, so no old one is checked later.
+
+| Rule | Keeps | Migration | Checked on old events |
+| --- | --- | --- | --- |
+| `audit_event_action_form` | The form of an action | 1 | Yes |
+| `audit_event_known_actor` | The actor is `person`, `visitor` or `server` | 1 | Yes |
+| `audit_event_person_is_the_actor` | A person's id exactly when the actor is a person | 1 | Yes |
+| `audit_event_person_exists` (foreign key) | The person exists | 1 | Yes |
+| `audit_event_target_kind_form` | A kind of target is one word, at most 63 characters | 1 | Yes |
+| `audit_event_target_is_whole` | A kind and an id, both or neither | 1 | Yes |
+| `audit_event_details_is_an_object` | The details are an object | 1 | Yes |
+| `audit_event_known_way_in` | The way in is `api` or `command` | 2 | Yes |
+| `audit_event_request_id_with_the_api` | A request id exactly for the API | 2 | Yes |
+| `audit_event_request_id_is_not_nil` | The request id is not the nil UUID | 2 | Yes |
+| `audit_event_server_acts_by_command` | A command exactly when the actor is the server | 2 | Yes |
+| `audit_event_only_a_person_acts_in_a_role` | A visitor and the server act in no role | 2 | Yes |
+| `person_role_known` (of the type `person_role`) | A role is `org_admin`. Shared with `role_grant.role` | 2 | Yes |
+| `audit_event_way_in_is_given` | A new event states its way in | 2 | No: NOT VALID |
+| `audit_event_before_and_after_have_their_shape` | `before` and `after` come together, as objects of at least one field that name the same fields | 2 | No: NOT VALID |
+| `audit_event_before_differs_from_after` | A change changes something | 2 | No: NOT VALID |
+| `audit_event_details_have_their_form` | Each value is a flag, a whole number of 64 bits, an id or a word, under a key of the form of a name | 2 | No: NOT VALID |
+| `audit_event_details_at_most_8192_bytes` | The details are at most 8192 bytes as text | 2 | No: NOT VALID |
+| `audit_event_always_flagged_action_is_flagged` | `account.emergency_sign_in` and `account.reset` are flagged | 2 | No: NOT VALID |
+
+The rules of migration 2 that are checked on old events pass on them all the same: a test of an empty column is unknown, and a check passes when its test is unknown. `person_role_known` replaces migration 1's check `role_grant_known_role` on `role_grant.role`, which no longer exists.
+
+A name in the details, and a word as a value, is a small ASCII letter, then small letters, digits and `_`, at most 63 characters, and neither `before` nor `after`. An id is a UUID with hyphens and small letters. The function `audit_event_details_have_their_form(jsonb)` checks this. It runs with `search_path = pg_catalog`, is IMMUTABLE, and only the application and the owner may run it: a check runs a function with the rights of the role that writes the row.
+
+**Triggers.** No role may change or remove an event: not the application, not the owner, not a superuser.
+
+| Trigger | Fires | On |
+| --- | --- | --- |
+| `audit_event_refuse_update` | Before each row | `UPDATE`, a `MERGE` that updates, `INSERT ... ON CONFLICT DO UPDATE` |
+| `audit_event_refuse_delete` | Before each row | `DELETE`, a `MERGE` that deletes |
+| `audit_event_refuse_truncate` | Before the statement | `TRUNCATE`, also one that a `TRUNCATE ... CASCADE` of another table reaches |
+
+Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the rule `audit_event_kept_for_good`. The function runs with `search_path = pg_catalog`, and nobody may run it. The triggers are enabled ALWAYS, so they fire also when `session_replication_role` is `replica`. A statement that changes no row passes. The application meets "no right" (42501) before any trigger, as it has no right to update, delete or truncate an event.
+
+**Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period, such as the wrong setup codes of the last 15 minutes (step C1).
+
+**Adding to the audit log later.** Migration 2's comments say how:
+
+- A new column is of a plain type with a check of its own, added NOT VALID. A column of a domain that has a rule makes PostgreSQL rewrite the table to check it, under an exclusive lock that holds every audit write.
+- A new role takes three statements, which lock neither table and read no row: add the new rule NOT VALID under another name, drop `person_role_known`, and rename the new rule to `person_role_known`.
+- A new always-flagged action changes the rule `audit_event_always_flagged_action_is_flagged` and the program's list together; a test holds them to each other.
+- A new way in, such as the server acting on a schedule, changes `audit_event_known_way_in` and `audit_event_server_acts_by_command` in one migration.
+- A role, an action or a kind of target that any event names can never be removed or renamed.
+- A new trigger or rule fires ALWAYS, set in the same file (see "Triggers").
+
+**What the audit log's rule cannot stop.** The owner, `observatory_owner`, owns the table, and can change its definition in any way, which fires no trigger. For example: turn on row security with a policy that hides events, make a child table whose rows no trigger guards, add a rule that drops every new event, turn a trigger off, drop it or replace its function, drop or rewrite a column (`ALTER COLUMN ... TYPE ... USING` rewrites every row), make the table unlogged, restart the ids, add an event with any id and time, or drop the table. A superuser can do all of that and more. Nothing shows such a change afterwards: that is the sealed chain of feature G8, which phase 2 does not build ([[when-the-audit-chain-is-sealed]]). The owner's password stays with the one command that migrates.
+
+`audit::table_faults` finds six such changes: row security or a policy, a rule, a child table, an unlogged table, triggers that are not the three as migrated, and a changed function of the triggers.
 
 ### Errors
 
 | SQLSTATE | Meaning |
 | --- | --- |
-| 23514 | A check, or a rule that a trigger keeps |
+| 23514 | A check, or a rule that a trigger keeps, such as `audit_event_kept_for_good` |
 | 23505 | A unique rule |
 | 23503 | A row that points at a row that does not exist |
 | 42501 | The role has no right to the statement |
@@ -188,7 +288,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 ## Depends on
 
 - PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container comes in step B.
-- `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate` and `uuid`. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier.
+- `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate`, `uuid` and `json`. Was without `json` until 2026-11-29: step A5 added it, to write and read the details of an audit event; `Cargo.lock` did not change. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier.
 - [[observatory-server]]: the `db` module is part of the server crate.
 
 ## Key decisions
@@ -196,17 +296,26 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - [[install-and-claim-technical-choices]]: PostgreSQL 19 through `sqlx`, queries checked by tests (choice 3); the audit log's rule (choice 8).
 - [[install-and-claim-decisions]]: the gate's database in Docker (decision 4).
 - [[database-choices]]: the 60 choices of step A4. Proposed; Q reviews them before step D.
+- [[audit-log-choices]]: the 40 choices of step A5. Four are Q's own and decided; the rest are proposed, for review with [[database-choices]].
+- [[audit-record-where-it-came-from]]: Q's answer of 2026-11-29 on what an audit event records in phase 2.
 - [[spec-q16-one-organisation-per-install]]: the schema holds one organisation per install, the spec's default answer.
 
 ## Known issues
 
 - The server does not use the database yet: the settings file, `serve` and `/readyz` do not know it (steps C1 and C2).
-- Until step A5, the owner can change and delete audit events. After A5 too, the owner can turn a trigger off, so the owner's password must stay with the one command that migrates.
+- The owner can change the audit log's definition, for example turn a trigger off, and a superuser can do anything. Nothing shows it afterwards ([[when-the-audit-chain-is-sealed]]). So the owner's password must stay with the one command that migrates. Was "Until step A5, the owner can change and delete audit events. After A5 too, the owner can turn a trigger off, so the owner's password must stay with the one command that migrates." until 2026-11-29: since A5, no role can change or delete an event.
+- A superuser session with `session_replication_role` set to `replica` skips the foreign keys, and no migration can change that (see "Triggers"). Every trigger of the schema fires ALWAYS since migration 3. Was "The three triggers of migration 1 are not ALWAYS, so a superuser session with `session_replication_role` set to `replica` turns them off. The audit log's are ALWAYS. Making the three ALWAYS needs a new migration. Weighed in [[audit-log-choices]], choice 17." until 2026-11-29, when migration 3 fixed it.
+- A comment of migration 1 says "Step A5 adds the trigger that refuses a change or a delete from every role." It is out of date. Migration 1 cannot be edited: sqlx refuses a migration that changed after it ran.
+- No audit event can be deleted, also once its time is up: [[when-old-audit-events-are-removed]].
+- A person named in any audit event can never be deleted: the foreign key refuses it, and the event cannot change ([[removing-a-person-named-in-the-audit-log]]).
+- A person may act in no role in an audit event; the spec does not say whether that is right ([[a-person-acting-in-no-role]]). Nothing checks that a person holds the role they act in, or that a target exists.
+- Event ids have gaps after a rollback, and are taken before the commit, so they are not in the order in which events become visible. A read by id is complete only once every writer has ended ([[observatory-server]], the module `audit`).
+- Migration 2 rewrote `role_grant` and `audit_event` under an exclusive lock. A later migration must not: see "Adding to the audit log later".
 - After a major upgrade of PostgreSQL, rebuild `person_email_unique` with `REINDEX`: `lower()` follows PostgreSQL's Unicode tables, which change at a major version.
 - On a PostgreSQL server that other programs share, `prepare` takes the rights to `postgres` and `template1` from their roles too.
 - A role's verifier is stored in `pg_authid`, and so in the write-ahead log and in backups. It lets PostgreSQL check a password; it does not give the password back.
 - An extension that PostgreSQL loads at its start, such as `pgaudit`, can see every statement by its own means. The install's database container must load none.
 - The application's pool logs the text of each statement at the level `debug`, as sqlx does. Step D2 decides whether that stays.
 - A password with a newline at its end is refused. Step B2 strips it when it reads a password file.
-- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the passkey ceremony's state ([[where-the-passkey-ceremony-state-lives]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). No index serves the setup code's limit of 5 wrong tries in 15 minutes; step C1 adds one on `audit_event (action, at)`.
-- Fields of the spec's records that the tables leave out: "invited by" and "end date" of a Local account (phase 3), and "acting as what", "where it came from" and "before and after" of an audit record, with its sealed chain ([[audit-record-where-it-came-from]]).
+- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the passkey ceremony's state ([[where-the-passkey-ceremony-state-lives]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). The index `audit_event_action_at` serves the setup code's limit of 5 wrong tries in 15 minutes. Was "No index serves the setup code's limit of 5 wrong tries in 15 minutes; step C1 adds one on `audit_event (action, at)`." until 2026-11-29: step A5 added it.
+- Fields of the spec's records that the tables leave out: "invited by" and "end date" of a Local account (phase 3), and the sealed chain of the audit log ([[when-the-audit-chain-is-sealed]]). Was "... and "acting as what", "where it came from" and "before and after" of an audit record, with its sealed chain" until 2026-11-29: step A5 added the three, by Q's answer to [[audit-record-where-it-came-from]].

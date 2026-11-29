@@ -20,6 +20,10 @@ related:
   - "[[five-additions-accepted]]"
   - "[[onboarding-flow]]"
   - "[[audit-record-where-it-came-from]]"
+  - "[[when-the-audit-chain-is-sealed]]"
+  - "[[when-old-audit-events-are-removed]]"
+  - "[[removing-a-person-named-in-the-audit-log]]"
+  - "[[a-person-acting-in-no-role]]"
 tags:
   - spec
 ---

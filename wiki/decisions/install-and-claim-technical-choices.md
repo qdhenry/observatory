@@ -36,6 +36,9 @@ related:
   - "[[database]]"
   - "[[back-end-gate]]"
   - "[[where-the-passkey-ceremony-state-lives]]"
+  - "[[audit-log]]"
+  - "[[audit-log-choices]]"
+  - "[[when-the-audit-chain-is-sealed]]"
 tags:
   - install
   - sign-in
@@ -94,4 +97,5 @@ Build phase 2 on these fifteen choices.
 - Choice 12 went into the spec on 2026-11-28 (revision 123): step 2 asks for the company's name. Choices 6 and 7 are not described in the spec yet; step G2 of the plan adds them.
 - Choices 2 and 9 were built in step A3 on 2026-11-29. The details they left open are in [[server-skeleton-choices]], and the part is described in [[observatory-server]].
 - Choices 3 and 8 were built in step A4 on 2026-11-29: [[database-and-the-gate]]. Choice 3: PostgreSQL 19 through `sqlx` 0.9.1, with every query checked by tests against a real database in the gate. Choice 8 in part: the application role may only add and read audit events, and cannot choose their id or time; the trigger that refuses changes from every role is step A5. The details they left open are proposed in [[database-choices]], and the parts are described in [[database]] and [[back-end-gate]]. Since A4 the gate also needs Docker, running.
+- Choice 8 was completed in step A5 on 2026-11-29: [[audit-log]]. Three triggers refuse every change of an audit event, from every role, the owner and a superuser included. The owner can still change the table's definition; that is the sealed chain of feature G8, which Q left out of phase 2 ([[when-the-audit-chain-is-sealed]]). The details A5 left open are in [[audit-log-choices]].
 - If a choice is changed later, the plan step that uses it changes before that step starts: 1 and 13 affect B, 3 and 8 affect A4 and A5, 5 to 7 affect C and D, 9, 10 and 14 affect F.

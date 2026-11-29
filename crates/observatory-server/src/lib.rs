@@ -13,6 +13,7 @@
 //! | [`cli`] | The command line, the exit statuses and the sentence of each failure. |
 //! | [`settings`] | The settings file. |
 //! | [`db`] | The database: its two roles, its preparation, its migrations and the server's connections. Nothing calls it yet but the tests. |
+//! | [`audit`] | The audit log: the one function that records an event, the ways to read events back, and the check that its table is as migrated. Nothing calls it yet but the tests. |
 //! | [`http`] | The routes, the layers around them and the request id. |
 //! | [`error`] | The one error type of the HTTP API and the body of an error answer. |
 //! | [`logging`] | The log format, the way of the lines to standard output, and panics as log lines. |
@@ -26,6 +27,7 @@
 #[cfg(not(unix))]
 compile_error!("observatory-server builds for Linux and macOS only: it stops on the Unix signals SIGTERM and SIGINT.");
 
+pub mod audit;
 pub mod cli;
 pub mod db;
 pub mod error;

@@ -57,6 +57,7 @@ related:
   - "[[where-the-reset-code-is-stored]]"
   - "[[where-the-passkey-ceremony-state-lives]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[audit-log]]"
 tags:
   - database
   - gate
@@ -177,4 +178,5 @@ The review of the gate's script found:
 - Q is asked separately about two choices of [[server-skeleton-choices]]: choice 1, "nothing is read from environment variables", meets `sqlx`'s reading of `PG*` variables; choice 6 moves its database check to step C2.
 - Open questions this step left: [[spec-q16-one-organisation-per-install]] (the schema holds one organisation, the spec's default), [[audit-record-where-it-came-from]] (A5), [[where-the-reset-code-is-stored]] (D4), [[where-the-passkey-ceremony-state-lives]] (D1, D2, D4), [[where-sign-in-wrong-tries-are-counted]] (D2).
 - The plan holds a note at each later step that this one shapes: A5, B2, B3, C1, C2, D1, D2, D3, D4 and G1.
+- Step A5 built the audit log's trigger on 2026-11-29: [[audit-log]]. It changed or completed choices 4, 5, 15, 17, 28 and 40 of [[database-choices]], each with a dated row there. Its migration 3 makes this step's three triggers fire ALWAYS, so a superuser's `session_replication_role = replica` no longer turns their rules off.
 - Known limits of the script are listed in [[back-end-gate]]: three kinds of Docker call have no time limit, and a run killed by SIGKILL leaves a stopped container until a later run removes it.

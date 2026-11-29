@@ -11,24 +11,35 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// Every right of the application role and of every role (`PUBLIC`), and the memberships and the
 /// large objects of the two roles.
 ///
-/// This is the list that `migrations/0001_install_and_claim.sql` grants. A migration that adds a
-/// table, a column grant or a right changes this list in the same change, or this test fails.
+/// This is the list that the migrations grant: `migrations/0001_install_and_claim.sql`, and
+/// `migrations/0002_audit_log.sql`, which adds the three columns `acting_as`, `request_id` and
+/// `way_in` of an audit event, and the right to run the function that a check of an event's
+/// details calls (a check runs a function with the rights of the role that writes the row).
+/// `migrations/0003_triggers_always_on.sql` grants nothing. A migration that adds a table, a column
+/// grant or a right changes this list in the same change, or this test fails.
 /// `PUBLIC` holds nothing: its default rights to connect, to make temporary tables, to use the
-/// schema and to run new functions are taken away, here and in the databases `postgres` and
-/// `template1`. Neither role holds or is held by a role, and neither owns a large object. The table
-/// where sqlx keeps the record of the migrations has no line, because the application has no right
-/// to it.
-const RIGHTS_OF_THE_APPLICATION: [&str; 50] = [
+/// schema, to run new functions and to use types are taken away, here and in the databases
+/// `postgres` and `template1`. So no role but the owner may use the two domains or the row type of
+/// a table; no statement of the application needs that right. A later migration that makes a table
+/// takes that right from its row type too, because PostgreSQL's default rights do not reach the row
+/// type of a table, and this test fails until it does. Neither role holds or is held by a role, and
+/// neither owns a large object. The table where sqlx keeps the record of the migrations has no
+/// line, because the application has no right to it, and neither have the functions of the
+/// triggers.
+const RIGHTS_OF_THE_APPLICATION: [&str; 54] = [
     "observatory_app column public.account.emergency: INSERT",
     "observatory_app column public.account.id: INSERT",
     "observatory_app column public.account.person_id: INSERT",
+    "observatory_app column public.audit_event.acting_as: INSERT",
     "observatory_app column public.audit_event.action: INSERT",
     "observatory_app column public.audit_event.actor: INSERT",
     "observatory_app column public.audit_event.details: INSERT",
     "observatory_app column public.audit_event.flagged: INSERT",
     "observatory_app column public.audit_event.person_id: INSERT",
+    "observatory_app column public.audit_event.request_id: INSERT",
     "observatory_app column public.audit_event.target_id: INSERT",
     "observatory_app column public.audit_event.target_kind: INSERT",
+    "observatory_app column public.audit_event.way_in: INSERT",
     "observatory_app column public.claim_ticket.setup_code_id: INSERT",
     "observatory_app column public.claim_ticket.token_hash: INSERT",
     "observatory_app column public.organisation.name: INSERT",
@@ -55,6 +66,7 @@ const RIGHTS_OF_THE_APPLICATION: [&str; 50] = [
     "observatory_app column public.setup_step.changed_by: INSERT",
     "observatory_app column public.setup_step.state: INSERT",
     "observatory_app column public.setup_step.step: INSERT",
+    "observatory_app function public.audit_event_details_have_their_form(details jsonb): EXECUTE",
     "observatory_app schema public: USAGE",
     "observatory_app table public.account: SELECT",
     "observatory_app table public.audit_event: SELECT",
@@ -87,8 +99,8 @@ const TABLES: [&str; 12] = [
     "setup_step",
 ];
 
-/// The list that the migration grants, sorted as [`rights`] sorts it.
-fn expected() -> Vec<String> {
+/// The list that the migrations grant, sorted as [`rights`] sorts it.
+pub(crate) fn expected() -> Vec<String> {
     let mut lines: Vec<String> = RIGHTS_OF_THE_APPLICATION.iter().map(|line| (*line).to_owned()).collect();
     lines.sort();
     lines
@@ -139,6 +151,65 @@ async fn a_right_that_may_be_granted_on_changes_the_list() {
 }
 
 #[tokio::test]
+async fn a_right_to_use_a_domain_or_the_row_type_of_a_table_changes_the_list() {
+    with_database(async |database| {
+        let mut superuser = database.as_superuser().await;
+        let before = rights(&mut superuser).await;
+        let mut owner = database.as_owner().await;
+        for statement in [
+            "GRANT USAGE ON DOMAIN plain_name TO PUBLIC",
+            "GRANT USAGE ON DOMAIN person_role TO observatory_app",
+            "GRANT USAGE ON TYPE audit_event TO PUBLIC",
+            "CREATE TABLE later (x integer)",
+        ] {
+            owner.execute(statement).await.unwrap();
+        }
+        let after = rights(&mut superuser).await;
+        // A table that a later migration makes gives its row type to every role, until that
+        // migration takes the right away.
+        assert_eq!(
+            added(&before, &after),
+            [
+                "PUBLIC type public.audit_event: USAGE",
+                "PUBLIC type public.later: USAGE",
+                "PUBLIC type public.plain_name: USAGE",
+                "observatory_app type public.person_role: USAGE",
+            ]
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn the_application_writes_and_reads_the_columns_of_the_domains_without_the_right_to_use_them() {
+    with_database(async |database| {
+        let app = &database.app;
+        let mut superuser = database.as_superuser().await;
+        for (role, domain) in [("public", "plain_name"), ("observatory_app", "plain_name"), ("observatory_app", "person_role")]
+        {
+            let may: bool = query_scalar("SELECT has_type_privilege($1, $2::regtype, 'USAGE')")
+                .bind(role)
+                .bind(domain)
+                .fetch_one(&mut superuser)
+                .await
+                .unwrap();
+            assert!(!may, "{role} {domain}");
+        }
+        // A name of the type `plain_name` and a role of the type `person_role`, written and read.
+        let (person, _) = person_with_account(app).await;
+        query("INSERT INTO role_grant (person_id, role) VALUES ($1, 'org_admin')").bind(person).execute(app).await.unwrap();
+        let read: (String, String) = sqlx::query_as(
+            "SELECT p.name, g.role FROM person p JOIN role_grant g ON g.person_id = p.id WHERE p.name = 'Ada Byron'::plain_name",
+        )
+        .fetch_one(app)
+        .await
+        .unwrap();
+        assert_eq!(read, ("Ada Byron".to_owned(), "org_admin".to_owned()));
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn a_right_outside_the_schema_public_changes_the_list() {
     with_database(async |database| {
         let mut superuser = database.as_superuser().await;
@@ -158,6 +229,7 @@ async fn a_right_outside_the_schema_public_changes_the_list() {
             added(&before, &after),
             [
                 "PUBLIC default for new objects of kind r that observatory_owner makes in schema side: SELECT",
+                "PUBLIC type side.anything: USAGE",
                 "observatory_app schema side: USAGE",
                 "observatory_app table side.anything: SELECT",
             ]
@@ -226,13 +298,22 @@ async fn every_object_belongs_to_the_owner() {
     with_database(async |database| {
         let mut superuser = database.as_superuser().await;
         let all = objects(&mut superuser).await;
-        // The tables, their indexes and row types, the domain and the trigger functions: the list
+        // The tables, their indexes and row types, the domains and the trigger functions: the list
         // is not empty.
         assert!(all.len() > 24, "{all:#?}");
-        for function in ["setup_code_change", "session_use", "recovery_code_use"] {
+        for function in [
+            "setup_code_change",
+            "session_use",
+            "recovery_code_use",
+            "audit_event_refuse_change",
+            "audit_event_details_have_their_form",
+        ] {
             assert!(all.contains(&format!("function public.{function}: observatory_owner")), "{all:#?}");
         }
-        assert!(all.contains(&"type public.plain_name: observatory_owner".to_owned()), "{all:#?}");
+        for domain in ["plain_name", "person_role"] {
+            assert!(all.contains(&format!("type public.{domain}: observatory_owner")), "{all:#?}");
+        }
+        assert!(all.contains(&"relation public.audit_event_action_at (i): observatory_owner".to_owned()), "{all:#?}");
         let foreign: Vec<&String> = all.iter().filter(|line| !line.ends_with(": observatory_owner")).collect();
         assert!(foreign.is_empty(), "{foreign:#?}");
 
@@ -394,14 +475,23 @@ async fn the_application_role_may_only_add_audit_events_and_not_choose_their_id_
         for statement in [
             "INSERT INTO audit_event (action, actor, at) VALUES ('install.claimed', 'server', now() - interval '1 day')",
             "INSERT INTO audit_event (id, action, actor) OVERRIDING SYSTEM VALUE VALUES (1, 'install.claimed', 'server')",
+            "INSERT INTO audit_event (action, actor, way_in, at) VALUES ('install.claimed', 'server', 'command', now())",
+            "INSERT INTO audit_event (id, action, actor, way_in) OVERRIDING SYSTEM VALUE VALUES (2, 'install.claimed', 'server', 'command')",
             "UPDATE audit_event SET flagged = false",
             "UPDATE audit_event SET details = '{}'",
+            "UPDATE audit_event SET way_in = 'api'",
+            "UPDATE audit_event SET request_id = gen_random_uuid()",
+            "UPDATE audit_event SET acting_as = 'org_admin'",
             "DELETE FROM audit_event",
             "TRUNCATE audit_event",
         ] {
             assert_no_right(database.app.execute(statement).await, statement);
         }
-        database.app.execute("INSERT INTO audit_event (action, actor) VALUES ('install.claimed', 'server')").await.unwrap();
+        database
+            .app
+            .execute("INSERT INTO audit_event (action, actor, way_in) VALUES ('install.claimed', 'server', 'command')")
+            .await
+            .unwrap();
     })
     .await;
 }
@@ -467,8 +557,13 @@ async fn a_table_or_a_function_that_a_later_migration_makes_has_no_right_for_the
         for statement in ["SELECT * FROM later", "INSERT INTO later VALUES (1)", "SELECT later_function()"] {
             assert_no_right(database.app.execute(statement).await, statement);
         }
-        // The list of rights holds the new table and function with no line, as nobody granted them.
+        // The list of rights holds the new table and function with no line, as nobody granted them,
+        // but for the row type of the table: PostgreSQL's default rights do not reach it, so every
+        // role may use it until the migration that made the table takes that right away.
         let mut superuser = database.as_superuser().await;
+        let lines = rights(&mut superuser).await;
+        assert_eq!(added(&expected(), &lines), ["PUBLIC type public.later: USAGE"]);
+        owner.execute("REVOKE USAGE ON TYPE later FROM PUBLIC").await.unwrap();
         assert_eq!(rights(&mut superuser).await, expected());
     })
     .await;

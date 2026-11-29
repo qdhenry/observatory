@@ -2,20 +2,15 @@
 //! and connecting. Each may run again, each refuses the wrong role and the wrong database, and no
 //! password reaches PostgreSQL.
 
-use std::cell::RefCell;
-use std::io;
-use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use observatory_server::db::{self, DbError, Login, PREPARE_LOCK, Password, QUIET_SETTINGS, Role};
-use observatory_server::logging;
-use observatory_server::settings::LogLevel;
 use sqlx::migrate::MigrateError;
 use sqlx::{AssertSqlSafe, Connection, Executor, Row, query, query_scalar};
 
 use crate::support::{
-    MISSING, TestDatabase, fresh_role_name, objects, rights, url_from, with_database, with_database_alone,
-    with_database_without_migrations,
+    MISSING, TestDatabase, fresh_role_name, keep_the_lines_of_this_thread, objects, rights, url_from, with_database,
+    with_database_alone, with_database_without_migrations,
 };
 
 /// What a migrated database looks like to the superuser: its rights, its objects and the
@@ -49,7 +44,7 @@ async fn a_second_run_of_the_migrations_changes_nothing() {
         let owner = database.login(Role::Owner);
         db::migrate(&owner).await.unwrap();
         let first = snapshot(database).await;
-        assert_eq!(first.2, [1]);
+        assert_eq!(first.2, [1, 2, 3]);
         db::migrate(&owner).await.unwrap();
         assert_eq!(snapshot(database).await, first);
         // The migration that makes the one row of `setting` ran once.
@@ -465,59 +460,6 @@ async fn the_preparation_quiets_every_setting_of_postgresql_that_could_show_its_
         }
     })
     .await;
-}
-
-/// The log lines that one thread wrote.
-#[derive(Clone, Default)]
-struct Lines(Arc<Mutex<Vec<u8>>>);
-
-impl Lines {
-    fn text(&self) -> String {
-        String::from_utf8(self.0.lock().expect("the lock is not poisoned").clone()).expect("log lines are UTF-8")
-    }
-}
-
-thread_local! {
-    /// The lines of this thread, once its test asked to keep them.
-    static KEPT: RefCell<Option<Lines>> = const { RefCell::new(None) };
-}
-
-/// The log writer of the whole test program. It keeps a line for the thread that wrote it,
-/// when the test on that thread asked, and drops every other line.
-struct ThisThread;
-
-impl io::Write for ThisThread {
-    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
-        KEPT.with_borrow(|kept| {
-            if let Some(lines) = kept {
-                lines.0.lock().map_err(|_| io::Error::other("the lock is poisoned"))?.extend_from_slice(buffer);
-            }
-            Ok(buffer.len())
-        })
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-/// Keeps the log lines that this thread writes from now on, in the server's own format at its
-/// most detailed level. `#[tokio::test]` runs a test and its tasks on one thread.
-///
-/// The subscriber is the global default of the test program, made once. A subscriber for one
-/// thread alone would miss lines: `tracing` remembers for each line in the code whether anyone
-/// listens, and while there is one subscriber it asks the thread that reaches the line first.
-/// The threads of the other tests have none, so they would answer no for lines of `sqlx` that
-/// they reach before this test does.
-fn keep_the_lines_of_this_thread() -> Lines {
-    static SUBSCRIBER: OnceLock<()> = OnceLock::new();
-    SUBSCRIBER.get_or_init(|| {
-        tracing::subscriber::set_global_default(logging::subscriber(LogLevel::Trace, || ThisThread))
-            .expect("nothing else makes a global subscriber in the database tests");
-    });
-    let lines = Lines::default();
-    KEPT.set(Some(lines.clone()));
-    lines
 }
 
 #[tokio::test]

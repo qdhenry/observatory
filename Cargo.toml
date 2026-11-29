@@ -32,7 +32,9 @@ sha2               = { version = "0.11.2", default-features = false }
 # container network. A TLS feature with bundled root certificates would bring a licence
 # outside the list in deny.toml. No `macros` or `derive`: queries are checked by tests against
 # a real database (accepted choice 3), so compile-time-checked queries cannot be used at all.
-sqlx               = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "migrate", "uuid"] }
+# `json` writes and reads the details of an audit event, a jsonb object (`observatory_server::audit`).
+# It brings `serde` and `serde_json`, which `axum` uses already.
+sqlx               = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "migrate", "uuid", "json"] }
 thiserror          = { version = "2.0.21", default-features = false, features = ["std"] }
 tokio              = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 toml               = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }

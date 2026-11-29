@@ -1,5 +1,6 @@
-//! A fresh database for each test, on the PostgreSQL server that the gate starts, and the
-//! helpers that the tests of the tables and of the rights share.
+//! A fresh database for each test, on the PostgreSQL server that the gate starts, the helpers
+//! that the tests of the tables, the audit log and the rights share, and the capture of the
+//! server's log lines.
 //!
 //! The tests read one environment variable, `OBSERVATORY_TEST_DATABASE_URL`: the URL of a
 //! superuser on a throwaway PostgreSQL 19, such as
@@ -18,14 +19,18 @@
 //! tests that run at the same moment apart while it touches them. The roles' passwords come from
 //! the URL, so every test, and every test process, gives the roles the same passwords.
 
+use std::cell::RefCell;
 use std::env;
 use std::fmt::{Debug, Write};
+use std::io;
 use std::mem;
 use std::str::FromStr;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 
 use observatory_server::db::{self, DatabaseName, Login, Password, Role, Server};
+use observatory_server::logging;
+use observatory_server::settings::LogLevel;
 use sha2::{Digest, Sha256};
 use sqlx::postgres::{PgConnectOptions, PgConnection, PgPool};
 use sqlx::types::Uuid;
@@ -357,6 +362,21 @@ impl TestDatabase {
         connection.execute("SET ROLE observatory_owner").await.expect("the superuser can act as the owner");
         connection
     }
+
+    /// A connection to this database logged in as the owner role itself, with its password, as
+    /// `db::migrate` logs in. A test that is about what the owner role may do uses it, so that no
+    /// superuser stands behind the session.
+    pub(crate) async fn logged_in_as_owner(&self) -> PgConnection {
+        PgConnectOptions::new_without_pgpass()
+            .host(self.setup.server.host())
+            .port(self.setup.server.port())
+            .username(Role::Owner.name())
+            .password(&self.password_text(Role::Owner))
+            .database(self.name.as_str())
+            .connect()
+            .await
+            .expect("the owner can log in to its database")
+    }
 }
 
 /// Runs `test` with a new database that every migration ran on.
@@ -499,8 +519,9 @@ where
 /// A line of a right is `<grantee> <object>: <rights>`, and says of each right whether the
 /// grantee may grant it on. The objects are this database and the databases `postgres` and
 /// `template1`; every schema but PostgreSQL's own (`pg_catalog`, `information_schema`, the
-/// `pg_toast` and `pg_temp` ones) with its tables, sequences, columns and functions; the default
-/// rights of objects made later; the large objects; and the settings that a role may be granted.
+/// `pg_toast` and `pg_temp` ones) with its tables, sequences, columns, functions and types (the
+/// domains and the row types of the tables, not the array types); the default rights of objects
+/// made later; the large objects; and the settings that a role may be granted.
 pub(crate) async fn rights(connection: &mut PgConnection) -> Vec<String> {
     let mut lines: Vec<String> = sqlx::query_scalar(RIGHTS).fetch_all(connection).await.expect("the catalog is read");
     lines.sort();
@@ -558,6 +579,14 @@ granted (who, what, privilege, grantable) AS (
     CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
     JOIN grantee g ON g.oid = a.grantee
     UNION ALL
+    -- Every type, domain and row type of a table. Not an array type: it has the rights of the type
+    -- of its elements, and PostgreSQL sets none of its own.
+    SELECT g.name, 'type ' || s.name || '.' || t.typname, a.privilege_type, a.is_grantable
+    FROM pg_type t JOIN schema s ON s.oid = t.typnamespace
+    CROSS JOIN LATERAL aclexplode(coalesce(t.typacl, acldefault('T', t.typowner))) a
+    JOIN grantee g ON g.oid = a.grantee
+    WHERE NOT EXISTS (SELECT FROM pg_type e WHERE e.typarray = t.oid)
+    UNION ALL
     SELECT g.name,
            'default for new objects of kind ' || d.defaclobjtype::text || ' that ' || pg_get_userbyid(d.defaclrole)
                || ' makes in ' || coalesce('schema ' || n.nspname, 'every schema'),
@@ -591,6 +620,60 @@ FROM pg_largeobject_metadata l
 WHERE l.lomowner IN (SELECT oid FROM ours)
 GROUP BY l.lomowner
 "#;
+
+/// The log lines that one thread wrote.
+#[derive(Clone, Default)]
+pub(crate) struct Lines(Arc<Mutex<Vec<u8>>>);
+
+impl Lines {
+    /// The lines kept so far, as text.
+    pub(crate) fn text(&self) -> String {
+        String::from_utf8(self.0.lock().expect("the lock is not poisoned").clone()).expect("log lines are UTF-8")
+    }
+}
+
+thread_local! {
+    /// The lines of this thread, once its test asked to keep them.
+    static KEPT: RefCell<Option<Lines>> = const { RefCell::new(None) };
+}
+
+/// The log writer of the whole test program. It keeps a line for the thread that wrote it,
+/// when the test on that thread asked, and drops every other line.
+struct ThisThread;
+
+impl io::Write for ThisThread {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        KEPT.with_borrow(|kept| {
+            if let Some(lines) = kept {
+                lines.0.lock().map_err(|_| io::Error::other("the lock is poisoned"))?.extend_from_slice(buffer);
+            }
+            Ok(buffer.len())
+        })
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Keeps the log lines that this thread writes from now on, in the server's own format at its
+/// most detailed level. `#[tokio::test]` runs a test and its tasks on one thread.
+///
+/// The subscriber is the global default of the test program, made once, for every test that
+/// asks. A subscriber for one thread alone would miss lines: `tracing` remembers for each line in
+/// the code whether anyone listens, and while there is one subscriber it asks the thread that
+/// reaches the line first. The threads of the other tests have none, so they would answer no for
+/// lines of `sqlx` that they reach before this test does.
+pub(crate) fn keep_the_lines_of_this_thread() -> Lines {
+    static SUBSCRIBER: OnceLock<()> = OnceLock::new();
+    SUBSCRIBER.get_or_init(|| {
+        tracing::subscriber::set_global_default(logging::subscriber(LogLevel::Trace, || ThisThread))
+            .expect("nothing else makes a global subscriber in the database tests");
+    });
+    let lines = Lines::default();
+    KEPT.set(Some(lines.clone()));
+    lines
+}
 
 /// Every object in every schema but PostgreSQL's own, with its kind and its owner, one line
 /// each, sorted.

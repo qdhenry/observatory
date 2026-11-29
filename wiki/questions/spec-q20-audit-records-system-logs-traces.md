@@ -6,11 +6,14 @@ status: open
 priority:
 owner:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[when-old-audit-events-are-removed]]"
+  - "[[audit-log]]"
+  - "[[install-and-claim]]"
 tags:
   - spec-register
   - q20
@@ -22,6 +25,8 @@ How long are audit records, system logs and traces kept?
 ## Why it matters
 
 Q20 in the functional spec's open-question register (document revision 97, exported 2026-11-28). The spec marks it as not blocking the implementation plan.
+
+Found in step A5 on 2026-11-29: since then no role can delete an audit event ([[audit-log]]). Removing events once their time is up needs a way past that rule: [[when-old-audit-events-are-removed]].
 
 ## Recommended answer in the spec
 

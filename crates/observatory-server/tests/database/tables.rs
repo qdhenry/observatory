@@ -325,8 +325,10 @@ async fn a_role_is_known_held_once_and_granted_by_the_claim_once() {
                     .await
             }
         };
+        // Since migration 2 the role has the type `person_role`, which an audit event's role shares,
+        // and that type's rule replaces the check `role_grant_known_role` of the first migration.
         for role in ["unit_admin", "auditor", "Org_admin", ""] {
-            assert_breaks(insert(ada, role, None).await, CHECK, "role_grant_known_role");
+            assert_breaks(insert(ada, role, None).await, CHECK, "person_role_known");
         }
         assert_breaks(insert(Uuid::nil(), "org_admin", None).await, FOREIGN_KEY, "role_grant_person_exists");
         assert_breaks(insert(grace, "org_admin", Some(Uuid::nil())).await, FOREIGN_KEY, "role_grant_granter_exists");
@@ -1042,8 +1044,10 @@ async fn audit_event_keeps_the_events_written_by_the_application_in_order() {
         let app = &database.app;
         let (person, account) = person_with_account(app).await;
         let code = setup_code(app).await;
+        // Both came through the API, so each has a request id (migration 2).
         let first: i64 = query_scalar(
-            "INSERT INTO audit_event (action, actor, target_kind, target_id) VALUES ('setup_code.wrong_try', 'visitor', 'setup_code', $1)
+            "INSERT INTO audit_event (action, actor, way_in, request_id, target_kind, target_id)
+             VALUES ('setup_code.wrong_try', 'visitor', 'api', gen_random_uuid(), 'setup_code', $1)
              RETURNING id",
         )
         .bind(code)
@@ -1051,8 +1055,8 @@ async fn audit_event_keeps_the_events_written_by_the_application_in_order() {
         .await
         .unwrap();
         let second: i64 = query_scalar(
-            "INSERT INTO audit_event (action, flagged, actor, person_id, target_kind, target_id, details)
-             VALUES ('account.emergency_sign_in', true, 'person', $1, 'account', $2, '{\"with_recovery_code\": true}')
+            "INSERT INTO audit_event (action, flagged, actor, person_id, way_in, request_id, target_kind, target_id, details)
+             VALUES ('account.emergency_sign_in', true, 'person', $1, 'api', gen_random_uuid(), 'account', $2, '{\"with_recovery_code\": true}')
              RETURNING id",
         )
         .bind(person)
@@ -1096,6 +1100,8 @@ async fn an_audit_event_says_what_happened_who_did_it_and_to_what_in_a_fixed_for
     with_database(async |database| {
         let app = &database.app;
         let (person, _) = person_with_account(app).await;
+        // Each statement gives the way in that goes with its actor (migration 2): a command for the
+        // server, and the API with a request id for everyone else. So each breaks one rule alone.
         let insert = |action: &str,
                       actor: &'static str,
                       person: Option<Uuid>,
@@ -1106,8 +1112,9 @@ async fn an_audit_event_says_what_happened_who_did_it_and_to_what_in_a_fixed_for
             let action = action.to_owned();
             async move {
                 query(
-                    "INSERT INTO audit_event (action, actor, person_id, target_kind, target_id, details)
-                     VALUES ($1, $2, $3, $4, $5, $6::jsonb)",
+                    "INSERT INTO audit_event (action, actor, person_id, target_kind, target_id, details, way_in, request_id)
+                     SELECT $1, $2, $3, $4, $5, $6::jsonb, way_in, CASE WHEN way_in = 'api' THEN gen_random_uuid() END
+                     FROM (SELECT CASE WHEN $2 = 'server' THEN 'command' ELSE 'api' END AS way_in) AS given",
                 )
                 .bind(action)
                 .bind(actor)

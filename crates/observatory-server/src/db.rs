@@ -171,8 +171,11 @@ pub const QUIET_SETTINGS: [(&str, &str); 19] = [
 /// and its description with `_` for each space. A test holds the folder and this list to each
 /// other. sqlx keeps a checksum of each migration that has run, and [`migrate`] refuses to go on
 /// when a migration that ran has changed since: add a new migration, never change one.
-const MIGRATIONS: [(i64, &str, &str); 1] =
-    [(1, "install and claim", include_str!("../migrations/0001_install_and_claim.sql"))];
+const MIGRATIONS: [(i64, &str, &str); 3] = [
+    (1, "install and claim", include_str!("../migrations/0001_install_and_claim.sql")),
+    (2, "audit log", include_str!("../migrations/0002_audit_log.sql")),
+    (3, "triggers always on", include_str!("../migrations/0003_triggers_always_on.sql")),
+];
 
 /// The attributes that [`prepare`] gives each role, every time. They are set again on a role
 /// that exists, so a role that someone changed by hand gets them back.

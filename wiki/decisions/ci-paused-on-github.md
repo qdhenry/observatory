@@ -18,6 +18,7 @@ sources:
   - scripts/gate-in-linux.sh
 related:
   - "[[database-and-the-gate]]"
+  - "[[audit-log]]"
   - "[[back-end-gate]]"
   - "[[install-and-claim]]"
   - "[[github-actions-startup-failure]]"
@@ -64,7 +65,8 @@ Run the first command first. Nobody turns CI on again without Q's word.
 
 - No run starts on a push, on the daily schedule or by hand. A manual start is refused with "Cannot trigger a 'workflow_dispatch' on a disabled workflow".
 - Plan steps whose check names CI are checked on the developer's machine until CI is back. For [[install-and-claim]] these are A4 ("CI passes on the Ubuntu runner"), B4 and G1. The stand-in for the Ubuntu runner is an `ubuntu:24.04` container. Since 2026-11-29 `scripts/gate-in-linux.sh` runs the workflow's steps in it ([[back-end-gate]]), on the machine's own processor type. On Q's Mac, which has Apple silicon, that is Linux for arm64. Was "an `ubuntu:24.04` container for x86-64, as used for step A1" until 2026-11-29; the runs of step A1 in such a container passed.
-- Found in step A4 on 2026-11-29 ([[database-and-the-gate]]): an x86-64 container on Q's Mac runs under an emulator, and two older tests of the server program fail there for reasons of the emulator (open files the emulator needs, and reads it cuts short). So the stand-in proves Linux, not x86-64. A fault that shows only on x86-64 stays hidden until CI returns, and the first run on GitHub's x86-64 runner after that is owed for A4 and every later step.
+- Found in step A4 on 2026-11-29 ([[database-and-the-gate]]): an x86-64 container on Q's Mac runs under an emulator, and two older tests of the server program fail there for reasons of the emulator (open files the emulator needs, and reads it cuts short). So the stand-in proves Linux, not x86-64.
+- Step A5 on 2026-11-29 ([[audit-log]]): its check names no CI, but the full gate ran in the same container too, on Linux for arm64, and passed. Its x86-64 run is owed as well, at the first run on GitHub's runner. A fault that shows only on x86-64 stays hidden until CI returns, and the first run on GitHub's x86-64 runner after that is owed for A4 and every later step.
 - The security advisories check no longer runs once a day. Run `cargo-deny --locked --workspace check advisories` by hand when dependencies change.
 - The two workflows have still never run on GitHub's own runner. When CI comes back, the first passing runs close that gap for [[licence-check-in-the-gate]] and [[security-advisories-ci-job]].
 - Before CI is turned on, the account's billing must be cleared, or every run fails as before.

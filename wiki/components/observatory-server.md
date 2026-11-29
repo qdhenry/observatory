@@ -19,7 +19,10 @@ sources:
   - crates/observatory-server/src/server.rs
   - crates/observatory-server/src/db.rs
   - crates/observatory-server/src/db/scram.rs
+  - crates/observatory-server/src/audit.rs
   - crates/observatory-server/migrations/0001_install_and_claim.sql
+  - crates/observatory-server/migrations/0002_audit_log.sql
+  - crates/observatory-server/migrations/0003_triggers_always_on.sql
   - crates/observatory-server/settings.example.toml
 related:
   - "[[install-and-claim]]"
@@ -29,6 +32,9 @@ related:
   - "[[database]]"
   - "[[database-and-the-gate]]"
   - "[[database-choices]]"
+  - "[[audit-log]]"
+  - "[[audit-log-choices]]"
+  - "[[audit-record-where-it-came-from]]"
   - "[[back-end-gate]]"
 tags:
   - server
@@ -40,7 +46,7 @@ tags:
 
 The server is the program a company runs. It will serve the web app and the API, apply the rules for claiming and signing in, and keep the audit log and the database code. In an install it runs in a container, behind the https front.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), and the database module that step A4 added ([[database-and-the-gate]]). It has no product feature yet.
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), and the audit module that step A5 added ([[audit-log]]). It has no product feature yet.
 
 ## Responsibilities
 
@@ -50,6 +56,7 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Write its logs as JSON lines.
 - Stop cleanly on a stop signal.
 - Prepare the database, run its migrations and open the application's pool of connections, in the module `db`. It is described in [[database]]. Nothing calls it yet but the tests.
+- Record audit events and read them back, in the module `audit`. Nothing calls it yet but the tests.
 
 It deliberately does not:
 
@@ -136,14 +143,59 @@ SIGTERM and Ctrl-C stop the server. It takes no new connections, lets open reque
 
 ### The database
 
-The library has a module `db` with three steps: `db::prepare` as a superuser of PostgreSQL, `db::migrate` as the owner role `observatory_owner`, and `db::connect` as the application role `observatory_app`. The first migration is `crates/observatory-server/migrations/0001_install_and_claim.sql`, with twelve tables, each with its own rights for the application role. [[database]] describes the roles, the tables, their rights and their rules.
+The library has a module `db` with three steps: `db::prepare` as a superuser of PostgreSQL, `db::migrate` as the owner role `observatory_owner`, and `db::connect` as the application role `observatory_app`. The first migration is `crates/observatory-server/migrations/0001_install_and_claim.sql`, with twelve tables, each with its own rights for the application role. The second, `0002_audit_log.sql`, adds the audit log's rules (step A5). The third, `0003_triggers_always_on.sql`, makes the three triggers of the first fire ALWAYS (also step A5). [[database]] describes the roles, the tables, their rights and their rules.
 
 The settings file, `serve` and `/readyz` do not know the database yet. Step C1 adds `[database]` to the settings file, and step C2 gives `serve` its pool and `/readyz` its check.
+
+### The audit log
+
+The module `audit` holds the one function that writes an audit event, `record`, and three that read. Step A5 built it ([[audit-log]]); its choices are in [[audit-log-choices]], and the table's rules in [[database]].
+
+**An event.** The types hold only events that the database takes. A command with a request id, a visitor in a role, or the server sending a request to the API does not compile.
+
+| Part | Type | Columns |
+| --- | --- | --- |
+| What happened | `Action` | `action` |
+| Who, and where it came from | `Origin`: `Api { request_id, caller }` or `Command`. A `Caller` is `Person { id, acting_as }` or `Visitor` | `actor`, `person_id`, `way_in`, `request_id` |
+| Acting as what | `PersonRole`, or `None` for no role | `acting_as` |
+| To what | `Target`: a `TargetKind` and an id | `target_kind`, `target_id` |
+| Whether a person must see it | the flag, by `Event::flag` | `flagged` |
+| The facts, and what changed | `Details`: facts, and changes with a value before and after | `details` |
+| Its id and its time | `EventId` and the time, in `Recorded` | `id`, `at` |
+
+Make an event with `Event::new(action, origin)`, then add `.on(target)`, `.flag()` and `.with_details(details)`. Whoever runs a command on the server acts as the server, in no role.
+
+| Type | Phase 2 holds | A later step adds |
+| --- | --- | --- |
+| `Action` | `setup_code.wrong_try` (C1), `install.claimed` (D1), `account.emergency_sign_in` (D3, always flagged), `account.reset` (D4, always flagged), `setting.changed` | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
+| `PersonRole` | `org_admin` | A role here and in the database's type `person_role`, in one change |
+| `TargetKind` | The nine tables whose rows have a `uuid` id | A kind for each new such table. A test holds the two lists to each other |
+
+Each of the three types is made from one list. A name of the wrong form stops the build. An always-flagged action is flagged by `Event::new`, and nothing unflags it.
+
+**The details hold no free text.** A value is a `Value`: `Flag` (yes or no), `Number` (a whole number of 64 bits), `Id` (a UUID) or `Word`. A key, and a word, is a `Name`: a small ASCII letter, then small letters, digits and `_`, at most 63 characters, and neither `before` nor `after`. `Name::new` takes a `&'static str`: make each name in a constant, such as `const REASON: Name = Name::new("reason");`, so that a bad name stops the build. The database refuses any other value too.
+
+The rule "no secret in the audit log" still rests on review: `String::leak` makes any text `'static`, a setup code in small letters without its hyphen has the form of a word, and a number or an id can be made from a secret's bytes. So give `Name::new` only text written in the source, and never put the bytes of a secret into an id or a number. An event holds no setup code, token, recovery code, password or key of a passkey.
+
+**The functions.** Each takes the pool or one connection. Given `&mut *transaction`, it works inside that transaction.
+
+| Function | What it does |
+| --- | --- |
+| `record(executor, &event)` | Writes the event, and gives back its `EventId`. The database gives its time: in a transaction, the time the transaction began. A failure names the database's rule. A failure inside a transaction aborts that transaction, on purpose: no savepoint lets the act go on without its event |
+| `read_after(executor, after, at_most)` | The events after the id `after`, or from the first, in the order of their ids: at most `at_most`, each a `Recorded` or an `Unreadable` with its id and why. An event written before migration 2, or of a form this program does not write, is unreadable, and the read goes on |
+| `count_within(executor, action, within)` | How many events of `action` are after `now() - within`, by the database's clock. Its statement, `COUNT_WITHIN`, uses the index `audit_event_action_at` |
+| `table_faults(executor)` | The changes of the table, since migration 2, that let events be hidden, added or dropped without an error: `RowSecurity`, `Rule`, `ChildTable`, `Unlogged`, `Triggers`, `Function`. Empty when the table is as migrated. Any role may run it, so `/readyz` can (step C2) |
+
+The reads and the count read `ONLY audit_event`, without the rows of a child table. None of the functions writes a log line, and the statements that sqlx logs hold no value of an event.
+
+**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, count with `count_within`, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and its count then sees the event. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in.
+
+**The order of the events.** An id is taken when an event is written, not when its transaction commits, and a rolled-back transaction leaves a gap. So `read_after` gives every event once only to a reader that reads after every writer has ended: the tests, and the checks of step D3. A reader of a live log needs a lock that writers take, or a mark of what is visible; phase 2 builds neither.
 
 ## Depends on
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
-- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`.
+- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects from step C2.
 - Its tests of the database need the gate's throwaway PostgreSQL: `./scripts/with-test-database.sh cargo test` ([[back-end-gate]]).
 
@@ -152,6 +204,7 @@ The settings file, `serve` and `/readyz` do not know the database yet. Step C1 a
 - [[install-and-claim-technical-choices]]: `axum` on `tokio`, and errors that carry a stable code (choices 2 and 9). PostgreSQL through `sqlx` (choice 3).
 - [[server-skeleton-choices]]: the ten choices of the skeleton. Proposed by Claude and accepted by Q on 2026-11-29, with corrections to choices 1 and 6. They were proposed until then.
 - [[database-choices]]: the choices of the database and the gate's database step. Proposed by Claude. Q reviews them before step D.
+- [[audit-log-choices]]: the choices of the audit log. Four are Q's own decisions of 2026-11-29 ([[audit-record-where-it-came-from]]); the rest are proposed by Claude, for review before step D.
 
 ## Known issues
 
@@ -169,4 +222,8 @@ The settings file, `serve` and `/readyz` do not know the database yet. Step C1 a
 - Since step A4, `sqlx` turns on the `log` feature of `tracing`. Each log line then also builds a record on the stack of the function that writes it, and a large function can pass the gate's limit of 4 KiB for a stack frame. The fix is to write the line from a small function of its own, as `http.rs` and `server.rs` do.
 - The database is not wired in: `/readyz` says ready without a database (steps C1 and C2).
 - Once the pool is wired in, it logs the text of each SQL statement at the level `debug`, as `sqlx` does. Step D2 decides whether that stays.
+- The audit module is not wired in: nothing calls it yet but the tests.
+- `audit::read_after` is complete only once every transaction that writes events has ended. It is not a reader for a live log.
+- The rule "no secret in an audit event" rests on review as well as on the types (see "The audit log").
+- The three examples that must not compile name no error code, because the stable rustdoc of the pinned toolchain, 1.99.1, does not check one. Each passes for any error.
 - The known issues of the database are listed in [[database]].
