@@ -1,0 +1,18 @@
+# Settings for observatory-server. Start the server with this file:
+#
+#     observatory-server serve --config <path to this file>
+#
+# The server reads the file once, when it starts. After a change, start the server again.
+# A key that the server does not know is an error, so a misspelled key cannot pass unnoticed.
+# The server reads nothing from environment variables. No secret belongs in this file.
+
+[server]
+# Required. The IP address and the port to listen on.
+# "0.0.0.0" means every address of this machine. That is right inside a container.
+# The server must sit behind the https front. Do not open this port to the internet.
+listen = "0.0.0.0:8080"
+
+[log]
+# Optional. How much the server logs: "error", "warn", "info", "debug" or "trace".
+# Each level also logs what the levels before it log. Without this key the level is "info".
+level = "info"

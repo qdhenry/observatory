@@ -2,14 +2,14 @@
 
 Observatory is a self-hosted platform for AI-native business operations. A business unit describes a process in plain words, Observatory turns it into rules that AI agents run, and every run is logged, explainable and governed by an admin.
 
-This repository is the starting point. It builds and runs, and it has no Observatory features yet. Features start after the functional spec is validated and its implementation plan is written.
+The first features are being built, from the plan in [wiki/plans/install-and-claim.md](wiki/plans/install-and-claim.md). Today the server starts, reads its settings, answers two health addresses and shapes its errors and logs. It has no product feature yet.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `crates/` | The Rust back end. One Cargo workspace, one crate per folder. |
-| `crates/observatory-server/` | The server crate. Today it only prints its name and version. |
+| `crates/observatory-server/` | The server crate. Today it is the server's skeleton: `observatory-server serve` answers `/healthz` and `/readyz` and has no Observatory features yet. `settings.example.toml` in that folder shows the settings file. |
 | `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the NSH starter counter. |
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (22 screens and the unified app). |
@@ -24,7 +24,7 @@ This repository is the starting point. It builds and runs, and it has no Observa
 
 - Rust, installed with [rustup](https://rustup.rs). `rust-toolchain.toml` pins the version, and rustup installs it on first use.
 - cargo-deny, for the licence check in the gate: `cargo install --locked cargo-deny@0.22.2`. `scripts/lint.sh` pins the version, and it prints this command when the installed version is missing or differs. The gate runs the program `cargo-deny` itself, so it must be on the `PATH`.
-- Python 3.11 or newer as `python3`, for the same check. The Python that ships with macOS is older: `brew install python`.
+- Python 3.11 or newer as `python3`, for the same check and for the gate's check of lint suppressions. The Python that ships with macOS is older: `brew install python`.
 - The `nsh` command: `brew install longbridge/tap/nsh`. This repository was set up with nsh 0.7.2.
 
 ## Commands
@@ -34,7 +34,8 @@ Run these from the repository root.
 | To do this | Run |
 |---|---|
 | Build the back end | `cargo build` |
-| Run the server | `cargo run -p observatory-server` |
+| Run the server on this machine. It listens on `http://127.0.0.1:8080`, and `--port <PORT>` chooses another port | `cargo run -p observatory-server -- serve --local` |
+| Run the server with a settings file, as an install does. Start the file from `crates/observatory-server/settings.example.toml` | `cargo run -p observatory-server -- serve --config <PATH>` |
 | Test the back end | `cargo test` |
 | Check the back end before a commit (licences, lints, format, docs, tests) | `./scripts/lint.sh` |
 | Rewrite `THIRD-PARTY-NOTICES.md` after an MPL-2.0 crate is added to `deny.toml` or changes version | `python3 -I scripts/check_licences.py --write-notices` |

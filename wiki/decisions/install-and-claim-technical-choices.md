@@ -29,6 +29,8 @@ related:
   - "[[licence-check-in-the-gate]]"
   - "[[zlib-licence-for-foldhash]]"
   - "[[dependency-licences-and-advisories]]"
+  - "[[server-skeleton-choices]]"
+  - "[[observatory-server]]"
 tags:
   - install
   - sign-in
@@ -85,4 +87,5 @@ Build phase 2 on these fifteen choices.
 - The gate gains three steps: the licence check, a PostgreSQL in Docker for tests, and the generated-types check. It needs `cargo-deny` installed once. Since step A1 (2026-11-28, [[licence-check-in-the-gate]]) the licence check also needs Python 3.11 or newer, and `cargo-deny` at exactly the version the gate pins.
 - Choice 3 meets the licence list at one point: `sqlx` needs a crate under the zlib licence. Q allowed it on 2026-11-28: [[dependency-licences-and-advisories]].
 - Choice 12 went into the spec on 2026-11-28 (revision 123): step 2 asks for the company's name. Choices 6 and 7 are not described in the spec yet; step G2 of the plan adds them.
+- Choices 2 and 9 were built in step A3 on 2026-11-29. The details they left open are in [[server-skeleton-choices]], and the part is described in [[observatory-server]].
 - If a choice is changed later, the plan step that uses it changes before that step starts: 1 and 13 affect B, 3 and 8 affect A4 and A5, 5 to 7 affect C and D, 9, 10 and 14 affect F.

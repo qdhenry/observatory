@@ -1,0 +1,382 @@
+//! The HTTP surface: the routes, the layers around them and the error body.
+//!
+//! # Routes
+//!
+//! | Request | Answer |
+//! |---|---|
+//! | `GET /healthz` | 200 `{"status":"ok"}`. The process is up. It checks nothing else. |
+//! | `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` when it cannot. |
+//!
+//! Every other request gets an error answer. The body of every error answer is described in
+//! [`crate::error`]. Health and error answers carry `cache-control: no-store`.
+//!
+//! # Request id
+//!
+//! The server makes an id for every request. The id is in the `x-request-id` header of the
+//! answer, in the body of an error answer and in every log line of the request. An
+//! `x-request-id` header that the caller sends is dropped: a caller could otherwise choose
+//! an id that imitates another request in the logs.
+//!
+//! # What the server does not limit
+//!
+//! The server sets no limit on how long a client may take to send its request headers. The
+//! https front in front of the server sets that limit. The server must not face the
+//! internet directly.
+//!
+//! # Answers without the error body
+//!
+//! A request that the HTTP library cannot read never reaches the code of this crate. The
+//! library answers it itself, with an empty body, or closes the connection without an
+//! answer. Such a request gets no request id and no log line. In an install the https front
+//! answers such requests first. The cases:
+//!
+//! | The library cannot read | Its answer |
+//! |---|---|
+//! | The request line: it is not HTTP, or it names a version of HTTP that does not exist | 400 |
+//! | A header: no colon, a control character in the value, or a value that goes on in the next line | 400 |
+//! | The length of the body: not a number, below zero, two lengths that differ, or an encoding that does not end in chunks | 400 |
+//! | The address: a space in it, or bytes that are not UTF-8 | 400 |
+//! | More than 100 headers | 431 |
+//! | An address longer than 65,534 bytes | 414 |
+//! | The opening of HTTP/2, which the server does not speak | None: the library closes the connection |
+//!
+//! `tests/serve.rs` sends one request of each kind and holds the library to this table.
+
+use std::any::Any;
+use std::borrow::Cow;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use axum::extract::{Request, State};
+use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
+use axum::http::{HeaderName, HeaderValue, Response as HttpResponse};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use serde::Serialize;
+use tower::ServiceBuilder;
+use tower_http::catch_panic::CatchPanicLayer;
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, RequestId, SetRequestIdLayer};
+use tower_http::timeout::TimeoutLayer;
+use tower_http::trace::TraceLayer;
+use tracing::{Level, Span, debug, info, span};
+
+use crate::error::{ApiError, ErrorBody};
+use crate::must_be_escaped;
+
+/// The header that carries the request id on every answer.
+pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
+
+/// How long a handler may take. After that the answer is 503 with the code `timeout`.
+pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// The `cache-control` value of health and error answers: nothing may keep a copy.
+const NO_STORE: HeaderValue = HeaderValue::from_static("no-store");
+
+/// The most bytes of a request's path that a log line holds. A longer path is cut there,
+/// and `…` follows the part that is kept.
+///
+/// The caller chooses the path, and it can be tens of thousands of bytes long. Without the
+/// cut, one request could write a log line of that size, and log readers split or drop
+/// lines that long.
+///
+/// The bytes are counted as the log holds the path, after the escapes below. A character
+/// that would break the line, or steer the terminal that shows it, is written as its
+/// escape, such as `\u{85}` and `\u{2028}`. Every other character is logged as it was sent.
+pub const LOGGED_PATH_BYTES: usize = 2048;
+
+/// The most bytes of a request's method that a log line holds. A longer method is cut
+/// there, like the path at [`LOGGED_PATH_BYTES`].
+pub const LOGGED_METHOD_BYTES: usize = 32;
+
+/// Whether the server can do its work. `/readyz` reports it.
+///
+/// Today the server is ready from its start until it begins to stop. A later step adds the
+/// database: its check joins [`Readiness::is_ready`], and `/readyz` needs no change.
+///
+/// A clone shares the state of the value it was cloned from.
+#[derive(Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct Readiness {
+    stopping: Arc<AtomicBool>,
+}
+
+impl Readiness {
+    /// The state of a server that has just started: ready.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records that the server has begun to stop. It is not ready from then on.
+    pub fn begin_shutdown(&self) {
+        self.stopping.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the server can do its work now.
+    #[must_use]
+    pub fn is_ready(&self) -> bool {
+        !self.stopping.load(Ordering::SeqCst)
+    }
+}
+
+/// The server's routes inside its layers.
+pub fn router(readiness: Readiness) -> Router {
+    let routes = Router::new().route("/healthz", get(healthz)).route("/readyz", get(readyz)).with_state(readiness);
+    with_layers(routes)
+}
+
+/// Puts the server's layers around `routes`, and answers every path and method that
+/// `routes` does not have with the error body.
+///
+/// [`router`] uses it for the server's own routes. A test uses it to put a route of its
+/// own, such as one that panics, behind the same layers.
+///
+/// Add every route before this call. A route that is added to the result is outside the
+/// layers: its answers have no request id, no log line and no error body.
+///
+/// On the way in, a request passes the layers in this order:
+///
+/// 1. Drop an `x-request-id` header from the caller. The next layer keeps a header it finds.
+/// 2. Make the request id. It is stored on the request.
+/// 3. Copy the id to the answer. This layer is outside every layer that can make an answer,
+///    so no answer leaves without the header.
+/// 4. Open the log span that holds the id, the method and the path, and log one line when
+///    the answer is ready. Every log line written further in carries the span.
+/// 5. Write the error body. This layer is outside the two below, so it also covers a
+///    handler that took too long and a handler that panicked.
+/// 6. Stop a handler after [`REQUEST_TIMEOUT`]. The layer on each side of this one exists
+///    to tell its answer apart from a handler's own 503.
+/// 7. Catch a panic and answer 500. The panic hook of [`crate::logging`] has logged it by
+///    then, inside the span of step 4.
+pub fn with_layers(routes: Router) -> Router {
+    routes.fallback(not_found).method_not_allowed_fallback(method_not_allowed).layer(
+        ServiceBuilder::new()
+            .map_request(drop_caller_request_id)
+            .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
+            .layer(PropagateRequestIdLayer::x_request_id())
+            .layer(
+                TraceLayer::new_for_http()
+                    .make_span_with(request_span)
+                    .on_request(())
+                    .on_response(log_response)
+                    .on_body_chunk(())
+                    .on_eos(())
+                    .on_failure(()),
+            )
+            .layer(middleware::from_fn(write_error_body))
+            .map_response(name_the_timeout)
+            .layer(TimeoutLayer::with_status_code(ApiError::Timeout.status(), REQUEST_TIMEOUT))
+            .map_response(mark_as_answered)
+            .layer(CatchPanicLayer::custom(|_panic: Box<dyn Any + Send>| ApiError::Internal.into_response())),
+    )
+}
+
+/// The body of a health answer.
+#[derive(Debug, Serialize)]
+struct Health {
+    status: &'static str,
+}
+
+/// A health answer: the status as JSON, and nothing may keep a copy of it.
+fn health(status: &'static str) -> impl IntoResponse {
+    ([(CACHE_CONTROL, NO_STORE)], Json(Health { status }))
+}
+
+/// `GET /healthz`: the process is up.
+async fn healthz() -> impl IntoResponse {
+    health("ok")
+}
+
+/// `GET /readyz`: the server can do its work, or it cannot.
+async fn readyz(State(readiness): State<Readiness>) -> Result<impl IntoResponse, ApiError> {
+    if readiness.is_ready() { Ok(health("ready")) } else { Err(ApiError::NotReady) }
+}
+
+/// Answers a path that no route has.
+async fn not_found() -> ApiError {
+    ApiError::NotFound
+}
+
+/// Answers a method that the path does not take. axum adds the `allow` header.
+async fn method_not_allowed() -> ApiError {
+    ApiError::MethodNotAllowed
+}
+
+/// Step 1 of [`with_layers`].
+fn drop_caller_request_id(mut request: Request) -> Request {
+    request.headers_mut().remove(X_REQUEST_ID);
+    request
+}
+
+/// The id that step 2 of [`with_layers`] stored on the request.
+fn request_id(request: &Request) -> &str {
+    request.extensions().get::<RequestId>().and_then(|id| id.header_value().to_str().ok()).unwrap_or_default()
+}
+
+/// The log span of one request. It holds the id, the method and the path.
+///
+/// The path is logged without its query string, and no header and no body is logged: later
+/// steps send codes and tokens in those places. The method and the path are cut to
+/// [`LOGGED_METHOD_BYTES`] and [`LOGGED_PATH_BYTES`], and [`for_the_log`] escapes what
+/// would break the line.
+///
+/// The span has the level `ERROR` so that it exists at every log level. A span below the
+/// log level is not made, and then an error line of the request would lose its request id.
+fn request_span(request: &Request) -> Span {
+    span!(
+        Level::ERROR,
+        "request",
+        request_id = request_id(request),
+        method = for_the_log(request.method().as_str(), LOGGED_METHOD_BYTES).as_ref(),
+        path = for_the_log(request.uri().path(), LOGGED_PATH_BYTES).as_ref(),
+    )
+}
+
+/// The text as a log line holds it. [`LOGGED_PATH_BYTES`] says why.
+///
+/// - A character that [`must_be_escaped`] is written as its escape, such as `\u{85}`. One
+///   request is then one line, whatever its path holds, and a terminal can show the line.
+///   JSON allows these characters as they are, so the JSON writer does not escape them.
+/// - A text of more than `most` bytes, counted after the escapes, is cut: the log holds its
+///   start, of at most `most` bytes, followed by `…`. The cut never splits a character or
+///   an escape.
+fn for_the_log(text: &str, most: usize) -> Cow<'_, str> {
+    if text.len() <= most && !text.chars().any(must_be_escaped) {
+        return Cow::Borrowed(text);
+    }
+    let mut logged = String::with_capacity(text.len().min(most).saturating_add("…".len()));
+    for letter in text.chars() {
+        let escaped = must_be_escaped(letter);
+        let bytes = if escaped { letter.escape_default().len() } else { letter.len_utf8() };
+        if logged.len().saturating_add(bytes) > most {
+            logged.push('…');
+            break;
+        }
+        if escaped {
+            logged.extend(letter.escape_default());
+        } else {
+            logged.push(letter);
+        }
+    }
+    Cow::Owned(logged)
+}
+
+/// Logs the one line of a finished request: its status and how long it took.
+fn log_response(response: &Response, latency: Duration, _span: &Span) {
+    let duration_us = u64::try_from(latency.as_micros()).unwrap_or(u64::MAX);
+    info!(status = response.status().as_u16(), duration_us, "request finished");
+}
+
+/// Marks an answer that a handler or the panic layer made. It sits just inside the timeout layer.
+#[derive(Debug, Clone, Copy)]
+struct Answered;
+
+/// The inner side of step 6 of [`with_layers`]: every answer that reaches the timeout layer
+/// from the inside gets the mark.
+fn mark_as_answered<B>(mut response: HttpResponse<B>) -> HttpResponse<B> {
+    response.extensions_mut().insert(Answered);
+    response
+}
+
+/// The outer side of step 6 of [`with_layers`]: an answer without the mark was made by the
+/// timeout layer itself, so it gets [`ApiError::Timeout`].
+///
+/// The timeout layer answers with a bare 503. Without the mark, that answer could not be
+/// told apart from a handler that returns 503 on its own.
+fn name_the_timeout<B>(mut response: HttpResponse<B>) -> HttpResponse<B> {
+    if response.extensions_mut().remove::<Answered>().is_none() {
+        response.extensions_mut().insert(ApiError::Timeout);
+    }
+    response
+}
+
+/// Step 5 of [`with_layers`]: gives every error answer the one error body, whoever made the
+/// answer.
+///
+/// An answer that came from an [`ApiError`] carries the error. An answer with a 4xx or 5xx
+/// status that carries none gets one from [`ApiError::for_status`], and its status becomes
+/// the status of that error, so that each code keeps exactly one status.
+///
+/// The answer keeps the headers that the inner layers set, such as `allow` on a 405. It
+/// loses the headers that described the body that is replaced.
+async fn write_error_body(request: Request, next: Next) -> Response {
+    let request_id = request_id(&request).to_owned();
+    let response = next.run(request).await;
+    let status = response.status();
+    let carried = response.extensions().get::<ApiError>().copied();
+    let Some(error) = carried.or_else(|| ApiError::for_status(status)) else {
+        return response;
+    };
+    if carried.is_none() {
+        debug!(
+            status = status.as_u16(),
+            code = error.code(),
+            "an error answer did not come from the error type and was given a code"
+        );
+    }
+    let (mut inner, _replaced_body) = response.into_parts();
+    for name in [CONTENT_TYPE, CONTENT_LENGTH, CONTENT_ENCODING, CACHE_CONTROL] {
+        inner.headers.remove(name);
+    }
+    let body = Json(ErrorBody::new(error, &request_id));
+    let mut answer = (error.status(), [(CACHE_CONTROL, NO_STORE)], body).into_response();
+    answer.headers_mut().extend(inner.headers);
+    answer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::for_the_log;
+
+    #[test]
+    fn a_text_within_the_limit_is_logged_whole() {
+        assert_eq!(for_the_log("", 4), "");
+        assert_eq!(for_the_log("/abc", 4), "/abc");
+        assert_eq!(for_the_log("/é", 3), "/é");
+    }
+
+    #[test]
+    fn a_text_over_the_limit_is_cut_and_marked() {
+        assert_eq!(for_the_log("/abcd", 4), "/abc…");
+        assert_eq!(for_the_log("/abcd", 0), "…");
+    }
+
+    #[test]
+    fn a_cut_never_splits_a_character() {
+        // `é` is two bytes. A limit that falls inside it keeps neither of them.
+        assert_eq!(for_the_log("/éé", 2), "/…");
+        assert_eq!(for_the_log("/éé", 3), "/é…");
+        assert_eq!(for_the_log("/éé", 4), "/é…");
+    }
+
+    #[test]
+    fn a_character_that_would_break_the_line_is_logged_as_its_escape() {
+        assert_eq!(
+            for_the_log("/a\u{85}b\u{9b}31mc\u{2028}d\u{2029}e", 100),
+            "/a\\u{85}b\\u{9b}31mc\\u{2028}d\\u{2029}e"
+        );
+        // The HTTP library lets none of these three through. The log would hold them as escapes too.
+        assert_eq!(for_the_log("/a\nb\u{1b}[31m\u{7f}", 100), "/a\\nb\\u{1b}[31m\\u{7f}");
+    }
+
+    #[test]
+    fn every_other_character_is_logged_as_it_was_sent() {
+        // A quote and a backslash are left to the JSON writer, which escapes them in the line.
+        for text in ["/é/日本", "/a b", "/\"quoted\"", "/back\\slash", "/\u{a0}\u{2027}\u{202a}"] {
+            assert_eq!(for_the_log(text, 100), text);
+        }
+    }
+
+    #[test]
+    fn the_limit_counts_the_bytes_after_the_escapes_and_a_cut_never_splits_an_escape() {
+        // `\u{85}` is six bytes in the log, and two as it was sent.
+        assert_eq!(for_the_log("/\u{85}", 7), "/\\u{85}");
+        assert_eq!(for_the_log("/\u{85}", 6), "/…");
+        assert_eq!(for_the_log("/\u{85}\u{85}", 12), "/\\u{85}…");
+        assert_eq!(for_the_log("/\u{85}\u{85}", 13), "/\\u{85}\\u{85}");
+        assert_eq!(for_the_log("\u{2028}", 0), "…");
+    }
+}

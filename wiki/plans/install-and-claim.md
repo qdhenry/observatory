@@ -41,6 +41,9 @@ related:
   - "[[security-advisories-ci-job]]"
   - "[[github-actions-startup-failure]]"
   - "[[ci-paused-on-github]]"
+  - "[[server-skeleton]]"
+  - "[[server-skeleton-choices]]"
+  - "[[observatory-server]]"
 tags:
   - onboarding
   - first-release
@@ -180,7 +183,8 @@ Estimates are for one developer and are not measured. The total is about 14 work
 - [x] **A1. Licence check.** Add `deny.toml` that allows MIT, Apache-2.0, BSD, ISC, Unicode and MPL-2.0, a `THIRD-PARTY-NOTICES.md` that names each MPL-2.0 crate and where its source is, and a gate step for both. *Check:* the gate fails on a test crate with a licence outside the list, and fails when an MPL-2.0 crate is missing from the notices.
   - Done on 2026-11-28: [[licence-check-in-the-gate]]. Built differently in three points. MPL-2.0 is allowed one crate at a time and not in the general list, so that no crate can use it without its line in the notices. The notices file is written by a script. The gate also needs Python 3.11 or newer.
 - [ ] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
-- [ ] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
+- [x] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
+  - Done on 2026-11-29: [[server-skeleton]]. The part is described in [[observatory-server]]. Its ten design choices are proposed in [[server-skeleton-choices]]. Q chose on 2026-11-29 to keep them proposed for now.
 - [ ] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
   - Found in A1 on 2026-11-28: `sqlx` always needs `foldhash`, which is under the zlib licence, outside the list. Q added the zlib licence to the list the same day ([[dependency-licences-and-advisories]]), so this step is not blocked. Give `sqlx` no TLS feature or a `-native-roots` one; rustls with bundled root certificates brings `CDLA-Permissive-2.0`. The five passkey crates and the test passkey crate each need an MPL-2.0 line in `deny.toml`.
 - [ ] **A5. Audit log.** One function records an event. The application role may only add and read rows, and a trigger refuses changes from any role. *Check:* tests prove an update and a delete of an audit event fail for both roles.
@@ -189,6 +193,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 
 - [ ] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
 - [ ] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
+  - Found in A3 on 2026-11-28: the container file must give the server at least 10 seconds to stop (`stop_grace_period`). The server lets open requests finish for 8 seconds, and Docker Desktop killed it after about 3 seconds without that setting.
 - [ ] **B3. Images and start.** `deploy/Dockerfile` builds the server image (the program plus the packaged web app, run as a non-root user with a read-only file system) and the static host tool. `install` can load images from a file with `--images`. It starts the containers, waits for `/readyz`, asks the server for the first setup code, and prints the address and the code in the prototype's wording. `status` says what runs and whether the install is claimed. *Check:* on a developer machine, `observatory install --local --dir <folder>` ends with a reachable setup page.
   - Added on 2026-11-28 by Q's decision ([[dependency-licences-and-advisories]]), about half a day: the build writes one file with the licence text of every dependency and puts it in the image and beside the host tool. *Check:* the file in the image names every crate in `Cargo.lock` that is compiled into the server.
 - [ ] **B4. Install test in CI.** A new job on a clean Ubuntu runner builds the files, runs `observatory install --local`, and asserts that `/readyz` answers and the setup page loads. *Check:* this is check 2.1 in its automated form.
@@ -213,6 +218,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### F. The app (about 3 days)
 
 - [ ] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
+  - Before this step starts, ask Q to accept [[server-skeleton-choices]]: from here on the app depends on the shape of an error answer.
   - Found in A1 on 2026-11-28: leave the `format` feature of `ts-rs` off. It brings a crate under `Apache-2.0 WITH LLVM-exception`, outside the list.
 - [ ] **F2. Step 1, the setup code.** *Check:* tests for the right code, a wrong one, an expired one, too many tries and an install already claimed. Each error is announced and takes the focus.
 - [ ] **F3. Step 2, your account.** Name, work email, company name, and the passkey by the route chosen in A2. *Check:* tests for success, a cancelled passkey and a browser without passkeys.

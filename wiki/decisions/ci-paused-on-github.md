@@ -21,6 +21,7 @@ related:
   - "[[licence-check-in-the-gate]]"
   - "[[security-advisories-ci-job]]"
   - "[[dependency-licences-and-advisories]]"
+  - "[[server-skeleton]]"
 tags:
   - ci
   - github

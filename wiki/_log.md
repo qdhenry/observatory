@@ -76,3 +76,14 @@
 - Created: `decisions/ci-paused-on-github.md` (accepted)
 - Updated: `plans/install-and-claim.md` (verification, one risk, the open questions list), `questions/github-actions-startup-failure.md`, `work/licence-check-in-the-gate.md`, `work/security-advisories-ci-job.md`, `decisions/dependency-licences-and-advisories.md`, `_index.md`
 - Outside the wiki: Actions is disabled for the repository in GitHub's settings, and both workflows are disabled. The workflow files are unchanged. `CLAUDE.md` and `README.md` say that CI is paused.
+
+## 2026-11-29 — work — Server skeleton (phase 2, step A3)
+
+- Created: `work/server-skeleton.md`, `components/observatory-server.md`, `decisions/server-skeleton-choices.md` (proposed: ten choices, waiting for Q)
+- Updated: `plans/install-and-claim.md` (A3 ticked and linked; a note at B2 on the time a container gets to stop), `decisions/install-and-claim-technical-choices.md`, `decisions/ci-paused-on-github.md` (related), `_index.md`
+- Outside the wiki: the server crate gained its command line, settings, routes, error type, logs and stop; the workspace gained its first third-party crates; the gate's suppression check became a script with tests; `README.md` and `CLAUDE.md` describe the new commands and conventions.
+- Research and testing behind it: a trial program proved the web library under the lint rules; a separate testing agent attacked the server in two rounds and found nine defects, all fixed.
+
+## 2026-11-29 — decision — Q keeps the server skeleton's ten choices proposed
+
+- Updated: `decisions/server-skeleton-choices.md` (still proposed; Q is asked again before step F1), `plans/install-and-claim.md` (a note at F1), `work/server-skeleton.md`, `components/observatory-server.md`, `_index.md`

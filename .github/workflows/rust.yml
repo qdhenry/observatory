@@ -27,7 +27,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       # The gate checks licences with cargo-deny. The script installs the version that
       # scripts/lint.sh pins, and checks the download against the checksum it holds. The
-      # licence check also needs Python 3.11 or newer; the runner has 3.12.
+      # gate's licence check and suppression check also need Python 3.11 or newer; the runner
+      # has 3.12.
       - name: Install cargo-deny
         run: ./scripts/ci-install-cargo-deny.sh
       - name: Run the gate

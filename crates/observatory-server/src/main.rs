@@ -1,9 +1,9 @@
-//! The Observatory server binary. Today it prints its name and version, then exits.
+//! The `observatory-server` program. Its command line is in [`observatory_server::cli`].
 
 #![forbid(unsafe_code)]
 
-use std::io::{self, Write};
+use std::process::ExitCode;
 
-fn main() -> io::Result<()> {
-    writeln!(io::stdout().lock(), "{}", observatory_server::banner())
+fn main() -> ExitCode {
+    observatory_server::cli::run(std::env::args_os())
 }

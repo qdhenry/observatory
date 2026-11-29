@@ -12,6 +12,24 @@ rust-version = "1.99"
 publish = false
 license = "Apache-2.0"
 
+# The third-party crates, declared once. A crate of the workspace takes one with
+# `<name> = { workspace = true }`, so every crate builds against the same version and features.
+# Each crate starts with `default-features = false` and names the features it needs: a default
+# feature can bring in crates under a licence that `deny.toml` does not allow.
+# A crate may add a feature in its own manifest. It cannot take one away.
+[workspace.dependencies]
+axum               = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+clap               = { version = "4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+serde              = { version = "1.0.229", default-features = false, features = ["std", "derive"] }
+serde_json         = { version = "1.0.154", default-features = false, features = ["std"] }
+thiserror          = { version = "2.0.21", default-features = false, features = ["std"] }
+tokio              = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+toml               = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }
+tower              = { version = "0.5.3", default-features = false, features = ["util"] }
+tower-http         = { version = "0.7.1", default-features = false, features = ["catch-panic", "request-id", "timeout", "trace"] }
+tracing            = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "json"] }
+
 # Lint policy for every crate. Each member inherits it with `[lints] workspace = true` and
 # sets no level of its own. The gate (`scripts/lint.sh`) runs with `-D warnings`, so `warn`
 # and `deny` both fail it. `deny` also stops a plain `cargo build`.

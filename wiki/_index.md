@@ -2,16 +2,17 @@
 
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
-**Last Updated**: 2026-11-28
-**Total Pages**: 58
+**Last Updated**: 2026-11-29
+**Total Pages**: 61
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (6)
+## Decisions (7)
 
+- [[server-skeleton-choices|Server skeleton: choices for settings, errors, logs and stopping]] — Ten choices made while building step A3; Q keeps them proposed until step F1 · proposed
 - [[ci-paused-on-github|CI on GitHub is paused until Q turns it on again]] — Actions is off for the repository since 2026-11-28; the local gate is the check; three commands turn it on · accepted
 - [[dependency-licences-and-advisories|Dependencies: Q's decisions of 2026-11-28 on zlib, licence texts and security advisories]] — The zlib licence joins the list, the image build generates the licence texts, a separate CI job checks advisories · accepted
 - [[install-and-claim-decisions|Install and claim: Q's decisions of 2026-11-28]] — https, lost passkey, desktop timing, the gate's database, MPL-2.0, vault timing · accepted
@@ -19,8 +20,9 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (3)
+## Work (4)
 
+- [[server-skeleton|Server skeleton]] — Step A3 of phase 2: the server starts, answers two health addresses, shapes its errors and logs, and stops cleanly · done
 - [[security-advisories-ci-job|Security advisories: a daily CI job]] — CI compares the dependencies with the known security problems in Rust crates, on dependency changes and once a day · done
 - [[licence-check-in-the-gate|Licence check in the gate]] — Step A1 of phase 2: `deny.toml`, the generated third-party notices, and a self-test of 52 tests · done
 - [[unified-app-five-ideas-and-desk|Unified app: the five ideas' screens and the redesigned Desk]] — Screens 15, 16, 17, 3b and 3c added to the unified app, and its Desk replaced · done
@@ -32,9 +34,9 @@
 - [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (accepted on 2026-11-28; was draft) · current
 - [[product-facts|Product facts (PRODUCT.md)]] — Pointer to PRODUCT.md, the confirmed product facts · current
 
-## Components (0)
+## Components (1)
 
-_None yet._
+- [[observatory-server|observatory-server: the server]] — Command line, settings file, health addresses, error answers, logs and stopping · active
 
 ## Questions (43)
 

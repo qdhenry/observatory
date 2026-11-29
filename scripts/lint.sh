@@ -2,7 +2,7 @@
 # The back-end gate. Run it from anywhere before a commit; CI runs the same file.
 # It needs three things. rustup: rust-toolchain.toml pins the compiler, clippy and
 # rustfmt. cargo-deny, at the version pinned below. Python 3.11 or newer, for the
-# licence check.
+# suppression check and the licence check.
 # `--locked` makes each step fail when Cargo.lock is out of date, so every run
 # checks the same dependency versions.
 set -euo pipefail
@@ -34,15 +34,20 @@ if [ -n "$missing" ]; then
 fi
 
 step "No suppression without a reason, and no #[allow]"
-# Clippy's own check misses an inner #![allow(..)], so this search covers it.
-if grep -rnE --include='*.rs' '#!?\[(cfg_attr\(.*)?allow\(' crates; then
-  echo 'Use #[expect(lint, reason = "...")] instead of #[allow(..)].' >&2
+# Clippy's own check misses an inner #![allow(..)], so this check covers it. The script
+# reads each attribute whole, so it judges one that rustfmt wrapped over several lines like
+# one on a single line. For each place it names the file and the line and prints one sentence:
+# 'Use #[expect(lint, reason = "...")] instead of #[allow(..)].' or
+# 'Every #[expect(..)] needs reason = "...".'
+if ! command -v python3 >/dev/null; then
+  echo 'The gate needs Python 3.11 or newer, and there is no python3 on the PATH.' >&2
   exit 1
 fi
-if grep -rnE --include='*.rs' '#!?\[(cfg_attr\(.*)?expect\(' crates | grep -v 'reason = "'; then
-  echo 'Every #[expect(..)] needs reason = "...".' >&2
-  exit 1
-fi
+# `-I` keeps Python to its own standard library. Without it, a file such as
+# scripts/tomllib.py or a folder in PYTHONPATH would run in place of a module.
+python3 -I scripts/check_suppressions.py crates
+# The self-test proves that the check above fails on each form of #[allow(..)], and on an #[expect(..)] with no reason.
+python3 -I scripts/tests/test_check_suppressions.py
 
 step "Licences"
 # deny.toml lists the licences a dependency may use. The script runs cargo-deny against
@@ -56,12 +61,7 @@ if [ "$found" != "cargo-deny $CARGO_DENY_VERSION" ]; then
     "$CARGO_DENY_VERSION" "${found:-no cargo-deny}" "$CARGO_DENY_VERSION" >&2
   exit 1
 fi
-if ! command -v python3 >/dev/null; then
-  echo 'The licence check needs Python 3.11 or newer, and there is no python3 on the PATH.' >&2
-  exit 1
-fi
-# `-I` keeps Python to its own standard library. Without it, a file such as
-# scripts/tomllib.py or a folder in PYTHONPATH would run in place of a module.
+# The step above has checked that python3 is there, and says why the scripts run with `-I`.
 python3 -I scripts/check_licences.py
 # The self-test proves that the check above fails on a licence outside the list, and on an MPL-2.0 crate with no notice.
 python3 -I scripts/tests/test_check_licences.py
