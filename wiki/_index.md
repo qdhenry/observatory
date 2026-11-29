@@ -13,7 +13,7 @@
 ## Decisions (8)
 
 - [[database-choices|Database and the gate: choices made in step A4]] — 60 choices in seven groups, for Q to review before step D · proposed
-- [[server-skeleton-choices|Server skeleton: choices for settings, errors, logs and stopping]] — Ten choices made while building step A3; Q keeps them proposed until step F1 · proposed
+- [[server-skeleton-choices|Server skeleton: choices for settings, errors, logs and stopping]] — Ten choices made while building step A3; accepted by Q on 2026-11-29 with two corrections · accepted
 - [[ci-paused-on-github|CI on GitHub is paused until Q turns it on again]] — Actions is off for the repository since 2026-11-28; the local gate is the check; three commands turn it on · accepted
 - [[dependency-licences-and-advisories|Dependencies: Q's decisions of 2026-11-28 on zlib, licence texts and security advisories]] — The zlib licence joins the list, the image build generates the licence texts, a separate CI job checks advisories · accepted
 - [[install-and-claim-decisions|Install and claim: Q's decisions of 2026-11-28]] — https, lost passkey, desktop timing, the gate's database, MPL-2.0, vault timing · accepted

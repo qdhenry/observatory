@@ -150,7 +150,7 @@ The settings file, `serve` and `/readyz` do not know the database yet. Step C1 a
 ## Key decisions
 
 - [[install-and-claim-technical-choices]]: `axum` on `tokio`, and errors that carry a stable code (choices 2 and 9). PostgreSQL through `sqlx` (choice 3).
-- [[server-skeleton-choices]]: the ten choices of the skeleton. Proposed by Claude. Q chose on 2026-11-29 to keep them proposed until the app depends on them (step F1).
+- [[server-skeleton-choices]]: the ten choices of the skeleton. Proposed by Claude and accepted by Q on 2026-11-29, with corrections to choices 1 and 6. They were proposed until then.
 - [[database-choices]]: the choices of the database and the gate's database step. Proposed by Claude. Q reviews them before step D.
 
 ## Known issues

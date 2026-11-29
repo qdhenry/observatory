@@ -2,9 +2,9 @@
 title: "Server skeleton: choices for settings, errors, logs and stopping"
 type: decision
 project: observatory
-status: proposed
-decided-date:
-decided-by:
+status: accepted
+decided-date: 2026-11-29
+decided-by: Q
 supersedes:
 created: 2026-11-28
 updated: 2026-11-29
@@ -33,7 +33,7 @@ tags:
 
 Step A3 of [[install-and-claim]] builds the server's skeleton: it starts, reads its settings, answers two health addresses, writes logs and shapes its errors. The plan and the accepted [[install-and-claim-technical-choices|technical choices]] fix the web library (`axum` on `tokio`) and that errors carry a stable code. They leave the details below open. Every later step builds on these details, so they are written down here.
 
-Claude made these choices while building the step on 2026-11-28. They are proposed until Q accepts them. Q was asked on 2026-11-29 and chose to keep them proposed: work continues on them, they stay open to change, and Q is asked again before the app starts to depend on the error shape (step F1 of the plan). Research the same day proved each one in a small trial program under this repository's lint rules.
+Claude made these choices while building the step on 2026-11-28. They are proposed until Q accepts them. Q was asked on 2026-11-29 and chose to keep them proposed: work continues on them, they stay open to change, and Q is asked again before the app starts to depend on the error shape (step F1 of the plan). Q accepted all ten later on 2026-11-29, with two corrections of wording, to choices 1 and 6, that step A4 had brought to light; the status was proposed until then. Research the same day proved each one in a small trial program under this repository's lint rules.
 
 ## Decision
 
@@ -41,12 +41,12 @@ Build the server skeleton on these ten choices.
 
 | # | Subject | Choice |
 | --- | --- | --- |
-| 1 | Settings file | TOML. Two keys today: where to listen, and the log level. An unknown key is an error. Nothing is read from environment variables. |
+| 1 | Settings file | TOML. Two keys today: where to listen, and the log level. An unknown key is an error. Our own code reads nothing from environment variables, and the install sets no `PG*` variable in the server's container. Was "Nothing is read from environment variables" until 2026-11-29: the database library reads the `PG*` variables itself, and two of them cannot be overridden. |
 | 2 | How it starts | `observatory-server serve --config <file>` in an install. `observatory-server serve --local` on one machine, with built-in settings and `--port` to choose the port. Exactly one of the two. |
 | 3 | Error answers | Every error answer has one shape: a code and the request's id. The app turns the code into a sentence. Each code has exactly one HTTP status. |
 | 4 | Request id | The server makes one for every request and sends it back in a header. An id sent by the caller is dropped. |
 | 5 | Logs | One JSON object per line on standard output. A request's line holds the path, the method, the status, the duration and the id. Query strings, headers and bodies are never logged. A reader of the logs that stops reading holds a request up for at most 20 milliseconds, once. After that, lines wait in a queue of 1 MiB, and lines that do not fit are dropped. |
-| 6 | Health addresses | `/healthz` says the program runs. `/readyz` says it can do its work; it answers 503 once stopping has begun, and from step A4 when the database cannot be reached. |
+| 6 | Health addresses | `/healthz` says the program runs. `/readyz` says it can do its work; it answers 503 once stopping has begun, and from step C2 when the database cannot be reached. Was "from step A4" until 2026-11-29: step A4 did not connect `serve` to the database. |
 | 7 | A request that takes too long | After 30 seconds the server answers 503 with the code `timeout`. |
 | 8 | Stopping | On a stop signal the server takes no new connections and lets open requests finish for at most 8 seconds. Then it stops. Whatever starts the server must give it at least 10 seconds to stop. |
 | 9 | A program fault inside a request | The person gets 500 with the code `internal`. The fault is one log line with its message and place. |
@@ -75,7 +75,7 @@ Build the server skeleton on these ten choices.
 - The container file of the install (step B2) must set the time a container gets to stop to at least 10 seconds. Docker Desktop on Q's Mac killed the container after about 3 seconds without that setting, before the server had finished.
 - The server sets no limit on how long a client may take to send its request. The https front does. The server must not face the internet without it.
 - The work is recorded in [[server-skeleton]], and the part is described in [[observatory-server]].
-- Found in step A4 on 2026-11-29 ([[database-and-the-gate]]). These are recorded as found, not decided; the choices above are unchanged, and Q is asked about the first two separately:
+- Found in step A4 on 2026-11-29 ([[database-and-the-gate]]). They were recorded as found, not decided. Q accepted the first two as corrections to choices 1 and 6 later the same day, and the table above now carries them:
   - Choice 1 says nothing is read from environment variables. The database library, `sqlx`, takes the defaults of its connect options from twelve `PG*` variables, and cannot make options without reading them. The server's `db` module sets every value it can over them; `PGHOSTADDR` and `PGOPTIONS` still count. Today `serve` does not reach that code, so the program reads no variable yet. Once `serve` connects to the database (step C2), it will. See [[database]] and choice 39 of [[database-choices]].
   - Choice 6 says `/readyz` answers 503 "from step A4 when the database cannot be reached". Step A4 did not wire the database into `serve`, so `/readyz` checks no database yet. The check moves to step C2, which gives `serve` its pool.
   - The first consequence above names A4 for the database's key in the settings file. That key moves to step C1.

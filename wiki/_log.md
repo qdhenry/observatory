@@ -105,3 +105,7 @@
 - Q's decisions of 2026-11-29: the test code may drop its own test databases; the step's choices stay proposed until before step D.
 - Verification: the full gate passed on Q's Mac and in an `ubuntu:24.04` container on Linux for arm64. x86-64 is not proven: an x86-64 container on the Mac runs under an emulator, where two older tests of step A3 fail for reasons of the emulator.
 - Outside the wiki: the server crate gained its first migration, the `db` module and 72 database tests; the gate gained `scripts/with-test-database.sh`, its helper and its self-test; `scripts/gate-in-linux.sh` is new; `scripts/lint.sh`, a test helper in `tests/binary.rs`, the CI workflow's comments, `README.md` and `CLAUDE.md` changed.
+
+## 2026-11-29 — decision — Q accepts the server skeleton's ten choices, with two corrections
+
+- Updated: `decisions/server-skeleton-choices.md` (accepted; choice 1 now says our own code reads no environment variable, choice 6 names step C2 for the database check), `plans/install-and-claim.md` (notes at A3 and F1), `work/server-skeleton.md`, `components/observatory-server.md`, `_index.md`
