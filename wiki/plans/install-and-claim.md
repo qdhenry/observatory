@@ -26,6 +26,8 @@ related:
   - "[[onboarding-flow]]"
   - "[[install-and-claim-decisions]]"
   - "[[install-and-claim-technical-choices]]"
+  - "[[setup-code-wrong-try-limit]]"
+  - "[[open-font-licence-for-fonts]]"
   - "[[setup-and-onboarding-decisions]]"
   - "[[intent-first-release]]"
   - "[[functional-spec]]"
@@ -245,6 +247,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### C. Claim (about 1 day)
 
 - [ ] **C1. Setup codes.** Make, hash, expire and cancel codes. The try limits. `admin setup-code` replaces an unused code and refuses once the install is claimed. *Check:* tests for a wrong, expired, used and cancelled code, the 5-in-15-minutes limit and the 30-try cancel.
+  - Changed on 2026-11-29 by Q's decision ([[setup-code-wrong-try-limit]]): the limit of 5 wrong tries in 15 minutes is dropped, because it let one person on the network keep the rightful person out. The cancel after 30 wrong tries stays. The sentence "Wrong codes are limited to 5 in any 15 minutes for the whole install" in the Approach above no longer holds.
   - Found in A4 on 2026-11-29: the database gives each code its time and its 24-hour expiry; the server names no time. At most one code is open, and an expired code stays open until it is replaced, so `admin setup-code` cancels the open code with the reason `replaced` before it adds the next. The 30th wrong try and the cancel with `too_many_wrong_tries` go in one `UPDATE`, or a check refuses it; wrong tries rise by one per statement. The install-wide limit of 5 in any 15 minutes has no column: count it from the audit events. The index on `audit_event (action, at)` exists already: step A5 added it, as `audit_event_action_at` (was "add an index on `audit_event (action, at)` in this step's migration" until 2026-11-29). This step adds `[database]` to the settings file (was step A4 in [[server-skeleton-choices]] until 2026-11-29).
   - Found in A5 on 2026-11-29: follow the order that the module `audit` documents, in one transaction: lock the code (`SELECT ... FOR UPDATE`), count the wrong tries of the last 15 minutes with `audit::count_within`, refuse the try at 5 or more, record the wrong try with `audit::record`, raise `wrong_tries`, commit. The next request then waits for the lock, and its count sees the event; a test proves it. Recorded on the pool after the commit instead, the event would come too late for requests that arrive together, and they could pass the limit. Run it at PostgreSQL's default level, READ COMMITTED, as the test does; the module names no level. The event is `Action::SetupCodeWrongTry` from a visitor through the API, on the target `TargetKind::SetupCode`.
 - [ ] **C2. Claim endpoints.** `GET /api/v1/status`, `POST /api/v1/setup/claim`, and the claim ticket. *Check:* tests for each error code; two claims at the same moment end with exactly one account. Together with C1 this is check 2.2.
@@ -273,6 +276,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### F. The app (about 3 days)
 
 - [ ] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
+  - Decided on 2026-11-29 by Q ([[open-font-licence-for-fonts]]): the app bundles the prototype's fonts, DM Sans and DM Mono, under the SIL Open Font License.
   - Before this step starts, ask Q to accept [[server-skeleton-choices]]: from here on the app depends on the shape of an error answer. Done: Q accepted them on 2026-11-29.
   - Found in A1 on 2026-11-28: leave the `format` feature of `ts-rs` off. It brings a crate under `Apache-2.0 WITH LLVM-exception`, outside the list.
 - [ ] **F2. Step 1, the setup code.** *Check:* tests for the right code, a wrong one, an expired one, too many tries and an install already claimed. Each error is announced and takes the focus.

@@ -22,6 +22,7 @@ sources:
   - https://www.postgresql.org/support/versioning/
 related:
   - "[[install-and-claim]]"
+  - "[[setup-code-wrong-try-limit]]"
   - "[[nsh-passkey-user-activation]]"
   - "[[install-and-claim-decisions]]"
   - "[[onboarding-flow]]"
@@ -61,7 +62,7 @@ Build phase 2 on these fifteen choices.
 | 4 | https | Caddy 2 (Apache-2.0) as a container in front of the server. |
 | 5 | Passkeys | `webauthn-rs` 0.6 (MPL-2.0, accepted by Q in [[install-and-claim-decisions]]). Tests use its software passkey. |
 | 6 | Sessions | Kept in the database and sent as a cookie. A session ends after 12 hours without use and after 7 days at most. |
-| 7 | Setup code | 8 characters without look-alikes, stored as an Argon2id hash. 5 wrong tries in any 15 minutes, cancelled after 30 wrong tries. It is used up when the account is created, not when it is typed. A correct code gives a 30-minute claim ticket. |
+| 7 | Setup code | 8 characters without look-alikes, stored as an Argon2id hash. Cancelled after 30 wrong tries. Was "5 wrong tries in any 15 minutes, cancelled after 30 wrong tries" until 2026-11-29, when Q dropped the 15-minute limit ([[setup-code-wrong-try-limit]]). It is used up when the account is created, not when it is typed. A correct code gives a 30-minute claim ticket. |
 | 8 | Audit log | The application's database role may only add and read audit events. A trigger refuses changes from every role. |
 | 9 | Errors | The server answers with a stable code. The app owns the sentence shown to the person. |
 | 10 | Shared types | TypeScript types are generated from the Rust types with `ts-rs` 12 (MIT). The gate fails when they are out of date. |

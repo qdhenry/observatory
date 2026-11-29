@@ -18,6 +18,7 @@ sources:
   - deny.toml
   - CLAUDE.md
 related:
+  - "[[open-font-licence-for-fonts]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-decisions]]"
   - "[[licence-check-in-the-gate]]"

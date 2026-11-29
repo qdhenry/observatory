@@ -128,3 +128,9 @@
 - Updated: `work/audit-log.md` (the defect found while the record was written and its fix; the review's nine defects and where each decided point is; the builder's gate run on the Mac after the fix; a marked place for the final run on both machines), `components/database.md` (migration 3; every trigger and rule fires ALWAYS, and a later migration makes its own ALWAYS in the same file; what `replica` still turns off, and who may set it; the known issue kept beside its fix), `components/observatory-server.md` (the third migration), `plans/install-and-claim.md` (A5 note and check; the note for later migrations), `decisions/audit-log-choices.md` (choice 17 fixed, and its row under "Weigh these most"; choices 27, 29 and 36 name the rights of types, the five rules for what the types never write, and the time on `Recorded`), `decisions/database-choices.md` (a dated row under choice 15: fixed), `work/database-and-the-gate.md`
 - Verification: the builder's run of the gate on Q's Mac after the fix gave 107 database tests (was 104), 75 unit tests and 4 doc tests. The final run on both machines is still to come.
 - Outside the wiki: `migrations/0003_triggers_always_on.sql` and `tests/database/triggers.rs` (3 tests) are new; `src/db.rs` lists three migrations; `tests/database/setup.rs`, `audit.rs`, `rights.rs` and `main.rs` changed.
+
+## 2026-11-29 — decision — Q drops the 15-minute limit on wrong setup codes, and allows the Open Font License for fonts
+
+- Created: `decisions/setup-code-wrong-try-limit.md`, `decisions/open-font-licence-for-fonts.md`
+- Updated: `decisions/install-and-claim-technical-choices.md` (choice 7), `plans/install-and-claim.md` (notes at C1 and F1, related), `decisions/dependency-licences-and-advisories.md` (related), `_index.md`
+- Outside the wiki: `CLAUDE.md` names the allowance for fonts in its licence rule.

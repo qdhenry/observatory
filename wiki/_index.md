@@ -3,15 +3,17 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-29
-**Total Pages**: 76
+**Total Pages**: 78
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (9)
+## Decisions (11)
 
+- [[setup-code-wrong-try-limit|Setup code: no limit of wrong tries per 15 minutes]] — Q drops the 15-minute limit, which let one person lock the claim; the cancel after 30 wrong tries stays · accepted
+- [[open-font-licence-for-fonts|Fonts may use the SIL Open Font License]] — For font files only; the app bundles DM Sans and DM Mono · accepted
 - [[audit-log-choices|Audit log: choices made in step A5]] — 40 choices in five groups; four are Q's own decisions, the rest for Q to review with the database's before step D · proposed
 - [[database-choices|Database and the gate: choices made in step A4]] — 60 choices in seven groups, for Q to review before step D; A5 changed or completed six · proposed
 - [[server-skeleton-choices|Server skeleton: choices for settings, errors, logs and stopping]] — Ten choices made while building step A3; accepted by Q on 2026-11-29 with two corrections · accepted
