@@ -87,3 +87,13 @@
 ## 2026-11-29 — decision — Q keeps the server skeleton's ten choices proposed
 
 - Updated: `decisions/server-skeleton-choices.md` (still proposed; Q is asked again before step F1), `plans/install-and-claim.md` (a note at F1), `work/server-skeleton.md`, `components/observatory-server.md`, `_index.md`
+
+## 2026-11-29 — question — Passkey trial through NSH: works in Chrome and Safari; Q drops Firefox from the trial
+
+- Updated: `questions/nsh-passkey-user-activation.md` (answered for Chrome and Safari; Firefox not tried, by Q's decision), `plans/install-and-claim.md` (A2 ticked with a note; the risk and the open-question lines), `_index.md`
+- Outside the wiki: nothing. The trial was a throwaway NSH app outside the repository, run by Q with Touch ID.
+
+## 2026-11-29 — question — Does the first release support Firefox? Q decides later
+
+- Created: `questions/firefox-in-the-first-release.md`
+- Updated: `plans/install-and-claim.md` (related, open questions), `questions/nsh-passkey-user-activation.md`, `_index.md`

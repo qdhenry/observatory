@@ -1,0 +1,36 @@
+---
+title: "Does the first release support Firefox for setup and sign-in?"
+type: question
+project: observatory
+status: open
+priority: P2
+owner: Q
+created: 2026-11-29
+updated: 2026-11-29
+sources:
+  - wiki/questions/nsh-passkey-user-activation.md
+related:
+  - "[[install-and-claim]]"
+  - "[[nsh-passkey-user-activation]]"
+tags:
+  - browsers
+  - passkeys
+  - first-release
+---
+
+## Question
+
+Does the first release support Firefox for setup and sign-in, beside Chrome and Safari?
+
+## Why it matters
+
+The passkey trial of step A2 of [[install-and-claim]] proved the "Create a passkey" button in Chrome and Safari only. Q dropped Firefox from that trial on 2026-11-29 ([[nsh-passkey-user-activation]]), so nothing is known about the button in Firefox.
+
+Q chose on 2026-11-29 to decide this later. Until then:
+
+- Steps F3 and F4 are built and tested for Chrome and Safari. Nothing blocks Firefox on purpose.
+- The browser test of step G1 does not have to cover Firefox.
+- If the answer is yes, the trial must be repeated in Firefox before the release, and the fallback page served by the server is the answer if Firefox refuses the request.
+
+## Answer
+

@@ -6,7 +6,7 @@ status: approved
 owner: Q
 target-date:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - intent/first-release/intent.md
   - docs/spec/functional-spec.md
@@ -30,6 +30,7 @@ related:
   - "[[intent-first-release]]"
   - "[[functional-spec]]"
   - "[[nsh-passkey-user-activation]]"
+  - "[[firefox-in-the-first-release]]"
   - "[[nsh-cli-on-linux-ci]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[repository-public-date]]"
@@ -182,7 +183,8 @@ Estimates are for one developer and are not measured. The total is about 14 work
 
 - [x] **A1. Licence check.** Add `deny.toml` that allows MIT, Apache-2.0, BSD, ISC, Unicode and MPL-2.0, a `THIRD-PARTY-NOTICES.md` that names each MPL-2.0 crate and where its source is, and a gate step for both. *Check:* the gate fails on a test crate with a licence outside the list, and fails when an MPL-2.0 crate is missing from the notices.
   - Done on 2026-11-28: [[licence-check-in-the-gate]]. Built differently in three points. MPL-2.0 is allowed one crate at a time and not in the general list, so that no crate can use it without its line in the notices. The notices file is written by a script. The gate also needs Python 3.11 or newer.
-- [ ] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
+- [x] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
+  - Tried on 2026-11-29 by Q in Chrome and Safari: a passkey is created and used in both, in the page, and the click still counts ([[nsh-passkey-user-activation]]). The route chosen: in the page. Firefox is not installed on Q's Mac; Q dropped it from this step the same day, so the check was met in two browsers, not three (was "all three browsers" until 2026-11-29). The passkey button is unproven in Firefox.
 - [x] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
   - Done on 2026-11-29: [[server-skeleton]]. The part is described in [[observatory-server]]. Its ten design choices are proposed in [[server-skeleton-choices]]. Q chose on 2026-11-29 to keep them proposed for now.
 - [ ] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
@@ -249,7 +251,7 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 
 | Risk | Effect | Answer |
 | --- | --- | --- |
-| The browser refuses a passkey request made through NSH's page host | Step 2 cannot stay inside the app | A2 finds out first. The fallback is a small page served by the server. [[nsh-passkey-user-activation]] |
+| The browser refuses a passkey request made through NSH's page host | Step 2 cannot stay inside the app | A2 found on 2026-11-29 that Chrome and Safari accept it. Firefox is not tried. The fallback is a small page served by the server. [[nsh-passkey-user-activation]] |
 | The `nsh` command may not run on Linux | The app cannot be checked or packaged on the usual CI runners | Find out in F1. The fallback is a macOS runner that hands the packaged web app to the image build. [[nsh-cli-on-linux-ci]] |
 | The passkey library may need OpenSSL to build | A static build of everything would be hard | The host tool holds no passkey code, so only the server image needs it |
 | Many company servers cannot be reached from the internet | No automatic certificate | The install checks this first and asks for the company's own certificate |
@@ -263,7 +265,8 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 
 Open questions:
 
-- [[nsh-passkey-user-activation]] blocks F3.
+- [[nsh-passkey-user-activation]] blocked F3. Answered on 2026-11-29 for Chrome and Safari: the button stays in the page. Firefox is not tried, by Q's decision.
+- [[firefox-in-the-first-release]] is open since 2026-11-29: Q decides later whether the first release supports Firefox. It shapes the browsers that F3, F4 and G1 test.
 - [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
 - [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
 - [[repository-public-date]] decides when the one command can download from a public address.

@@ -3,7 +3,7 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-29
-**Total Pages**: 61
+**Total Pages**: 62
 
 ## Plans (2)
 
@@ -38,13 +38,14 @@
 
 - [[observatory-server|observatory-server: the server]] — Command line, settings file, health addresses, error answers, logs and stopping · active
 
-## Questions (43)
+## Questions (44)
 
+- [[firefox-in-the-first-release|Does the first release support Firefox for setup and sign-in?]] · open
 - [[github-actions-startup-failure|Why does GitHub refuse to start any workflow run for this repository?]] · answered
 - [[zlib-licence-for-foldhash|May dependencies use the zlib licence, which sqlx needs through foldhash?]] · answered
 - [[licence-texts-in-what-we-ship|Where do the licence texts of our dependencies go in what we ship?]] · answered
 - [[security-advisories-check|Should CI also check dependencies for known security advisories?]] · answered
-- [[nsh-passkey-user-activation|Does a passkey request made through NSH's page host count as the person's own action?]] · open
+- [[nsh-passkey-user-activation|Does a passkey request made through NSH's page host count as the person's own action?]] · answered
 - [[nsh-cli-on-linux-ci|Does the nsh command run on the Linux runners that CI uses?]] · open
 - [[recovery-kit-and-the-vault-unlock-key|What must the recovery kit hold so that the bundled vault can be recovered?]] · answered
 - [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · answered
