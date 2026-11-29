@@ -19,9 +19,20 @@ license = "Apache-2.0"
 # A crate may add a feature in its own manifest. It cannot take one away.
 [workspace.dependencies]
 axum               = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+# `base64`, `getrandom`, `hmac` and `sha2` make the password verifier that a database role is
+# created with (`observatory_server::db::scram`). `sqlx` already depends on each of them.
+base64             = { version = "0.22.1", default-features = false, features = ["alloc"] }
 clap               = { version = "4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+getrandom          = { version = "0.4.3", default-features = false }
+hmac               = { version = "0.13.0", default-features = false }
 serde              = { version = "1.0.229", default-features = false, features = ["std", "derive"] }
 serde_json         = { version = "1.0.154", default-features = false, features = ["std"] }
+sha2               = { version = "0.11.2", default-features = false }
+# PostgreSQL. No TLS feature: the database runs beside the server on the install's own
+# container network. A TLS feature with bundled root certificates would bring a licence
+# outside the list in deny.toml. No `macros` or `derive`: queries are checked by tests against
+# a real database (accepted choice 3), so compile-time-checked queries cannot be used at all.
+sqlx               = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "migrate", "uuid"] }
 thiserror          = { version = "2.0.21", default-features = false, features = ["std"] }
 tokio              = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 toml               = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }

@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - https://www.w3.org/TR/webauthn-3/
   - https://chromium.googlesource.com/chromium/src/+/main/components/webauthn/core/browser/webauthn_security_utils.cc
@@ -28,6 +28,11 @@ related:
   - "[[licence-check-in-the-gate]]"
   - "[[zlib-licence-for-foldhash]]"
   - "[[dependency-licences-and-advisories]]"
+  - "[[database-and-the-gate]]"
+  - "[[database-choices]]"
+  - "[[back-end-gate]]"
+  - "[[database]]"
+  - "[[where-the-reset-code-is-stored]]"
 tags:
   - onboarding
   - install
@@ -78,4 +83,5 @@ Planning phase 2 of the [[onboarding-flow|onboarding plan]] met six points that 
 - The gate needs Docker running on Q's Mac and in CI.
 - A changed MPL-2.0 file would have to be published under MPL-2.0. The plan uses these crates unchanged.
 - Decision 5 is enforced by the gate since 2026-11-28: [[licence-check-in-the-gate]]. MPL-2.0 is allowed one crate at a time, and each such crate gets a line in `THIRD-PARTY-NOTICES.md`. The first crate outside the list came up the same day, and Q added the zlib licence to the list: [[dependency-licences-and-advisories]].
+- Decision 4 is built since 2026-11-29: [[database-and-the-gate]]. The gate checks Docker as its first step, and runs the tests beside a throwaway PostgreSQL 19 that `scripts/with-test-database.sh` starts in Docker and removes ([[back-end-gate]]). The gate is still one command. But plain `cargo test` no longer runs the database tests; they run alone with `./scripts/with-test-database.sh cargo test`. That is close to the option "a second script for database tests" weighed above, so [[database-choices]] asks Q to weigh it (choice 49).
 - The plan that carries these out is [[install-and-claim]].

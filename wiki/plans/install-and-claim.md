@@ -45,6 +45,15 @@ related:
   - "[[server-skeleton]]"
   - "[[server-skeleton-choices]]"
   - "[[observatory-server]]"
+  - "[[database-and-the-gate]]"
+  - "[[database-choices]]"
+  - "[[database]]"
+  - "[[back-end-gate]]"
+  - "[[spec-q16-one-organisation-per-install]]"
+  - "[[audit-record-where-it-came-from]]"
+  - "[[where-the-reset-code-is-stored]]"
+  - "[[where-the-passkey-ceremony-state-lives]]"
+  - "[[where-sign-in-wrong-tries-are-counted]]"
 tags:
   - onboarding
   - first-release
@@ -187,31 +196,47 @@ Estimates are for one developer and are not measured. The total is about 14 work
   - Tried on 2026-11-29 by Q in Chrome and Safari: a passkey is created and used in both, in the page, and the click still counts ([[nsh-passkey-user-activation]]). The route chosen: in the page. Firefox is not installed on Q's Mac; Q dropped it from this step the same day, so the check was met in two browsers, not three (was "all three browsers" until 2026-11-29). The passkey button is unproven in Firefox.
 - [x] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
   - Done on 2026-11-29: [[server-skeleton]]. The part is described in [[observatory-server]]. Its ten design choices are proposed in [[server-skeleton-choices]]. Q chose on 2026-11-29 to keep them proposed for now.
-- [ ] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
+- [x] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
   - Found in A1 on 2026-11-28: `sqlx` always needs `foldhash`, which is under the zlib licence, outside the list. Q added the zlib licence to the list the same day ([[dependency-licences-and-advisories]]), so this step is not blocked. Give `sqlx` no TLS feature or a `-native-roots` one; rustls with bundled root certificates brings `CDLA-Permissive-2.0`. The five passkey crates and the test passkey crate each need an MPL-2.0 line in `deny.toml`.
+  - Done on 2026-11-29: [[database-and-the-gate]]. The tables, rights and roles are described in [[database]], and the gate in [[back-end-gate]]. The step's choices are proposed in [[database-choices]]; Q chose on 2026-11-29 to review them before step D. The schema holds one organisation per install, the spec's default answer to [[spec-q16-one-organisation-per-install]]. Built differently in five points:
+    - The database step is a script of its own, `scripts/with-test-database.sh`, which the gate calls. It also runs the tests alone (`./scripts/with-test-database.sh cargo test`); plain `cargo test` now fails the database tests.
+    - The gate checks Docker as its first step, not at the test step. It says "Start Docker, then run the gate again." only when Docker cannot reach its daemon; every other fault gets its own sentence.
+    - The migration already has three triggers (setup code, session, recovery code). The audit log's trigger is still step A5.
+    - The settings file, `serve` and `/readyz` do not know the database yet. That moves to steps C1 and C2.
+    - `scripts/gate-in-linux.sh` is new, for the Linux check while CI is paused.
+  - The check. Every table has a test that writes and reads it (72 database tests in all). "CI passes on the Ubuntu runner" is met on Linux for arm64 in a container only, and x86-64 is not proven. CI is paused, and on 2026-11-29 the full gate passed in an `ubuntu:24.04` container on Linux for arm64, the processor type of Q's Mac, through `scripts/gate-in-linux.sh`. An x86-64 container on that Mac runs under an emulator, and two older tests of step A3 fail there for reasons of the emulator. The first run on GitHub's x86-64 runner after CI returns is still owed.
 - [ ] **A5. Audit log.** One function records an event. The application role may only add and read rows, and a trigger refuses changes from any role. *Check:* tests prove an update and a delete of an audit event fail for both roles.
+  - Found in A4 on 2026-11-29: the application role already gets "no right" (SQLSTATE 42501) for an update, a delete or a truncate of an audit event, and cannot choose an event's id or time. The trigger is what stops the owner, which owns the table. A row trigger fires on `UPDATE` and `DELETE` but not on `TRUNCATE`, so the step needs a statement trigger for `TRUNCATE` too. Its function sets `search_path = pg_catalog`, as the three of A4 do. The owner can still turn a trigger off, so the owner's password stays with the one command that migrates (B3). The function's arguments wait for [[audit-record-where-it-came-from]].
 
 ### B. Install (about 3 days)
 
 - [ ] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
 - [ ] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
   - Found in A3 on 2026-11-28: the container file must give the server at least 10 seconds to stop (`stop_grace_period`). The server lets open requests finish for 8 seconds, and Docker Desktop killed it after about 3 seconds without that setting.
+  - Found in A4 on 2026-11-29: a database password is 32 to 128 characters, each an ASCII letter, a digit, `-`, `.`, `_` or `~` (`db::Password`). Make each in that alphabet, as a file only root can read, and strip the newline at its end when it is read: a newline is refused. Do not set `POSTGRES_DB` in the database's container: the image would make that database for its superuser, and `db::prepare` refuses a database of another owner. Set no `PG*` variable in the server's container: `sqlx` reads them, and `PGHOSTADDR` and `PGOPTIONS` still count ([[database]]).
 - [ ] **B3. Images and start.** `deploy/Dockerfile` builds the server image (the program plus the packaged web app, run as a non-root user with a read-only file system) and the static host tool. `install` can load images from a file with `--images`. It starts the containers, waits for `/readyz`, asks the server for the first setup code, and prints the address and the code in the prototype's wording. `status` says what runs and whether the install is claimed. *Check:* on a developer machine, `observatory install --local --dir <folder>` ends with a reachable setup page.
   - Added on 2026-11-28 by Q's decision ([[dependency-licences-and-advisories]]), about half a day: the build writes one file with the licence text of every dependency and puts it in the image and beside the host tool. *Check:* the file in the image names every crate in `Cargo.lock` that is compiled into the server.
+  - Found in A4 on 2026-11-29: the database is made by a one-off `admin` command of the server program. It calls `db::prepare` as PostgreSQL's superuser, logged in to the database `postgres`, then `db::migrate` as the owner. Only that command holds the superuser's and the owner's passwords; `serve` gets the application's alone. Each step is safe to run again. `prepare` takes the rights to `postgres` and `template1` from every role, so it runs on the install's own PostgreSQL only.
 - [ ] **B4. Install test in CI.** A new job on a clean Ubuntu runner builds the files, runs `observatory install --local`, and asserts that `/readyz` answers and the setup page loads. *Check:* this is check 2.1 in its automated form.
 - [ ] **B5. Install on a real server.** Once with the automatic certificate and once with a supplied one. *Check:* check 2.1 by hand. Needs from Q: a Linux server with a public hostname, about 30 minutes.
 
 ### C. Claim (about 1 day)
 
 - [ ] **C1. Setup codes.** Make, hash, expire and cancel codes. The try limits. `admin setup-code` replaces an unused code and refuses once the install is claimed. *Check:* tests for a wrong, expired, used and cancelled code, the 5-in-15-minutes limit and the 30-try cancel.
+  - Found in A4 on 2026-11-29: the database gives each code its time and its 24-hour expiry; the server names no time. At most one code is open, and an expired code stays open until it is replaced, so `admin setup-code` cancels the open code with the reason `replaced` before it adds the next. The 30th wrong try and the cancel with `too_many_wrong_tries` go in one `UPDATE`, or a check refuses it; wrong tries rise by one per statement. The install-wide limit of 5 in any 15 minutes has no column: count it from the audit events, and add an index on `audit_event (action, at)` in this step's migration. This step adds `[database]` to the settings file (was step A4 in [[server-skeleton-choices]] until 2026-11-29).
 - [ ] **C2. Claim endpoints.** `GET /api/v1/status`, `POST /api/v1/setup/claim`, and the claim ticket. *Check:* tests for each error code; two claims at the same moment end with exactly one account. Together with C1 this is check 2.2.
+  - Found in A4 on 2026-11-29: this step gives `serve` its pool (`db::connect`) and makes `/readyz` check the database. Was step A4 in choice 6 of [[server-skeleton-choices]] until 2026-11-29. Every rule has a name, so each error code comes from a name: `organisation_one_per_install` and `setup_code_used_once`, for example, mean the install is claimed. A check of the schema's version from `/readyz` would need a right to read `_sqlx_migrations`, which the application role lacks.
 
 ### D. First account, sign-in and the emergency rule (about 3 days)
 
 - [ ] **D1. Create the account with a passkey.** The two passkey endpoints for step 2 and the one transaction described above. *Check:* a test with a software passkey creates the account; when any part fails, nothing is written and the code still works.
+  - Found in A4 on 2026-11-29: `passkey.credential` is `jsonb`, so storing the library's passkey needs `sqlx`'s `json` feature or a `::jsonb` cast of text. The account's id is the passkey's user handle, so the server chooses it before the claim writes the account. The MPL-2.0 lines in `deny.toml` for the passkey crates come with this step. Open: [[where-the-passkey-ceremony-state-lives]].
 - [ ] **D2. Sign in and out.** Passkey sign-in, `GET /api/v1/me`, sign-out, session expiry, a limit on wrong tries. *Check:* tests for each, including a session that is ended on the server and then refused.
+  - Found in A4 on 2026-11-29: a trigger refuses the use of a session that has ended, at its 7-day expiry or after 12 hours without use, and writes the time of each use itself. The query that uses a session must ask for one that has not ended, with the same two conditions as the trigger, so that it changes no row of an ended session; else the trigger fails it. Decide whether the application's pool logs SQL: `sqlx` logs the text of each statement at the level `debug`. Open: [[where-sign-in-wrong-tries-are-counted]], [[where-the-passkey-ceremony-state-lives]].
 - [ ] **D3. The emergency rule.** Recovery codes: store hashed, check, use once. With the single sign-on setting on, the emergency account needs passkey and code, and each attempt is a flagged audit event. *Check:* this is check 2.3: with the setting on, the passkey alone is refused, a used code is refused, and the audit log holds one flagged event per attempt.
+  - Found in A4 on 2026-11-29: a check binds a recovery code's hash to Argon2id, and a trigger keeps a used code used and writes the time of the use.
 - [ ] **D4. Reset.** `admin reset-admin` and the endpoints that register a new passkey with its code. *Check:* after a reset the old passkey and sessions no longer work, the new passkey does, and the audit log holds a flagged event.
+  - Found in A4 on 2026-11-29: no table holds the reset code, and `setup_code` cannot, because at most one setup code is ever used. This step adds a table in a new migration, with its grants and its lines in the test of the rights: [[where-the-reset-code-is-stored]]. Foreign keys do not cascade, so the reset deletes the account's passkeys and sessions itself; the application role may delete both. Open: [[where-the-passkey-ceremony-state-lives]].
 
 ### E. Resuming (about 0.5 day)
 
@@ -230,6 +255,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### G. End to end, and the record (about 1.5 days)
 
 - [ ] **G1. Browser test of the installed product.** In CI, on the stack that B4 installs: claim, create the account with a virtual passkey, close and reopen at each point, sign out, sign in, try a second claim, and reset. Then search the logs for the code and the session token. *Check:* the test passes, and the logs hold neither value.
+  - Found in A4 on 2026-11-29: a test that captures the server's log lines inside the test process must install one global subscriber. A subscriber for one thread misses lines, because `tracing` decides once for each line in the code whether anyone listens, and asks the thread that reaches it first (`tests/database/setup.rs`).
 - [ ] **G2. The record.** Component pages for the server, the host tool and the app; an install guide under `wiki/docs/`; a work item per step; the onboarding plan's phase 2 ticked. Bring the spec in line with what was built: the claim ticket and the try limits are accepted choices that the spec does not describe yet. (The company name at step 2 went into the spec on 2026-11-28.)
 
 ### Order
@@ -239,7 +265,8 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 ## Verification
 
 - **CI is paused** since 2026-11-28 by Q's decision ([[ci-paused-on-github]]). Until Q turns it on again, every check below that names CI is run on the developer's machine, in an `ubuntu:24.04` container where it needs Linux. This concerns A4, B4, G1 and check 2.1.
-- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]).
+  - Found in A4 on 2026-11-29: on Q's Mac, which has Apple silicon, that container is Linux for arm64. An x86-64 container there runs under an emulator, and two older tests of the server program fail under it for reasons of the emulator. So a local run proves Linux, not x86-64, and each of these checks owes one run on GitHub's x86-64 runner after CI returns ([[database-and-the-gate]], [[ci-paused-on-github]]).
+- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]). Since 2026-11-29 the gate checks Docker as its first step, and runs the tests through `scripts/with-test-database.sh` ([[back-end-gate]]). The check of the generated types comes in F1.
 - **The app:** `nsh check app` and `nsh test app` pass.
 - **Check 2.1:** B4 in CI on every change, and B5 once by hand on a real server.
 - **Check 2.2:** the tests of C1 and C2.
@@ -258,8 +285,10 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 | A certificate from a company's own authority is trusted only on devices that trust that authority | Passkeys fail on other devices | The install guide says so. Research confidence here is medium: no vendor states it outright |
 | This is the first real NSH build, and the prototype was never checked against NSH | Screens may differ from the prototype | F5 compares them at two widths and two themes |
 | New crates under the strict lint gate | Steps take longer than estimated | The estimates include documentation for every public item; each step ends with the gate |
-| The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start |
-| CI is paused | A fault that shows only on GitHub's runner stays hidden, and nothing checks a commit that skipped the local gate | Q's decision ([[ci-paused-on-github]]). The gate runs before every commit. Linux-only checks run in a container. The first runs after CI returns must pass before the first release |
+| The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start. Since A4 it checks Docker as its first step, and names the fix for each Docker fault ([[back-end-gate]]) |
+| CI is paused | A fault that shows only on GitHub's runner stays hidden, and nothing checks a commit that skipped the local gate | Q's decision ([[ci-paused-on-github]]). The gate runs before every commit. Linux-only checks run in a container. The first runs after CI returns must pass before the first release. Found in A4 on 2026-11-29: on Q's Mac the container is Linux for arm64, so a fault that shows only on x86-64 stays hidden as well |
+| A major upgrade of PostgreSQL changes its Unicode tables | The unique index on `lower(email)` can be wrong after the upgrade | Upgrades are not in this phase. The upgrade must run `REINDEX` on that index ([[database]]) |
+| The database's own rules stop the application role, not the owner | The owner can change any row, and can turn a trigger off | Only the one-off command that migrates holds the owner's password (note at B3). A5's trigger stops the owner's ordinary changes to the audit log |
 | One passkey on one device | A lost device locks out the only admin | `observatory reset-admin`; phase 3 adds the recovery kit and other admins |
 | A crate the plan needs has a licence outside the list | The gate fails as soon as the crate is added | A trial in A1 checked the plan's crates. One had no way around, and Q added its licence to the list ([[zlib-licence-for-foldhash]]). Two more are avoided by feature choices, noted at A4 and F1 |
 
@@ -274,5 +303,11 @@ Open questions:
 - [[zlib-licence-for-foldhash]] was found in A1 and blocked A4. Q answered it on 2026-11-28: the zlib licence joins the list.
 - [[licence-texts-in-what-we-ship]] was found in A1. Q answered it on 2026-11-28: step B3 generates the file.
 - [[security-advisories-check]] was found in A1. Q answered it on 2026-11-28: a separate CI job, built the same day ([[security-advisories-ci-job]]).
+- [[database-choices]] is proposed since 2026-11-29. Q reviews it before step D starts.
+- [[spec-q16-one-organisation-per-install]] is open in the spec. Since A4 the schema holds one organisation per install, the spec's default; a "no" changes the tables.
+- [[audit-record-where-it-came-from]] was found in A4. It shapes the function of A5.
+- [[where-the-reset-code-is-stored]] was found in A4. It blocks D4.
+- [[where-the-passkey-ceremony-state-lives]] was found in A4. It blocks D1, D2 and D4.
+- [[where-sign-in-wrong-tries-are-counted]] was found in A4. It blocks D2.
 
 ## Outcome

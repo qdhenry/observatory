@@ -35,6 +35,8 @@ related:
   - "[[server-skeleton-choices]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[ci-paused-on-github]]"
+  - "[[database-and-the-gate]]"
+  - "[[back-end-gate]]"
 tags:
   - server
   - rust
@@ -101,6 +103,7 @@ Not committed when this page was written; the commit that adds this page carries
 
 - [[server-skeleton-choices]] stays proposed, by Q's choice of 2026-11-29. Ask Q again before step F1, when the app starts to depend on the error shape.
 - Step B2: the container file must give the server at least 10 seconds to stop.
-- Step A4 adds the database to `/readyz` and to the settings file.
+- Step A4 adds the database to `/readyz` and to the settings file. Not done in A4 (2026-11-29, [[database-and-the-gate]]): step C1 adds the database's settings, and step C2 the pool and the check of `/readyz`.
+- Found in A4 on 2026-11-29: `sqlx` turns on the `log` feature of `tracing`, which pushed `write_error_body` and `serve` over the limit for a stack frame. Their log lines moved into small functions of their own, behaviour unchanged. An x86-64 container on Q's Mac runs under an emulator, and two tests of `tests/binary.rs` fail there for reasons of the emulator; the helper `healthz_on` now tries an interrupted read again.
 - Known limits are listed in [[observatory-server]]. Two are worth a look when the product is under load or its start is scripted: the cost of writing each request's log line before the request ends, and a stop signal in the first 2 milliseconds.
 - A date as the value of `listen` still gives a sentence that says "map". Nothing else is known to be open.

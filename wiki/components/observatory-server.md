@@ -8,7 +8,7 @@ paths:
   - Cargo.toml
 owner: Q
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - crates/observatory-server/src/lib.rs
   - crates/observatory-server/src/cli.rs
@@ -17,12 +17,19 @@ sources:
   - crates/observatory-server/src/error.rs
   - crates/observatory-server/src/logging.rs
   - crates/observatory-server/src/server.rs
+  - crates/observatory-server/src/db.rs
+  - crates/observatory-server/src/db/scram.rs
+  - crates/observatory-server/migrations/0001_install_and_claim.sql
   - crates/observatory-server/settings.example.toml
 related:
   - "[[install-and-claim]]"
   - "[[server-skeleton]]"
   - "[[server-skeleton-choices]]"
   - "[[install-and-claim-technical-choices]]"
+  - "[[database]]"
+  - "[[database-and-the-gate]]"
+  - "[[database-choices]]"
+  - "[[back-end-gate]]"
 tags:
   - server
   - rust
@@ -33,7 +40,7 @@ tags:
 
 The server is the program a company runs. It will serve the web app and the API, apply the rules for claiming and signing in, and keep the audit log and the database code. In an install it runs in a container, behind the https front.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]). It has no product feature yet.
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), and the database module that step A4 added ([[database-and-the-gate]]). It has no product feature yet.
 
 ## Responsibilities
 
@@ -42,12 +49,13 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Give every request an id, and every error answer one shape.
 - Write its logs as JSON lines.
 - Stop cleanly on a stop signal.
+- Prepare the database, run its migrations and open the application's pool of connections, in the module `db`. It is described in [[database]]. Nothing calls it yet but the tests.
 
 It deliberately does not:
 
 - Hold a certificate or speak https. The https front does.
 - Limit how long a client may take to send a request. The https front does. The server must not face the internet without it.
-- Read anything from environment variables.
+- Read its settings from environment variables. Was "Read anything from environment variables" until 2026-11-29. Today `serve` still reads none. But the database library, `sqlx`, reads twelve `PG*` variables for the defaults of its connect options, and cannot make options without reading them. Once `serve` connects to the database (step C2), it reads them; `PGHOSTADDR` and `PGOPTIONS` must then not be set where it runs ([[database]]).
 - Put a sentence for a person into an error answer. The app owns the wording.
 
 ## Interfaces
@@ -86,7 +94,7 @@ A key the server does not know is an error. The file is read once, at the start.
 | Request | Answer |
 | --- | --- |
 | `GET /healthz` | 200 `{"status":"ok"}`. The program runs. It checks nothing else |
-| `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` once stopping has begun |
+| `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` once stopping has begun. It checks no database yet; step C2 adds that |
 | Anything else | An error answer |
 
 Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
@@ -126,16 +134,24 @@ One JSON object per line on standard output.
 
 SIGTERM and Ctrl-C stop the server. It takes no new connections, lets open requests finish for at most 8 seconds, and ends with status 0. Whatever starts the server must give it at least 10 seconds to stop; the install's container file sets that.
 
+### The database
+
+The library has a module `db` with three steps: `db::prepare` as a superuser of PostgreSQL, `db::migrate` as the owner role `observatory_owner`, and `db::connect` as the application role `observatory_app`. The first migration is `crates/observatory-server/migrations/0001_install_and_claim.sql`, with twelve tables, each with its own rights for the application role. [[database]] describes the roles, the tables, their rights and their rules.
+
+The settings file, `serve` and `/readyz` do not know the database yet. Step C1 adds `[database]` to the settings file, and step C2 gives `serve` its pool and `/readyz` its check.
+
 ## Depends on
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
-- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`.
-- From step A4: PostgreSQL.
+- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`.
+- PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects from step C2.
+- Its tests of the database need the gate's throwaway PostgreSQL: `./scripts/with-test-database.sh cargo test` ([[back-end-gate]]).
 
 ## Key decisions
 
-- [[install-and-claim-technical-choices]]: `axum` on `tokio`, and errors that carry a stable code (choices 2 and 9).
+- [[install-and-claim-technical-choices]]: `axum` on `tokio`, and errors that carry a stable code (choices 2 and 9). PostgreSQL through `sqlx` (choice 3).
 - [[server-skeleton-choices]]: the ten choices of the skeleton. Proposed by Claude. Q chose on 2026-11-29 to keep them proposed until the app depends on them (step F1).
+- [[database-choices]]: the choices of the database and the gate's database step. Proposed by Claude. Q reviews them before step D.
 
 ## Known issues
 
@@ -150,3 +166,7 @@ SIGTERM and Ctrl-C stop the server. It takes no new connections, lets open reque
 - A stop signal in the first 2 milliseconds after the start ends the program with status 143 and no log line. A stop signal that arrives at the very moment the program begins to listen for signals can be lost; the program then needs a second one, or is killed when its time to stop is over. Testing could not make either happen through Docker, which takes tens of milliseconds to deliver a stop. A fix needs a new dependency, because the crate allows no unsafe code.
 - A named pipe or a socket is refused as the settings file, so `--config /dev/stdin` does not work.
 - The program needs to be allowed at least 16 open files, and says so when it is not.
+- Since step A4, `sqlx` turns on the `log` feature of `tracing`. Each log line then also builds a record on the stack of the function that writes it, and a large function can pass the gate's limit of 4 KiB for a stack frame. The fix is to write the line from a small function of its own, as `http.rs` and `server.rs` do.
+- The database is not wired in: `/readyz` says ready without a database (steps C1 and C2).
+- Once the pool is wired in, it logs the text of each SQL statement at the level `debug`, as `sqlx` does. Step D2 decides whether that stays.
+- The known issues of the database are listed in [[database]].

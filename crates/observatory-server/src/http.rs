@@ -50,7 +50,7 @@ use std::time::Duration;
 
 use axum::extract::{Request, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
-use axum::http::{HeaderName, HeaderValue, Response as HttpResponse};
+use axum::http::{HeaderName, HeaderValue, Response as HttpResponse, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -311,11 +311,7 @@ async fn write_error_body(request: Request, next: Next) -> Response {
         return response;
     };
     if carried.is_none() {
-        debug!(
-            status = status.as_u16(),
-            code = error.code(),
-            "an error answer did not come from the error type and was given a code"
-        );
+        log_a_code_given(status, error);
     }
     let (mut inner, _replaced_body) = response.into_parts();
     for name in [CONTENT_TYPE, CONTENT_LENGTH, CONTENT_ENCODING, CACHE_CONTROL] {
@@ -325,6 +321,20 @@ async fn write_error_body(request: Request, next: Next) -> Response {
     let mut answer = (error.status(), [(CACHE_CONTROL, NO_STORE)], body).into_response();
     answer.headers_mut().extend(inner.headers);
     answer
+}
+
+/// The debug line of [`write_error_body`] for an error answer that came without an
+/// [`ApiError`].
+///
+/// It is a function of its own to keep the frame of [`write_error_body`] small. `sqlx` turns on
+/// the `log` feature of `tracing`, and with it every log line also builds a record for the `log`
+/// crate on the stack of the function that writes the line.
+fn log_a_code_given(status: StatusCode, error: ApiError) {
+    debug!(
+        status = status.as_u16(),
+        code = error.code(),
+        "an error answer did not come from the error type and was given a code"
+    );
 }
 
 #[cfg(test)]

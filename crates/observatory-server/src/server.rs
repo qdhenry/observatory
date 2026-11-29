@@ -144,7 +144,7 @@ where
     S: Future<Output = StopSignal> + Send + 'static,
 {
     let address = listener.local_addr()?;
-    info!(%address, version = VERSION, "listening");
+    log_listening(address);
 
     // The channel carries no value. Its sender is dropped when the stop begins, and that
     // wakes the receiver, which starts the clock on the open requests.
@@ -163,12 +163,29 @@ where
     // `axum::serve` alone waits for open requests without an end. The second branch is the end.
     tokio::select! {
         served = axum::serve(listener, app).with_graceful_shutdown(begin_stop).into_future() => served?,
-        () = out_of_time => {
-            warn!(waited_ms = millis(grace), "requests were still open when the time to finish ran out; they are cut off");
-        }
+        () = out_of_time => log_cut_off(grace),
     }
-    info!("stopped");
+    log_stopped();
     Ok(())
+}
+
+// The three log lines of `serve` are functions of their own to keep the frame of `serve` small.
+// `sqlx` turns on the `log` feature of `tracing`, and with it every log line also builds a record
+// for the `log` crate on the stack of the function that writes the line.
+
+/// The `listening` line, with the address that the server really bound.
+fn log_listening(address: SocketAddr) {
+    info!(%address, version = VERSION, "listening");
+}
+
+/// The warning when open requests were cut off after `grace`.
+fn log_cut_off(grace: Duration) {
+    warn!(waited_ms = millis(grace), "requests were still open when the time to finish ran out; they are cut off");
+}
+
+/// The `stopped` line, the last one.
+fn log_stopped() {
+    info!("stopped");
 }
 
 /// A duration in whole milliseconds, for a log field.

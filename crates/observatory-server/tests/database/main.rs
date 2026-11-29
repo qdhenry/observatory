@@ -1,0 +1,16 @@
+//! The database tests: the twelve tables of the first migration, the rights of the two roles,
+//! and the steps that prepare the database and run the migrations.
+//!
+//! They need a PostgreSQL server. Run them with `./scripts/with-test-database.sh cargo test`,
+//! which starts a throwaway PostgreSQL 19 and sets the one variable they read
+//! (`OBSERVATORY_TEST_DATABASE_URL`). Without it, each of these tests fails with a sentence
+//! that says so. The other test programs of the crate need no database.
+//!
+//! The tests are one program, so that they run in parallel and share `support` whole. Each test
+//! gets a database of its own, which is dropped when the test ends (see `cleanup`).
+
+mod cleanup;
+mod rights;
+mod setup;
+mod support;
+mod tables;

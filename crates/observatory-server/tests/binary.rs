@@ -303,7 +303,12 @@ fn healthz_on(stream: &mut TcpStream) {
     let mut answer = Vec::new();
     let mut buffer = [0_u8; 512];
     while !answer.ends_with(b"{\"status\":\"ok\"}") {
-        let read = stream.read(&mut buffer).expect("the server answers in time");
+        let read = match stream.read(&mut buffer) {
+            // A signal that reaches this process cuts a read short. That is not an answer
+            // and not a failure, so the read is tried again.
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            read => read.expect("the server answers in time"),
+        };
         assert_ne!(read, 0, "the server closed the connection before it answered");
         answer.extend_from_slice(buffer.get(..read).unwrap_or_default());
     }

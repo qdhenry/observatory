@@ -20,6 +20,9 @@ related:
   - "[[install-and-claim-technical-choices]]"
   - "[[server-skeleton]]"
   - "[[observatory-server]]"
+  - "[[database-and-the-gate]]"
+  - "[[database-choices]]"
+  - "[[database]]"
 tags:
   - server
   - architecture
@@ -72,3 +75,7 @@ Build the server skeleton on these ten choices.
 - The container file of the install (step B2) must set the time a container gets to stop to at least 10 seconds. Docker Desktop on Q's Mac killed the container after about 3 seconds without that setting, before the server had finished.
 - The server sets no limit on how long a client may take to send its request. The https front does. The server must not face the internet without it.
 - The work is recorded in [[server-skeleton]], and the part is described in [[observatory-server]].
+- Found in step A4 on 2026-11-29 ([[database-and-the-gate]]). These are recorded as found, not decided; the choices above are unchanged, and Q is asked about the first two separately:
+  - Choice 1 says nothing is read from environment variables. The database library, `sqlx`, takes the defaults of its connect options from twelve `PG*` variables, and cannot make options without reading them. The server's `db` module sets every value it can over them; `PGHOSTADDR` and `PGOPTIONS` still count. Today `serve` does not reach that code, so the program reads no variable yet. Once `serve` connects to the database (step C2), it will. See [[database]] and choice 39 of [[database-choices]].
+  - Choice 6 says `/readyz` answers 503 "from step A4 when the database cannot be reached". Step A4 did not wire the database into `serve`, so `/readyz` checks no database yet. The check moves to step C2, which gives `serve` its pool.
+  - The first consequence above names A4 for the database's key in the settings file. That key moves to step C1.

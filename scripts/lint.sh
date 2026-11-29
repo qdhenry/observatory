@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The back-end gate. Run it from anywhere before a commit; CI runs the same file.
-# It needs three things. rustup: rust-toolchain.toml pins the compiler, clippy and
+# It needs four things. rustup: rust-toolchain.toml pins the compiler, clippy and
 # rustfmt. cargo-deny, at the version pinned below. Python 3.11 or newer, for the
-# suppression check and the licence check.
+# suppression check, the licence check and the self-tests of the scripts. Docker, running:
+# the tests run against a throwaway PostgreSQL 19 in Docker (scripts/with-test-database.sh).
 # `--locked` makes each step fail when Cargo.lock is out of date, so every run
 # checks the same dependency versions.
 set -euo pipefail
@@ -16,6 +17,14 @@ cd -- "$(dirname -- "$0")/.."
 CARGO_DENY_VERSION="0.22.2"
 
 step() { printf '\n==> %s\n' "$*"; }
+
+step "Docker is running"
+# The tests need a database, and the gate starts one in Docker. This check comes first, so
+# that without Docker the gate says so at once, and not after the minutes that clippy takes.
+# When Docker is not running, the person reads: "Start Docker, then run the gate again."
+# The check also fetches the PostgreSQL image on the first run, here in the open, and removes
+# the stopped test databases that runs killed earlier left behind.
+scripts/with-test-database.sh --gate --check
 
 step "Every crate root forbids unsafe code"
 missing=$(find crates \( -path '*/src/lib.rs' -o -path '*/src/main.rs' -o -path '*/src/bin/*.rs' \) \
@@ -76,6 +85,11 @@ step "Docs"
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --document-private-items --all-features
 
 step "Tests"
-cargo test --locked --workspace --all-features
+# The self-test proves that the script below removes its server after success, after a failure and after a signal, and that it passes the command's exit status on.
+# With --gate, a Docker that stopped meanwhile gets the one sentence above, and no test runs.
+python3 -I scripts/tests/test_with_test_database.py --gate
+# The database tests need a PostgreSQL server. The script starts a throwaway one in Docker,
+# gives the tests its address in OBSERVATORY_TEST_DATABASE_URL, and removes it afterwards.
+scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features
 
 printf '\nThe gate passed.\n'

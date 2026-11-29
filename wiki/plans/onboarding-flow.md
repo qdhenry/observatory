@@ -6,11 +6,12 @@ status: in-progress
 owner:
 target-date:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
 related:
   - "[[install-and-claim]]"
+  - "[[database-and-the-gate]]"
   - "[[install-and-claim-decisions]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
@@ -39,7 +40,7 @@ tags:
 | Screens | S18, S19 and S20 are in the live prototype, and the unified app opens on setup. |
 | Checks | 68 of 68 views pass: every step, light and dark, 1440 and 390 wide. Was 64 of 64 until the unit home view was added on 2026-11-28. |
 | Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
-| Code | No product code yet. `app/` is still the NSH starter. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Its first step, the licence check in the gate, was done on 2026-11-28. Was "None" until then. |
+| Code | No product feature yet. The server starts, answers two health addresses, and has its first database tables, which only its tests use so far. `app/` is still the NSH starter. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Steps A1 to A4 of it are done by 2026-11-29, the last [[database-and-the-gate]]. Was "No product code yet ... Its first step, the licence check in the gate, was done on 2026-11-28" until 2026-11-29, and "None" before that. |
 
 Decisions: [[setup-and-onboarding-decisions]]. Intent: [[intent-first-release]]. Spec: [[functional-spec]].
 

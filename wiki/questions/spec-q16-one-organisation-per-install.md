@@ -6,11 +6,16 @@ status: open
 priority:
 owner:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - docs/spec/functional-spec.md
+  - crates/observatory-server/migrations/0001_install_and_claim.sql
 related:
   - "[[functional-spec]]"
+  - "[[install-and-claim]]"
+  - "[[database]]"
+  - "[[database-choices]]"
+  - "[[database-and-the-gate]]"
 tags:
   - spec-register
   - q16
@@ -28,6 +33,10 @@ Q16 in the functional spec's open-question register (document revision 97, expor
 Yes, since it is self-hosted first
 
 The spec says this default is used unless Q changes it. It is not recorded as decided.
+
+## Built on the default
+
+Found in step A4 of [[install-and-claim]] on 2026-11-29 ([[database-and-the-gate]]): the first migration holds one organisation per install, the spec's default. A unique index on a constant, `organisation_one_per_install`, refuses a second organisation, and only the table `person` has a column for the organisation ([[database]]). The choice is number 18 of [[database-choices]], which Q reviews before step D. If the answer to Q16 is "no", the tables change.
 
 ## Answer
 

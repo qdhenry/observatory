@@ -97,3 +97,11 @@
 
 - Created: `questions/firefox-in-the-first-release.md`
 - Updated: `plans/install-and-claim.md` (related, open questions), `questions/nsh-passkey-user-activation.md`, `_index.md`
+
+## 2026-11-29 — work — Database and the gate (phase 2, step A4)
+
+- Created: `work/database-and-the-gate.md`, `decisions/database-choices.md` (proposed: 60 choices in seven groups; Q reviews them before step D), `components/database.md`, `components/back-end-gate.md`, `questions/audit-record-where-it-came-from.md`, `questions/where-the-reset-code-is-stored.md`, `questions/where-the-passkey-ceremony-state-lives.md`, `questions/where-sign-in-wrong-tries-are-counted.md`
+- Updated: `plans/install-and-claim.md` (A4 ticked and linked; notes at A5, B2, B3, C1, C2, D1 to D4 and G1; verification, two new risks and two updated ones, and the open questions), `components/observatory-server.md` (the `db` module, its crates, the environment, known issues), `decisions/install-and-claim-technical-choices.md` (choices 3 and 8 built), `decisions/install-and-claim-decisions.md` (decision 4 built), `decisions/server-skeleton-choices.md` (dated notes on choices 1 and 6, found and not decided), `decisions/ci-paused-on-github.md` (the stand-in container is Linux for arm64 on Q's Mac; x86-64 is owed to the first run on GitHub's runner), `questions/spec-q16-one-organisation-per-install.md` (the schema holds one organisation, the spec's default), `work/server-skeleton.md`, `work/licence-check-in-the-gate.md`, `work/security-advisories-ci-job.md`, `plans/onboarding-flow.md` (the where-it-stands table), `_index.md`
+- Q's decisions of 2026-11-29: the test code may drop its own test databases; the step's choices stay proposed until before step D.
+- Verification: the full gate passed on Q's Mac and in an `ubuntu:24.04` container on Linux for arm64. x86-64 is not proven: an x86-64 container on the Mac runs under an emulator, where two older tests of step A3 fail for reasons of the emulator.
+- Outside the wiki: the server crate gained its first migration, the `db` module and 72 database tests; the gate gained `scripts/with-test-database.sh`, its helper and its self-test; `scripts/gate-in-linux.sh` is new; `scripts/lint.sh`, a test helper in `tests/binary.rs`, the CI workflow's comments, `README.md` and `CLAUDE.md` changed.
