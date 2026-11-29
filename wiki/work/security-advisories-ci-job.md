@@ -26,6 +26,7 @@ related:
   - "[[security-advisories-check]]"
   - "[[licence-check-in-the-gate]]"
   - "[[github-actions-startup-failure]]"
+  - "[[ci-paused-on-github]]"
 tags:
   - security
   - dependencies
@@ -90,5 +91,6 @@ None. The work has no plan step; Q's decision defines it.
 
 ## Follow-ups
 
+- The job does not run while CI is paused (Q's decision of 2026-11-28, [[ci-paused-on-github]]). Until CI is back, run `cargo-deny --locked --workspace check advisories` by hand when dependencies change.
 - A failed daily run means a dependency needs an update, even when nobody changed the repository. GitHub sends the failure to the person who last changed the schedule.
 - When phase 2 adds its crates (steps A3 and A4), the first runs may fail on advisories that already exist for them. Each is fixed by an update, or ignored with a reason and Q's agreement.

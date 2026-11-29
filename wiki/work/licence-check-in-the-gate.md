@@ -34,6 +34,7 @@ related:
   - "[[dependency-licences-and-advisories]]"
   - "[[security-advisories-ci-job]]"
   - "[[github-actions-startup-failure]]"
+  - "[[ci-paused-on-github]]"
 tags:
   - licence
   - gate
@@ -111,6 +112,7 @@ Not verified: the workflow on GitHub's own runner. The push of `32b564f` started
   - [[licence-texts-in-what-we-ship]]: step B3 generates the file with the other licences' texts.
   - [[security-advisories-check]]: a separate CI job, built the same day ([[security-advisories-ci-job]]).
 - Step A4: give `sqlx` no TLS feature, or a `-native-roots` one. Step F1: leave the `format` feature of `ts-rs` off.
+- CI on GitHub is paused since 2026-11-28 by Q's decision ([[ci-paused-on-github]]). The gate on the developer's machine is the check, and the workflow has still never run on GitHub's own runner.
 - Known limit: a line in `deny.toml` for a crate that offers MPL-2.0 beside another allowed licence (for example `MIT OR MPL-2.0`) is accepted, and the notices then name a crate that did not need MPL-2.0. The line is not needed for such a crate, so do not add one.
 - Known limit: the check trusts the licence a crate states. A person who can change files in the repository can also change the gate; review is the defence.
 - `scripts/tests/.gitignore` repeats the `__pycache__/` entry of the root `.gitignore`. A shell guard on Q's machine refuses to delete a file of that name, so it stays until someone deletes it by hand.

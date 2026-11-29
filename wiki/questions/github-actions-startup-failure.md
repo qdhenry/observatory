@@ -17,6 +17,7 @@ related:
   - "[[install-and-claim]]"
   - "[[licence-check-in-the-gate]]"
   - "[[security-advisories-ci-job]]"
+  - "[[ci-paused-on-github]]"
 tags:
   - ci
   - github
@@ -62,6 +63,8 @@ Found on 2026-11-28 on the run's page, read in Q's signed-in browser. GitHub's o
 So the cause is the billing of the GitHub account that owns the repository, and not the workflow files. Either a payment failed, or the spending limit for Actions is reached.
 
 Only Q can clear it, under "Billing & plans" in the account's settings. CI stays blocked until then. After that, start "Security advisories" by hand and re-run "Rust gate"; the first passing runs are the proof on GitHub's own runner that [[licence-check-in-the-gate]] and [[security-advisories-ci-job]] still lack.
+
+Q then decided, the same day, to pause CI on GitHub and work with the local gate until CI is wanted again: [[ci-paused-on-github]]. The billing still has to be cleared before CI is turned on.
 
 The run for the push itself shows no message. Its page says only "BuildFailed" and "The workflow file could not be found", because GitHub made no run for either workflow.
 

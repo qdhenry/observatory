@@ -28,6 +28,7 @@ Run these from the repository root.
 - Back end: `cargo build`, `cargo test`, `cargo run -p observatory-server`.
 - Back end checks: `./scripts/lint.sh`. It must pass before a commit. It runs the licence check, clippy, the format check, the doc build and the tests, all with warnings as errors. It needs cargo-deny at the version the script pins, and Python 3.11 or newer. CI runs the same script (`.github/workflows/rust.yml`).
 - Security advisories: `cargo-deny --locked --workspace check advisories`. It is not part of the gate, because it needs the network. A separate CI job (`.github/workflows/advisories.yml`) runs it when `Cargo.lock` changes and once a day. Its rules are in the `[advisories]` table of `deny.toml`. Do not add an advisory to `ignore` without a reason and Q's agreement.
+- **CI is paused.** Q had CI switched off on GitHub on 2026-11-28, until Q says to turn it on again. The gate on your own machine is the check, and a step whose check names CI is checked locally, in an `ubuntu:24.04` container where it needs Linux. Do not turn CI on again without Q's word. It is off in GitHub's settings, not in the workflow files; `wiki/decisions/ci-paused-on-github.md` has the three commands that turn it on. While it is off, run the advisories check by hand when dependencies change.
 - Front end: `nsh run app` (macOS window with hot reload), `nsh run app --target web`, `nsh check app` (type check), `nsh test app`.
 
 ## Conventions

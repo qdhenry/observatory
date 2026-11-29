@@ -40,6 +40,7 @@ related:
   - "[[dependency-licences-and-advisories]]"
   - "[[security-advisories-ci-job]]"
   - "[[github-actions-startup-failure]]"
+  - "[[ci-paused-on-github]]"
 tags:
   - onboarding
   - first-release
@@ -229,6 +230,7 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 
 ## Verification
 
+- **CI is paused** since 2026-11-28 by Q's decision ([[ci-paused-on-github]]). Until Q turns it on again, every check below that names CI is run on the developer's machine, in an `ubuntu:24.04` container where it needs Linux. This concerns A4, B4, G1 and check 2.1.
 - **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]).
 - **The app:** `nsh check app` and `nsh test app` pass.
 - **Check 2.1:** B4 in CI on every change, and B5 once by hand on a real server.
@@ -249,6 +251,7 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 | This is the first real NSH build, and the prototype was never checked against NSH | Screens may differ from the prototype | F5 compares them at two widths and two themes |
 | New crates under the strict lint gate | Steps take longer than estimated | The estimates include documentation for every public item; each step ends with the gate |
 | The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start |
+| CI is paused | A fault that shows only on GitHub's runner stays hidden, and nothing checks a commit that skipped the local gate | Q's decision ([[ci-paused-on-github]]). The gate runs before every commit. Linux-only checks run in a container. The first runs after CI returns must pass before the first release |
 | One passkey on one device | A lost device locks out the only admin | `observatory reset-admin`; phase 3 adds the recovery kit and other admins |
 | A crate the plan needs has a licence outside the list | The gate fails as soon as the crate is added | A trial in A1 checked the plan's crates. One had no way around, and Q added its licence to the list ([[zlib-licence-for-foldhash]]). Two more are avoided by feature choices, noted at A4 and F1 |
 
@@ -258,7 +261,7 @@ Open questions:
 - [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
 - [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
 - [[repository-public-date]] decides when the one command can download from a public address.
-- [[github-actions-startup-failure]] blocks every check that needs CI (A4, B4, G1). Since the push of step A1 on 2026-11-28, GitHub starts no workflow run for the repository. The reason, found the same day: the GitHub account's billing (a failed payment or a reached spending limit). Q clears it under "Billing & plans".
+- [[github-actions-startup-failure]] blocked every check that needs CI (A4, B4, G1) until Q paused CI on 2026-11-28 ([[ci-paused-on-github]]); those checks now run locally. Since the push of step A1 on 2026-11-28, GitHub starts no workflow run for the repository. The reason, found the same day: the GitHub account's billing (a failed payment or a reached spending limit). Q clears it under "Billing & plans".
 - [[zlib-licence-for-foldhash]] was found in A1 and blocked A4. Q answered it on 2026-11-28: the zlib licence joins the list.
 - [[licence-texts-in-what-we-ship]] was found in A1. Q answered it on 2026-11-28: step B3 generates the file.
 - [[security-advisories-check]] was found in A1. Q answered it on 2026-11-28: a separate CI job, built the same day ([[security-advisories-ci-job]]).

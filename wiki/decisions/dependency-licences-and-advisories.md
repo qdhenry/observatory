@@ -25,6 +25,7 @@ related:
   - "[[licence-texts-in-what-we-ship]]"
   - "[[security-advisories-check]]"
   - "[[security-advisories-ci-job]]"
+  - "[[ci-paused-on-github]]"
 tags:
   - licence
   - dependencies
@@ -64,4 +65,5 @@ Step A1 of [[install-and-claim]] put a licence check into the gate ([[licence-ch
 - `deny.toml`, the rule in `CLAUDE.md` and the self-test of the licence check each name the zlib licence. Step A4 is no longer blocked.
 - Step B3 grows by about half a day and adds one tool to the build, such as `cargo-about`.
 - CI gains a second workflow, built the same day: [[security-advisories-ci-job]]. A failed daily run means a dependency needs an update, even when nobody changed the repository.
+- Decision 3 is built, and its job is switched off for now: Q paused CI on GitHub the same day ([[ci-paused-on-github]]). The check runs by hand until CI is back.
 - The zlib licence asks that changed source versions are marked as changed. Observatory uses its crates unchanged.

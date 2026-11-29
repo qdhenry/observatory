@@ -13,7 +13,7 @@ This repository is the starting point. It builds and runs, and it has no Observa
 | `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the NSH starter counter. |
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (22 screens and the unified app). |
-| `scripts/lint.sh` | The back-end gate. CI runs the same script. |
+| `scripts/lint.sh` | The back-end gate. CI runs the same script when CI is on. |
 | `deny.toml` | The rules for every dependency: the licences it may use, which the gate checks, and the known security advisories, which a separate CI job checks. |
 | `THIRD-PARTY-NOTICES.md` | Names each dependency under MPL-2.0 and where its source is. `scripts/check_licences.py` writes it. |
 | `intent/` | One `intent.md` per change: what is wanted, why, and under which constraints. |
@@ -38,12 +38,14 @@ Run these from the repository root.
 | Test the back end | `cargo test` |
 | Check the back end before a commit (licences, lints, format, docs, tests) | `./scripts/lint.sh` |
 | Rewrite `THIRD-PARTY-NOTICES.md` after an MPL-2.0 crate is added to `deny.toml` or changes version | `python3 -I scripts/check_licences.py --write-notices` |
-| Check the dependencies for known security advisories. This needs the network. CI runs it on every change to `Cargo.lock` and once a day | `cargo-deny --locked --workspace check advisories` |
+| Check the dependencies for known security advisories. This needs the network. When CI is on, it runs this on every change to `Cargo.lock` and once a day | `cargo-deny --locked --workspace check advisories` |
 | Format the back end | `cargo fmt --all` |
 | Run the front end in a macOS window, with hot reload | `nsh run app` |
 | Run the front end in a browser | `nsh run app --target web` |
 | Type check the front end | `nsh check app` |
 | Test the front end | `nsh test app` |
+
+CI on GitHub is paused since 2026-11-28, until Q turns it on again. Both workflows are switched off in the repository's settings, and the files in `.github/workflows/` are unchanged. Until then, run the gate on your own machine, and the advisories check when dependencies change. See [wiki/decisions/ci-paused-on-github.md](wiki/decisions/ci-paused-on-github.md).
 
 ## Design sources
 

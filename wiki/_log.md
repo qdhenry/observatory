@@ -70,3 +70,9 @@
 ## 2026-11-28 — question — The CI startup failure is the GitHub account's billing
 
 - Updated: `questions/github-actions-startup-failure.md` (answered: GitHub's message names failed payments or the spending limit; Q clears it), `plans/install-and-claim.md`, `work/licence-check-in-the-gate.md`, `work/security-advisories-ci-job.md`, `_index.md`
+
+## 2026-11-28 — decision — Q paused CI on GitHub
+
+- Created: `decisions/ci-paused-on-github.md` (accepted)
+- Updated: `plans/install-and-claim.md` (verification, one risk, the open questions list), `questions/github-actions-startup-failure.md`, `work/licence-check-in-the-gate.md`, `work/security-advisories-ci-job.md`, `decisions/dependency-licences-and-advisories.md`, `_index.md`
+- Outside the wiki: Actions is disabled for the repository in GitHub's settings, and both workflows are disabled. The workflow files are unchanged. `CLAUDE.md` and `README.md` say that CI is paused.

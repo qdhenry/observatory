@@ -3,15 +3,16 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-28
-**Total Pages**: 57
+**Total Pages**: 58
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (5)
+## Decisions (6)
 
+- [[ci-paused-on-github|CI on GitHub is paused until Q turns it on again]] — Actions is off for the repository since 2026-11-28; the local gate is the check; three commands turn it on · accepted
 - [[dependency-licences-and-advisories|Dependencies: Q's decisions of 2026-11-28 on zlib, licence texts and security advisories]] — The zlib licence joins the list, the image build generates the licence texts, a separate CI job checks advisories · accepted
 - [[install-and-claim-decisions|Install and claim: Q's decisions of 2026-11-28]] — https, lost passkey, desktop timing, the gate's database, MPL-2.0, vault timing · accepted
 - [[install-and-claim-technical-choices|Install and claim: technical choices]] — Fifteen choices for phase 2, accepted by Q · accepted
