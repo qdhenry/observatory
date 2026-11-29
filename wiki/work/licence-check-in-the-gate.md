@@ -93,7 +93,7 @@ Not committed when this page was written; the commit that adds this page carries
 
 - **After the push.** The steps of `rust.yml` were run once more in the container from commit `32b564f`, with the install script in its final place: the checksum matched, and the gate passed.
 
-Not verified: the workflow on GitHub's own runner. The push of `32b564f` started no run at all. GitHub ends every run of this repository with "startup failure", also a re-run of the run that passed for the commit before, so the cause is outside these files: [[github-actions-startup-failure]].
+Not verified: the workflow on GitHub's own runner. The push of `32b564f` started no run at all. GitHub ends every run of this repository with "startup failure", also a re-run of the run that passed for the commit before, so the cause is outside these files. It is the GitHub account's billing: [[github-actions-startup-failure]].
 
 ## Deviations from the plan
 

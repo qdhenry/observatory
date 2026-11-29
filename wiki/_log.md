@@ -66,3 +66,7 @@
 
 - Created: `questions/github-actions-startup-failure.md` (open, P1)
 - Updated: `work/licence-check-in-the-gate.md` and `work/security-advisories-ci-job.md` (verification after the push: a container run from commit `32b564f` passed; GitHub's own runner is not verified), `plans/install-and-claim.md` (the open questions list), `_index.md`
+
+## 2026-11-28 — question — The CI startup failure is the GitHub account's billing
+
+- Updated: `questions/github-actions-startup-failure.md` (answered: GitHub's message names failed payments or the spending limit; Q clears it), `plans/install-and-claim.md`, `work/licence-check-in-the-gate.md`, `work/security-advisories-ci-job.md`, `_index.md`

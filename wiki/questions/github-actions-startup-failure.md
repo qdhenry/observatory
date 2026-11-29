@@ -2,7 +2,7 @@
 title: "Why does GitHub refuse to start any workflow run for this repository?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-11-28
@@ -54,4 +54,14 @@ Until it is cleared, the Linux proof is a container: the steps of both workflows
 A side effect of the diagnosis: the re-run changed the recorded result of the run for `6ddf136` from success to startup failure. The commit itself passed.
 
 ## Answer
+
+Found on 2026-11-28 on the run's page, read in Q's signed-in browser. GitHub's own words, in the "Annotations" box of the run that was started by hand:
+
+> The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.
+
+So the cause is the billing of the GitHub account that owns the repository, and not the workflow files. Either a payment failed, or the spending limit for Actions is reached.
+
+Only Q can clear it, under "Billing & plans" in the account's settings. CI stays blocked until then. After that, start "Security advisories" by hand and re-run "Rust gate"; the first passing runs are the proof on GitHub's own runner that [[licence-check-in-the-gate]] and [[security-advisories-ci-job]] still lack.
+
+The run for the push itself shows no message. Its page says only "BuildFailed" and "The workflow file could not be found", because GitHub made no run for either workflow.
 

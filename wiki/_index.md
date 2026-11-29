@@ -37,7 +37,7 @@ _None yet._
 
 ## Questions (43)
 
-- [[github-actions-startup-failure|Why does GitHub refuse to start any workflow run for this repository?]] · open
+- [[github-actions-startup-failure|Why does GitHub refuse to start any workflow run for this repository?]] · answered
 - [[zlib-licence-for-foldhash|May dependencies use the zlib licence, which sqlx needs through foldhash?]] · answered
 - [[licence-texts-in-what-we-ship|Where do the licence texts of our dependencies go in what we ship?]] · answered
 - [[security-advisories-check|Should CI also check dependencies for known security advisories?]] · answered
