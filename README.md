@@ -2,16 +2,16 @@
 
 Observatory is a self-hosted platform for AI-native business operations. A business unit describes a process in plain words, Observatory turns it into rules that AI agents run, and every run is logged, explainable and governed by an admin.
 
-The first features are being built, from the plan in [wiki/plans/install-and-claim.md](wiki/plans/install-and-claim.md). Today one command installs Observatory from files that this repository builds: the host tool `observatory` checks the server, writes the install's files, starts the containers, and prints the address and the first setup code. The server serves the app, makes and checks the setup code that claims a fresh install, gives a claim ticket for a correct code, and tells the browser where setup stands. The app has its shell, with placeholder screens; a fresh install lands on step 1. Creating the first account and signing in come next.
+The first features are being built, from the plan in [wiki/plans/install-and-claim.md](wiki/plans/install-and-claim.md). Today one command installs Observatory from files that this repository builds: the host tool `observatory` checks the server, writes the install's files, starts the containers, and prints the address and the first setup code. The server serves the app, makes and checks the setup code that claims a fresh install, gives a claim ticket for a correct code, creates the first org admin's account with a passkey, which claims the install and signs the person in, and tells the browser where setup stands. The app has its shell and step 1's form, where a person types the setup code. The other screens, step 2's among them, are placeholders, so the first account can be created through the API only. A fresh install lands on step 1. Step 2's screen, signing in and the reset come next.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `crates/` | The Rust back end. One Cargo workspace, one crate per folder. |
-| `crates/observatory-server/` | The server crate. `observatory-server serve` answers `/healthz`, `/readyz`, `GET /api/v1/status`, `POST /api/v1/setup/claim` and `GET /api/v1/setup`, and serves the web app from the folder that the setting `web_app` names; `observatory-server admin` prepares and migrates the database and makes a setup code; `healthcheck` and `status` ask the running server. `settings.example.toml` in that folder shows the settings file. |
+| `crates/observatory-server/` | The server crate. `observatory-server serve` answers `/healthz`, `/readyz`, `GET /api/v1/status`, `POST /api/v1/setup/claim`, `GET /api/v1/setup`, `POST /api/v1/setup/account/options` and `POST /api/v1/setup/account` (the first account, with a passkey), and serves the web app from the folder that the setting `web_app` names; `observatory-server admin` prepares and migrates the database and makes a setup code; `healthcheck` and `status` ask the running server. `settings.example.toml` in that folder shows the settings file. |
 | `crates/observatory-cli/` | The host tool, the program `observatory`. `observatory install` checks a Linux server with Docker, writes the install's files into `/etc/observatory/`, starts the containers, and prints the address and the first setup code. `observatory status` says what runs; `observatory setup-code` makes a new code. `reset-admin` is not built yet. |
-| `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the setup shell: theme, wording, the client of the server, and placeholder screens. `app/api/generated/` holds TypeScript types made from the server's Rust types. |
+| `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the setup shell (theme, wording, the client of the server), step 1's form, and placeholder screens for the rest. `app/api/generated/` holds TypeScript types made from the server's Rust types. `app/ui/TextField.tsx` is the field that every form uses. `app/api/setup-code-reading.json` says how a typed setup code is read; the server's tests and the app's both check it. |
 | `deploy/` | The build of what a company installs. `deploy/Dockerfile` makes the server image, the host tool for Linux on x86-64 and arm64, and `THIRD-PARTY-LICENCES.txt`; `deploy/build.sh` writes them into `target/deploy/`, with an images file and `SHA256SUMS`. |
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (22 screens and the unified app). |
@@ -22,7 +22,7 @@ The first features are being built, from the plan in [wiki/plans/install-and-cla
 | `scripts/test-install.sh` | The install test: builds the files, installs a local trial from them, checks it through the front, and takes it down. |
 | `scripts/with-test-database.sh` | Runs a command beside a throwaway PostgreSQL 19 in Docker, and removes the server afterwards. The gate runs the tests with it. `scripts/with-test-database.py` beside it does the parts that bash cannot do well. |
 | `deny.toml` | The rules for every dependency: the licences it may use, which the gate checks, and the known security advisories, which a separate CI job checks. |
-| `THIRD-PARTY-NOTICES.md` | Names each dependency under MPL-2.0 and where its source is. `scripts/check_licences.py` writes it. |
+| `THIRD-PARTY-NOTICES.md` | Names each dependency under MPL-2.0 and where its source is: today the six crates of the passkey library, `webauthn-rs`. `scripts/check_licences.py` writes it. |
 | `intent/` | One `intent.md` per change: what is wanted, why, and under which constraints. |
 | `wiki/` | The project wiki: plans, decisions, work done and open questions. New plans go in `wiki/plans/`. |
 | `plans/` | The plans written before the wiki existed. Kept for its history. |

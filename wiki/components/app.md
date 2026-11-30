@@ -8,8 +8,12 @@ paths:
   - scripts/check_generated_types.py
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
+  - app/setup/SetupCodeScreen.tsx
+  - app/ui/TextField.tsx
+  - app/ui/Sentence.tsx
+  - app/api/setup-code-reading.json
   - app/App.tsx
   - app/nsh.json
   - app/testing/nsh.json
@@ -32,6 +36,12 @@ sources:
   - scripts/check_generated_types.py
   - crates/observatory-server/src/lib.rs
 related:
+  - "[[first-admin-after-the-claim]]"
+  - "[[setup-code-screen]]"
+  - "[[setup-code-screen-choices]]"
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-account-choices]]"
+  - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"
   - "[[app-shell]]"
   - "[[app-shell-choices]]"
@@ -64,11 +74,12 @@ tags:
 
 The app is what a person sees: setup, sign-in, and later every screen of Observatory. It is one NSH app, written in TSX, that runs in the browser and as a macOS app (`PRODUCT.md`, [[product-facts]]). In an install the server serves the browser app at its root, on the API's own address, since step B3 ([[images-and-start]], [[observatory-server]]). Was "the server will serve the browser app on the API's own address (step B3)" until 2026-11-29.
 
-Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]).
+Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]).
 
 ## Responsibilities
 
-- Ask the server where setup stands, and open the matching screen. The four landing screens are placeholders that steps F2 to F5 fill.
+- Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2; the other three landing screens are placeholders that steps F3 to F5 fill. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
+- Take the setup code, and send it as the server reads it (step F2).
 - Hold every sentence a person reads, and turn the server's error codes into sentences.
 - Call the server through one client, whose every request ends in one of six outcomes.
 - Carry the theme, light and dark, and the two fonts.
@@ -90,19 +101,22 @@ It deliberately does not:
 | `theme.json` | The design tokens, light and dark |
 | `wording.ts` | Every sentence a person reads |
 | `api/client.ts` | The one module that calls the server |
-| `api/claim.ts` | `getStatus` and `claim`, the calls of setup's first step |
+| `api/claim.ts` | `getStatus` and `claim`, the calls of setup's first step; since step F2 also `prepareCode`, `codeReading` and `LONGEST_TYPED` |
+| `api/setup-code-reading.json` | How a typed setup code is read: its characters and 51 cases, which the server's tests and the app's both check. Since 2026-11-30 |
 | `api/setupState.ts` | The reader of `GET /api/v1/setup`, the names of the ten steps, and the landing rules. It imports the generated `SetupState` (since step E1; was "The app's proposal for `GET /api/v1/setup`" until 2026-11-29) |
 | `api/generated/` | TypeScript types made from the server's Rust types. Never edited by hand |
 | `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen`, and the screens |
-| `ui/` | Buttons, the status line, moving the focus and announcing, the appearance, the fonts |
+| `ui/` | Buttons, the status line, moving the focus and announcing, the appearance, the fonts; since step F2 the field (`TextField.tsx`) and the sentence with a command (`Sentence.tsx`) |
 | `desktop/DesktopNotice.tsx` | The macOS app's notice |
 | `assets/fonts/` | DM Sans and DM Mono, with their licence texts |
 | `testing/` | Entries that only tests open, with an `nsh.json` of their own |
-| `*.test.ts`, `*.test.tsx` | The app's tests: 100 after step E1 on 2026-11-29 (was 93 after F1 the same day) |
+| `*.test.ts`, `*.test.tsx` | The app's tests: 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
 
 ### Theme and fonts
 
 The tokens are in `theme.json`: a light set and a dark set (background, foreground, card, primary, muted, accent, border, input, ring, heading, subtle, link, success, warning, the danger colours) and the radii. They are the prototype's design system, with the prototype's own contrast fixes: every text pair passes 4.5:1, and borders and the focus ring 3:1. Components use them through Tailwind classes. `PRODUCT.md` calls the prototype's system a starting point; a later identity replaces this one file.
+
+Since step F2 the main button, pressed, takes a token of its own, `primary-pressed`: `#1e40af` in the light set and `#1d4ed8` in the dark, 8.72:1 and 6.70:1 against its white text. Until 2026-11-30 it took `primary` at 80% over the card, which measured 4.44:1 in the light theme, under WCAG 2.2's 4.5:1. `config.test.ts` measures each fill in both themes.
 
 The app starts light. A "Dark theme" toggle in the bar switches, and the device keeps the choice.
 
@@ -117,9 +131,21 @@ Each has its `OFL.txt` beside it (`OFL-DMSans.txt`, `OFL-DMMono.txt`), under Q's
 
 `wording.ts` holds every sentence, in English, in plain words, with one word for one thing: "Observatory" is the product, "the server" is where it runs, "this page" is the app in the browser, "id" is the request's id, and "Try again" is the button. Every sentence of a failure names what to do.
 
-`errorSentences` has one sentence for each of the server's 13 error codes. Its type requires every code of the generated `ErrorCode`, so a code without a sentence fails `nsh check app`; `wording.test.ts` fails a sentence that does not name its fix. A code the app does not know gets a safe sentence that says to reload the page, with the request's id.
+`errorSentences` has one sentence for each of the server's 22 error codes (was 13 until 2026-11-30, when step D1 added nine for step 2). Its type requires every code of the generated `ErrorCode`, so a code without a sentence fails `nsh check app`; `wording.test.ts` fails a sentence that does not name its fix. A code the app does not know gets a safe sentence that says to reload the page, with the request's id.
 
 **To add an error code:** one line in the server's `ApiError`, then `python3 -I scripts/check_generated_types.py --write`, then one sentence in `errorSentences`.
+
+**The rules every sentence follows**, which `wording.test.ts` checks (since step F2):
+
+- A failure names its fix, in a sentence that starts with an action word (Press, Reload, Wait, Check, Open, Ask, Note, Search, Sign in, Run, Type).
+- One thing has one word: no "Observatory server", "the backend", "reply", "retry" or "identifier".
+- Whole, short sentences, without jargon such as "error code" or "request id"; no two failures read the same.
+- A label has one to three words; what is said while waiting ends in an ellipsis.
+- A sentence about a field names the form's button: "Continue" at step 1, "Create a passkey" (`words.account.send`) at step 2. A problem that trying again can help names "Try again"; one that it cannot does not.
+- A command to type stands between backticks, in pairs, and is `observatory` and a subcommand, such as `` `observatory setup-code` ``. `ui/Sentence.tsx` shows it in DM Mono.
+- A sentence promises nothing that is not built: `claimed_by_you` promises no sign-in, which step D2 builds.
+
+The nine sentences of step 2's codes (step D1) are written for step F3's form, under these rules ([[first-account-with-a-passkey]]).
 
 ### The client
 
@@ -138,7 +164,7 @@ It reads at most 64 KiB of a body. A reader that throws counts as a wrong shape.
 
 ### Generated types
 
-The server's request and answer types, and its error codes, are made into TypeScript by `ts-rs` 12 and kept in `app/api/generated/`: `Status.ts`, `ClaimRequest.ts`, `ClaimAnswer.ts`, `ErrorBody.ts`, `ErrorDetail.ts`, `ErrorCode.ts`, `SetupState.ts` (since step E1), `errorCodes.ts` (the list of every code, which a test writes), and `setupStateRows.ts` (the JSON of the four rows of `GET /api/v1/setup` as the server writes them, which a test writes, since step E1). The app reads the server's JSON through them, so a Rust field that is renamed fails `nsh check app`.
+The server's request and answer types, and its error codes, are made into TypeScript by `ts-rs` 12 and kept in `app/api/generated/`: `Status.ts`, `ClaimRequest.ts`, `ClaimAnswer.ts`, `ErrorBody.ts`, `ErrorDetail.ts`, `ErrorCode.ts`, `SetupState.ts` (since step E1), `AccountOptionsRequest.ts`, `AccountOptions.ts`, `AccountRequest.ts` and `AccountAnswer.ts` (since step D1; the passkey's options and credential are `Record<string, unknown>`), `errorCodes.ts` (the list of every code, which a test writes), and `setupStateRows.ts` (the JSON of the four rows of `GET /api/v1/setup` as the server writes them, which a test writes, since step E1). The app reads the server's JSON through them, so a Rust field that is renamed fails `nsh check app`.
 
 `ts-rs` is a dev-dependency of the server, and only its tests derive the types, so no program that ships holds it. A type takes part with one line:
 
@@ -192,12 +218,50 @@ Was, until 2026-11-29: "Claimed, signed in | The next open step; with none left,
 
 While it asks, the app shows a loading screen. When it cannot learn the state, it shows a problem screen with the sentence, the request's id on a line of its own, and "Try again". It asks again when the page is shown again, comes back from the browser's back and forward cache, or the computer wakes.
 
+### Step 1: the setup code
+
+`setup/SetupCodeScreen.tsx`, since step F2 ([[setup-code-screen]]). Its choices are proposed in [[setup-code-screen-choices]].
+
+**The form.** The heading "Enter your setup code", the line "Step 1 of 10. The install printed it on the server. It works for 24 hours, until the first account is made.", one field labelled "Setup code" with a hint, and one button, "Continue". The field takes what is typed or pasted as it is, shows it in DM Mono, and is not split into boxes. The return key sends too. One try runs at a time: while the server checks, the button reads "Checking…" and is busy, a line says "Checking the setup code…", the field is read-only, and nothing of the last answer stays on screen. The code goes in the body of one request, and nowhere else.
+
+| The answer | Shown | The focus |
+| --- | --- | --- |
+| Right | The field is emptied; the app asks again where setup stands and opens step 2 | Step 2's heading |
+| `setup_code_malformed`, `setup_code_wrong`, `setup_code_expired`; an empty field; more than the server reads; the same wrong code again | The error above the field, which is marked invalid and keeps the text | The field, its text selected |
+| `already_claimed` | The field is emptied; the sign-in, with a boxed note that says why the person is there | The sign-in's heading |
+| Any other | A problem under the field, which the button carries as its hint | The button |
+
+- **Read once.** A sentence is read by the focus coming to what it describes, or, where the focus is there already, by an announcement. A click on the button leaves the focus in the field in a browser, so a field's error after a click is announced. The last announcement is emptied once it no longer holds.
+- **"Try again" only where it can help:** after `busy`, `not_ready`, `internal`, `timeout`, no answer, or an answer that cannot be read. After any other problem the button keeps "Continue".
+- **A wrong code is not sent again unchanged.** After `setup_code_wrong`, the same code as the server would read it (`codeReading`) is not sent, and the field says so. Only the server's "wrong" arms this.
+- **A U.** A code with the letter U gets a sentence of its own: no code has it.
+- **A ticket the browser did not keep.** When the server took the code but the browser then holds no ticket, a problem says to allow cookies and type the code again.
+- **No step list.** The prototype's list of steps is not shown, because the server reports no state of a step; each screen's line says "Step N of 10.", from `SETUP_STEPS`.
+
+**The reading of a typed code is defined once**, in `api/setup-code-reading.json`: the alphabet, the most characters (64), the wide forms of ASCII, the white space, the format and default-ignorable characters, the dashes, and 51 cases. The server's tests check `SetupCode::read` against it, and the app's tests check `prepareCode` and `codeReading` against it, every code point, and random texts. `prepareCode` folds the text with NFKC and drops white space and the characters that show no letter; it refuses only an empty text and one longer than 64 characters. The server judges every other form. Since 2026-11-30 (the joining of steps D1 and F2) the server reads at least as widely as the app cleans ([[observatory-server]]).
+
+**The pieces later forms use** (`ui/`):
+
+| Piece | What it is |
+| --- | --- |
+| `TextField.tsx` | The one field of steps F2 to F4. Above the field: the label, the error when there is one, and the hint. Its name is the label; its description the error, then the hint; an error marks it invalid. The error is told in bold words, and the red border only adds colour. It takes `readonly`, `masked`, `maxLength`, `keyboardType` and `code`, and gives a screen `hasFocus` and `focusAndSelect` |
+| `Sentence.tsx` | A sentence of `wording.ts` whose command, between backticks, is shown in DM Mono without them; `plain` gives the sentence without them, for what is read out |
+| `Button.tsx` | `PrimaryButton` takes a node reference and a hint; pressed, it takes `primary-pressed` |
+| `ProblemMessage.tsx` | An alert unless the screen says otherwise; the request's id stands outside the alert |
+| `StatusLine.tsx` | A boxed form, for a note such as the sign-in's |
+
+**What NSH 0.7.2 cannot give a field**, as `TextField.tsx` records: a label tied to its input, as an HTML `<label>` is, so a click on the label does not move the focus; a pressable label, because NSH draws every view that takes presses as `role="button"`; a `name`, an `id` or a "required" state on an input. A form says in words which field may stay empty ([[what-to-report-to-nsh]]).
+
+**What a real install shows now.** A fresh install lands on this form. On 2026-11-30, in a real local install, it took the printed code typed in small letters with a space, and opened step 2, whose screen is still a placeholder (step F3). With the account made through the API ([[first-account-with-a-passkey]]), the page landed on the vault page with the company's name in the bar.
+
 ### Accessibility
 
 - Each screen moves the keyboard focus to its heading, which is a stop of Tab only until it loses the focus.
 - Loading and the result of "Try again" are said in a live region. "Try again" keeps its screen, its focus and its words, and says it is busy while it tries.
 - The company's name, up to 200 characters, wraps in its own column beside the toggle.
-- Contrast follows `PRODUCT.md`: every text pair passes 4.5:1. Text spacing does not: see Known issues.
+- Contrast follows `PRODUCT.md`: every text pair passes 4.5:1, and since step F2 the pressed main button too. Text spacing does not: see Known issues.
+- A form (since step F2) moves the focus to where the person acts next: an error of a field to the field, any other problem to the button that tries again. Each sentence is read once. A field reads its error before its hint.
+- The field and the button of step 1 are at least 44 points high at 390 and at 1440 points wide; a test holds it.
 
 ### Capabilities
 
@@ -207,7 +271,7 @@ The app that ships (`app/nsh.json`) grants no network host and no application ri
 
 The app's paths are relative to the page, and the claim cookie goes only to the page's own origin. NSH's development page (`nsh run app --target web`) has no proxy. So to run the app against a real server, put one proxy on one origin in front of both: the API's paths to `observatory-server`, every other path to NSH's development server. No helper for this is committed yet: [[dev-server-for-the-app]].
 
-Since step B3 an install gives the packaged app and the API on one origin, so the app can be seen against a real server without a proxy: `observatory install --local --dir <folder>` and a browser at the printed address ([[images-and-start]]). On 2026-11-29 a fresh local install landed on "Enter your setup code" (step 1's placeholder), and after the printed code was sent, on "Create your account" (step 2's placeholder). The packaged app is the last build, not hot reload. Was "Against a real server today the app shows "not found", because `GET /api/v1/setup` comes with step E1" until 2026-11-29.
+Since step B3 an install gives the packaged app and the API on one origin, so the app can be seen against a real server without a proxy: `observatory install --local --dir <folder>` and a browser at the printed address ([[images-and-start]]). On 2026-11-29 a fresh local install landed on "Enter your setup code" (step 1's placeholder), and after the printed code was sent, on "Create your account" (step 2's placeholder). On 2026-11-30 step 1 was its form, and took the printed code ([[setup-code-screen]]). The packaged app is the last build, not hot reload. Was "Against a real server today the app shows "not found", because `GET /api/v1/setup` comes with step E1" until 2026-11-29.
 
 ### Commands
 
@@ -233,6 +297,8 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - [[app-shell-choices]]: the 37 choices of step F1. Proposed; Q reviews them before step D.
 - [[company-name-before-sign-in]]: Q's decision of 2026-11-29: the name only for a signed-in browser.
 - [[setup-state-choices]]: the choices of step E1, among them the vault page for no open step and the problem for impossible first steps. Proposed; Q reviews them before step D.
+- [[setup-code-screen-choices]]: the 32 choices of step F2: the form, the reading of a typed code, the focus, the words, the field. Proposed, for review before phase 2 ends.
+- [[first-account-choices]]: the choices of step D1. The fields go with the options request (choice 32), which shapes step F3's form. Proposed.
 
 ## Known issues
 
@@ -243,7 +309,10 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - What NSH's browser runtime holds has no licence texts in what ships ([[licences-of-the-nsh-runtime]]).
 - Seen in a browser on 2026-11-29, on a real local install: the page asks for `/favicon.ico` and gets 404, and NSH's runtime logs "Unrecognized feature: 'web-share'". No content-policy violation was logged ([[images-and-start]]).
 - Development against a real server needs a proxy on one origin, which nobody has committed yet ([[dev-server-for-the-app]]).
-- The four landing screens are placeholders. Steps F2 to F5 build their forms.
+- Fixed in part on 2026-11-30 by step F2: step 1 is its form. Step 2, the sign-in and the vault page are still placeholders; steps F3 to F5 build them. The known issue read, until 2026-11-30: "The four landing screens are placeholders. Steps F2 to F5 build their forms."
+- NSH 0.7.2 keeps a pointer to a removed input with the text it held, keeps the last announcement in a live region, draws every pressable view as a button, and has no way to tie a label to an input, nor a `name`, `id` or "required" on one. The app works around what it can ([[what-to-report-to-nsh]]).
+- What no test reads was checked by hand in Chrome in step F2: the field's `aria-invalid`, the selection of its text, that a click on the button leaves the focus in the field, the button's hint, and what stays in the page's memory. A test named "(headless only)" proves nothing under `--target web`.
+- The prototype's list of setup's steps is not shown, until a server reports each step's state ([[setup-code-screen-choices]], choice 27).
 - The app id is still `com.example.observatory`. It is set before the app is packaged for release.
 - `nsh test app --target web` needs a Chrome, and has not been tried on Linux. The passkey button is unproven in Firefox ([[nsh-passkey-user-activation]]).
 - The test entries in `app/testing/` cannot load the fonts of `app/assets/`, because an app may import only files inside its own folder. Their texts use the system font.

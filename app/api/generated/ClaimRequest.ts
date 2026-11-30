@@ -7,7 +7,6 @@
  */
 export type ClaimRequest = { 
 /**
- * The setup code as the person typed it. Small letters, spaces, a missing hyphen and the
- * letters `O`, `I` and `L` in place of the digits `0` and `1` are all read as the code.
+ * The setup code as typed or pasted. Case, dashes, white space, invisible and wide characters do not matter.
  */
 code: string, };

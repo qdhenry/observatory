@@ -12,6 +12,8 @@ sources:
   - wiki/decisions/install-and-claim-technical-choices.md
   - wiki/plans/install-and-claim.md
 related:
+  - "[[setup-code-screen-choices]]"
+  - "[[setup-code-screen]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[claim-choices]]"

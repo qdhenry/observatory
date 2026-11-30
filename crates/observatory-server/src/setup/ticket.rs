@@ -119,7 +119,8 @@ impl ClaimCookie {
     }
 
     /// The value of the `set-cookie` header that makes the browser drop the cookie: the same name
-    /// and attributes, no value, and `Max-Age=0`. Step D1 may send it with the claim.
+    /// and attributes, no value, and `Max-Age=0`. The claim of step 2 sends it after its commit
+    /// ([`crate::setup::account`]).
     #[must_use]
     pub fn clear(self) -> HeaderValue {
         cookie::clear(self.name(), self.secure)

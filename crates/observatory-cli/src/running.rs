@@ -190,8 +190,9 @@ fn say_whether_claimed(
     Ok(())
 }
 
-/// The sentence after the claim, until a reset of the first org admin is built (step D4).
-pub const CLAIMED: &str = "The install is claimed already, so it takes no new setup code; its first org admin signs in with the passkey made at the claim, because this version of observatory cannot reset that admin yet.";
+/// The sentence after the claim, until a reset of the first org admin is built (step D4). It sends
+/// nobody to a sign-in, because step D2 builds that.
+pub const CLAIMED: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version of observatory.";
 
 /// `observatory setup-code`.
 ///

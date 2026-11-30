@@ -219,6 +219,11 @@ impl PublicAddress {
                 "{shown} is an IP address to a browser, and passkeys never work on one; give the install a host name, such as {PUBLIC_ADDRESS_EXAMPLE}"
             ));
         }
+        if !a_browser_keeps(&host) {
+            return Err(format!(
+                "{shown} has a host name that browsers do not take as it is written, such as a label \"xn--\" that is no name; give the install the host name that browsers show, such as {PUBLIC_ADDRESS_EXAMPLE}"
+            ));
+        }
         if !secure && host != "localhost" {
             return Err(format!(
                 "{shown} uses http, which only the local trial on one machine may, as \"http://localhost\"; use https"
@@ -316,6 +321,14 @@ fn shown(text: &str) -> String {
     } else {
         format!("\"{}\"", on_one_line(text))
     }
+}
+
+/// Whether the parser of URLs that browsers follow (the WHATWG URL Standard, as the crate `url` has
+/// it) takes the host name `host` as a domain and keeps it as it is. It refuses a label `xn--` that
+/// is no valid Punycode, such as `xn--a`, and changes one that is not in its plain form. A passkey's
+/// relying party must be the host exactly as the browser has it.
+fn a_browser_keeps(host: &str) -> bool {
+    webauthn_rs::prelude::Url::parse(&format!("https://{host}/")).is_ok_and(|url| url.domain() == Some(host))
 }
 
 /// Whether a browser reads the host name `host` as an IPv4 address: its last label is a number,

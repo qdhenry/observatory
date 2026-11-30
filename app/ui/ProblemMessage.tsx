@@ -1,9 +1,12 @@
 // What went wrong, in plain words, with what to do and, when an answer came, where to look in
 // the server's log.
 //
-// The message is an alert: a screen reader reads it as it appears, and again when its words
-// change. The screen that shows it moves the focus to its own heading (see `Screen`), so the
-// keyboard is where the person reads.
+// The sentence is an alert unless the screen says otherwise: a screen reader reads it as it
+// appears, and again when its words change. The request's id stands beside it, outside the alert:
+// each answer has an id of its own, and an id inside the alert would make the same sentence be
+// read again on every answer. A problem screen moves the focus to its own heading (see `Screen`).
+// The form of step 1 makes the message no alert: it moves the focus to its button, which the
+// problem describes, so the move itself reads it (see SetupCodeScreen.tsx).
 //
 // The id stands on a line of its own, in the monospaced font, as text that can be selected: a
 // triple click, or a long press on a phone, selects the whole id and nothing else.
@@ -11,6 +14,7 @@
 import { effect, Text, View } from "nsh";
 import { words } from "../wording";
 import { sayToScreenReader } from "./attention";
+import { plain, Sentence } from "./Sentence";
 
 interface ProblemMessageProps {
   /** What happened and what to do, from the wording file. */
@@ -20,16 +24,21 @@ interface ProblemMessageProps {
    * log. Leave it out when no answer came: then there is no id to give.
    */
   readonly answer?: { readonly requestId: string | null };
+  /** Whether the sentence is an alert, read by itself as it appears (the default). */
+  readonly alert?: boolean;
   readonly testID?: string;
 }
 
 export function ProblemMessage(props: ProblemMessageProps) {
-  effect(() => sayToScreenReader(props.sentence));
+  const alert = props.alert ?? true;
+  effect(() => {
+    if (alert) sayToScreenReader(plain(props.sentence));
+  });
   return (
-    <View role="alert" testID={props.testID} class="gap-2">
-      <Text web={{ element: "p" }} class="text-[15px] leading-normal text-danger-foreground">
-        {props.sentence}
-      </Text>
+    <View testID={props.testID} class="gap-2">
+      <View role={alert ? "alert" : undefined} testID="problem-sentence">
+        <Sentence text={props.sentence} class="text-[15px] leading-normal text-danger-foreground" />
+      </View>
       <If when={props.answer}>
         {(given) => (
           <If

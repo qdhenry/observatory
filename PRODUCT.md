@@ -91,6 +91,7 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record, wi
 - The recovery kit also holds a copy of the bundled vault's unlock key, because nothing else can open that vault if the server's key file is lost. It must be kept offline.
 - An install needs a real hostname and a certificate that browsers trust, because passkeys and single sign-on do not work without them. It gets a free public certificate by itself when it can. Otherwise the company supplies its own. One machine can try Observatory at localhost.
 - If the first org admin loses their passkey, a command on the server gives a one-time code to register a new one.
+- The first org admin may use a synced passkey, one that the phone or computer backs up and copies to the person's other devices. The audit log records whether it is. Q decided this on 2026-11-30.
 - The macOS app signs in through the browser. Until that is built, Observatory works in the browser only.
 - Setup fits companies of 20 to 500 people in 2 to 15 units. Screens are in English; answers can be in any language.
 
@@ -120,7 +121,7 @@ Absences that future work must not fabricate:
 - No customers, testimonials, case studies, benchmarks, pricing or press exist.
 - Every name, vendor and number in the prototype is sample data.
 - No logo or other brand asset for Observatory is in the repository.
-- The app in `app/` has only its setup shell: the theme, the wording, and placeholder screens for setup's steps, whose forms are not built. Was "still the NSH starter counter. No Observatory screen is built" until 2026-11-29.
+- The app in `app/` has its setup shell (the theme, the wording) and one form: step 1, where a person types the setup code. The other screens of setup, step 2's account and passkey among them, are placeholders whose forms are not built. Was "has only its setup shell: the theme, the wording, and placeholder screens for setup's steps, whose forms are not built" until 2026-11-30, and "still the NSH starter counter. No Observatory screen is built" until 2026-11-29.
 
 ## Product Principles
 

@@ -13,6 +13,10 @@ docker and get only one call wrong. Some tests run a copy of the script with one
 changed, such as a shorter time limit. One test runs the gate itself, which then stops at
 its first step.
 
+No outcome depends on how fast the machine is. A short time limit starts at the phase that
+its test is about, and the earlier phases keep the script's own limit. The tests of leftovers
+choose the time that Docker's clock tells the script, so the age of each container is known.
+
     python3 scripts/tests/test_with_test_database.py              run every test
     python3 scripts/tests/test_with_test_database.py -k signal    run the tests with that word
     python3 scripts/tests/test_with_test_database.py -v           name each test as it is reported
@@ -44,6 +48,7 @@ if sys.version_info < (3, 11):
 
 import base64
 import concurrent.futures
+import datetime
 import hashlib
 import hmac
 import json
@@ -60,6 +65,7 @@ import tempfile
 import threading
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -69,6 +75,9 @@ GATE_FILE = REPO / "scripts" / "lint.sh"
 GATE = GATE_FILE.read_text(encoding="utf-8")
 SCRIPT_TEXT = SCRIPT.read_text(encoding="utf-8")
 IMAGE = re.search(r'^POSTGRES_IMAGE="([^"]+)"$', SCRIPT_TEXT, re.M)[1]
+# The age at which the script takes a stopped container for a leftover: twice its time limit.
+LEFTOVER_SECONDS = 2 * int(re.search(r"^START_SECONDS=(\d+)$", SCRIPT_TEXT, re.M)[1])
+assert "\nLEFTOVER_SECONDS=$((2 * START_SECONDS))\n" in SCRIPT_TEXT, "the self-test reads the limit for leftovers in this form"
 
 # A command that dies by Ctrl-\ may write a core file into its folder. None is wanted.
 resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
@@ -285,6 +294,11 @@ def inspect(container: str) -> dict:
     if found.returncode != 0:
         raise AssertionError(f"docker cannot inspect {container}: {found.stderr}")
     return json.loads(found.stdout)[0]
+
+
+def made_at(container: str) -> float:
+    """When Docker made the container, by Docker's clock, in seconds since 1970 with the fraction."""
+    return datetime.datetime.fromisoformat(inspect(container)["Created"]).timestamp()
 
 
 def psql_inside(container: str, query: str) -> str:
@@ -858,20 +872,66 @@ class WhenTheScriptDiesWithoutCleaningUp(ScriptCase):
         self.assert_server_stops(to_the_group=True)
 
     def test_a_later_run_removes_old_stopped_servers_with_their_volumes_and_no_running_one(self) -> None:
-        # The copy has a label of its own, so it touches no container of the other tests, and
-        # takes a stopped one for a leftover after 3 seconds and not after 2 minutes. Two runs
-        # start at the same moment, as two gates may: Docker runs one prune at a time, so a
-        # prune would make one of them fail.
-        label = f"observatory.test-database=leftover-{secrets.token_hex(4)}"
-        script = self.copy_of_the_script(
-            ('LABEL="observatory.test-database=true"\n', f'LABEL="{label}"\n'),
-            ("LEFTOVER_SECONDS=$((2 * START_SECONDS))\n", "LEFTOVER_SECONDS=3\n"),
+        # Two runs start at the same moment, as two gates may: Docker runs one prune at a time,
+        # so a prune would make one of them fail.
+        #
+        # The ages do not depend on how fast the machine is. The helper measures them on
+        # Docker's clock, and a fake docker tells it the time that the test chooses: the
+        # script's own limit after the moment halfway between the making of the old container
+        # and of the young one. The old one is then just older than the limit, and the young
+        # one just younger, however long the runs take to start. The time is written with an
+        # offset, as a Docker in another time zone writes it.
+        script, container = self.script_with_a_label_of_its_own()
+        old = container("old", "true", volume=True)
+        volumes = [mount["Name"] for mount in inspect(old)["Mounts"] if mount["Type"] == "volume"]
+        self.assertEqual(len(volumes), 1, "the old container must have the image's volume for this test")
+        young = container("young", "true")
+        busy = container("busy", "sleep", "600", detach=True)
+        made_old, made_young = made_at(old), made_at(young)
+        self.assertLess(made_old, made_young, "Docker made the young container before the old one ended")
+        now = (made_old + made_young) / 2 + LEFTOVER_SECONDS
+        written = datetime.datetime.fromtimestamp(now, datetime.timezone(datetime.timedelta(hours=1))).isoformat()
+        env = self.docker_that_gets_one_thing_wrong(f'  "info --format {{{{.SystemTime}}}}") echo "{written}" ;;')
+        results = [run.finish() for run in [self.start("--check", script=script, env=env) for _ in range(2)]]
+        for result in results:
+            self.assertEqual(result.code, 0, result)
+            self.assertNotIn("could not", result.stderr, result)
+        removed = "Removed 1 stopped test database that an earlier run left behind.\n"
+        self.assertEqual(sum(result.stderr.count(removed) for result in results), 1, [str(result) for result in results])
+        self.assertEqual((state(old), state(young), state(busy)), ("gone", "exited", "running"))
+        self.assertNotEqual(docker("volume", "inspect", volumes[0]).returncode, 0, "the old container's volume is still there")
+        # By Docker's real clock the young one is seconds old, far from the limit, and stays.
+        # The run reads that clock, for a stopped container is there.
+        again = self.start("--check", script=script).finish()
+        self.assertEqual(again.code, 0, again)
+        self.assertNotIn("could not", again.stderr, again)
+        self.assertNotIn("Removed", again.stderr, again)
+        self.assertEqual((state(young), state(busy)), ("exited", "running"))
+
+    def test_without_the_time_of_dockers_clock_a_later_run_removes_nothing_and_says_why(self) -> None:
+        script, container = self.script_with_a_label_of_its_own()
+        old = container("old", "true")
+        env = self.docker_that_gets_one_thing_wrong('  "info --format {{.SystemTime}}") echo "fake docker: no time" >&2; exit 1 ;;')
+        result = self.start("--check", script=script, env=env).finish()
+        self.assertEqual(result.code, 0, result)
+        self.assertIn(
+            "Docker could not tell the time of its clock, so the test databases that earlier runs left behind stay: "
+            "fake docker: no time\n",
+            result.stderr,
+            result,
         )
+        self.assertEqual(state(old), "exited")
+
+    def script_with_a_label_of_its_own(self) -> tuple[Path, Callable[..., str]]:
+        """A copy of the script with a label of its own, so that it touches no container of the
+        other tests, and a maker of containers with that label, which the test removes again."""
+        label = f"observatory.test-database=leftover-{secrets.token_hex(4)}"
+        script = self.copy_of_the_script(('LABEL="observatory.test-database=true"\n', f'LABEL="{label}"\n'))
         self.need_docker()
 
         def container(name: str, *command: str, detach: bool = False, volume: bool = False) -> str:
-            # Without a volume, as the script's own servers have their data in memory. The old
-            # one has the image's volume, which must go with it.
+            # Without a volume, as the script's own servers have their data in memory. A test
+            # may ask for the image's volume, which must go with the container.
             full = f"{label.rpartition('=')[2]}-{name}"
             self.addCleanup(docker, "rm", "--force", "--volumes", full)
             options = ["--name", full, "--label", label, "--entrypoint", command[0]]
@@ -880,26 +940,31 @@ class WhenTheScriptDiesWithoutCleaningUp(ScriptCase):
             self.assertEqual(started.returncode, 0, started.stderr)
             return full
 
-        old = container("old", "true", volume=True)
-        volumes = [mount["Name"] for mount in inspect(old)["Mounts"] if mount["Type"] == "volume"]
-        self.assertEqual(len(volumes), 1, "the old container must have the image's volume for this test")
-        time.sleep(4)
-        young = container("young", "true")
-        busy = container("busy", "sleep", "600", detach=True)
-        results = [run.finish() for run in [self.start("--check", script=script) for _ in range(2)]]
-        for result in results:
-            self.assertEqual(result.code, 0, result)
-            self.assertNotIn("could not", result.stderr, result)
-        removed = "Removed 1 stopped test database that an earlier run left behind.\n"
-        self.assertEqual(sum(result.stderr.count(removed) for result in results), 1, [str(result) for result in results])
-        self.assertEqual((state(old), state(young), state(busy)), ("gone", "exited", "running"))
-        self.assertNotEqual(docker("volume", "inspect", volumes[0]).returncode, 0, "the old container's volume is still there")
+        return script, container
 
 
 class WhenTheServerFails(ScriptCase):
     """A plain sentence, the container's log, exit status 125, and no container left."""
 
     ENTRYPOINT = "exec docker-entrypoint.sh postgres'"
+    # The first lines of two phases of the start: the wait until PostgreSQL listens, and the
+    # tries of the addresses.
+    LISTENING = "# The image starts PostgreSQL twice"
+    ANSWERING = "# Some tools forward a published port"
+
+    def short_limit_from(self, phase: str, *edits: tuple[str, str]) -> Path:
+        """A copy of the script whose time limit is 3 seconds from the start of `phase`, and the
+        script's own 60 seconds for what comes before it.
+
+        So a slow machine cannot run out of time before the phase that the test is about, and
+        the test does not depend on how fast Docker starts a container or PostgreSQL starts.
+        """
+        return self.copy_of_the_script(
+            ("START_SECONDS=60\n", "START_SECONDS=3\n"),
+            ("deadline=$((SECONDS + START_SECONDS))\n", "deadline=$((SECONDS + 60))\n"),
+            (phase, "deadline=$((SECONDS + START_SECONDS))\n" + phase),
+            *edits,
+        )
 
     def assert_fails(self, result: Result, run: Run, sentence: str, in_the_log: str | None, marker: Path) -> None:
         self.assertEqual(result.code, 125, result)
@@ -921,19 +986,19 @@ class WhenTheServerFails(ScriptCase):
         self.assert_fails(result, run, STOPPED, 'unrecognized configuration parameter "no_such_setting"', marker)
 
     def test_a_server_that_does_not_answer_within_the_time_limit(self) -> None:
-        script = self.copy_of_the_script(
-            ("START_SECONDS=60\n", "START_SECONDS=3\n"),
-            (self.ENTRYPOINT, "echo a line for the log; exec sleep 600'"),
-        )
+        # The line is written once the password is there, before the phase starts.
+        script = self.short_limit_from(self.LISTENING, (self.ENTRYPOINT, "echo a line for the log; exec sleep 600'"))
         result, run, marker = self.run_to_the_end(script)
         self.assert_fails(result, run, TOO_SLOW, "a line for the log", marker)
 
     def test_a_docker_that_stops_answering_cannot_stretch_the_time_limit(self) -> None:
-        script = self.copy_of_the_script(("START_SECONDS=60\n", "START_SECONDS=3\n"))
-        env = self.docker_that_gets_one_thing_wrong('  "exec "*listen_addresses*) exec sleep 600 ;;')
-        started = time.monotonic()
+        # The docker command hangs for 600 seconds. The run must end long before that, counted
+        # from the first call that hangs.
+        script = self.short_limit_from(self.LISTENING)
+        hung = self.folder() / "the first call hung"
+        env = self.docker_that_gets_one_thing_wrong(f'  "exec "*listen_addresses*) touch "{hung}"; exec sleep 600 ;;')
         result, run, marker = self.run_to_the_end(script, env)
-        self.assertLess(time.monotonic() - started, 30, "a docker command that hangs held up the script")
+        self.assertLess(time.time() - hung.stat().st_mtime, 60, "a docker command that hangs held up the script")
         self.assert_fails(result, run, TOO_SLOW, None, marker)
 
     def test_a_docker_that_does_not_tell_the_port_or_the_address(self) -> None:
@@ -947,7 +1012,7 @@ class WhenTheServerFails(ScriptCase):
                 self.assert_fails(result, run, sentence, None, marker)
 
     def test_a_server_that_does_not_answer_from_here_is_named_with_every_address(self) -> None:
-        script = self.copy_of_the_script(("START_SECONDS=60\n", "START_SECONDS=3\n"))
+        script = self.short_limit_from(self.ANSWERING)
         env = self.docker_that_gets_one_thing_wrong(
             '  "port "*) echo "127.0.0.1:1" ;;\n  *NetworkSettings.Networks*) echo "192.0.2.1 192.0.2.2 " ;;'
         )

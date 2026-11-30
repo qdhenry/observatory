@@ -21,6 +21,8 @@ sources:
   - https://caddyserver.com/docs/automatic-https
   - https://www.postgresql.org/support/versioning/
 related:
+  - "[[first-account-choices]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[setup-code-wrong-try-limit]]"
   - "[[nsh-passkey-user-activation]]"

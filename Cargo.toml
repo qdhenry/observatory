@@ -76,6 +76,19 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 # a type keeps the names its JSON has. `format` stays off: it brings a crate under a licence
 # outside the list in deny.toml. `scripts/check_generated_types.py` says how it is used.
 ts-rs              = { version = "12.0.1", default-features = false, features = ["serde-compat"] }
+# Passkeys (accepted choice 5 of wiki/decisions/install-and-claim-technical-choices.md): the
+# relying party's checks of WebAuthn, for the account of step 2 (`observatory_server::passkey`).
+# MPL-2.0, with its four MPL-2.0 crates (`webauthn-rs-core`, `webauthn-rs-proto`,
+# `webauthn-attestation-ca`, `crypto-glue`), each an exception in deny.toml. Version 0.6 checks
+# signatures with the RustCrypto crates and needs no OpenSSL, so the server stays one static
+# program. No feature: `attestation` serves only the attested registrations, which are not used.
+webauthn-rs        = { version = "0.6.2", default-features = false }
+# The JSON shapes of WebAuthn that `webauthn-rs` uses and does not re-export, such as the
+# requirement of a discoverable credential. It is one of the four crates above, at the same version.
+webauthn-rs-proto  = { version = "0.6.2", default-features = false }
+# The software passkey of the same project, for the tests of the server only. MPL-2.0 too.
+# `softpasskey` is the passkey in memory; every other feature talks to a real device.
+webauthn-authenticator-rs = { version = "0.6.2", default-features = false, features = ["softpasskey"] }
 x509-cert          = { version = "0.3.1", default-features = false }
 # Wipes secrets from memory when they are dropped: in the server a setup code, a claim ticket's
 # token, a typed code and a password; in the host tool the database passwords and the bytes of

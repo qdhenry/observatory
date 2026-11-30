@@ -58,7 +58,9 @@ unused-license-exception = "deny"
 #
 #     { crate = "name@1.2.3", allow = ["MPL-2.0"] },
 #
-# Then run these two commands:
+# When a program compiles the crate, and not only a test, give it a table in deploy/about.toml
+# too. The gate's self-test of scripts/check_licence_texts.py fails when a table is missing or
+# left over. Then run these two commands:
 #
 #     python3 -I scripts/check_licences.py --write-notices
 #     ./scripts/lint.sh
@@ -66,7 +68,17 @@ unused-license-exception = "deny"
 # Do the same when the crate changes version. An exception may allow MPL-2.0 only.
 # cargo-deny ignores the part of a version after `+`. So the line for 1.2.3 also covers
 # 1.2.3+fork, and the notices get one row for each crate that the line covers.
-exceptions = []
+exceptions = [
+    # The passkey library of step D1 and the crates it is made of (accepted choice 5).
+    { crate = "crypto-glue@0.2.3", allow = ["MPL-2.0"] },
+    { crate = "webauthn-attestation-ca@0.6.2", allow = ["MPL-2.0"] },
+    { crate = "webauthn-rs@0.6.2", allow = ["MPL-2.0"] },
+    { crate = "webauthn-rs-core@0.6.2", allow = ["MPL-2.0"] },
+    { crate = "webauthn-rs-proto@0.6.2", allow = ["MPL-2.0"] },
+    # Its software passkey, which only the server's tests use. No program compiles it, so it has
+    # no table in deploy/about.toml.
+    { crate = "webauthn-authenticator-rs@0.6.2", allow = ["MPL-2.0"] },
+]
 
 # Known security advisories. The gate does not run this check. The check needs the network,
 # and its answer changes on the day a new advisory is published, so the gate on your machine

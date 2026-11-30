@@ -209,6 +209,20 @@ describe("trying again, and where the focus is", () => {
     await app.waitUntil(() => asked === 3);
   });
 
+  test("the alert holds the sentence and not the request's id, which changes with every answer and would make the same sentence be read again", async () => {
+    let asked = 0;
+    const app = await openSetup(() => {
+      asked += 1;
+      return { status: 503, body: { error: { code: "not_ready", request_id: `id-${asked}` } } };
+    });
+    await app.waitFor("id:problem-error");
+    expect(app.accessibility("role:alert")).toMatchObject({ name: errorSentences.not_ready });
+    await app.press("id:retry");
+    await app.waitFor("text:id-2");
+    expect(app.accessibility("role:alert")).toMatchObject({ name: errorSentences.not_ready });
+    expect(app.texts()).toContain(words.problems.same);
+  });
+
   test("another problem after a retry changes the words in place, and the focus stays on the button", async () => {
     let asked = 0;
     const app = await openSetup(() => {

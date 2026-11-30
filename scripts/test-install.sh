@@ -21,8 +21,10 @@
 #     content security policy; every script and style sheet that the page names, and its .wasm,
 #     load with their types and are kept for a year; GET /api/v1/status says not claimed; GET
 #     /api/v1/setup gives the first row of app/api/setupState.ts: not claimed, no claim ticket.
-#  4. The setup code that the install printed gives a claim ticket (POST /api/v1/setup/claim), and
-#     GET /api/v1/setup gives the second row to the browser that holds its cookie, and to no other.
+#  4. The setup code that the install printed, on the line that says it works until the first
+#     account is made and at most until a time in UTC, gives a claim ticket (POST
+#     /api/v1/setup/claim), and GET /api/v1/setup gives the second row to the browser that holds
+#     its cookie, and to no other.
 #  5. observatory status ends with status 0.
 #  6. No log of the trial, and no result of its health check, holds the setup code.
 #  7. THIRD-PARTY-LICENCES.txt, copied out of the image, names every crate in the list that the
@@ -189,15 +191,16 @@ output=$("$tool" install --local --port "$port" --dir "$folder" --images "$root/
 installed=$?
 set -e
 project=$(sed -n 's/^project = "\(.*\)"$/\1/p' "$folder/install.toml" 2>/dev/null || true)
-# The code is in the output, which a log of the test must not hold.
-code=$(printf '%s\n' "$output" | sed -n 's/^    \([0-9A-Z]\{4\}-[0-9A-Z]\{4\}\)    works once, until .*$/\1/p' | tail -n 1)
-printf '%s\n' "$output" | sed 's/^    [0-9A-Z]\{4\}-[0-9A-Z]\{4\}    works once/    XXXX-XXXX    works once/'
+# The code is in the output, which a log of the test must not hold. The code is read only from a
+# line in the install's words; the mask hides any code of its form, whatever words follow it.
+code=$(printf '%s\n' "$output" | sed -n 's/^    \([0-9A-Z]\{4\}-[0-9A-Z]\{4\}\)    works until the first account is made, and at most until .* UTC$/\1/p' | tail -n 1)
+printf '%s\n' "$output" | sed 's/^    [0-9A-Z]\{4\}-[0-9A-Z]\{4\}    /    XXXX-XXXX    /'
 [ "$installed" = 0 ] || fail "the install ended with status $installed; its last line above says why."
 printf '%s\n' "$output" | grep -qx "✓ Observatory is running at $address" \
   || fail "the install did not say that Observatory runs at $address."
 printf '%s\n' "$output" | grep -qx "Open $address and enter this code:" \
   || fail "the install did not print the address in the words of the prototype."
-[ -n "$code" ] || fail "the install printed no setup code of the form XXXX-XXXX."
+[ -n "$code" ] || fail "the install printed no setup code of the form XXXX-XXXX that works until the first account is made, and at most until a time in UTC."
 
 # 3. The front.
 step "Checking the page and the API through the front"

@@ -12,16 +12,39 @@
 //!
 //! # What a person types
 //!
-//! [`SetupCode::read`] reads what a person typed, in these steps:
+//! [`SetupCode::read`] reads what a person typed or pasted, in these steps:
 //!
-//! 1. It drops every space, tab and no-break space, and every hyphen and dash: `-`, the Unicode
-//!    dashes from U+2010 to U+2015, and the minus sign U+2212. A person may type the code with or
-//!    without its hyphen, and a text editor may turn the hyphen into a dash.
-//! 2. It takes small letters as capitals.
-//! 3. It reads `O` as `0`, and `I` and `L` as `1`, the symbols they look like.
+//! 1. It takes the wide forms of ASCII, U+FF01 to U+FF5E, as the ASCII characters they stand for:
+//!    `Ａ` as `A`, `７` as `7` and `－` as `-`. An input method for Chinese, Japanese or Korean types
+//!    them.
+//! 2. It drops every character that is white space or shows no letter of its own, wherever it
+//!    stands: Unicode's white space (spaces, tabs, line breaks, the no-break space, the wide space),
+//!    and its format characters and default-ignorable code points as of Unicode 17.0 (the zero-width
+//!    space, the byte order mark, the soft hyphen, the direction marks, the variation selectors, the
+//!    Hangul fillers and the like). These are not counted: at most [`LONGEST_TYPED`] characters may
+//!    be left.
+//! 3. It drops every hyphen and dash: `-`, the dashes from U+2010 to U+2015, the minus sign U+2212,
+//!    and the small and vertical forms of dashes (U+FE31, U+FE32, U+FE58, U+FE63). A person may type
+//!    the code with or without its hyphen, and a text editor may turn the hyphen into a dash.
+//! 4. It takes small letters as capitals.
+//! 5. It reads `O` as `0`, and `I` and `L` as `1`, the symbols they look like.
 //!
 //! What is left must be 8 symbols of the alphabet. Anything else, such as 7 symbols or a `U`,
 //! has not the form of a code, and is refused before any code is looked at.
+//!
+//! No step turns one symbol of the alphabet into another, and each drops only characters that are
+//! no symbol. So no two different codes read the same, and a code reads as itself as it is shown.
+//!
+//! The wide forms of step 1 are the same letters in another width, and each stands for exactly one
+//! character. The server does not apply the whole of Unicode's compatibility folding (NFKC), as the
+//! app does before it sends a code: that needs Unicode's tables, and it also folds characters that
+//! are not the same letter in another width, such as circled letters, mathematical digits and
+//! ligatures, one of which (`™`) becomes two symbols. No one types those for a code.
+//!
+//! The app prepares what was typed in the same way before it sends it (`prepareCode` in
+//! `app/api/claim.ts`). One file holds the cases and the characters of the reading,
+//! `app/api/setup-code-reading.json`: the tests below check this reading against it, and the app's
+//! tests check `prepareCode` against it. So the server drops every character that the app drops.
 //!
 //! # The hash
 //!
@@ -53,9 +76,15 @@ const HALF: usize = 4;
 /// Where each symbol's 5 bits start in the 40 random bits, the first symbol at the top.
 const SHIFTS: [u32; SYMBOLS] = [35, 30, 25, 20, 15, 10, 5, 0];
 
-/// The most characters that [`SetupCode::read`] looks at. A code with its hyphen and a few spaces
-/// is far shorter; a longer text is refused before it is read.
+/// The most characters that [`SetupCode::read`] takes.
+///
+/// It counts them once it has dropped white space and the characters that show no letter. A code
+/// with its hyphen is far shorter, and a text with more is refused. The app counts in the same way
+/// (`LONGEST_TYPED` in `app/api/claim.ts`).
 pub const LONGEST_TYPED: usize = 64;
+
+/// How far below its wide form an ASCII character stands: `Ａ` is U+FF21 and `A` is U+0041.
+const WIDE_OFFSET: u32 = 0xfee0;
 
 /// The cost of the hash: 19 MiB of memory (19,456 KiB), 2 passes, 1 lane, and 32 bytes of output.
 ///
@@ -132,15 +161,21 @@ impl SetupCode {
     ///
     /// # Errors
     ///
-    /// Fails when the text has more than [`LONGEST_TYPED`] characters, or when what is left after
-    /// the rules is not 8 symbols of the alphabet.
+    /// Fails when more than [`LONGEST_TYPED`] characters are left once white space and the
+    /// characters that show no letter are dropped, or when what is left after the rules is not 8
+    /// symbols of the alphabet.
     pub fn read(typed: &str) -> Result<Self, Malformed> {
-        if typed.chars().count() > LONGEST_TYPED {
-            return Err(Malformed);
-        }
         let mut symbols = [0_u8; SYMBOLS];
         let mut taken = 0_usize;
-        for letter in typed.chars().filter(|letter| !is_a_separator(*letter)) {
+        let mut counted = 0_usize;
+        for letter in typed.chars().map(narrow).filter(|letter| !is_unseen(*letter)) {
+            counted = counted.saturating_add(1);
+            if counted > LONGEST_TYPED {
+                return Err(Malformed);
+            }
+            if is_a_dash(letter) {
+                continue;
+            }
             let symbol = symbol_of(letter).ok_or(Malformed)?;
             *symbols.get_mut(taken).ok_or(Malformed)? = symbol;
             taken = taken.saturating_add(1);
@@ -232,10 +267,60 @@ fn hasher() -> Argon2<'static> {
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
 }
 
-/// Whether `letter` is dropped from what a person typed: a space, a tab, a no-break space, a
-/// hyphen, a dash or a minus sign.
-const fn is_a_separator(letter: char) -> bool {
-    matches!(letter, ' ' | '\t' | '\u{a0}' | '-' | '\u{2010}'..='\u{2015}' | '\u{2212}')
+/// The ASCII character that a wide form of ASCII stands for, and any other character as it is.
+fn narrow(letter: char) -> char {
+    if ('\u{ff01}'..='\u{ff5e}').contains(&letter) {
+        u32::from(letter).checked_sub(WIDE_OFFSET).and_then(char::from_u32).unwrap_or(letter)
+    } else {
+        letter
+    }
+}
+
+/// Whether `letter` is dropped from what a person typed and not counted: white space, or a
+/// character that shows no letter of its own.
+const fn is_unseen(letter: char) -> bool {
+    letter.is_whitespace() || is_format_or_ignorable(letter)
+}
+
+/// Whether `letter` is one of Unicode's format characters (the general category `Cf`) or one of
+/// its default-ignorable code points, as of Unicode 17.0. Most show nothing, such as the zero-width
+/// space; a few show a mark over the digits after them, such as the Arabic number sign U+0600.
+/// None is a symbol of a code.
+const fn is_format_or_ignorable(letter: char) -> bool {
+    matches!(
+        letter,
+        '\u{ad}'
+            | '\u{34f}'
+            | '\u{600}'..='\u{605}'
+            | '\u{61c}'
+            | '\u{6dd}'
+            | '\u{70f}'
+            | '\u{890}'..='\u{891}'
+            | '\u{8e2}'
+            | '\u{115f}'..='\u{1160}'
+            | '\u{17b4}'..='\u{17b5}'
+            | '\u{180b}'..='\u{180f}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{206f}'
+            | '\u{3164}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{feff}'
+            | '\u{ffa0}'
+            | '\u{fff0}'..='\u{fffb}'
+            | '\u{110bd}'
+            | '\u{110cd}'
+            | '\u{13430}'..='\u{1343f}'
+            | '\u{1bca0}'..='\u{1bca3}'
+            | '\u{1d173}'..='\u{1d17a}'
+            | '\u{e0000}'..='\u{e0fff}'
+    )
+}
+
+/// Whether `letter` is a hyphen, a dash or a minus sign, which are dropped from what a person
+/// typed but counted.
+const fn is_a_dash(letter: char) -> bool {
+    matches!(letter, '-' | '\u{2010}'..='\u{2015}' | '\u{2212}' | '\u{fe31}' | '\u{fe32}' | '\u{fe58}' | '\u{fe63}')
 }
 
 /// The symbol that a typed letter stands for, or `None` when it stands for none.
@@ -255,7 +340,10 @@ mod tests {
 
     use argon2::Params;
 
-    use super::{ALPHABET, HashError, Malformed, PARAMETERS, SHOWN, SetupCode};
+    use super::{
+        ALPHABET, HashError, LONGEST_TYPED, Malformed, PARAMETERS, SHOWN, SetupCode, WIDE_OFFSET, is_a_dash,
+        is_format_or_ignorable, is_unseen, narrow,
+    };
 
     /// A code whose text the test knows.
     fn known() -> SetupCode {
@@ -305,6 +393,8 @@ mod tests {
             "K7QM\u{2013}4XPA",
             "K7QM\u{2212}4XPA",
             "K-7-Q-M-4-X-P-A",
+            "K7QM\n4XPA",
+            "K7QM-4XP\u{ff21}",
         ] {
             assert_eq!(SetupCode::read(typed), Ok(known()), "{typed:?}");
         }
@@ -331,13 +421,93 @@ mod tests {
             "K7QM-4XP!",
             "K7QM_4XPA",
             "K7QM.4XPA",
-            "K7QM\n4XPA",
             "K7QM-4XP\u{c9}",
-            "K7QM-4XP\u{ff21}",
+            "K7QM-4XP\u{ff35}",
             &too_long,
         ] {
             assert_eq!(SetupCode::read(typed), Err(Malformed), "{typed:?}");
         }
+    }
+
+    /// The file of cases and characters that the server's tests and the app's tests both read.
+    const SHARED: &str = include_str!("../../../../app/api/setup-code-reading.json");
+
+    /// The first and the last code point of a range, in hexadecimal, as the shared file writes them.
+    type Range = (String, String);
+
+    /// What the shared file holds; its `about` says what each part is.
+    #[derive(serde::Deserialize)]
+    struct Shared {
+        alphabet: String,
+        longest: usize,
+        wide: Range,
+        white_space: Vec<Range>,
+        format_and_ignorable: Vec<Range>,
+        dashes: Vec<Range>,
+        cases: Vec<Case>,
+    }
+
+    /// A text as typed, and the 8 symbols that the server reads from it, or none.
+    #[derive(serde::Deserialize)]
+    struct Case {
+        typed: String,
+        code: Option<String>,
+        why: String,
+    }
+
+    fn shared() -> Shared {
+        serde_json::from_str(SHARED).expect("app/api/setup-code-reading.json is the shared file")
+    }
+
+    fn point(hex: &str) -> u32 {
+        u32::from_str_radix(hex, 16).expect("a code point in hexadecimal")
+    }
+
+    fn holds(ranges: &[Range], letter: char) -> bool {
+        ranges.iter().any(|(first, last)| (point(first)..=point(last)).contains(&u32::from(letter)))
+    }
+
+    #[test]
+    fn the_shared_file_has_the_alphabet_and_the_longest_text() {
+        let shared = shared();
+        assert_eq!(shared.alphabet.as_bytes(), ALPHABET);
+        assert_eq!(shared.longest, LONGEST_TYPED);
+    }
+
+    #[test]
+    fn every_case_of_the_shared_file_reads_as_it_says() {
+        let shared = shared();
+        assert!(shared.cases.len() > 40);
+        for case in shared.cases {
+            let read = SetupCode::read(&case.typed).ok().map(|code| code.reveal().replace('-', ""));
+            assert_eq!(read, case.code, "{}: {:?}", case.why, case.typed);
+        }
+    }
+
+    /// For every code point: the lists of the shared file are what the reading drops and folds, and a
+    /// code point between the two halves of a code is read as the lists say.
+    #[test]
+    fn every_code_point_is_dropped_or_folded_as_the_shared_file_says() {
+        let shared = shared();
+        let wide = point(&shared.wide.0)..=point(&shared.wide.1);
+        let mut dropped = 0_u32;
+        for letter in (0..=0x10_ffff).filter_map(char::from_u32) {
+            assert_eq!(letter.is_whitespace(), holds(&shared.white_space, letter), "{letter:?}");
+            assert_eq!(is_format_or_ignorable(letter), holds(&shared.format_and_ignorable, letter), "{letter:?}");
+            assert_eq!(is_a_dash(letter), holds(&shared.dashes, letter), "{letter:?}");
+            let folded = if wide.contains(&u32::from(letter)) {
+                char::from_u32(u32::from(letter).saturating_sub(WIDE_OFFSET))
+            } else {
+                Some(letter)
+            };
+            assert_eq!(Some(narrow(letter)), folded, "{letter:?}");
+            let read = SetupCode::read(&format!("K7QM{letter}4XPA"));
+            let narrowed = narrow(letter);
+            let drops = is_unseen(narrowed) || is_a_dash(narrowed);
+            assert_eq!(read == Ok(known()), drops, "{letter:?}");
+            dropped = dropped.saturating_add(u32::from(drops));
+        }
+        assert!(dropped > 4000, "{dropped}");
     }
 
     #[test]

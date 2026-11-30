@@ -44,7 +44,8 @@ use tracing::{info, warn};
 use crate::VERSION;
 use crate::db::{self, Login};
 use crate::http::{AppState, Readiness, router};
-use crate::settings::Settings;
+use crate::passkey;
+use crate::settings::{PublicAddress, Settings};
 
 /// The most connections that the server holds to the database at once.
 ///
@@ -104,7 +105,25 @@ pub enum ServeError {
     /// The system failed while the server ran.
     #[error("the server stopped on a system error: {0}")]
     Serve(#[source] io::Error),
+    /// No passkey can be made at the public address of the settings.
+    #[error("the server cannot make passkeys at {address}")]
+    NoRelyingParty {
+        /// The public address.
+        address: String,
+    },
+    /// The install's passkeys were made for another host than the public address's.
+    #[error("the passkeys of the install were made for {ids}, and the public address is {address}")]
+    OtherRelyingParty {
+        /// The public address.
+        address: String,
+        /// The relying parties' ids of the stored passkeys, joined by `, `.
+        ids: String,
+    },
 }
+
+/// How long `serve` waits at its start for the database, to compare the relying party of the stored
+/// passkeys with the public address. A database that is not there by then is compared by `/readyz`.
+pub const RELYING_PARTY_WAIT: Duration = Duration::from_secs(1);
 
 /// Opens the address of the settings and serves the server's routes until SIGTERM or
 /// Ctrl-C. Open requests then get [`SHUTDOWN_GRACE`] to finish.
@@ -128,18 +147,51 @@ pub async fn run(settings: &Settings, database: Option<&Login>) -> Result<(), Se
     let address = settings.server.listen;
     let listener = TcpListener::bind(address).await.map_err(|source| ServeError::Listen { address, source })?;
     let readiness = Readiness::new();
-    let state = database.map_or_else(
-        || AppState::without_database(readiness.clone()),
-        |login| {
-            let pool = db::connect_lazily(login, POOL_CONNECTIONS);
-            AppState::new(readiness.clone(), pool, settings.server.public_address.clone())
-        },
-    );
+    let state = match database {
+        None => AppState::without_database(readiness.clone()),
+        Some(login) => with_database(&readiness, login, settings).await?,
+    };
     let state = match &settings.server.web_app {
         Some(folder) => state.with_web_app(folder),
         None => state,
     };
     serve(listener, router(state), readiness, stop, SHUTDOWN_GRACE).await.map_err(ServeError::Serve)
+}
+
+/// The state of a server with the database of `login`, after the two checks of the relying party:
+/// passkeys can be made at the public address, and the stored passkeys, if there are any yet, were
+/// made for its host. A port may change; a host may not, for a passkey works for its own alone.
+async fn with_database(readiness: &Readiness, login: &Login, settings: &Settings) -> Result<AppState, ServeError> {
+    let address = &settings.server.public_address;
+    let pool = db::connect_lazily(login, POOL_CONNECTIONS);
+    let state = AppState::new(readiness.clone(), pool.clone(), address.clone())
+        .map_err(|_| ServeError::NoRelyingParty { address: address.to_string() })?;
+    passkeys_fit(&pool, address).await?;
+    Ok(state)
+}
+
+/// Whether the stored passkeys, if there are any, were made for the host of `address`.
+///
+/// `serve` checks it at its start. A database that does not answer within [`RELYING_PARTY_WAIT`]
+/// passes: `/readyz` compares the two once it answers.
+///
+/// # Errors
+///
+/// [`ServeError::OtherRelyingParty`] when a stored passkey was made for another host.
+pub async fn passkeys_fit(pool: &sqlx::PgPool, address: &PublicAddress) -> Result<(), ServeError> {
+    let stored = tokio::time::timeout(RELYING_PARTY_WAIT, stored_relying_parties(pool)).await;
+    if let Ok(Some(ids)) = stored
+        && ids.iter().any(|id| id != address.host())
+    {
+        return Err(ServeError::OtherRelyingParty { address: address.to_string(), ids: ids.join(", ") });
+    }
+    Ok(())
+}
+
+/// The relying parties of the stored passkeys, or `None` when the database cannot tell yet.
+async fn stored_relying_parties(pool: &sqlx::PgPool) -> Option<Vec<String>> {
+    let mut connection = db::connection(pool).await.ok()?;
+    passkey::relying_party_ids(&mut *connection).await.ok()
 }
 
 /// Serves `app` on `listener` until `stop` completes, then stops as the module

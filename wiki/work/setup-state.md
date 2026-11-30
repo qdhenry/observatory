@@ -52,6 +52,8 @@ sources:
   - scripts/test-install.sh
   - git log main..51bb3a2
 related:
+  - "[[setup-code-screen]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[setup-state-choices]]"
   - "[[observatory-server]]"

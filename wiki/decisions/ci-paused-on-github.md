@@ -17,6 +17,8 @@ sources:
   - scripts/lint.sh
   - scripts/gate-in-linux.sh
 related:
+  - "[[setup-code-screen]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[database-and-the-gate]]"
   - "[[audit-log]]"
   - "[[back-end-gate]]"

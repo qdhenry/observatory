@@ -4,4 +4,4 @@ import type { ErrorCode } from "./ErrorCode";
 /**
  * Every code of an error answer, in the order of the server's error type.
  */
-export const errorCodes: readonly ErrorCode[] = ["not_found", "method_not_allowed", "bad_request", "not_ready", "timeout", "internal", "setup_code_malformed", "setup_code_wrong", "setup_code_expired", "already_claimed", "busy", "wrong_host", "wrong_origin"];
+export const errorCodes: readonly ErrorCode[] = ["not_found", "method_not_allowed", "bad_request", "not_ready", "timeout", "internal", "setup_code_malformed", "setup_code_wrong", "setup_code_expired", "already_claimed", "busy", "wrong_host", "wrong_origin", "claim_ticket_expired", "name_malformed", "email_malformed", "organisation_name_malformed", "passkey_expired", "passkey_refused", "passkey_not_discoverable", "passkey_busy", "claimed_by_you"];

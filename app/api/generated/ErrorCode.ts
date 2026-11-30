@@ -4,9 +4,9 @@
  * An error that the server answers a request with.
  *
  * Each error has one code, and each code has exactly one HTTP status. To add an error, add
- * a variant here, its line in the one `match` of this type, and its line in [`ERRORS`]. Its
+ * a variant here, its line in the one `match` of this type, and its line in `ERRORS`. Its
  * code must be the variant's name in snake case: the app's TypeScript type `ErrorCode` is made
  * from the names, and a test holds the two to each other. The app needs a sentence for the new
  * code before its own checks pass again.
  */
-export type ErrorCode = "not_found" | "method_not_allowed" | "bad_request" | "not_ready" | "timeout" | "internal" | "setup_code_malformed" | "setup_code_wrong" | "setup_code_expired" | "already_claimed" | "busy" | "wrong_host" | "wrong_origin";
+export type ErrorCode = "not_found" | "method_not_allowed" | "bad_request" | "not_ready" | "timeout" | "internal" | "setup_code_malformed" | "setup_code_wrong" | "setup_code_expired" | "already_claimed" | "busy" | "wrong_host" | "wrong_origin" | "claim_ticket_expired" | "name_malformed" | "email_malformed" | "organisation_name_malformed" | "passkey_expired" | "passkey_refused" | "passkey_not_discoverable" | "passkey_busy" | "claimed_by_you";

@@ -12,6 +12,8 @@ sources:
   - deploy/build.sh
   - scripts/gate-in-linux.sh
 related:
+  - "[[setup-code-screen]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[images-and-start]]"
   - "[[images-and-start-choices]]"

@@ -440,6 +440,8 @@ class TheScriptAndTheGate(FixtureCase):
         self.assertGreaterEqual((target / "typescript" / "ErrorCode.ts").stat().st_mtime, before)
         self.assertFalse((REPO / "crates" / "observatory-server" / "bindings").exists())
         status = subprocess.run(["git", "status", "--porcelain", "--", "app", "crates"], cwd=REPO, capture_output=True, text=True)
+        # A git that cannot read the checkout says nothing on standard output: that is no answer.
+        self.assertEqual(status.returncode, 0, status.stderr)
         self.assertNotIn("bindings", status.stdout)
 
     def test_a_manifest_dir_that_is_no_workspace_fails(self) -> None:

@@ -27,6 +27,35 @@ describe("nsh.json", () => {
   });
 });
 
+describe("the main button's fills", () => {
+  // WCAG 2.2 success criterion 1.4.3: 4.5:1 for the button's text on each fill it can have.
+  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const linear = (value: number) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (rgb: number[]) => 0.2126 * linear(rgb[0]!) + 0.7152 * linear(rgb[1]!) + 0.0722 * linear(rgb[2]!);
+  const contrast = (a: number[], b: number[]) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (high! + 0.05) / (low! + 0.05);
+  };
+  /** `fill` at `alpha` over `under`, as `bg-primary/90` draws over the card. */
+  const over = (fill: number[], under: number[], alpha: number) => fill.map((value, at) => Math.round(value * alpha + under[at]! * (1 - alpha)));
+
+  for (const mode of ["light", "dark"] as const) {
+    test(`in the ${mode} theme the text passes 4.5:1 at rest, hovered and pressed`, () => {
+      const tokens = theme.cssVars[mode] as Record<string, string>;
+      const text = channels(tokens["primary-foreground"]!);
+      const fills: [string, number[]][] = [
+        ["at rest (primary)", channels(tokens.primary!)],
+        ["hovered (primary at 90% over the card)", over(channels(tokens.primary!), channels(tokens.card!), 0.9)],
+        ["pressed (primary-pressed)", channels(tokens["primary-pressed"] ?? "#")],
+      ];
+      for (const [state, fill] of fills) expect([state, contrast(text, fill) >= 4.5]).toEqual([state, true]);
+    });
+  }
+});
+
 describe("fonts", () => {
   test("the theme names the families the font files hold, with a system font after each", () => {
     expect(FAMILIES).toEqual({ sans: "DM Sans", mono: "DM Mono" });

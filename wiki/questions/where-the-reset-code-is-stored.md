@@ -11,6 +11,7 @@ sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - docs/spec/functional-spec.md
 related:
+  - "[[install-host-name-after-the-claim]]"
   - "[[install-and-claim]]"
   - "[[database]]"
   - "[[database-choices]]"

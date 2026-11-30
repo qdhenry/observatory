@@ -100,7 +100,8 @@ python3 -I scripts/check_licences.py
 python3 -I scripts/tests/test_check_licences.py
 # The build checks the file of licence texts that ships (deploy/Dockerfile, stage licence-texts).
 # Its self-test proves that the check fails on a crate without its licence, and on a file without
-# the fonts or NSH, and that deploy/about.toml keeps the licence list of deny.toml.
+# the fonts or NSH, that deploy/about.toml keeps the licence list of deny.toml, and that it has an
+# MPL-2.0 table for exactly the crates with an exception that a program compiles.
 python3 -I scripts/tests/test_check_licence_texts.py
 # The build turns the notices of Rust's standard library from HTML into text for that file
 # (deploy/html_to_text.py). Its self-test proves that text, lists, links and entities come through,

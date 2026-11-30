@@ -2,16 +2,19 @@
 
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
-**Last Updated**: 2026-11-29
-**Total Pages**: 103
+**Last Updated**: 2026-11-30
+**Total Pages**: 112
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (16)
+## Decisions (19)
 
+- [[first-account-decisions|The first account: Q's decisions of 2026-11-30]] — A lost race leaves a flagged event; synced passkeys are taken; a lost answer gets `claimed_by_you` · accepted
+- [[first-account-choices|The first account with a passkey: choices made in step D1]] — 56 choices in seven groups; four rows are Q's own decisions, the rest for Q to review before phase 2 ends · proposed
+- [[setup-code-screen-choices|Step 1 of setup, the setup code screen: choices made in step F2]] — 32 choices in five groups, for Q to review before phase 2 ends · proposed
 - [[images-and-start-choices|The images and the start of the install: choices made in step B3]] — 53 choices in seven groups: the build, the licence file, serving the web app, the probes, the images, the start, `status` and the install test · proposed
 - [[setup-state-choices|Where setup stands, and sessions: choices made in step E1]] — 39 choices in five groups; the company's name is Q's own decision, the rest for Q to review before step D · proposed
 - [[claim-choices|Setup codes and the claim: choices made in steps C1 and C2]] — 50 choices in six groups; one is Q's own decision, the rest for Q to review before step D · proposed
@@ -29,8 +32,10 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (11)
+## Work (13)
 
+- [[first-account-with-a-passkey|The first account, made with a passkey]] — Step D1 of phase 2: the two routes of step 2, the passkey checks, the claim's transaction, `install.claimed` and `install.claim_lost`
+- [[setup-code-screen|Step 1 of setup: the setup code screen]] — Step F2 of phase 2: the form, `TextField`, the wording rules, and one reading of a typed code shared with the server
 - [[images-and-start|The images, the web app and the start of the install]] — Step B3 of phase 2: the server image, the static host tools, the licence file, serving the web app, and `observatory install` starts Observatory and prints the first setup code · done
 - [[setup-state|Where setup stands, and the session module]] — Step E1 of phase 2: `GET /api/v1/setup`, the modules `session` and `cookie`, migration 5, and the app's landing on the server's answer · done
 - [[setup-codes-and-claim|Setup codes and the claim routes]] — Steps C1 and C2 of phase 2: setup codes, the claim ticket, the admin commands, two routes of the API, and `/readyz` with the database · done
@@ -59,8 +64,12 @@
 - [[database|The database: tables, rights, rules and roles]] — The twelve tables, the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed · active
 
-## Questions (64)
+## Questions (68)
 
+- [[install-host-name-after-the-claim|What does a company do that must change its install's host name after the claim?]] · open
+- [[first-admin-after-the-claim|Until steps D2 to D4, what can the first admin do after the claim, and must the install say so?]] · open
+- [[what-to-report-to-nsh|What do we report to NSH, and who sends it?]] · open
+- [[invisible-characters-in-names-and-emails|Which invisible characters may a name or an email hold, and are they normalised?]] · open
 - [[licences-of-the-nsh-runtime|Who asks NSH for the licences of what its browser runtime holds, and what does the first release do until then?]] · open
 - [[server-image-pinned-by-the-host-tool|Should the host tool pin the server image it was built with, as it pins Caddy and PostgreSQL?]] · open
 - [[how-a-server-says-setup-is-finished|How does a later server say that setup is finished?]] · open

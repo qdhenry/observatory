@@ -24,8 +24,31 @@ cd -- "$(dirname -- "$0")/.."
 # an Apple silicon Mac an x86-64 container runs under an emulator, and two tests of the
 # server program fail there for reasons of the emulator: it needs open files of its own,
 # and it cuts reads short. So on such a Mac this run proves Linux, not x86-64.
+#
+# In a worktree of git (`git worktree add`), .git is a file that names a folder inside the
+# main checkout's .git, which the container would not see: git would fail there with status
+# 128. So the container then also gets git's folders of this worktree, read-only, at the same
+# paths as on this machine, and git is told that it may read them. In the main checkout .git
+# is a folder inside /work, and nothing is added.
+git_folders=()
+if [ -f .git ]; then
+  common=$(git rev-parse --path-format=absolute --git-common-dir)
+  own=$(git rev-parse --path-format=absolute --git-dir)
+  git_folders+=("$common")
+  case "$own/" in
+    "$common"/*) ;;
+    *) git_folders+=("$own") ;;
+  esac
+fi
+mounts=()
+for folder in ${git_folders[@]+"${git_folders[@]}"}; do
+  mounts+=(--volume "$folder:$folder:ro")
+done
+# The folders go to the container one to a line; no path of git's holds a line break.
 exec docker run --rm \
   --volume "$PWD":/work --workdir /work \
+  ${mounts[@]+"${mounts[@]}"} \
+  --env GIT_FOLDERS="$(printf '%s\n' ${git_folders[@]+"${git_folders[@]}"})" \
   --volume /var/run/docker.sock:/var/run/docker.sock \
   --volume observatory-linux-gate:/root \
   --env CARGO_TARGET_DIR=/root/target \
@@ -36,7 +59,19 @@ exec docker run --rm \
       ca-certificates curl gcc git libc6-dev python3 docker.io docker-compose-v2 >/dev/null
     # A self-test of the gate asks git what a test run changed. The folder belongs to the
     # user of this machine and not to root, so git must be told that it may read it.
-    git config --global --add safe.directory /work
+    # The setting is kept in the volume, so each folder is added once.
+    safe() {
+      git config --global --get-all safe.directory | grep -qxF -- "$1" \
+        || git config --global --add safe.directory "$1"
+    }
+    safe /work
+    # In a worktree, also the folders of git that it points to, which the container has read-only.
+    while IFS= read -r folder; do
+      [ -z "$folder" ] || safe "$folder"
+    done <<<"$GIT_FOLDERS"
+    # So that a fault of git shows here, and not as a test that cannot see what changed. It
+    # reads the checkout and writes nothing, as git status would to the index of this machine.
+    git rev-parse --show-toplevel >/dev/null
     curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --profile minimal --default-toolchain none
     . "$HOME/.cargo/env"

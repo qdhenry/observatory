@@ -10,8 +10,10 @@ paths:
   - crates/observatory-server/tests/database/
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
+  - crates/observatory-server/src/setup/account.rs
+  - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/migrations/0003_triggers_always_on.sql
@@ -34,6 +36,10 @@ sources:
   - crates/observatory-server/tests/database/triggers.rs
   - Cargo.toml
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-account-choices]]"
+  - "[[first-account-decisions]]"
+  - "[[invisible-characters-in-names-and-emails]]"
   - "[[observatory-server]]"
   - "[[back-end-gate]]"
   - "[[database-and-the-gate]]"
@@ -88,6 +94,20 @@ The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). 
 **Why migration 4.** `/readyz` and `admin setup-code` compare the migrations that ran with the program's own, so that a database older or newer than the program is named as such. The application role needs to read the versions for that. A database that has not reached migration 4 gives "no right" (42501) for the read, which the server takes to mean that the database is older than the program.
 
 **Why migration 5.** Migration 1's trigger `session_use` wrote `now()` into `last_used_at` at each use. `now()` is the time at which the use's transaction began, not the time of the use. So a transaction that began before a second use, and changed the row after that use was saved, wrote the earlier time, and the session could end that much too early (never too late). Since migration 5 a use writes `greatest(OLD.last_used_at, now())`. The function keeps its rule word for word, still runs with `search_path = pg_catalog`, keeps its rights (the file's `REVOKE EXECUTE ... FROM PUBLIC` grants nothing), and the file enables the trigger ALWAYS again, as migration 3's rule asks. The server's module `session` holds its own condition to that rule's line ([[observatory-server]]). Step E1 added it, after the review ([[setup-state]]).
+
+**Step D1 needed no migration** ([[first-account-with-a-passkey]]). The claim writes the organisation, the person, the account, the passkey, the grant of `org_admin`, the use of the code, both steps and the session with the rights that migration 1 gave, in one transaction. The list of rights in `tests/database/rights.rs` is unchanged, at 55 lines, and no new table needs a `TargetKind`. What D1 settled about the records:
+
+| Record | Since step D1 |
+| --- | --- |
+| `account.id` | Made by the server from the setup code's id, before the claim writes the account: the first 16 bytes of the SHA-256 of a fixed text and the code's id, as a UUID of version 8. It is the user handle of the account's passkeys. `emergency` is `true` |
+| `passkey.credential` | `{"form":1,"relying_party_id":"…","library":"webauthn-rs 0.6","passkey":{…}}`, written as JSON through `sqlx`'s feature `json`. `form` marks this shape; a later shape, as for another version of the library, gets the next number. `relying_party_id` is the host of `public_address` the passkey was made for; `serve` and `/readyz` read every stored one back with `SELECT DISTINCT coalesce(credential->>'relying_party_id', '') FROM passkey`. None of it is secret, and none of it goes into a log or the audit log |
+| `passkey.credential_id` | The bytes the authenticator chose: the server refuses an id outside 1 to 1023 bytes before the rule does, and maps the rules `passkey_credential_id_length` and `passkey_credential_id_unique` to `passkey_refused` |
+| `person.name`, `person.email`, `organisation.name` | As typed, without white space at the ends. The server checks them as the domain `plain_name` and the rule `person_email_has_its_form` do, and checks more of an email. Nothing is normalised ([[invisible-characters-in-names-and-emails]]) |
+| `setup_step` | Both steps of `Step::ALL`, `setup_code` and `account`, are marked done by the claim, by the new person |
+| `role_grant` | One grant of `org_admin`, with `granted_by` empty |
+| `claim_ticket` | No row is removed. The tickets of the used code stop being valid ([[claim-tickets-are-never-removed]]) |
+
+The state between a passkey's two requests is kept in the server's memory, not in a table ([[where-the-passkey-ceremony-state-lives]]).
 
 ## Responsibilities
 
@@ -157,8 +177,8 @@ Never print the `PgConnectOptions` that a login is made from: their `Debug` form
 | --- | --- | --- |
 | `organisation` | The company. One per install | Read; add `name` |
 | `person` | Someone who signs in: name, work email. The email is unique whatever its letters' case | Read; add `organisation_id`, `name`, `email` |
-| `account` | The spec's "Local account", one per person. The emergency mark. Its id is also the user handle of its passkeys | Read; add `id`, `person_id`, `emergency` |
-| `passkey` | A passkey of an account: the credential id (1 to 1023 bytes, unique) and the passkey library's object | Read and delete; add `account_id`, `credential_id`, `credential`; change `credential` |
+| `account` | The spec's "Local account", one per person. The emergency mark. Its id is also the user handle of its passkeys; since step D1 the claim makes it from the setup code's id | Read; add `id`, `person_id`, `emergency` |
+| `passkey` | A passkey of an account: the credential id (1 to 1023 bytes, unique) and the passkey library's object, since step D1 inside a shape with a version mark and the relying party's id | Read and delete; add `account_id`, `credential_id`, `credential`; change `credential` |
 | `role_grant` | A role that a person holds. Phase 2 knows `org_admin` only. Since migration 2 `role` has the type `person_role`, which the audit log shares | Read; add `person_id`, `role`, `granted_by` |
 | `setup_code` | The code that claims the install, as an Argon2id hash. Its wrong tries, its cancel and its use | Read; add `code_hash`; change `wrong_tries`, `cancelled_because`, `used_by` |
 | `claim_ticket` | What a browser gets for a correct code, as the digest of its token | Read; add `setup_code_id`, `token_hash` |
@@ -285,7 +305,7 @@ Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the r
 
 **Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period. Step C1 no longer counts with it: Q dropped the setup code's limit of 5 wrong tries in 15 minutes on 2026-11-29 ([[setup-code-wrong-try-limit]]). A limit of wrong sign-ins (step D2) may use it. Was "such as the wrong setup codes of the last 15 minutes (step C1)" until 2026-11-29.
 
-**The actions written so far.** Since steps C1 and C2: `setup_code.wrong_try` (a visitor, on the code; the facts `wrong_tries` and `cancelled`; flagged for the 30th, which cancels the code), `setup_code.made` (a command, on the new code; the fact `replaced` names a code it cancelled) and `claim_ticket.issued` (a visitor, on the ticket; the fact `setup_code`). The other four actions of the program's list are written by later steps.
+**The actions written so far.** Since steps C1 and C2: `setup_code.wrong_try` (a visitor, on the code; the facts `wrong_tries` and `cancelled`; flagged for the 30th, which cancels the code), `setup_code.made` (a command, on the new code; the fact `replaced` names a code it cancelled) and `claim_ticket.issued` (a visitor, on the ticket; the fact `setup_code`). Since step D1 (2026-11-30): `install.claimed` (the new person, in no role, on the account; the ids `setup_code`, `claim_ticket`, `organisation`, `passkey`, `role_grant` and `session`, the word `role`, the number `algorithm`, and the flags `emergency`, `backup_eligible` and `backed_up`; flagged) and `install.claim_lost` (a visitor, on the claim ticket; the fact `setup_code`; flagged), by Q's decision ([[first-account-decisions]]). Both are flagged by the server; neither is in the rule `audit_event_always_flagged_action_is_flagged`, so no migration was needed. The other three actions of the program's list, `account.emergency_sign_in`, `account.reset` and `setting.changed`, are written by later steps. Was "The other four actions of the program's list are written by later steps" until 2026-11-30.
 
 **Adding to the audit log later.** Migration 2's comments say how:
 
@@ -309,7 +329,7 @@ Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the r
 | 23503 | A row that points at a row that does not exist |
 | 42501 | The role has no right to the statement |
 
-Every rule and index has a name, so the error names the rule it broke. Since step C2 the server turns five names into the API's error codes, when a race breaks them: `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Every other rule means `internal`. SQLSTATE classes 08, 53 and 57P, 40001, 40P01 and 42P01 mean `not_ready`, and 55P03 (a lock waited for too long) means `busy` ([[observatory-server]]).
+Every rule and index has a name, so the error names the rule it broke. Since step C2 the server turns five names into the API's error codes, when a race breaks them: `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1, `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`, so that no answer a client crafts is `internal` (was five names until 2026-11-30). Every other rule means `internal`. SQLSTATE classes 08, 53 and 57P, 40001, 40P01 and 42P01 mean `not_ready`, and 55P03 (a lock waited for too long) means `busy`, or `passkey_busy` in the claim of step D1 ([[observatory-server]]).
 
 ### The environment
 
@@ -329,6 +349,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - [[claim-choices]]: the choices of steps C1 and C2, among them migration 4 (choice 42). Proposed; Q reviews them before step D.
 - [[setup-state-choices]]: the choices of step E1, among them migration 5. Proposed; Q reviews them before step D.
 - [[audit-log-choices]]: the 40 choices of step A5. Four are Q's own and decided; the rest are proposed, for review with [[database-choices]].
+- [[first-account-choices]]: the choices of step D1, among them the stored shape of a passkey and the account's id (choices 37 and 44). Proposed. [[first-account-decisions]]: Q's three decisions of 2026-11-30, two of them about audit events.
 - [[audit-record-where-it-came-from]]: Q's answer of 2026-11-29 on what an audit event records in phase 2.
 - [[spec-q16-one-organisation-per-install]]: the schema holds one organisation per install, the spec's default answer.
 
@@ -351,5 +372,8 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - An extension that PostgreSQL loads at its start, such as `pgaudit`, can see every statement by its own means. The install's database container must load none.
 - The application's pool logs the text of each statement at the level `debug`, as sqlx does. Step D2 decides whether that stays.
 - A password with a newline at its end is refused. `Password::from_file` strips one line break at the end when it reads a password file (since step C2), and the host tool writes each password without one (step B2). Was "Step B2 strips it when it reads a password file" until 2026-11-29.
-- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the passkey ceremony's state ([[where-the-passkey-ceremony-state-lives]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). The index `audit_event_action_at` exists, and no limit of the setup code uses it since Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). Was "serves the setup code's limit of 5 wrong tries in 15 minutes" until 2026-11-29; was "No index serves the setup code's limit ...; step C1 adds one on `audit_event (action, at)`." before step A5 added it.
+- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). The index `audit_event_action_at` exists, and no limit of the setup code uses it since Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). Was "serves the setup code's limit of 5 wrong tries in 15 minutes" until 2026-11-29; was "No index serves the setup code's limit ...; step C1 adds one on `audit_event (action, at)`." before step A5 added it.
+- The passkey ceremony's state has no table: since step D1 it waits in the server's memory, as a proposed choice ([[where-the-passkey-ceremony-state-lives]]). Was listed among "No table holds yet" until 2026-11-30.
+- Names take zero-width characters and direction marks, and nothing is normalised to NFC, so two emails that look the same can be two rows of `person_email_unique`. It matters once invites exist ([[invisible-characters-in-names-and-emails]]).
+- A passkey written before step D1's shape would have no `relying_party_id`; `relying_party_ids` reads it as the empty host, which no public address matches. No such passkey exists: D1 is the first step that writes one.
 - Fields of the spec's records that the tables leave out: "invited by" and "end date" of a Local account (phase 3), and the sealed chain of the audit log ([[when-the-audit-chain-is-sealed]]). Was "... and "acting as what", "where it came from" and "before and after" of an audit record, with its sealed chain" until 2026-11-29: step A5 added the three, by Q's answer to [[audit-record-where-it-came-from]].

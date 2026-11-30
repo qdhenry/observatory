@@ -3,15 +3,15 @@
 
 Each test writes a small file of licence texts and a small list of crates, as cargo tree prints
 it, into a temporary folder outside the repository, and runs the real script on them with the
-options the build gives it. Two tests hold the settings of cargo-about (deploy/about.toml) to the
-licence policy (deny.toml), and one holds the template and the build file to the form the
-script reads.
+options the build gives it. Three tests hold the settings of cargo-about (deploy/about.toml) to the
+licence policy (deny.toml) and to the crates that the programs compile, and one holds the
+template and the build file to the form the script reads.
 
     python3 -I scripts/tests/test_check_licence_texts.py              run every test
     python3 -I scripts/tests/test_check_licence_texts.py -k fonts     run the tests with that word
     python3 -I scripts/tests/test_check_licence_texts.py -v           name each test
 
-It needs Python 3.11 or newer. One test also needs cargo, and is skipped without it.
+It needs Python 3.11 or newer. Two tests also need cargo, and are skipped without it.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ if sys.version_info < (3, 11):
     )
     sys.exit(1)
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -34,6 +35,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "check_licence_texts.py"
@@ -292,25 +294,55 @@ class CheckTest(unittest.TestCase):
         )
         self.assertNotIn("MPL-2.0", about["accepted"], "MPL-2.0 is allowed one crate at a time, as in deny.toml")
 
-    def test_cargo_about_allows_mpl_for_exactly_the_crates_that_the_policy_allows_it_for(self) -> None:
-        about = tomllib.loads(ABOUT.read_text(encoding="utf-8"))
-        policy = tomllib.loads(POLICY.read_text(encoding="utf-8"))
-        allowed = sorted(
-            exception["crate"].split("@")[0]
-            for exception in policy["licenses"].get("exceptions", [])
-            if "MPL-2.0" in exception.get("allow", [])
-        )
-        tables = sorted(
-            name
-            for name, table in about.items()
-            if isinstance(table, dict) and "MPL-2.0" in table.get("accepted", [])
-        )
-        self.assertEqual(
+    def test_cargo_about_allows_mpl_only_for_crates_that_the_policy_allows_it_for(self) -> None:
+        tables, allowed = mpl_tables_and_exceptions()
+        self.assertLessEqual(
             tables,
             allowed,
-            "each MPL-2.0 exception of deny.toml needs a table [name] with accepted = [\"MPL-2.0\"] "
-            "in deploy/about.toml, and no other crate may have one",
+            "a table [name] with accepted = [\"MPL-2.0\"] in deploy/about.toml needs an MPL-2.0 "
+            "exception for that crate in deny.toml",
         )
+
+    @unittest.skipUnless(shutil.which("cargo"), "cargo is not on the PATH")
+    def test_cargo_about_has_a_table_for_each_mpl_crate_that_a_program_compiles_and_no_other(self) -> None:
+        # The same cargo tree lists that the build checks the licence texts against. A crate that
+        # only tests use is not in them: cargo-about leaves it out, and warns about its table.
+        check = the_check()
+        compiled = {crate.name for crate in check.compiled_crates(check.tree_of_this_repository(), "cargo tree")}
+        tables, allowed = mpl_tables_and_exceptions()
+        self.assertEqual(
+            sorted(tables),
+            sorted(allowed & compiled),
+            "deploy/about.toml needs a table [name] with accepted = [\"MPL-2.0\"] for each MPL-2.0 "
+            "exception of deny.toml whose crate a program compiles, and for no other crate",
+        )
+
+
+def mpl_tables_and_exceptions() -> tuple[set[str], set[str]]:
+    """The crates with an MPL-2.0 table in deploy/about.toml, and those with an MPL-2.0 exception
+    in deny.toml, by name."""
+    about = tomllib.loads(ABOUT.read_text(encoding="utf-8"))
+    policy = tomllib.loads(POLICY.read_text(encoding="utf-8"))
+    tables = {
+        name for name, table in about.items() if isinstance(table, dict) and "MPL-2.0" in table.get("accepted", [])
+    }
+    allowed = {
+        exception["crate"].split("@")[0]
+        for exception in policy["licenses"].get("exceptions", [])
+        if "MPL-2.0" in exception.get("allow", [])
+    }
+    return tables, allowed
+
+
+def the_check() -> ModuleType:
+    """scripts/check_licence_texts.py, loaded as a module for its cargo tree lists."""
+    spec = importlib.util.spec_from_file_location("check_licence_texts", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise AssertionError(f"{SCRIPT} cannot be loaded as a module")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 if __name__ == "__main__":

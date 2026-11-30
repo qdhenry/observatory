@@ -87,7 +87,7 @@ fn start_lines(address: &str) -> Vec<String> {
         "",
         &format!("Open {address} and enter this code:"),
         "",
-        &format!("    {CODE}    works once, until 2026-11-30 12:00 UTC"),
+        &format!("    {CODE}    works until the first account is made, and at most until 2026-11-30 12:00 UTC"),
     ]
     .iter()
     .map(|line| (*line).to_owned())
@@ -202,7 +202,10 @@ fn a_run_again_with_rewrite_files_after_a_failed_start_keeps_the_passwords_and_f
     assert_eq!(install(&system, &mut terminal, &again), Ok(()));
     assert_eq!(passwords(), before, "the database is opened with the passwords it was made with");
     assert_eq!(start_calls(&system, folder.path()), every_step(true));
-    assert_eq!(terminal.lines().last().unwrap(), &format!("    {CODE}    works once, until 2026-11-30 12:00 UTC"));
+    assert_eq!(
+        terminal.lines().last().unwrap(),
+        &format!("    {CODE}    works until the first account is made, and at most until 2026-11-30 12:00 UTC")
+    );
 }
 
 #[test]
@@ -256,8 +259,10 @@ fn an_install_that_is_claimed_already_is_started_and_gets_no_new_code() {
     assert_eq!(install(&system, &mut terminal, &trial(folder.path())), Ok(()));
     assert_eq!(
         terminal.lines().last().unwrap(),
-        "The install is claimed already, so it needs no setup code: open http://localhost:8081 and sign in."
+        "The install is claimed already, so it needs no setup code: its first org admin's account exists, and that admin's passkey is the only way in."
     );
+    // Step D2 builds the sign-in, so no line sends a person to one yet.
+    assert!(terminal.lines().iter().all(|line| !line.contains("sign in")), "{:?}", terminal.lines());
     assert!(system.docker_calls().iter().all(|(call, _)| !call.contains("setup-code")));
 }
 

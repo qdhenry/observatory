@@ -129,7 +129,7 @@ fn address(text: &str) -> PublicAddress {
 /// then at `https://observatory.example.com`.
 pub(crate) fn app_of(database: &TestDatabase, secure: bool) -> Router {
     let at = if secure { "https://observatory.example.com" } else { "http://localhost" };
-    router(AppState::new(Readiness::new(), database.app.clone(), address(at)))
+    router(AppState::new(Readiness::new(), database.app.clone(), address(at)).expect("the address has a relying party"))
 }
 
 /// Waits until `done` says so, for at most 10 seconds.
@@ -863,7 +863,10 @@ async fn readyz_while_nothing_listens_at_the_database_s_address_is_not_ready_aft
         drop(free);
         let login =
             Login::new(&Server::new("127.0.0.1", port), database.name(), Role::App, database.password(Role::App));
-        let app = router(AppState::new(Readiness::new(), db::connect_lazily(&login, 1), address("http://localhost")));
+        let app = router(
+            AppState::new(Readiness::new(), db::connect_lazily(&login, 1), address("http://localhost"))
+                .expect("the address has a relying party"),
+        );
         let lines = keep_the_lines_of_this_thread();
         let started = std::time::Instant::now();
         call(&app, get("/readyz")).await.assert_error(ApiError::NotReady);
@@ -973,7 +976,10 @@ async fn a_try_whose_request_is_dropped_after_its_check_is_still_counted_and_rec
 async fn tries_that_wait_for_the_lock_of_the_code_leave_the_pool_to_readyz() {
     with_database(async |database| {
         let pool = db::connect_lazily(&database.login(Role::App), 3);
-        let app = router(AppState::new(Readiness::new(), pool, address("http://localhost")));
+        let app = router(
+            AppState::new(Readiness::new(), pool, address("http://localhost"))
+                .expect("the address has a relying party"),
+        );
         let code = new_code(&database.app).await;
         let mut superuser = database.as_superuser().await;
         let mut held = superuser.begin().await.unwrap();
@@ -1109,7 +1115,10 @@ async fn a_request_of_the_api_must_name_the_public_address() {
         assert_eq!(call(&https, health).await.status, StatusCode::OK);
 
         // The local trial with a port: the host names the port.
-        let local = router(AppState::new(Readiness::new(), database.app.clone(), address("http://localhost:8080")));
+        let local = router(
+            AppState::new(Readiness::new(), database.app.clone(), address("http://localhost:8080"))
+                .expect("the address has a relying party"),
+        );
         let at = |host: &'static str| with_header(get("/api/v1/status"), HOST, host);
         assert_eq!(call(&local, at("localhost:8080")).await.status, StatusCode::OK);
         call(&local, at("localhost")).await.assert_error(ApiError::WrongHost);

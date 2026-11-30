@@ -19,9 +19,19 @@
 // until that line is a plain sentence that names its fix.
 
 import type { ErrorCode } from "./api/generated/ErrorCode";
+import { SETUP_STEPS, type SetupStep } from "./api/setupState";
 
 /** The product's name. It is a name, not a sentence, and is never translated. */
 export const PRODUCT = "Observatory";
+
+/**
+ * Where a step stands among setup's steps: "Step 1 of 10.". Both numbers come from the app's one
+ * list of steps, so they cannot drift from it. Setup has ten steps by Q's decision of 2026-11-28
+ * (PRODUCT.md); a server of phase 2 has the first two.
+ */
+export function stepOf(step: SetupStep): string {
+  return `Step ${SETUP_STEPS.indexOf(step) + 1} of ${SETUP_STEPS.length}.`;
+}
 
 /** What to do when this page and the server are of different versions. */
 const RELOAD = "Reload the page, which loads the version the server has.";
@@ -42,21 +52,53 @@ export const errorSentences = {
   timeout: TOO_SLOW,
   internal:
     "Something went wrong on the server. Press Try again. If it happens again, search the server's log for the id below.",
-  // The codes of step 1 of setup. The person types the setup code there, so these name the code
-  // and do not name the button of the form, which step F2 builds.
+  // The codes of step 1 of setup, whose form has one field and one button (app/setup/
+  // SetupCodeScreen.tsx). The first three are about the code in the field, and name its button,
+  // Continue. `busy` is not about the code: the form shows it as a problem, whose button reads
+  // Try again. `already_claimed` leads to the sign-in, which says why (`words.screens.signIn`).
+  // A command to type stands between backticks, and is shown in the monospaced font (ui/Sentence.tsx).
   setup_code_malformed:
-    "A setup code has 8 letters and digits. A hyphen, spaces and small letters are fine. Check the code, then type it again.",
+    "That is not a setup code. A setup code has 8 letters and digits, such as ABCD-1234. Check what you typed or pasted, then press Continue.",
   setup_code_wrong:
-    "This setup code is wrong. Check it and type it again: only the newest code works. After 30 wrong tries, the server cancels the code.",
+    "This setup code is wrong. Check it against the newest code printed on the server, then press Continue.",
   setup_code_expired:
-    "The server has no setup code that works now. None was made, it is older than 24 hours, or it was cancelled. Run observatory setup-code on the server to make a new one, or ask whoever runs the server.",
+    "No setup code works now. There is none, or the last one is older than 24 hours or was cancelled after 30 wrong tries. Run `observatory setup-code` on the server for a new one, or ask whoever runs the server. Then type the new code here.",
+  // Until step D4 the server cannot reset the first org admin's passkey, so the sentence names no command.
   already_claimed:
-    "The first org admin's account exists already. Sign in instead. If you lost your passkey, run observatory reset-admin on the server.",
-  busy: "The server is busy checking other setup codes, and did not check yours. Wait a moment, then send your code again.",
+    "The first org admin's account exists already, so a setup code is no longer needed. Sign in if that account is yours. If it is not, or its passkey is lost, ask the person who set up this install.",
+  busy: "The server is busy checking other setup codes, and did not check yours. Wait a moment, then press Try again.",
   wrong_host:
     "This page was opened at another address than the server's. Open the address the server was set up with, then go on there.",
   wrong_origin:
     "The server refused this request because it came from another site. Type the server's address into your browser, then do it again there.",
+  // The codes of step 2 of setup, the account and its passkey (step D1 of the plan). Step F3 builds
+  // its form: three fields and one button, Create a passkey (`words.account.send`), which makes the
+  // passkey and creates the account. The three codes of the fields are each about one field, and
+  // name that button. The four codes of the passkey are not about a field: the form shows each as
+  // a problem, whose button reads Try again, as step 1's does, and trying again can help each.
+  // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
+  // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
+  // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
+  // `claimed_by_you` promises no sign-in: step D2 builds it, and until then the sign-in screen says
+  // that it is not built.
+  claim_ticket_expired:
+    "This browser holds no proof that the setup code was accepted in the last 30 minutes. Type the setup code again.",
+  name_malformed:
+    "Your name cannot be used: it needs 1 to 200 characters, on one line. Pasted text can hide characters that a name may not have. Type your name by hand, then press Create a passkey.",
+  email_malformed:
+    "Your work email cannot be used: it needs the form name@example.com, with no spaces. Check what you typed or pasted, then press Create a passkey.",
+  organisation_name_malformed:
+    "The company's name cannot be used: it needs 1 to 200 characters, on one line. Pasted text can hide characters that a name may not have. Type the company's name by hand, then press Create a passkey.",
+  passkey_expired:
+    "The server no longer holds this page's passkey request. It was used up, it ran out after 10 minutes, or the server restarted. Press Try again, and this page asks for a new one.",
+  passkey_refused:
+    "The passkey that this browser made did not pass the server's checks. Press Try again. If it happens again, choose another device for the passkey, such as your phone, or use another browser.",
+  passkey_not_discoverable:
+    "This browser made a passkey that cannot be found without a typed name, so it cannot sign you in. Press Try again, and choose a device that can keep the passkey, such as your phone, or use another browser.",
+  passkey_busy:
+    "The server is busy with other tries to create the account, and did not create yours. Wait a moment, then press Try again.",
+  claimed_by_you:
+    "Your account was created, but this page did not get the server's answer, so you are not signed in. Keep the passkey you just made: the account has no other. Reload the page to see where setup stands.",
 } as const satisfies Record<ErrorCode, string>;
 
 /** The sentence for a code that this version of the app does not know. */
@@ -93,19 +135,22 @@ export const words = {
   screens: {
     setupCode: {
       title: "Enter your setup code",
-      line: "Step 1 of 10. The install printed it on the server. It works once, within 24 hours.",
+      line: `${stepOf("setup_code")} The install printed it on the server. It works for 24 hours, until the first account is made.`,
     },
     account: {
       title: "Create your account",
-      line: "Step 2 of 10. You become the first org admin. Later this is the emergency account.",
+      line: `${stepOf("account")} You become the first org admin. Later this is the emergency account.`,
     },
     signIn: {
       title: "Sign in to go on with setup",
       line: "Setup is saved on the server. Sign in with your passkey to go on where you stopped.",
+      /** Said when a setup code was sent to an install that is claimed already: the app came here instead. */
+      claimedAlready:
+        "The setup code is no longer needed: the first org admin's account exists already. Sign in if that account is yours. If it is not, or its passkey is lost, ask the person who set up this install.",
     },
     vault: {
       title: "Next: where Observatory keeps keys and passwords",
-      line: "Step 3 of 10. Setup goes on with the vault.",
+      line: `${stepOf("vault")} Setup goes on with the vault.`,
     },
     /** A step that this page has no words for: a newer server knows it. */
     later: {
@@ -114,6 +159,52 @@ export const words = {
     },
     /** Said on a screen whose form a later step of the plan builds. */
     notBuilt: "This part is not built yet.",
+  },
+
+  /**
+   * The form of step 1: one field and one button. The sentences for the server's answers about
+   * the code are in `errorSentences`; these are the form's own.
+   */
+  setupCode: {
+    /** The field's label, shown above it and read as its name. */
+    label: "Setup code",
+    /** Under the label: what the code looks like, and what does not matter. */
+    hint: "It has 8 letters and digits, such as ABCD-1234. Small letters, spaces and the hyphen are fine.",
+    /** The button. After a problem that is not about the code it reads `words.problems.retry`. */
+    send: "Continue",
+    /** The button while the server checks the code. */
+    sending: "Checking…",
+    /** The line beside the button while the server checks the code, which a screen reader reads. */
+    checking: "Checking the setup code…",
+    /** The field is empty, or holds only spaces: nothing is sent. */
+    empty: "Type the setup code that the install printed on the server, then press Continue.",
+    /**
+     * The server said `setup_code_malformed`, and what was sent has a U: the one letter that no
+     * code has and that the server reads as no other symbol (it reads O as 0, I and L as 1).
+     */
+    hasU: "That is not a setup code: no setup code has the letter U. Check what you typed or pasted, then press Continue.",
+    /** The server called this code wrong, and it reads the same since: it is not sent again, so no try is spent. */
+    unchanged:
+      "This is the code that was wrong a moment ago, so it was not sent again. Check it against the newest code on the server, then change it.",
+    /**
+     * The server gave this browser a claim ticket, and then said it holds none: the browser refused
+     * its cookie. The field was emptied when the server took the code, so the code is typed again.
+     */
+    notKept:
+      "The server accepted the code, but this browser did not keep the proof of it. Check that this browser allows cookies for this address, then type the code again and press Continue.",
+  },
+
+  /**
+   * The form of step 2, which step F3 builds: the person's name, the work email, the company's
+   * name, and one button. The sentences for the server's answers are in `errorSentences`.
+   */
+  account: {
+    /**
+     * The button, as step 2 of the prototype names it (docs/prototype/Setup.dc.html): it makes the
+     * passkey and creates the account. After a problem that is not about a field it reads
+     * `words.problems.retry`.
+     */
+    send: "Create a passkey",
   },
 
   /** What a screen shows when its request to the server did not succeed. */

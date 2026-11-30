@@ -1,6 +1,7 @@
 // How a screen brings something to a person's attention: it moves the focus there, and makes
-// sure a screen reader says it. Steps F2 to F4 use the same pieces for their errors: move the
-// focus to the field that is wrong, and show the sentence in a `ProblemMessage`.
+// sure a screen reader says it. A form (step F2 onwards) moves the focus to where the person acts
+// next: an error of a field to the field (`TextField`, whose error it describes), any other
+// problem to the button that tries again, with the sentence in a `ProblemMessage`.
 
 import { announce, platform, setAccessibilityFocus, type ViewRef } from "nsh";
 

@@ -32,6 +32,8 @@ tower = { workspace = true }
 tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+webauthn-rs = { workspace = true }
+webauthn-rs-proto = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
@@ -41,3 +43,5 @@ tokio = { workspace = true, features = ["io-util", "test-util"] }
 # The tests write the app's TypeScript types from the types of the API: see `typescript` in
 # src/lib.rs. The program itself never holds it.
 ts-rs = { workspace = true }
+# The software passkey that the tests create the first account with, through the routes.
+webauthn-authenticator-rs = { workspace = true }

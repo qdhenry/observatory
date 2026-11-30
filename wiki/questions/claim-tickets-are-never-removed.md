@@ -6,12 +6,16 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
+  - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/setup/ticket.rs
   - crates/observatory-server/src/api.rs
   - crates/observatory-server/migrations/0001_install_and_claim.sql
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-account-choices]]"
+  - "[[first-account-decisions]]"
   - "[[install-and-claim]]"
   - "[[setup-codes-and-claim]]"
   - "[[claim-choices]]"
@@ -44,5 +48,12 @@ The choices that made it so are 19 and 21 of [[claim-choices]]: a second correct
 | A limit of tickets per code | A count and a new error code |
 
 Steps D1 and E1 of [[install-and-claim]] read tickets, so the answer is best known before them.
+
+Built in D1 on 2026-11-30 ([[first-account-with-a-passkey]]): the claim removes no ticket, as choice 43 of [[first-account-choices]] proposes. The tickets of the used code stop being valid, because their code is used. Two things now rest on the rows staying:
+
+- `claimed_by_you`, Q's decision of 2026-11-30 ([[first-account-decisions]]), finds the claiming ticket's row through the browser's cookie, within that ticket's 30 minutes. Removing the code's tickets in the claim's transaction would turn it into `claim_ticket_expired`.
+- Each ticket of the open code may hold one state of passkey options in the server's memory, at most 32 for every ticket together. New options drop the states of every other code, and a claim drops every state, so the tickets of a closed code keep no memory.
+
+So the second option above would now also need a rule for the claiming ticket: keep it until its 30 minutes end.
 
 ## Answer

@@ -9,6 +9,8 @@
 //! | `GET /api/v1/status` | 200 [`crate::api::Status`]: whether the install is claimed. |
 //! | `POST /api/v1/setup/claim` | 200 [`crate::api::ClaimAnswer`] and the cookie of a claim ticket, for a correct setup code in a [`crate::api::ClaimRequest`]. Else an error answer: see [`crate::setup`]. |
 //! | `GET /api/v1/setup` | 200 [`crate::api::SetupState`]: where setup stands, for the browser that asks, by its cookies. See [`crate::setup::state`]. |
+//! | `POST /api/v1/setup/account/options` | 200 [`crate::api::AccountOptions`], the options of a new passkey, for a browser with a valid claim ticket and the fields of a [`crate::api::AccountOptionsRequest`]. See [`crate::setup::account`]. |
+//! | `POST /api/v1/setup/account` | 200 [`crate::api::AccountAnswer`], the cookie of a new session and the claim ticket's cookie cleared, for the new passkey of a [`crate::api::AccountRequest`]: the install is claimed. See [`crate::setup::account`]. |
 //!
 //! Every other request gets an error answer, unless the settings name the folder of the web app
 //! (`[server] web_app`): then a `GET` or a `HEAD` of any other path outside `/api/` gets a file of
@@ -16,8 +18,10 @@
 //! error answer is described in [`crate::error`]. Every answer of these routes, and every error
 //! answer, carries `cache-control: no-store`.
 //!
-//! A request body is JSON, of the type `application/json`, and at most [`LARGEST_BODY`] bytes.
-//! Any other body is `bad_request`, and the reason is not logged: it can quote the body.
+//! A request body is JSON, of the type `application/json`, and each route that takes one sets its
+//! own limit: [`LARGEST_BODY`] for the setup code, [`ACCOUNT_OPTIONS_BODY`] for the fields of step
+//! 2, [`ACCOUNT_BODY`] for a new passkey. Any other body is `bad_request`, and the reason is not
+//! logged: it can quote the body.
 //!
 //! The routes of the API need the database. A server without one, as `serve --local` runs,
 //! answers them with `not_ready`.
@@ -39,6 +43,8 @@
 //!   database when a newer program migrated it.
 //! - Its audit log's table is as migrated: [`crate::audit::table_faults`] finds nothing. A
 //!   database that was not migrated fails this too, as its table is missing.
+//! - Every stored passkey was made for the host of `public_address`
+//!   ([`crate::passkey::relying_party_ids`]): the reason names both hosts.
 //!
 //! # Request id
 //!
@@ -104,9 +110,10 @@ use crate::audit::{self, TableFault};
 use crate::db::{self, DbError, Schema};
 use crate::error::{ApiError, ErrorBody};
 use crate::must_be_escaped;
+use crate::passkey::{NoRelyingParty, RelyingParty};
 use crate::settings::PublicAddress;
-use crate::setup::Checks;
 use crate::setup::ticket::ClaimCookie;
+use crate::setup::{Checks, account};
 
 /// The header that carries the request id on every answer.
 pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
@@ -114,9 +121,23 @@ pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// How long a handler may take. After that the answer is 503 with the code `timeout`.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The most bytes of a request body. A setup code and its JSON are some 20 bytes; a larger body
-/// is `bad_request`, and is not read further.
+/// The most bytes of the body of `POST /api/v1/setup/claim`. A setup code and its JSON are some 20
+/// bytes; a larger body is `bad_request`, and is not read further.
 pub const LARGEST_BODY: usize = 1024;
+
+/// The most bytes of the body of `POST /api/v1/setup/account/options`.
+///
+/// It holds three fields of at most 200, 254 and 200 characters. Each character takes at most 12
+/// bytes in JSON, as two escapes `\uXXXX` of a character outside the first plane, so 654 such
+/// characters and the field names fit in 8 KiB.
+pub const ACCOUNT_OPTIONS_BODY: usize = 8 * 1024;
+
+/// The most bytes of the body of `POST /api/v1/setup/account`, a new passkey.
+///
+/// Its largest form has a credential id of 1023 bytes three times over, an RSA key, and the
+/// attestation of a TPM with its chain of certificates, all as base64: under 16 KiB. The limit is
+/// twice that, and keeps the work of reading a body far below a millisecond.
+pub const ACCOUNT_BODY: usize = 32 * 1024;
 
 /// The `cache-control` value of every answer of the routes and of every error answer: nothing
 /// may keep a copy.
@@ -189,14 +210,25 @@ struct Database {
     cookie: ClaimCookie,
     /// The turns of the tries of setup codes: one at a time.
     checks: Checks,
+    /// The checks of passkeys for the address.
+    passkeys: RelyingParty,
+    /// The states of the passkey options of step 2, until the browser's answer.
+    accounts: account::Ceremonies,
 }
 
 impl AppState {
     /// The state of a server with the pool `pool`, which people reach at `address`.
-    #[must_use]
-    pub fn new(readiness: Readiness, pool: PgPool, address: PublicAddress) -> Self {
+    ///
+    /// # Errors
+    ///
+    /// [`NoRelyingParty`] when no passkey can be made at `address`. The settings refuse every such
+    /// address, and `serve` stops at its start if one comes through all the same.
+    pub fn new(readiness: Readiness, pool: PgPool, address: PublicAddress) -> Result<Self, NoRelyingParty> {
         let cookie = ClaimCookie::new(address.is_https());
-        Self { readiness, database: Some(Database { pool, address, cookie, checks: Checks::new() }), web_app: None }
+        let passkeys = RelyingParty::for_address(&address)?;
+        let database =
+            Database { pool, address, cookie, checks: Checks::new(), passkeys, accounts: account::ceremonies() };
+        Ok(Self { readiness, database: Some(database), web_app: None })
     }
 
     /// The same state, with the packaged web app in `folder` served at the root ([`site`]).
@@ -238,11 +270,7 @@ impl AppState {
 /// The two health addresses check neither, because a health check asks them at the server's own
 /// address. A server without a database checks nothing: its routes of the API answer `not_ready`.
 pub fn router(state: AppState) -> Router {
-    let api = Router::new()
-        .route("/api/v1/status", get(setup::status))
-        .route("/api/v1/setup/claim", post(setup::claim).layer(DefaultBodyLimit::max(LARGEST_BODY)))
-        .route("/api/v1/setup", get(setup::state))
-        .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address));
+    let api = api_routes(&state);
     let web_app = state.web_app.clone();
     let routes =
         Router::new().route("/healthz", get(healthz)).route("/readyz", get(readyz)).merge(api).with_state(state);
@@ -251,6 +279,21 @@ pub fn router(state: AppState) -> Router {
         Some(web_app) => layered(routes.fallback(move |request: Request| web_app.clone().answer(request))),
         None => with_layers(routes),
     }
+}
+
+/// The routes of the API, each with the body limit of its own, behind the check of the address. A
+/// function of its own to keep the frame of [`router`] small.
+fn api_routes(state: &AppState) -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/status", get(setup::status))
+        .route("/api/v1/setup/claim", post(setup::claim).layer(DefaultBodyLimit::max(LARGEST_BODY)))
+        .route("/api/v1/setup", get(setup::state))
+        .route(
+            "/api/v1/setup/account/options",
+            post(setup::account_options).layer(DefaultBodyLimit::max(ACCOUNT_OPTIONS_BODY)),
+        )
+        .route("/api/v1/setup/account", post(setup::account).layer(DefaultBodyLimit::max(ACCOUNT_BODY)))
+        .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address))
 }
 
 /// Refuses a request of the API that was not sent to the install's public address, as
@@ -385,9 +428,32 @@ async fn readyz(State(state): State<AppState>) -> Result<impl IntoResponse, ApiE
         }
     }
     match audit::table_faults(&mut *connection).await {
-        Ok(faults) if faults.is_empty() => Ok(health("ready")),
+        Ok(faults) if faults.is_empty() => passkeys_fit(database, &mut connection).await.map(|()| health("ready")),
         Ok(faults) => {
             log_table_faults(&faults);
+            Err(ApiError::NotReady)
+        }
+        Err(error) => {
+            log_not_ready(&error);
+            Err(ApiError::NotReady)
+        }
+    }
+}
+
+/// The last check of `/readyz`: every stored passkey was made for the host of the public address.
+/// `serve` checks it at its start too; this check holds for a server that started before its
+/// database answered. A passkey works for its own host alone, so a server at another host could
+/// sign nobody in.
+async fn passkeys_fit(database: &Database, connection: &mut sqlx::PgConnection) -> Result<(), ApiError> {
+    match crate::passkey::relying_party_ids(&mut *connection).await {
+        Ok(ids) if ids.iter().all(|id| id == database.passkeys.id()) => Ok(()),
+        Ok(ids) => {
+            let reason = format!(
+                "the install's passkeys were made for {}, and the public address's host is {}; set the public address back to that host",
+                ids.join(", "),
+                database.passkeys.id()
+            );
+            log_not_ready(&reason);
             Err(ApiError::NotReady)
         }
         Err(error) => {

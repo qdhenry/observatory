@@ -49,8 +49,12 @@
 //!
 //! Open https://observatory.example.com and enter this code:
 //!
-//!     7KQ4-M9TX    works once, until 2026-11-30 12:00 UTC
+//!     7KQ4-M9TX    works until the first account is made, and at most until 2026-11-30 12:00 UTC
 //! ```
+//!
+//! The prototype says "works once". That is not exact: a correct code is not used up when it is
+//! typed, and it works until step 2 makes the first account, within its 24 hours. The line says
+//! so, as the app's step 1 does.
 
 use std::fs::File;
 use std::io::{self, Read};
@@ -95,6 +99,10 @@ pub const EXEC_LIMIT: Duration = Duration::from_mins(2);
 
 /// How long a setup code works: the database gives each code 24 hours.
 pub const CODE_LIFETIME: Duration = Duration::from_hours(24);
+
+/// The last line of an install that finds the install claimed already. It sends nobody to a
+/// sign-in, because step D2 builds that.
+pub const CLAIMED_AT_THE_END: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists, and that admin's passkey is the only way in.";
 
 /// The file beside an images file that `deploy/build.sh` writes with the checksums of its files.
 pub const SUMS: &str = "SHA256SUMS";
@@ -620,9 +628,7 @@ impl Steps<'_> {
         })?;
         if is_claimed {
             terminal.say("");
-            terminal.say(&format!(
-                "The install is claimed already, so it needs no setup code: open {address} and sign in."
-            ));
+            terminal.say(CLAIMED_AT_THE_END);
             return Ok(());
         }
         let code = make_code(self.system, &self.containers);
@@ -698,7 +704,10 @@ pub fn print_code(terminal: &mut dyn Terminal, address: &str, code: &str, now: S
     terminal.say("");
     terminal.say(&format!("Open {address} and enter this code:"));
     terminal.say("");
-    let line = Zeroizing::new(format!("    {code}    works once, until {}", until(now)));
+    let line = Zeroizing::new(format!(
+        "    {code}    works until the first account is made, and at most until {}",
+        until(now)
+    ));
     terminal.say(&line);
 }
 

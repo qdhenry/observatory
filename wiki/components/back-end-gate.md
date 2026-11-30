@@ -15,7 +15,7 @@ paths:
   - .github/workflows/rust.yml
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - scripts/tests/test_check_licence_texts.py
   - scripts/tests/test_html_to_text.py
@@ -37,6 +37,8 @@ sources:
   - README.md
   - CLAUDE.md
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[setup-code-screen]]"
   - "[[images-and-start]]"
   - "[[setup-state]]"
   - "[[deploy]]"
@@ -104,6 +106,10 @@ The gate does not check security advisories, because that needs the network: `ca
 
 **The gate's result after the fixes of 2026-11-29** (the texts found out of date while steps B3 and E1 were recorded, and the build for another processor type), on the branch `integrate-b3-e1`, on Q's Mac only: 614 cargo tests, 9 in the step of the generated types, 100 app tests and 237 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 22 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 16 of `fetch_image.py`, 5 of the shell scripts, 25 of the generated types' check, 43 of the database script). `./scripts/gate-in-linux.sh` has not been run on this change ([[observatory-cli]], [[deploy]], [[observatory-server]]).
 
+**The gate's result after steps D1 and F2, on 2026-11-30**, on the branch `integrate-d1-f2`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, as the coordinator relayed it: 665 cargo tests, 13 in the step of the generated types, 179 app tests and 237 self-tests of the scripts. The cargo tests include 27 new database tests of the first account (`tests/database/account.rs`), and the step of the generated types has 13 (was 9). The run after the four small fixes of the same day is recorded in [[first-account-with-a-passkey]]. x86-64 is not proven ([[install-proven-on-x86-64]]).
+
+**The gate's result after the four small fixes, on 2026-11-30**, on the branch `integrate-d1-f2`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, as the coordinator relayed it: 665 cargo tests, 13 in the step of the generated types, 179 app tests and 239 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 23 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 16 of `fetch_image.py`, 5 of the shell scripts, 25 of the generated types' check, 44 of the database script). The licence texts' check has one test more, as its test of `deploy/about.toml` is split in two ([[deploy]]); the database script one more, for a Docker that cannot tell its time. By the coordinator's report, the builder ran the database script's self-test 25 times under load and in pairs; the old timing tests failed 5 of 5 under the same load. x86-64 is not proven.
+
 ## Interfaces
 
 ### Commands
@@ -158,11 +164,13 @@ Outside the gate, "the gate" reads "the command".
 
 - When the command ends or fails, the script removes the server.
 - On Ctrl-C, Ctrl-\, SIGTERM and SIGHUP, it signals the command and every process below it, waits at most 10 seconds, kills what is left, removes the server, and ends by the same signal.
-- When the script dies without a chance to clean up, as on SIGKILL, the container's input ends and PostgreSQL stops. The stopped container stays until a later run removes it, once it is older than two minutes. By hand, while no run is going on: `docker rm --force --volumes $(docker ps --all --quiet --filter label=observatory.test-database=true)`.
+- When the script dies without a chance to clean up, as on SIGKILL, the container's input ends and PostgreSQL stops. The stopped container stays until a later run removes it, once it is older than two minutes. Since 2026-11-30 the age is measured on Docker's own clock (`docker info`), to the nanosecond, not on this machine's: on a Mac, Docker runs in a virtual machine whose clock can be behind or ahead. When Docker cannot tell its time, the run removes nothing and says why. Was "measured on this machine's clock, to the second" until 2026-11-30, which made the self-test fail under load. By hand, while no run is going on: `docker rm --force --volumes $(docker ps --all --quiet --filter label=observatory.test-database=true)`.
 
 ### Inside a container
 
 Give the container Docker's socket (`--volume /var/run/docker.sock:/var/run/docker.sock`) and the `docker.io` package, start it on Docker's default network (no `--network`), and run the gate in it as root, because the socket belongs to root there. `scripts/gate-in-linux.sh` does all of this.
+
+**From a git worktree** (since 2026-11-30, `a502764`). In a worktree, `.git` is a file that names a folder inside the main checkout's `.git`, which the container would not see, so git failed there with status 128. The script now gives the container git's folders of the worktree, read-only, at the same paths as on the machine, and marks each as a safe folder for git, once, in the volume's settings. It checks git once before the toolchain, so a fault of git shows there and not as a test that cannot see what changed. In the main checkout nothing is added. The self-test of the generated types' check that asks git what a run changed now fails when git fails, instead of reading empty output.
 
 ## Depends on
 
@@ -191,7 +199,8 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
 ## Known issues
 
 - Three kinds of Docker call have no time limit: the first `docker version`, the image's look-up and download, and the removal of old stopped containers. A Docker that stops answering there holds the gate.
-- A run killed by SIGKILL leaves a stopped container for at least two minutes.
+- A run killed by SIGKILL leaves a stopped container for at least two minutes, by Docker's clock (since 2026-11-30).
+- The self-test's Ctrl-C tests (`test_ctrl_c_which_reaches_the_script_and_the_command` and `test_sigint_to_the_script_alone` in `scripts/tests/test_with_test_database.py`) fail when the run is started as a background job without job control, by the coordinator's report. Claude's reading of why: a shell without job control starts a background job with SIGINT ignored, and the script and its command inherit that. Run the self-tests in the foreground, or through the gate. Found on 2026-11-30.
 - The database script needs `python3` beside bash.
 - Inside a container, the script finds the server only when that container is on Docker's default network.
 - The gate in its present form has never run on GitHub's own runner; CI is paused. The run in an `ubuntu:24.04` container stands in for it.

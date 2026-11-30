@@ -6,12 +6,15 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - PRODUCT.md
   - app/
   - https://www.w3.org/TR/WCAG22/#text-spacing
 related:
+  - "[[setup-code-screen-choices]]"
+  - "[[setup-code-screen]]"
+  - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"
   - "[[app]]"
   - "[[app-shell]]"
@@ -46,5 +49,7 @@ Until NSH changes, the options are Q's:
 | Record it as a known exception in the accessibility statement of the first release | The first release does not fully meet AA |
 | Ask NSH for the change, and wait | Unknown timing |
 | Offer a setting in the app that widens the spacing through NSH's own styles, so that NSH lays the text out with it | Unproven: nobody has tried whether NSH re-wraps for spacing that its own styles set |
+
+Since 2026-11-30 this gap is one item of the list of what to report to NSH, with the gaps that step F2 met: [[what-to-report-to-nsh]].
 
 ## Answer

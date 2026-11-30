@@ -31,6 +31,15 @@
 //! | `busy` | 503 | The server checks one setup code at a time, and this try waited 10 seconds for its turn, or 5 seconds for the lock of the code. It was not checked, and is no wrong try. Try again in a moment |
 //! | `wrong_host` | 421 | A request of the API whose `Host` is not the host of `public_address` in the settings: the address in the browser is not the install's, or the request came another way |
 //! | `wrong_origin` | 403 | A request of the API that changes something and whose `Origin` is not `public_address`: another site's page sent it |
+//! | `claim_ticket_expired` | 403 | Step 2 of setup, and the browser holds no valid claim ticket: no cookie, one the server does not know, or one whose 30 minutes are over. The setup code is typed again |
+//! | `name_malformed` | 422 | Step 2: the person's name is empty, longer than 200 characters, or holds a control character, a line break or a character that turns the direction of the text |
+//! | `email_malformed` | 422 | Step 2: the work email is longer than 254 characters, has not exactly one `@`, has no dot after it, has an empty part between dots, or holds white space or such a character |
+//! | `organisation_name_malformed` | 422 | Step 2: the company's name breaks the rules of the person's name |
+//! | `passkey_expired` | 410 | Step 2: no passkey options wait for the browser's claim ticket. They were used by an earlier answer, they ran out with the ticket, or the server restarted. New options are asked for |
+//! | `passkey_refused` | 403 | Step 2: the new passkey failed a check: another challenge, another origin, another relying party, no check of the person, an algorithm that was not offered, or an answer that cannot be read |
+//! | `passkey_not_discoverable` | 422 | Step 2: the browser says that the new passkey cannot be found without a typed name, so sign-in could never use it |
+//! | `passkey_busy` | 503 | Step 2: the server keeps as many passkey options as it may, a claim is under way, or the claim waited 5 seconds for the lock of the setup code. Nothing was made. Try again in a moment |
+//! | `claimed_by_you` | 409 | Step 2: the install was claimed by a claim of this browser's own claim ticket, within the ticket's 30 minutes, whose answer the browser did not get. The account exists, and the person signs in with the passkey they made. No session is given |
 //!
 //! # Faults of the database
 //!
@@ -45,56 +54,103 @@ use serde::Serialize;
 
 use crate::db::DbError;
 
-/// An error that the server answers a request with.
-///
-/// Each error has one code, and each code has exactly one HTTP status. To add an error, add
-/// a variant here, its line in the one `match` of this type, and its line in [`ERRORS`]. Its
-/// code must be the variant's name in snake case: the app's TypeScript type `ErrorCode` is made
-/// from the names, and a test holds the two to each other. The app needs a sentence for the new
-/// code before its own checks pass again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to(), rename = "ErrorCode", rename_all = "snake_case"))]
-#[non_exhaustive]
-pub enum ApiError {
-    /// No route has this path.
-    #[error("no route has this path")]
-    NotFound,
-    /// The path exists and does not take this method. The answer keeps its `allow` header.
-    #[error("the path does not take this method")]
-    MethodNotAllowed,
-    /// The request is wrong in a way that has no code of its own.
-    #[error("the request cannot be used")]
-    BadRequest,
-    /// The server cannot do its work at the moment.
-    #[error("the server is not ready")]
-    NotReady,
-    /// The request took longer than the server allows.
-    #[error("the request took too long")]
-    Timeout,
-    /// The server failed while it handled the request.
-    #[error("the server failed to handle the request")]
-    Internal,
-    /// What was typed has not the form of a setup code.
-    #[error("what was typed has not the form of a setup code")]
-    SetupCodeMalformed,
-    /// The setup code is not the open one.
-    #[error("the setup code is wrong")]
-    SetupCodeWrong,
-    /// No setup code is open, or the open one has expired.
-    #[error("no setup code is open, or it has expired")]
-    SetupCodeExpired,
-    /// The install is claimed already.
-    #[error("the install is claimed already")]
-    AlreadyClaimed,
-    /// The server is busy with other tries of a setup code, so this one was not made.
-    #[error("the server is busy with other tries")]
-    Busy,
-    /// The request's `Host` is not the host of the public address.
-    #[error("the request was sent to another host than the install's")]
-    WrongHost,
-    /// The request's `Origin` is not the public address.
-    #[error("the request came from another site's page")]
-    WrongOrigin,
+pub use code::ApiError;
+
+/// The error type alone, in a module of its own, so that the one expectation of a lint below covers
+/// the TypeScript type that the tests derive from it, and nothing else.
+mod code {
+    // The derive of `ts-rs` writes the type in one function that builds a value for each variant at
+    // once, as an array that it joins. With 21 variants that function is larger than the gate's 4 KiB
+    // (`large_stack_frames`). It is compiled only for the tests, which write the app's types, and runs
+    // once there; the program never holds it. The derived code is outside this crate's reach, and lint
+    // levels on the enum do not reach the impl that the derive adds beside it, so the expectation sits
+    // on this module, which holds the enum and nothing else.
+    #![cfg_attr(
+        test,
+        expect(
+            clippy::large_stack_frames,
+            reason = "the derive of ts-rs builds a value of every variant in one function, compiled only for the tests"
+        )
+    )]
+
+    /// An error that the server answers a request with.
+    ///
+    /// Each error has one code, and each code has exactly one HTTP status. To add an error, add
+    /// a variant here, its line in the one `match` of this type, and its line in `ERRORS`. Its
+    /// code must be the variant's name in snake case: the app's TypeScript type `ErrorCode` is made
+    /// from the names, and a test holds the two to each other. The app needs a sentence for the new
+    /// code before its own checks pass again.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
+    #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to(), rename = "ErrorCode", rename_all = "snake_case"))]
+    #[non_exhaustive]
+    pub enum ApiError {
+        /// No route has this path.
+        #[error("no route has this path")]
+        NotFound,
+        /// The path exists and does not take this method. The answer keeps its `allow` header.
+        #[error("the path does not take this method")]
+        MethodNotAllowed,
+        /// The request is wrong in a way that has no code of its own.
+        #[error("the request cannot be used")]
+        BadRequest,
+        /// The server cannot do its work at the moment.
+        #[error("the server is not ready")]
+        NotReady,
+        /// The request took longer than the server allows.
+        #[error("the request took too long")]
+        Timeout,
+        /// The server failed while it handled the request.
+        #[error("the server failed to handle the request")]
+        Internal,
+        /// What was typed has not the form of a setup code.
+        #[error("what was typed has not the form of a setup code")]
+        SetupCodeMalformed,
+        /// The setup code is not the open one.
+        #[error("the setup code is wrong")]
+        SetupCodeWrong,
+        /// No setup code is open, or the open one has expired.
+        #[error("no setup code is open, or it has expired")]
+        SetupCodeExpired,
+        /// The install is claimed already.
+        #[error("the install is claimed already")]
+        AlreadyClaimed,
+        /// The server is busy with other tries of a setup code, so this one was not made.
+        #[error("the server is busy with other tries")]
+        Busy,
+        /// The request's `Host` is not the host of the public address.
+        #[error("the request was sent to another host than the install's")]
+        WrongHost,
+        /// The request's `Origin` is not the public address.
+        #[error("the request came from another site's page")]
+        WrongOrigin,
+        /// The browser holds no valid claim ticket for step 2 of setup.
+        #[error("the browser holds no valid claim ticket")]
+        ClaimTicketExpired,
+        /// The person's name breaks the rules of a name.
+        #[error("the name breaks the rules of a name")]
+        NameMalformed,
+        /// The work email breaks the rules of an email.
+        #[error("the work email breaks the rules of an email")]
+        EmailMalformed,
+        /// The company's name breaks the rules of a name.
+        #[error("the company's name breaks the rules of a name")]
+        OrganisationNameMalformed,
+        /// No passkey options wait for the browser's claim ticket.
+        #[error("no passkey options wait for this browser")]
+        PasskeyExpired,
+        /// The new passkey failed a check.
+        #[error("the new passkey failed a check")]
+        PasskeyRefused,
+        /// The browser says that the new passkey cannot be found without a typed name.
+        #[error("the new passkey is not discoverable")]
+        PasskeyNotDiscoverable,
+        /// The server is busy with other passkeys, so the request made nothing.
+        #[error("the server is busy with other passkeys")]
+        PasskeyBusy,
+        /// The install was claimed with this browser's own claim ticket.
+        #[error("the install was claimed with this browser's claim ticket")]
+        ClaimedByYou,
+    }
 }
 
 /// Every error with the code and the status it must keep, once each, in the order of the variants.
@@ -107,7 +163,7 @@ pub enum ApiError {
 /// purpose: the tests hold the two to each other, so a code or a status changed in one place alone
 /// fails them. A test also holds the list to the variants as `ts-rs` reads them, so a variant that
 /// is missing here fails too.
-pub const ERRORS: [(ApiError, &str, u16); 13] = [
+pub const ERRORS: [(ApiError, &str, u16); 22] = [
     (ApiError::NotFound, "not_found", 404),
     (ApiError::MethodNotAllowed, "method_not_allowed", 405),
     (ApiError::BadRequest, "bad_request", 400),
@@ -121,19 +177,33 @@ pub const ERRORS: [(ApiError, &str, u16); 13] = [
     (ApiError::Busy, "busy", 503),
     (ApiError::WrongHost, "wrong_host", 421),
     (ApiError::WrongOrigin, "wrong_origin", 403),
+    (ApiError::ClaimTicketExpired, "claim_ticket_expired", 403),
+    (ApiError::NameMalformed, "name_malformed", 422),
+    (ApiError::EmailMalformed, "email_malformed", 422),
+    (ApiError::OrganisationNameMalformed, "organisation_name_malformed", 422),
+    (ApiError::PasskeyExpired, "passkey_expired", 410),
+    (ApiError::PasskeyRefused, "passkey_refused", 403),
+    (ApiError::PasskeyNotDiscoverable, "passkey_not_discoverable", 422),
+    (ApiError::PasskeyBusy, "passkey_busy", 503),
+    (ApiError::ClaimedByYou, "claimed_by_you", 409),
 ];
 
 /// The rules of the database whose names say what is wrong with a request, and the error of each.
 ///
-/// Each means that the install is claimed, or that the setup code expired, while the request was
-/// under way. Step D1's claim meets them when two claims race; the earlier steps check first and
-/// meet them only in such a race. A test holds each name to a rule of the schema.
-pub const RULES: [(&str, ApiError); 5] = [
+/// The first five mean that the install is claimed, or that the setup code expired, while the
+/// request was under way. Step D1's claim meets them when two claims race; the earlier steps check
+/// first and meet them only in such a race. The last two are the rules of a passkey's credential
+/// id: empty, longer than 1023 bytes, or another passkey's. The checks of `crate::passkey` come
+/// first; these stand behind them, so that no answer a client crafts is `internal` (step D1, and
+/// the new passkey of step D4). A test holds each name to a rule of the schema.
+pub const RULES: [(&str, ApiError); 7] = [
     ("organisation_one_per_install", ApiError::AlreadyClaimed),
     ("setup_code_used_once", ApiError::AlreadyClaimed),
     ("account_one_emergency", ApiError::AlreadyClaimed),
     ("role_grant_one_by_the_claim", ApiError::AlreadyClaimed),
     ("setup_code_used_before_it_expires", ApiError::SetupCodeExpired),
+    ("passkey_credential_id_length", ApiError::PasskeyRefused),
+    ("passkey_credential_id_unique", ApiError::PasskeyRefused),
 ];
 
 /// SQLSTATEs of a database that cannot do its work at the moment, though nothing is wrong with
@@ -142,8 +212,9 @@ pub const RULES: [(&str, ApiError); 5] = [
 /// table that does not exist, because the database is not migrated for this program).
 const UNAVAILABLE: [&str; 6] = ["08", "53", "57P", "40001", "40P01", "42P01"];
 
-/// SQLSTATE of a statement that waited for a lock longer than its `lock_timeout`. Only the try of
-/// a setup code sets one ([`crate::setup`]), so it means that the code's lock was held too long.
+/// SQLSTATE of a statement that waited for a lock longer than its `lock_timeout`. The try of a
+/// setup code ([`crate::setup`]) and the claim of step 2 ([`crate::setup::account`]) set one, and
+/// each waits only for the lock of the setup code, so it means that this lock was held too long.
 const LOCK_NOT_AVAILABLE: &str = "55P03";
 
 impl ApiError {
@@ -163,6 +234,15 @@ impl ApiError {
             Self::Busy => ("busy", StatusCode::SERVICE_UNAVAILABLE),
             Self::WrongHost => ("wrong_host", StatusCode::MISDIRECTED_REQUEST),
             Self::WrongOrigin => ("wrong_origin", StatusCode::FORBIDDEN),
+            Self::ClaimTicketExpired => ("claim_ticket_expired", StatusCode::FORBIDDEN),
+            Self::NameMalformed => ("name_malformed", StatusCode::UNPROCESSABLE_ENTITY),
+            Self::EmailMalformed => ("email_malformed", StatusCode::UNPROCESSABLE_ENTITY),
+            Self::OrganisationNameMalformed => ("organisation_name_malformed", StatusCode::UNPROCESSABLE_ENTITY),
+            Self::PasskeyExpired => ("passkey_expired", StatusCode::GONE),
+            Self::PasskeyRefused => ("passkey_refused", StatusCode::FORBIDDEN),
+            Self::PasskeyNotDiscoverable => ("passkey_not_discoverable", StatusCode::UNPROCESSABLE_ENTITY),
+            Self::PasskeyBusy => ("passkey_busy", StatusCode::SERVICE_UNAVAILABLE),
+            Self::ClaimedByYou => ("claimed_by_you", StatusCode::CONFLICT),
         }
     }
 
@@ -328,9 +408,12 @@ mod tests {
     }
 
     #[test]
-    fn the_rules_that_say_what_is_wrong_are_claimed_and_expired_and_no_other() {
+    fn the_rules_that_say_what_is_wrong_are_claimed_expired_or_a_refused_passkey_and_no_other() {
         for (name, error) in RULES {
-            assert!(matches!(error, ApiError::AlreadyClaimed | ApiError::SetupCodeExpired), "{name}");
+            assert!(
+                matches!(error, ApiError::AlreadyClaimed | ApiError::SetupCodeExpired | ApiError::PasskeyRefused),
+                "{name}"
+            );
         }
     }
 

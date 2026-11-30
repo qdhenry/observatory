@@ -8,8 +8,10 @@ paths:
   - Cargo.toml
 owner: Q
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
+  - crates/observatory-server/src/passkey.rs
+  - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/setup/state.rs
   - crates/observatory-server/src/session.rs
   - crates/observatory-server/src/cookie.rs
@@ -41,6 +43,15 @@ sources:
   - crates/observatory-server/src/cli/admin.rs
   - crates/observatory-server/src/files.rs
 related:
+  - "[[first-admin-after-the-claim]]"
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-account-choices]]"
+  - "[[first-account-decisions]]"
+  - "[[setup-code-screen]]"
+  - "[[setup-code-screen-choices]]"
+  - "[[where-the-passkey-ceremony-state-lives]]"
+  - "[[install-host-name-after-the-claim]]"
+  - "[[invisible-characters-in-names-and-emails]]"
   - "[[setup-state]]"
   - "[[setup-state-choices]]"
   - "[[images-and-start]]"
@@ -81,7 +92,7 @@ tags:
 
 The server is the program a company runs. It serves the web app and the API, applies the rules for claiming and signing in, and keeps the audit log and the database code. In an install it runs in a container, behind the https front. Was "It will serve the web app" until 2026-11-29.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]).
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]).
 
 ## Responsibilities
 
@@ -95,7 +106,9 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Make, check and cancel setup codes, and give a claim ticket for a correct code, in the module `setup` (steps C1 and C2).
 - Answer whether the install is claimed, and take a setup code, through the API.
 - Tell a browser where setup stands, through the API (step E1).
-- Start, find, use and end sessions, in the module `session` (step E1). No route calls it yet but the setup state's, which only reads.
+- Make the first org admin's account with a passkey, and claim the install with it, through the API, in the module `setup::account` (step D1).
+- Check a new passkey against Web Authentication for the install's address, and keep the state between a passkey's two requests, in the module `passkey` (step D1).
+- Start, find, use and end sessions, in the module `session` (step E1). Since step D1 the claim starts a session; no other route calls it but the setup state's, which only reads. Was "No route calls it yet but the setup state's, which only reads" until 2026-11-30.
 - Serve the packaged web app at its root, from the setting `web_app` (step B3).
 - Make and migrate the database, and make a setup code, through its admin commands.
 - Ask the running server whether it is ready and whether it is claimed, through `healthcheck` and `status` (step B3).
@@ -124,20 +137,22 @@ It deliberately does not:
 
 `serve` takes exactly one of `--config` and `--local`, and `--port` only with `--local`. With a settings file whose `web_app` folder holds no `index.html`, `serve` stops with exit status 2: "The web app's folder … holds no index.html; set web_app in [server] of the settings file … to the folder that nsh package app --target web wrote." (since step B3).
 
+**`serve` checks the passkeys' host at its start** (since step D1, [[first-account-with-a-passkey]]). It stops with exit status 2 when no passkey can be made at `public_address` ("The server cannot make passkeys at …; set public_address in the settings file … to an https address with a host name that browsers take as it is."), and when the stored passkeys were made for another host ("The install's passkeys were made for …, and the public address is …; a passkey works for its own host alone, so set public_address in the settings file … to an address with the host …. A port may change."). It waits at most 1 second for the database to compare them; a database that does not answer by then is compared by `/readyz`. So the install's host cannot change after the claim ([[install-host-name-after-the-claim]]).
+
 **The two probes** (`src/cli/probe.rs`, since step B3) connect to `listen` on the machine itself (`0.0.0.0` becomes `127.0.0.1`, `[::]` becomes `[::1]`; port 0 is refused), and send `Host` with the authority of `public_address`, so the API's check of the address passes. They allow 2 seconds to connect and write, and 8 seconds from the request to the last byte of the answer, as one deadline, so a slow trickle cannot hold them; at most 64 KiB, and no `transfer-encoding`. They read no password file and write no log line. Exit status 0 when the server answered (and, for `healthcheck`, is ready), 1 when it is not ready or did not answer, 2 when the settings file cannot be used. Their sentences: "The server is not ready: /readyz answered … (…); its log line "the server is not ready" says why.", "The server is not ready, so it cannot say whether the install is claimed; its log line "the server is not ready" says why.", and "The server does not answer at … (…); check that it runs, and that listen in the settings file … is its address."
 
 An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Since step B3 the host tool runs `prepare` and `migrate` in the one-off `admin` container, and `setup-code` with `docker compose exec` in the running server ([[observatory-cli]]). Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line.
 
 `admin setup-code` refuses:
 
-- once the install is claimed, with a sentence that names `observatory reset-admin`;
+- once the install is claimed, with a sentence that names `observatory reset-admin`. Since 2026-11-30 it says that the first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (`observatory reset-admin`); until then it said the admin signs in with the passkey made at the claim, a sign-in that step D2 builds;
 - when some migrations have not run, with a sentence that says to run `admin migrate` first;
 - when a newer program migrated the database, with a sentence that says this program is the older one.
 
 | Exit status | Meaning |
 | --- | --- |
 | 0 | `serve` stopped after a stop signal, or an admin command did its work. Also after `--help` and `--version` |
-| 2 | The command is wrong, or the settings file or a password file cannot be used |
+| 2 | The command is wrong, or the settings file or a password file cannot be used. Since step D1 also when `serve` can make no passkey at `public_address`, or the install's passkeys were made for another host |
 | 1 | Anything else: the port is in use, the system gives too few files or threads, the database cannot be reached, the install is claimed and `setup-code` refuses, or the database's migrations are not this program's |
 
 Every failure is one plain sentence on standard error, after `error: `, that says what to do. Standard output carries only the log lines, the texts of `--help` and `--version`, and the code that `admin setup-code` prints.
@@ -149,7 +164,7 @@ TOML. `crates/observatory-server/settings.example.toml` is the example, and a te
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `[server] listen` | Yes | The IP address and port to listen on, such as `0.0.0.0:8080` inside a container |
-| `[server] public_address` | Yes | The address people open: `https://` and a host name, with a port when it is not 443, or `http://localhost` for the local trial, with a port when it is not 80. The scheme's own port is dropped. A host that a browser reads as an IP address is refused, because passkeys never work on one. Since step C2 |
+| `[server] public_address` | Yes | The address people open: `https://` and a host name, with a port when it is not 443, or `http://localhost` for the local trial, with a port when it is not 80. The scheme's own port is dropped. A host that a browser reads as an IP address is refused, because passkeys never work on one. Since step C2. Since step D1 a host name that browsers do not keep as written is refused too, such as a label `xn--` that is no valid Punycode; and once passkeys exist the host must stay the one they were made for, though the port may change |
 | `[server] web_app` | No | The whole path of the folder of the packaged web app, which `nsh package app --target web` wrote. In the image it is `/usr/share/observatory/web-app`, and the host tool writes that. Without it, every path that no route has is `not_found`, as before. Since step B3 |
 | `[log] level` | No | `error`, `warn`, `info`, `debug` or `trace`. Without it: `info` |
 | `[database] host` | Yes | PostgreSQL's host: a host name, an IPv4 address, or an IPv6 address in brackets such as `[::1]`. No URL, user name, password or port. Since step C2 |
@@ -170,12 +185,14 @@ The settings file and a password file are opened first, without waiting, and the
 | `GET /api/v1/status` | 200 `{"claimed":false}`, or `{"claimed":true}` once the install is claimed. Once true, it never becomes false. It says nothing about the setup code. Since step C2 |
 | `POST /api/v1/setup/claim` | Takes `{"code":"K7QM-4XPA"}`, the code as the person typed it. A correct code answers 200 `{"ticket_expires_in_seconds":1800}` and sets the claim ticket's cookie. Else an error answer. Since step C2 |
 | `GET /api/v1/setup` | 200 with where setup stands for this browser: see "Where setup stands". Since step E1 |
+| `POST /api/v1/setup/account/options` | Takes `{"name":"…","email":"…","organisation_name":"…"}` and the claim ticket's cookie. Answers 200 `{"options":{…},"expires_in_seconds":…}`, the options of a new passkey. Else an error answer: see "The first account and its passkey". Since step D1 |
+| `POST /api/v1/setup/account` | Takes `{"credential":{…}}`, the browser's new passkey, and the claim ticket's cookie. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the claim ticket's: the install is claimed. Else an error answer. Since step D1 |
 | Any other path, with `web_app` set | A file of the web app, or an error answer: see "The web app". Since step B3 |
 | Anything else | An error answer |
 
-The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
+The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Since step D1 also `AccountOptionsRequest`, `AccountOptions`, `AccountRequest` and `AccountAnswer`; `options` and `credential` are the passkey library's types, which the TypeScript types give as `Record<string, unknown>`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
 
-A request body is JSON, of the type `application/json`. The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route). Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
+A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
 
 Every answer of the routes of the API, and every error answer, carries `cache-control: no-store`. Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
 
@@ -195,6 +212,7 @@ The two health addresses check neither. A server without a database checks nothi
 - The database answers within 5 seconds, as the application role.
 - The migrations that ran on it are exactly this program's. The reason says to run `admin migrate` when some have not run, and that this program is older than the database when a newer program migrated it.
 - Its audit log's table is as migrated: `audit::table_faults` finds nothing. A database that was not migrated fails this too.
+- Every stored passkey was made for the host of `public_address` (since step D1). The reason names both hosts, and says to set the public address back to the passkeys' host.
 
 Otherwise it answers 503 `not_ready`, and writes one log line at the level `WARN`, `the server is not ready`, whose field `reason` says which failed. A stop writes no such line.
 
@@ -208,7 +226,7 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 | --- | --- | --- |
 | `not_found` | 404 | No route has the path |
 | `method_not_allowed` | 405 | The path does not take the method. The answer names the methods it takes |
-| `bad_request` | 400 | Any other fault of the request, such as a body that is not JSON, is larger than 1024 bytes, or has a key the type does not know |
+| `bad_request` | 400 | Any other fault of the request, such as a body that is not JSON, is larger than its route's limit (was "larger than 1024 bytes" until 2026-11-30), or has a key the type does not know |
 | `not_ready` | 503 | The server cannot do its work at the moment: it has no database, cannot get a connection within 5 seconds, or the database cannot work (SQLSTATE classes 08, 53 and 57P, 40001, 40P01, and 42P01 for a database that is not migrated) |
 | `timeout` | 503 | The request took longer than 30 seconds |
 | `internal` | 500 | The server failed, also when a handler stopped on a program fault, or a stored hash cannot be checked |
@@ -219,8 +237,17 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 | `busy` | 503 | The try waited 10 seconds for its turn, or 5 seconds for the code's lock, and was not made. Since step C2 |
 | `wrong_host` | 421 | The request's `Host` is not the host of the public address. Since step C2 |
 | `wrong_origin` | 403 | The request's `Origin` is not the public address. Since step C2 |
+| `claim_ticket_expired` | 403 | A request of step 2 from a browser without a valid claim ticket: none, one the server does not know, or one whose 30 minutes are over. Since step D1 |
+| `name_malformed` | 422 | The person's name breaks the rules of a name. Since step D1 |
+| `email_malformed` | 422 | The work email breaks the rules of an email. Since step D1 |
+| `organisation_name_malformed` | 422 | The company's name breaks the rules of a name. Since step D1 |
+| `passkey_expired` | 410 | No passkey options wait for the browser's ticket: they were used, they ran out, or the server restarted. Since step D1 |
+| `passkey_refused` | 403 | The new passkey failed a check, or its credential id breaks a rule of the database. Since step D1 |
+| `passkey_not_discoverable` | 422 | The browser says the new passkey cannot be found without a typed name. Since step D1 |
+| `passkey_busy` | 503 | A claim is under way, 32 states of options wait already, or the claim waited 5 seconds for the code's lock. Nothing was made. Since step D1 |
+| `claimed_by_you` | 409 | The install was claimed with this browser's own ticket, within its 30 minutes: the browser lost the answer. Since step D1, by Q's decision ([[first-account-decisions]]) |
 
-Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`.
+Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 22 codes (was 13 until 2026-11-30).
 
 **A new code is one line in `ApiError` and one sentence in `app/wording.ts`.** The app's type check fails until the sentence is there ([[app]]). A new type of a request or an answer takes the one derive line that `typescript` in `src/lib.rs` shows, and `python3 -I scripts/check_generated_types.py --write` then writes its TypeScript type. Each field's doc on such a type is one line, which `ts-rs` copies into the TypeScript.
 
@@ -276,7 +303,7 @@ Every answer of the web app, its errors included, carries these headers; the ser
 
 The module `setup` holds step 1 of setup (steps C1 and C2, [[setup-codes-and-claim]]). Its choices are proposed in [[claim-choices]].
 
-**The code.** 8 symbols of Crockford's Base32, 40 bits, shown as `XXXX-XXXX`. Typed text is read leniently: spaces, tabs, hyphens and dashes are dropped, small letters count as capitals, `O` reads as `0`, and `I` and `L` as `1`. The database holds only its Argon2id hash (version 19, 19,456 KiB, 2 passes, 1 lane), and gives it 24 hours. Only a hash with exactly these parameters is checked.
+**The code.** 8 symbols of Crockford's Base32, 40 bits, shown as `XXXX-XXXX`. Typed or pasted text is read leniently, in this order: the wide forms of ASCII (U+FF01 to U+FF5E) count as the ASCII they stand for; Unicode's white space, its format characters and its default-ignorable code points (as of Unicode 17.0) are dropped wherever they stand, and not counted towards the 64 characters a text may have; hyphens and dashes are dropped, the small and vertical forms of dashes among them; small letters count as capitals; `O` reads as `0`, and `I` and `L` as `1`. No step turns one symbol of the alphabet into another. The server does not apply the whole of NFKC, as the app does: the documentation of `src/setup/code.rs` says why. The characters and 51 cases are in `app/api/setup-code-reading.json`, which the server's tests and the app's tests both check ([[setup-code-screen]]). Was "spaces, tabs, hyphens and dashes are dropped, small letters count as capitals, `O` reads as `0`, and `I` and `L` as `1`" until 2026-11-30, when the joining of steps D1 and F2 widened it to match what the app sends. The database holds only its Argon2id hash (version 19, 19,456 KiB, 2 passes, 1 lane), and gives it 24 hours. Only a hash with exactly these parameters is checked.
 
 **A try**, in this order:
 
@@ -293,7 +320,7 @@ There is no limit of wrong tries in a period: Q dropped it on 2026-11-29 ([[setu
 
 **One try at a time.** A server checks one try at a time. A try waits for its turn without holding a connection. Once it has its turn, it runs in a task of its own until its transaction ends: a client that leaves, the request's 30 seconds and the stop do not cut it short, so every checked try is counted. Rows 3 to 6 run in one transaction at READ COMMITTED: lock the open code, ask whether the install is claimed, check the hash, record a wrong try, raise `wrong_tries`, commit.
 
-**The claim ticket.** 32 random bytes. The database holds only their SHA-256 digest, and gives the ticket 30 minutes. A ticket is valid while it has not expired and its code is still open and has not expired. The code is not used up: step D1 uses it. A second correct code gives a ticket of its own, and the earlier tickets stay valid until they expire. Tickets are never removed ([[claim-tickets-are-never-removed]]).
+**The claim ticket.** 32 random bytes. The database holds only their SHA-256 digest, and gives the ticket 30 minutes. A ticket is valid while it has not expired and its code is still open and has not expired. The code is not used up: step D1 uses it. A second correct code gives a ticket of its own, and the earlier tickets stay valid until they expire. Tickets are never removed, also not by the claim of step D1, whose `claimed_by_you` reads the claiming ticket's row ([[claim-tickets-are-never-removed]]).
 
 | Cookie attribute | Value |
 | --- | --- |
@@ -305,7 +332,91 @@ There is no limit of wrong tries in a period: Q dropped it on 2026-11-29 ([[setu
 | `Secure` | When `public_address` is https |
 | `Domain` | None |
 
-For step D1, `ticket::lock_the_code_of` locks the ticket's code inside the claim's transaction, and `ClaimCookie::clear` (since step E1) makes the browser drop the claim cookie. `ticket::find_valid` finds the browser's ticket; the route of the setup state uses the same condition inside its one statement (was "for step E1, `ticket::find_valid` finds the browser's ticket" until 2026-11-29). Since step E1 the cookie's attributes and the token's form live in the module `cookie`, which the session shares, and the ticket's token has no `==`.
+For step D1, `ticket::lock_the_code_of` locks the ticket's code inside the claim's transaction, and `ClaimCookie::clear` (since step E1) makes the browser drop the claim cookie. `ticket::find_valid` finds the browser's ticket; the route of the setup state uses the same condition inside its one statement (was "for step E1, `ticket::find_valid` finds the browser's ticket" until 2026-11-29). Since step E1 the cookie's attributes and the token's form live in the module `cookie`, which the session shares, and the ticket's token has no `==`. Since 2026-11-30 the claim of step D1 calls `lock_the_code_of` and `ClaimCookie::clear` ([[first-account-with-a-passkey]]).
+
+### The first account and its passkey
+
+The modules `setup::account` and `passkey` (`src/setup/account.rs`, `src/passkey.rs`, since step D1, [[first-account-with-a-passkey]]). Their choices are proposed in [[first-account-choices]]; Q's three decisions of 2026-11-30 are facts in them ([[first-account-decisions]]).
+
+Step 2 of setup takes two requests. The first sends the person's name, the work email and the company's name, and gets the options of a passkey. The browser makes the passkey with them. The second sends the passkey, and claims the install. The three fields go with the first request because they are fixed inside the passkey when it is made: a field refused afterwards would leave a passkey on the device for no account.
+
+**`POST /api/v1/setup/account/options`**, in this order:
+
+| # | When | The answer |
+| --- | --- | --- |
+| 1 | `Host` or `Origin` is not the public address | `wrong_host` or `wrong_origin` |
+| 2 | The body is not `{"name":"…","email":"…","organisation_name":"…"}`, or is over 8 KiB | `bad_request` |
+| 3 | The server has no database | `not_ready` |
+| 4 | The browser sends no claim ticket's cookie | `claim_ticket_expired` |
+| 5 | The name, the email or the company's name, checked in that order, breaks its rules | `name_malformed`, `email_malformed` or `organisation_name_malformed` |
+| 6 | A claim is under way | `passkey_busy` |
+| 7 | The ticket is not valid. For the ticket that claimed the install, within its 30 minutes: `claimed_by_you`. For any other once the install is claimed: `already_claimed`. For a ticket in time whose code is closed: `setup_code_expired`. Else | `claim_ticket_expired` |
+| 8 | 32 states of options wait already, for other tickets | `passkey_busy` |
+| 9 | Otherwise | 200 `{"options":{…},"expires_in_seconds":…}`, and the state is kept for the ticket, in place of its earlier one |
+
+Each field loses white space at its ends. A name and a company's name have 1 to 200 characters, none of them a control character, a line or paragraph separator, or a character that embeds, overrides or isolates the direction of text (U+202A to U+202E, U+2066 to U+2069). An email has at most 254 characters, exactly one `@` with text on both sides, no white space and none of those characters, a dot after the `@`, and no part that starts or ends with a dot or has two in a row. Nothing is normalised ([[invisible-characters-in-names-and-emails]]).
+
+`options` is the `publicKey` member of `navigator.credentials.create`, in the JSON form of Web Authentication Level 3, so `PublicKeyCredential.parseCreationOptionsFromJSON` reads it. `expires_in_seconds` says how long the options work: 600 at most, never past the end of the ticket or of its setup code.
+
+| The options ask for | Value |
+| --- | --- |
+| The relying party | Its id is the host of `public_address`; its name is "Observatory" |
+| The user | The account's id as the user handle; the work email as the name the browser shows; the person's name as the display name |
+| A discoverable credential | Required |
+| User verification | Required |
+| Attestation | `none` |
+| Algorithms | ES256, ES384, RS256, in that order |
+| Time for the person | 300 seconds |
+
+**`POST /api/v1/setup/account`**, in this order:
+
+| # | When | The answer |
+| --- | --- | --- |
+| 1 | `Host` or `Origin` is not the public address | `wrong_host` or `wrong_origin` |
+| 2 | The body is not `{"credential":{…}}`, or is over 32 KiB | `bad_request` |
+| 3 | The server has no database | `not_ready` |
+| 4 | The browser sends no claim ticket's cookie | `claim_ticket_expired` |
+| 5 | No options wait for the ticket. While a claim is under way: `passkey_busy`. For a ticket that is not valid: its refusal, as in row 7 above. Else | `passkey_expired` |
+| 6 | The passkey fails a check. The state of the options is used up from here on, whatever follows | `passkey_not_discoverable`, or `passkey_refused` with a log line |
+| 7 | The claim's transaction waits more than 5 seconds for the code's lock | `passkey_busy` |
+| 8 | In the transaction, the ticket is no longer valid, or the install is claimed | The ticket's refusal, or `already_claimed` with the event `install.claim_lost` for a lost race |
+| 9 | The credential id breaks a rule of the database | `passkey_refused` |
+| 10 | A fault of the database or the server | `not_ready` or `internal` |
+| 11 | Otherwise | 200 `{"session_expires_in_seconds":604800}`; the session's cookie is set and the claim ticket's cleared |
+
+`credential` is what `PublicKeyCredential.toJSON()` gives for the new passkey: `id`, `rawId`, `type`, `response.clientDataJSON`, `response.attestationObject`, `response.transports` and `clientExtensionResults`. Members the server does not use, such as `response.publicKey`, may be there.
+
+**The checks of a passkey.** Each step of section 7.1 of Web Authentication Level 3 is mapped, in the documentation of `src/passkey.rs`, to the library or to the module. The module adds what the library lacks: an answer with a `topOrigin` is refused (the server's pages are never framed); a credential id has 1 to 1023 bytes; the key's curve fits its algorithm (ES256 on P-256, ES384 on P-384, RS256 on RSA); and a browser that says the passkey is not discoverable (`credProps.rk` is `false`) is refused. Synced passkeys are taken (Q's decision). A refusal is one word of `passkey::Refused`, never a fault: no answer a client crafts makes the server answer `internal`.
+
+**The state between the two requests** (`passkey::Ceremonies`):
+
+- It waits in the server's memory, under the SHA-256 digest of the claim ticket's token. A browser reaches only its own. A ticket holds one state; new options replace the earlier ones.
+- It is used once: the answer takes it out before anything is checked, so a second answer finds nothing.
+- It waits 600 seconds at most, never past the end of the ticket or its code.
+- At most 32 states wait at once. New options drop the states of every other setup code; a claim that commits drops every state.
+- **While a claim runs**, from the moment it takes its state until its task ends, failure and panic included, new options and an answer for which no options wait get `passkey_busy`. New options then would make a second passkey of the same user handle, which a device keeps in place of the one the claim stores.
+- A restart loses every state, and a second server process would not see them ([[where-the-passkey-ceremony-state-lives]]).
+
+**The account's id** is the first 16 bytes of the SHA-256 of a fixed text and the setup code's id, as a UUID of version 8. Every ticket of one code gives the passkey the same user handle, so a second try replaces the first on the device.
+
+**The claim's transaction**, at READ COMMITTED, waiting at most 5 seconds for a lock: lock the setup code through the ticket; check that the install is not claimed; write the organisation, the person, the account with its emergency mark, the passkey, and the grant of `org_admin`; mark the code used and both steps done; start the session; record `install.claimed`; commit. A failure at any step writes nothing, and the code still works with the same ticket. Once the transaction has begun, the claim runs to its end in a task of its own, also when the browser goes away or the request runs out of time. After the commit the answer sets the session's cookie (`__Host-observatory-session` on https, `observatory-session` on http, `Max-Age=604800`) and clears the claim ticket's (`Max-Age=0`). The browser then gets row 4 of `GET /api/v1/setup`.
+
+**The events of the claim.**
+
+| Event | Recorded | Who, and to what | Facts | Flagged |
+| --- | --- | --- | --- | --- |
+| `install.claimed` | In the claim's transaction | The new person, through the API, in no role; the account | The ids `setup_code`, `claim_ticket`, `organisation`, `passkey`, `role_grant`, `session`; the word `role` (`org_admin`); the number `algorithm`; the flags `emergency`, `backup_eligible`, `backed_up` | Yes |
+| `install.claim_lost` | On the pool, after the rollback of a claim whose passkey passed and which found the install claimed | A visitor, through the API; the claim ticket | The id `setup_code` | Yes |
+
+Every other refusal records no event; a refused passkey is a log line. A browser with a stale cookie, after the claim, has no state of options, is refused `already_claimed` before any transaction, and records nothing.
+
+**A lost answer.** The browser whose claim won but which did not get the answer still holds its claim ticket. Within that ticket's 30 minutes both routes answer it `claimed_by_you`, and give no session again: the person signs in with the passkey they made, once step D2 builds the sign-in. The event `install.claimed` names the ticket.
+
+**What a caller can make the server do.** A request without the claim ticket's cookie is refused before anything but its body is read. With a cookie, the options request reads the ticket in one statement; an answer is checked against its options before any transaction. One ticket keeps at most one state of about one kilobyte. An answer costs one check of a signature and, once per state, one transaction of a dozen statements.
+
+**The stored passkey** is `{"form":1,"relying_party_id":"…","library":"webauthn-rs 0.6","passkey":{…}}` in `passkey.credential` ([[database]]). `passkey::relying_party_ids` reads the relying parties back, for `serve` and `/readyz`.
+
+**For later steps.** Steps D2 and D4 can use `RelyingParty` and `passkey::Ceremonies`, with a key of their own.
 
 ### Sessions
 
@@ -335,7 +446,7 @@ The module `session` (`src/session.rs`, since step E1, [[setup-state]]). Its cho
 | D3, the emergency sign-in | `start`, only after both proofs: the passkey and, while single sign-on works, a recovery code | `SessionCookie::set` |
 | D4, a reset | `end_all_of`, in the reset's transaction | — |
 
-**A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. No route calls them yet.
+**A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. Since step D1 the claim calls `start` in its transaction, and sends `SessionCookie::set` after the commit; no other route calls them yet. Was "No route calls them yet" until 2026-11-30.
 
 ### Cookies
 
@@ -360,6 +471,9 @@ One JSON object per line on standard output.
 - A program fault inside a request is one line at the level `ERROR`.
 - A fault of the database or the program inside a request is one line at the level `ERROR`, `a request failed on a fault`, with the fields `task` and `fault`. The fault's words hold no value that the request sent. Since step C2.
 - `/readyz` writes `the server is not ready` at the level `WARN`, with the field `reason`, each time it is not ready, except after a stop has begun. Since step C2.
+- A new passkey that fails a check writes `a new passkey was refused` at the level `WARN`, with the field `reason`: one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `algorithm`, `attestation`, `not_discoverable`, `malformed`, `taken` or `other`). It holds nothing the browser sent. Since step D1.
+- No line of the passkey library or its crypto crate is written, at any level: every target that starts with `webauthn` or `crypto_glue` is turned off (`logging::SILENT_TARGETS`). At `debug` and `trace` the library writes the challenge, its state and the browser's whole answer, and its warnings quote parts of an answer. Since step D1.
+- An event of a lost race that cannot be recorded writes `a request failed on a fault`, with the task `record a lost claim`; the answer is the same. Since step D1.
 - The server logs the path only. It never logs a query string, a header or a body, because later steps send setup codes and tokens in those places.
 - One thread writes all the log lines. A reader of the logs that stops reading holds a request up for at most 20 milliseconds, once. After that, lines wait in a queue of 1 MiB, and lines that do not fit are dropped. Nothing is said about a dropped line.
 
@@ -397,7 +511,7 @@ Make an event with `Event::new(action, origin)`, then add `.on(target)`, `.flag(
 
 | Type | Phase 2 holds | A later step adds |
 | --- | --- | --- |
-| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `account.emergency_sign_in` (D3, always flagged), `account.reset` (D4, always flagged), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
+| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.emergency_sign_in` (D3, always flagged), `account.reset` (D4, always flagged), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
 | `PersonRole` | `org_admin` | A role here and in the database's type `person_role`, in one change |
 | `TargetKind` | The nine tables whose rows have a `uuid` id | A kind for each new such table. A test holds the two lists to each other |
 
@@ -418,7 +532,7 @@ The rule "no secret in the audit log" still rests on review: `String::leak` make
 
 The reads and the count read `ONLY audit_event`, without the rows of a child table. None of the functions writes a log line, and the statements that sqlx logs hold no value of an event.
 
-**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in.
+**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in. Since step D1 the one such event of the claim is `install.claim_lost`, for a lost race; a refused passkey records none (Q's decision of 2026-11-30, [[first-account-decisions]]).
 
 **The order of the events.** An id is taken when an event is written, not when its transaction commits, and a rolled-back transaction leaves a gap. So `read_after` gives every event once only to a reader that reads after every writer has ended: the tests, and the checks of step D3. A reader of a live log needs a lock that writers take, or a mark of what is visible; phase 2 builds neither.
 
@@ -426,6 +540,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
 - Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files.
+- Since step D1: `webauthn-rs` 0.6.2 and `webauthn-rs-proto` 0.6.2 (passkeys), with no feature and no OpenSSL. They bring `webauthn-rs-core`, `webauthn-attestation-ca` and `crypto-glue`; all five are under MPL-2.0 ([[deploy]]). `webauthn-authenticator-rs` 0.6.2, with its feature `softpasskey`, for the tests only.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects since step C2.
 - The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
 - The packaged web app and the image, both built by `deploy/Dockerfile` ([[deploy]]), since step B3.
@@ -441,6 +556,8 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - [[claim-choices]]: the 50 choices of setup codes and the claim. Proposed by Claude, for review before step D, apart from Q's own decision of 2026-11-29 ([[setup-code-wrong-try-limit]]).
 - [[setup-state-choices]]: the choices of step E1: where setup stands, sessions and cookies, migration 5. Proposed, for review before step D. Q's decision on the company's name is in [[company-name-before-sign-in]].
 - [[images-and-start-choices]]: the choices of step B3: serving the web app, the probes, the image. Proposed, for review before step D.
+- [[first-account-choices]]: the 56 choices of step D1: the passkey, the state between the requests, the claim's transaction. Proposed, for review before phase 2 ends, apart from Q's three decisions of 2026-11-30 ([[first-account-decisions]]).
+- [[setup-code-screen-choices]]: choices 10 and 11 give the server's reading of a typed code since 2026-11-30. Proposed.
 
 ## Known issues
 
@@ -464,12 +581,17 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - A person on the network can use up each setup code with 30 wrong tries; an admin then makes a new one with `observatory setup-code` ([[setup-code-wrong-try-limit]]).
 - A flood of tries waits in one queue, so it delays the rightful person's try too: each waits at most 10 seconds, then gets `busy`.
 - The bytes of a request that the HTTP library holds, which include a typed code, are not wiped from memory.
-- The body limit of 1024 bytes (`LARGEST_BODY`) is set on the route of the claim. Each later route that takes a body sets a limit of its own; step D1's passkey routes need a larger one.
+- Fixed on 2026-11-30 by step D1: the two routes of step 2 set limits of their own, 8 KiB and 32 KiB. The known issue read, until 2026-11-30: "The body limit of 1024 bytes (`LARGEST_BODY`) is set on the route of the claim. Each later route that takes a body sets a limit of its own; step D1's passkey routes need a larger one."
 - Fixed on 2026-11-29 by step E1: `GET /api/v1/setup` exists, and a real install lands the app on step 1 ([[setup-state]]). The known issue read, until 2026-11-29: "`GET /api/v1/setup`, which the app asks first, does not exist until step E1. A real server answers the app `not_found` until then ([[app]])."
 - No server of phase 2 can say that setup is finished: `next_step` is `null` once the install is claimed ([[how-a-server-says-setup-is-finished]]).
 - Reading the setup state is no use of the session, so a person is signed out 12 hours after their last real action, even with the page open ([[reading-the-setup-state-is-no-use-of-the-session]]).
 - On the local trial, every other server on `localhost` receives Observatory's cookies and can overwrite them ([[local-trial-cookies-shared-across-ports]]).
-- No route creates a session yet; steps D1 and D2 do.
+- Fixed in part on 2026-11-30 by step D1: the claim creates a session. No route signs a person in again yet; step D2 does ([[first-admin-after-the-claim]]). The known issue read, until 2026-11-30: "No route creates a session yet; steps D1 and D2 do."
+- The states of passkey options live in the server's memory: a restart loses them, and a second server process would not see them ([[where-the-passkey-ceremony-state-lives]]).
+- The install's host name cannot change after the claim: `serve` refuses to start ([[install-host-name-after-the-claim]]).
+- Names take zero-width characters and direction marks, and nothing is normalised ([[invisible-characters-in-names-and-emails]]).
+- No passkey of a real device has been sent to the routes of step 2 yet: the tests use a software passkey, and the end-to-end run a virtual one.
+- Fixed on 2026-11-30: the doc comment of `Action::InstallClaimed` in `src/audit.rs` lists the facts `backup_eligible` and `backed_up` too. The known issue read, until 2026-11-30: "The doc comment of `Action::InstallClaimed` in `src/audit.rs` leaves out the facts `backup_eligible` and `backed_up`, which the claim records; `src/setup/account.rs` has the full list. Found on 2026-11-30, not fixed, because the record changes no code."
 - The page's cache relies on each file's etag and time; a reproducible build with fixed file times would serve an old page.
 - Fixed on 2026-11-29: the comment of the probe's `ANSWER_LIMIT` says that it limits the whole answer, from the end of the request to the answer's last byte, as the code and the module's documentation do. The known issue read, until 2026-11-29: "The comment of the probe's `ANSWER_LIMIT` says "each part of the answer"; the code applies it to the whole answer, as the module's documentation says. Found on 2026-11-29, not fixed, because the record changes no code." The same day, the documentation of `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs` was wrapped by hand to the file's width: one line of it was 161 characters, and `cargo fmt` does not wrap comments.
 - A request of the web app answers 404 for `/favicon.ico`; the app has none.

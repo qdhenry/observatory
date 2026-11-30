@@ -13,6 +13,11 @@
 //! The server never logs a query string, a header or a body. Later steps send setup codes
 //! and tokens in those places.
 //!
+//! The lines of the passkey library and of its crypto crate are never written, at any level:
+//! every target that starts with [`SILENT_TARGETS`]. At `debug` and `trace` the library writes a
+//! passkey's challenge, its state and the browser's whole answer, and its warnings quote parts of
+//! an answer. [`crate::passkey`] says what is logged in their place.
+//!
 //! A panic is one such line too, at the level `ERROR`. See [`log_panics`].
 //!
 //! # A reader that does not keep up
@@ -64,7 +69,9 @@ use std::time::{Duration, Instant};
 
 use tracing::subscriber::SetGlobalDefaultError;
 use tracing::{Level, Subscriber, error};
+use tracing_subscriber::filter::{LevelFilter, Targets};
 use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::layer::SubscriberExt;
 
 use crate::settings::LogLevel;
 
@@ -86,7 +93,14 @@ pub const LONGEST_WAIT: Duration = Duration::from_secs(1);
 /// not wait and has no room for the rest of a line.
 pub const RETRY_AFTER: Duration = Duration::from_millis(5);
 
-/// Builds the subscriber that writes lines of the level `level` and above to `writer`.
+/// The starts of the targets whose lines are never written. The module documentation says why.
+///
+/// They are the passkey library's crates (`webauthn_rs`, `webauthn_rs_core`, `webauthn_rs_proto`,
+/// `webauthn_attestation_ca`) and its crypto crate.
+pub const SILENT_TARGETS: [&str; 2] = ["webauthn", "crypto_glue"];
+
+/// Builds the subscriber that writes lines of the level `level` and above to `writer`, but never a
+/// line of [`SILENT_TARGETS`].
 ///
 /// [`init`] installs it for the whole process. A test installs it for one thread with
 /// `tracing::subscriber::set_default` and its own writer, and reads the lines back.
@@ -94,6 +108,9 @@ pub fn subscriber<W>(level: LogLevel, writer: W) -> impl Subscriber + Send + Syn
 where
     W: for<'writer> MakeWriter<'writer> + Send + Sync + 'static,
 {
+    let silent = SILENT_TARGETS.iter().fold(Targets::new().with_default(tracing_level(level)), |targets, target| {
+        targets.with_target(*target, LevelFilter::OFF)
+    });
     tracing_subscriber::fmt()
         .json()
         .flatten_event(true)
@@ -106,6 +123,7 @@ where
         .with_max_level(tracing_level(level))
         .with_writer(writer)
         .finish()
+        .with(silent)
 }
 
 /// The `tracing` level of a level from the settings.
@@ -450,11 +468,45 @@ mod tests {
     use std::thread;
     use std::time::{Duration, Instant};
 
-    use super::{LogQueue, QUEUE_BYTES, SLOW_WRITE, Written, write_whole};
+    use super::{LogQueue, QUEUE_BYTES, SLOW_WRITE, Written, subscriber, write_whole};
+    use crate::settings::LogLevel;
 
     /// No step of a test takes this long unless the queue is broken. It only ends a test
     /// that would otherwise wait for ever.
     const LIMIT: Duration = Duration::from_secs(30);
+
+    /// The bytes that a subscriber of a test wrote.
+    #[derive(Clone, Default)]
+    struct Kept(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Kept {
+        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+            self.0.lock().map_err(|_| io::Error::other("the lock is poisoned"))?.extend_from_slice(buffer);
+            Ok(buffer.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn no_line_of_the_passkey_library_or_its_crypto_crate_is_written_at_any_level() {
+        let kept = Kept::default();
+        let writer = kept.clone();
+        tracing::subscriber::with_default(subscriber(LogLevel::Trace, move || writer.clone()), || {
+            tracing::error!(target: "webauthn_rs_core::core", "silent error");
+            tracing::trace!(target: "webauthn_rs_core::core", "silent state");
+            tracing::warn!(target: "webauthn_rs::interface", "silent warning");
+            tracing::debug!(target: "webauthn_rs_proto::attest", "silent answer");
+            tracing::error!(target: "webauthn_attestation_ca", "silent chain");
+            tracing::info!(target: "crypto_glue::x509::chain", "silent certificate");
+            tracing::trace!(target: "observatory_server::passkey", "our own line");
+        });
+        let text = String::from_utf8(kept.0.lock().unwrap().clone()).unwrap();
+        assert!(text.contains("our own line"), "{text}");
+        assert!(!text.contains("silent"), "{text}");
+    }
 
     /// Standard output with a reader that a test can stop and take away.
     ///

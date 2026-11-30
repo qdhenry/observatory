@@ -4,8 +4,8 @@
 //! The install makes the first code with `observatory-server admin setup-code`, which calls
 //! [`replace_code`]; the same command replaces an unused code. The person types the code in the
 //! browser, and `POST /api/v1/setup/claim` calls [`try_code`]. A correct code gives the browser a
-//! claim ticket for 30 minutes ([`ticket`]). The code is not used up: step D1 uses it, in the
-//! transaction that makes the first account.
+//! claim ticket for 30 minutes ([`ticket`]). The code is not used up: step 2, the first account
+//! with its passkey, uses it in the transaction that makes the account ([`account`], step D1).
 //!
 //! [`state`] tells a browser where setup stands, for `GET /api/v1/setup` (step E1).
 //!
@@ -90,6 +90,7 @@
 //! SHA-256 digest, as a bound value, and sqlx's log of a statement holds its text and none of its
 //! values. None of these functions writes a log line.
 
+pub mod account;
 pub mod code;
 pub mod state;
 pub mod ticket;
@@ -380,14 +381,15 @@ async fn end_the_try(
     }
 }
 
-/// Sets how long the statements of the transaction wait for a lock.
-async fn wait_for_locks_at_most(transaction: &mut PgConnection, wait: Duration) -> Result<(), DbError> {
+/// Sets how long the statements of the transaction wait for a lock. The claim of step 2
+/// ([`account`]) sets it too.
+pub(crate) async fn wait_for_locks_at_most(transaction: &mut PgConnection, wait: Duration) -> Result<(), DbError> {
     sqlx::query("SELECT set_config('lock_timeout', $1, true)")
         .bind(format!("{}ms", wait.as_millis()))
         .execute(transaction)
         .await
         .map(drop)
-        .map_err(failed("set how long the try waits for a lock"))
+        .map_err(failed("set how long the transaction waits for a lock"))
 }
 
 /// What a try came to inside its transaction, before the commit.
@@ -612,7 +614,7 @@ async fn write_the_code(transaction: &mut PgConnection, hash: &str) -> Result<Uu
 }
 
 /// The error of a statement that does `task`.
-fn failed(task: &'static str) -> impl FnOnce(sqlx::Error) -> DbError {
+pub(crate) fn failed(task: &'static str) -> impl FnOnce(sqlx::Error) -> DbError {
     move |source| DbError::Statement { task, source }
 }
 

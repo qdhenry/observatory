@@ -359,7 +359,7 @@ async fn admin_setup_code_refuses_once_the_install_is_claimed_and_names_reset_ad
             outputs(&refused),
             (
                 String::new(),
-                "error: The install is claimed already, so it takes no new setup code; its first org admin signs in with the passkey made at the claim, because a reset of that admin comes with a later version (observatory reset-admin).\n".to_owned()
+                "error: The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (observatory reset-admin).\n".to_owned()
             )
         );
         assert!(setup::is_claimed(&database.app).await.unwrap());

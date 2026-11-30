@@ -53,6 +53,8 @@ sources:
   - Cargo.toml
   - git log f996dc2..e14c633
 related:
+  - "[[setup-code-screen]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[claim-choices]]"
   - "[[observatory-server]]"

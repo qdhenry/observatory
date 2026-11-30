@@ -195,7 +195,7 @@ fn setup_code_prints_a_new_code_as_the_install_does_and_says_that_the_old_one_is
             "",
             "Open http://localhost:8081 and enter this code:",
             "",
-            &format!("    {CODE}    works once, until 2026-11-30 12:00 UTC"),
+            &format!("    {CODE}    works until the first account is made, and at most until 2026-11-30 12:00 UTC"),
             "",
             "Any earlier setup code no longer works.",
         ]
@@ -229,7 +229,12 @@ fn after_the_claim_setup_code_says_what_is_true_until_a_reset_is_built() {
     installed(folder.path());
     let claimed = machine().docker_answers_when(&["compose", "exec", "status"], Ok(Ran::success("claimed\n")));
     assert_eq!(setup_code(&claimed, &mut FakeTerminal::silent(), folder.path()), Err(Failure::failed(CLAIMED)));
+    assert_eq!(
+        CLAIMED,
+        "The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version of observatory."
+    );
     assert!(!CLAIMED.contains("reset-admin"), "the command is not built yet");
+    assert!(!CLAIMED.contains("sign"), "step D2 builds the sign-in");
     assert!(claimed.docker_calls().iter().all(|(call, _)| !call.contains("admin setup-code")));
 }
 

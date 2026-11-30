@@ -6,11 +6,13 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - deploy/Dockerfile
   - scripts/check_licence_texts.py
 related:
+  - "[[setup-code-screen]]"
+  - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"
   - "[[deploy]]"
   - "[[images-and-start]]"
@@ -48,5 +50,7 @@ It blocks nothing in phase 2's build: the file states the gap, and the build's c
 | Work out the crates from the `.wasm` ourselves | Possible in part, from names left in the file, but neither complete nor certain; the two `.bin` files would stay unknown |
 
 Claude's recommendation: Q, or someone Q names, asks NSH's maintainers for the list of crates in `nsh.<digest>.wasm` and the origin and licence of the two `.bin` files, ideally as a file in each release as NSH already does for the JavaScript packages. Until the answer, builds for trials ship with the gap stated; the first public release waits for it.
+
+Since 2026-11-30 this gap is one item of the list of what to report to NSH, with the gaps that step F2 met: [[what-to-report-to-nsh]].
 
 ## Answer

@@ -7,11 +7,15 @@
 //
 // A screen stays while the app asks again. It is built anew, and takes the focus, only when the
 // answer leads to another screen, so a retry or a fresh ask leaves the focus where it was.
+//
+// Step 1 asks again too, once the server took the setup code or said the install is claimed
+// already (`ask("code")`): that ask goes first, and a fresh ask that runs meanwhile gives way.
 
 import { cleanup, computed, effect, lifecycle, signal, untracked, wakeCount, type JSX } from "nsh";
 import type { Client, Outcome } from "../api/client";
 import { landingFor, organisationFor, readSetupState, SETUP_STATE_PATH, type Landing, type SetupState } from "../api/setupState";
 import { words } from "../wording";
+import { SetupCodeScreen } from "./SetupCodeScreen";
 import { SetupShell } from "./SetupShell";
 import {
   AccountScreen,
@@ -19,7 +23,6 @@ import {
   LoadingScreen,
   NextStepScreen,
   ProblemScreen,
-  SetupCodeScreen,
   SignInScreen,
   type SetupProblem,
 } from "./screens";
@@ -53,11 +56,21 @@ export function SetupApp(props: { readonly client: Client }) {
   const view = signal<View>({ kind: "loading" });
   const trying = signal(false);
   const status = signal("");
+  /** What the sign-in says of how the person came to it: set when step 1 heard that the install is claimed. */
+  const signInNotice = signal<string | null>(null);
   let running: AbortController | null = null;
 
-  /** Asks the server where setup stands. Only one request runs at a time. */
-  const ask = async (why: "start" | "retry" | "return") => {
-    if (running !== null) return;
+  /**
+   * Asks the server where setup stands, and resolves with the key of the screen shown then, or
+   * `null` when this ask gave way. Only one request runs at a time: a second ask does nothing,
+   * apart from step 1's, before which the one that runs gives way.
+   */
+  const ask = async (why: "start" | "retry" | "return" | "code"): Promise<string | null> => {
+    if (running !== null) {
+      if (why !== "code") return null;
+      running.abort();
+      trying.set(false);
+    }
     const mine = new AbortController();
     running = mine;
     const before = untracked(view);
@@ -66,13 +79,26 @@ export function SetupApp(props: { readonly client: Client }) {
       status.set(words.problems.retrying);
     }
     const outcome = await props.client.get(SETUP_STATE_PATH, readSetupState, { signal: mine.signal });
-    if (running !== mine) return;
+    if (running !== mine) return null;
     running = null;
     trying.set(false);
-    if (outcome.kind === "cancelled") return;
+    if (outcome.kind === "cancelled") return null;
     const next = viewOf(outcome);
     if (why === "retry") status.set(sameProblem(before, next) ? words.problems.same : "");
+    // The sign-in's note says how step 1 led there; any later answer is a landing of its own.
+    if (why !== "code") signInNotice.set(null);
     view.set(next);
+    return keyOf(next);
+  };
+
+  const steps: StepActions = {
+    client: props.client,
+    onCodeAccepted: () => ask("code"),
+    onClaimedAlready: () => {
+      signInNotice.set(words.screens.signIn.claimedAlready);
+      return ask("code");
+    },
+    signInNotice: () => signInNotice(),
   };
 
   cleanup(() => {
@@ -96,7 +122,7 @@ export function SetupApp(props: { readonly client: Client }) {
     <SetupShell organisation={organisation()}>
       {() => {
         key();
-        return untracked(() => screenFor(view(), problem, trying, status, () => void ask("retry")));
+        return untracked(() => screenFor(view(), problem, trying, status, () => void ask("retry"), steps));
       }}
     </SetupShell>
   );
@@ -111,12 +137,21 @@ function sameProblem(before: View, after: View): boolean {
   );
 }
 
+/** What the landing screens need of the app: the client, and the asks of step 1. */
+interface StepActions {
+  readonly client: Client;
+  readonly onCodeAccepted: () => Promise<string | null>;
+  readonly onClaimedAlready: () => Promise<string | null>;
+  readonly signInNotice: () => string | null;
+}
+
 function screenFor(
   view: View,
   problem: () => SetupProblem | null,
   trying: () => boolean,
   status: () => string,
   retry: () => void,
+  steps: StepActions,
 ): JSX.Element {
   switch (view.kind) {
     case "loading":
@@ -134,11 +169,13 @@ function screenFor(
     case "landing":
       switch (view.landing.screen) {
         case "setup-code":
-          return <SetupCodeScreen />;
+          return (
+            <SetupCodeScreen client={steps.client} onCodeAccepted={steps.onCodeAccepted} onClaimedAlready={steps.onClaimedAlready} />
+          );
         case "account":
           return <AccountScreen />;
         case "sign-in":
-          return <SignInScreen />;
+          return <SignInScreen notice={steps.signInNotice()} />;
         case "next-step":
           return <NextStepScreen step={view.landing.step} />;
       }

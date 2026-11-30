@@ -223,8 +223,8 @@ actions! {
     /// constant below checks every name when the program is compiled.
     ///
     /// These are the actions of phase 2, each with the step that first writes it: the five that
-    /// the plan names, and two that step C1 added. A step adds its own in the one list that makes
-    /// this type: the variant, its name, and the
+    /// the plan names, two that step C1 added, and one of step D1. A step adds its own in the one
+    /// list that makes this type: the variant, its name, and the
     /// mark `always_flagged` when every event of it is flagged. An action that is always flagged
     /// goes into the rule `audit_event_always_flagged_action_is_flagged` of a new migration too.
     /// The step that first writes an action may still rename it or change its flag, because no
@@ -236,7 +236,12 @@ actions! {
         /// try cancelled the code, as the 30th does; that event is flagged.
         SetupCodeWrongTry => "setup_code.wrong_try";
         /// `install.claimed`: the setup code claimed the install, and the first account was made,
-        /// in one transaction. Step D1.
+        /// in one transaction. Step D1. It comes from the new person, in no role, and its target is
+        /// the account. Its facts are the ids `setup_code`, `claim_ticket`, `organisation`,
+        /// `passkey`, `role_grant` and `session`, the word `role` (`org_admin`), the number
+        /// `algorithm` of the passkey's key, and the flags `emergency`, `backup_eligible` and
+        /// `backed_up`; the last two say whether the passkey may be, and is, kept on other devices
+        /// too. It is flagged.
         InstallClaimed => "install.claimed";
         /// `account.emergency_sign_in`: an attempt to sign in with the emergency account while
         /// single sign-on works, whether or not it succeeded. Always flagged. Step D3.
@@ -254,6 +259,11 @@ actions! {
         /// `setup_code.made`: `admin setup-code` made a new setup code, the target. When it
         /// cancelled an open code to do so, the fact `replaced` is that code's id. Step C1.
         SetupCodeMade => "setup_code.made";
+        /// `install.claim_lost`: a visitor's claim, whose passkey passed its checks, found in its
+        /// transaction that another claim had won the race, and wrote nothing. Step D1, by Q's
+        /// decision of 2026-11-30. Its target is the claim ticket, and the fact `setup_code` is the
+        /// id of the code. It is recorded on the pool after the rollback, and flagged.
+        ClaimLost => "install.claim_lost";
     }
 }
 

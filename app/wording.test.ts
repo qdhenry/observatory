@@ -4,7 +4,8 @@
 import { describe, expect, test } from "nsh/test";
 import type { ErrorCode } from "./api/generated/ErrorCode";
 import { errorCodes } from "./api/generated/errorCodes";
-import { errorSentences, sentenceForError, unknownErrorSentence, words } from "./wording";
+import { SETUP_STEPS } from "./api/setupState";
+import { errorSentences, sentenceForError, stepOf, unknownErrorSentence, words } from "./wording";
 
 // `nsh check app` also fails when a code of the generated type has no sentence: `errorSentences`
 // is checked against `Record<ErrorCode, string>`. These two lines fail it when a sentence is left
@@ -34,6 +35,11 @@ const FAILURES: [string, string][] = [
   ["unreadable", words.problems.unreadable],
   ["no request id", words.problems.noRequestId],
   ["first steps missing", words.problems.firstStepsMissing],
+  ["an empty setup code", words.setupCode.empty],
+  ["a setup code with a U", words.setupCode.hasU],
+  ["a wrong setup code sent again unchanged", words.setupCode.unchanged],
+  ["a claim ticket the browser did not keep", words.setupCode.notKept],
+  ["a setup code sent to an install claimed already", words.screens.signIn.claimedAlready],
 ];
 
 describe("error codes", () => {
@@ -95,6 +101,7 @@ describe("the other words", () => {
       words.shell.saved,
       words.problems.searchLog,
       words.problems.same,
+      words.setupCode.hint,
       ...Object.values(words.screens).flatMap((entry) => (typeof entry === "string" ? [entry] : [entry.line])),
     ];
     for (const text of lines) {
@@ -102,5 +109,72 @@ describe("the other words", () => {
       expect([text, JARGON.test(text)]).toEqual([text, false]);
       for (const sentence of sentences(text)) expect([text, sentence.split(" ").length <= 20]).toEqual([text, true]);
     }
+  });
+
+  test("the words of the setup code's form are short and plain, and what it says while it waits ends in an ellipsis", () => {
+    for (const label of [words.setupCode.label, words.setupCode.send, words.account.send, words.problems.retry]) {
+      expect([label, /^[A-Z][a-z]+( [a-z]+){0,2}$/.test(label)]).toEqual([label, true]);
+    }
+    for (const waiting of [words.setupCode.sending, words.setupCode.checking, words.loading]) {
+      expect([waiting, /^[A-Z][^.]*…$/.test(waiting)]).toEqual([waiting, true]);
+    }
+    // The sentences about the code name the form's button, Continue; a problem's names Try again.
+    for (const sentence of [errorSentences.setup_code_malformed, errorSentences.setup_code_wrong, words.setupCode.empty]) {
+      expect(sentence).toContain(`press ${words.setupCode.send}`);
+    }
+    expect(errorSentences.busy).toContain(`press ${words.problems.retry}`);
+    // The field is empty after a code the server took, so this problem asks for the code again.
+    expect(words.setupCode.notKept).toContain(`type the code again and press ${words.setupCode.send}`);
+  });
+
+  test("the sentences of step 2 name its button, or Try again where trying again can help, and promise no sign-in", () => {
+    const fields = [errorSentences.name_malformed, errorSentences.email_malformed, errorSentences.organisation_name_malformed];
+    const passkey = [
+      errorSentences.passkey_expired,
+      errorSentences.passkey_refused,
+      errorSentences.passkey_not_discoverable,
+      errorSentences.passkey_busy,
+    ];
+    // A code of a field names the form's button, after the fix in that field.
+    for (const sentence of fields) expect(sentence).toContain(`press ${words.account.send}.`);
+    // A code of the passkey is a problem, whose button reads Try again.
+    const pressRetry = new RegExp(`\\b[Pp]ress ${words.problems.retry}\\b`);
+    for (const sentence of passkey) expect([sentence, pressRetry.test(sentence)]).toEqual([sentence, true]);
+    // Trying again cannot help a field, a ticket that is gone or an account that was made.
+    for (const sentence of [...fields, errorSentences.claim_ticket_expired, errorSentences.claimed_by_you]) {
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // A claim ticket lasts 30 minutes from the setup code, which is typed again after them.
+    expect(errorSentences.claim_ticket_expired).toContain("in the last 30 minutes");
+    expect(errorSentences.claim_ticket_expired).toContain("Type the setup code again.");
+    // Sign-in is step D2, which is not built: the sentence for an answer that was lost promises none.
+    expect(errorSentences.claimed_by_you).not.toMatch(/\bsign in\b/i);
+    expect(errorSentences.claimed_by_you).toContain("Reload the page");
+  });
+
+  test("a command to type stands between backticks, which come in pairs, and nowhere else", () => {
+    const all = [...Object.values(errorSentences), ...FAILURES.map(([, text]) => text), words.screens.setupCode.line, words.setupCode.hint];
+    for (const text of all) expect([text, (text.match(/`/g) ?? []).length % 2]).toEqual([text, 0]);
+    for (const text of all.filter((sentence) => sentence.includes("`"))) {
+      for (const command of text.match(/`[^`]*`/g) ?? []) expect(command).toMatch(/^`observatory [a-z-]+`$/);
+    }
+  });
+
+  test("step 1's line is true for a person sent back to it: the code works until the first account is made, within 24 hours", () => {
+    expect(words.screens.setupCode.line).toContain("24 hours, until the first account is made");
+    expect(words.screens.setupCode.line).not.toContain("works once");
+  });
+});
+
+describe("where a step stands", () => {
+  test("the number of a step and of all steps come from the app's one list of setup's ten steps", () => {
+    expect(SETUP_STEPS).toHaveLength(10);
+    expect(stepOf("setup_code")).toBe("Step 1 of 10.");
+    expect(stepOf("account")).toBe("Step 2 of 10.");
+    expect(stepOf("vault")).toBe("Step 3 of 10.");
+    expect(stepOf("first_system")).toBe("Step 10 of 10.");
+    expect(words.screens.setupCode.line.startsWith(stepOf("setup_code"))).toBe(true);
+    expect(words.screens.account.line.startsWith(stepOf("account"))).toBe(true);
+    expect(words.screens.vault.line.startsWith(stepOf("vault"))).toBe(true);
   });
 });

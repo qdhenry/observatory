@@ -217,7 +217,7 @@ fn an_install_says_each_step_from_the_checks_to_the_setup_code() {
         String::new(),
         "Open https://observatory.example.com and enter this code:".to_owned(),
         String::new(),
-        "    7KQ4-M9TX    works once, until 2026-11-30 12:00 UTC".to_owned(),
+        "    7KQ4-M9TX    works until the first account is made, and at most until 2026-11-30 12:00 UTC".to_owned(),
     ];
     assert_eq!(terminal.lines(), expected);
     assert_eq!(terminal.warnings(), Vec::<String>::new());

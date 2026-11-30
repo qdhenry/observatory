@@ -1,6 +1,13 @@
 // The frame of every setup screen: the bar at the top and the scrolling page below it, as screen
-// 18 of the prototype lays them out (docs/prototype/Setup.dc.html). The step list of the prototype
-// comes with the steps' forms (F2 onwards), when the server says which steps are done.
+// 18 of the prototype lays them out (docs/prototype/Setup.dc.html).
+//
+// The prototype's list of setup's steps under the bar is not shown yet. The server reports no
+// list and no state of a step: it knows two steps, and says only whether the install is claimed
+// and whether this browser holds a ticket. A list would show eight steps that no server of this
+// phase can do, as if they came next, and could mark step 1 done only by guessing, because the
+// server records it done at the claim, in step 2. Each screen's line says where it stands instead
+// ("Step 1 of 10.", from the app's one list of steps). The list comes with a server that reports
+// each step's state.
 
 import { Scroll, Text, View, type JSX } from "nsh";
 import { Head } from "nsh/web";

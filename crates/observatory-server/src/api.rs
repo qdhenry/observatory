@@ -10,6 +10,8 @@
 //! | `GET /api/v1/status` | None | 200 [`Status`] |
 //! | `POST /api/v1/setup/claim` | [`ClaimRequest`], as `application/json`, at most [`crate::http::LARGEST_BODY`] bytes | 200 [`ClaimAnswer`] and the cookie of the claim ticket |
 //! | `GET /api/v1/setup` | None; the cookies of the claim ticket and of the session, when the browser has them | 200 [`SetupState`] |
+//! | `POST /api/v1/setup/account/options` | [`AccountOptionsRequest`], at most [`crate::http::ACCOUNT_OPTIONS_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountOptions`] |
+//! | `POST /api/v1/setup/account` | [`AccountRequest`], at most [`crate::http::ACCOUNT_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountAnswer`], the cookie of the new session, and the claim ticket's cookie cleared |
 //!
 //! A body with a field that its struct does not have is refused, as a body without a field that
 //! it needs is. `serde` also reads a JSON list of the values in the order of the fields, such as
@@ -18,7 +20,10 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use webauthn_rs::prelude::RegisterPublicKeyCredential;
 use zeroize::{Zeroize, ZeroizeOnDrop};
+
+use crate::passkey::CreationOptions;
 
 /// The answer to `GET /api/v1/status`: `{"claimed":false}`.
 ///
@@ -51,8 +56,7 @@ impl Status {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
 #[non_exhaustive]
 pub struct ClaimRequest {
-    /// The setup code as the person typed it. Small letters, spaces, a missing hyphen and the
-    /// letters `O`, `I` and `L` in place of the digits `0` and `1` are all read as the code.
+    /// The setup code as typed or pasted. Case, dashes, white space, invisible and wide characters do not matter.
     pub code: String,
 }
 
@@ -166,9 +170,131 @@ impl SetupState {
     }
 }
 
+/// The body of `POST /api/v1/setup/account/options`, step 2 of setup:
+/// `{"name":"Ada Byron","email":"ada@northwind.example","organisation_name":"Northwind Freight"}`.
+///
+/// [`crate::setup::account`] gives the rules of each field, and says why the options of the
+/// passkey are asked for with them. White space at the ends of a field is dropped. Its `Debug`
+/// form hides the fields.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct AccountOptionsRequest {
+    /// The person's name: 1 to 200 characters on one line.
+    pub name: String,
+    /// The person's work email, such as `ada@northwind.example`: at most 254 characters.
+    pub email: String,
+    /// The company's name: 1 to 200 characters on one line.
+    pub organisation_name: String,
+}
+
+impl AccountOptionsRequest {
+    /// The body for the person `name` with the work email `email`, of the company `organisation_name`.
+    #[must_use]
+    pub const fn new(name: String, email: String, organisation_name: String) -> Self {
+        Self { name, email, organisation_name }
+    }
+}
+
+impl fmt::Debug for AccountOptionsRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("AccountOptionsRequest(hidden)")
+    }
+}
+
+/// The answer to `POST /api/v1/setup/account/options`: the options of a new passkey.
+///
+/// `{"options":{"rp":{...},"user":{...},"challenge":"...",...},"expires_in_seconds":1740}`.
+/// `options` is the `publicKey` member of `navigator.credentials.create`, in the JSON form of
+/// Web Authentication Level 3, so `PublicKeyCredential.parseCreationOptionsFromJSON(options)` reads it; no
+/// member is `null`. [`crate::passkey`] says what it asks of the passkey. The options work once,
+/// for the browser's claim ticket, until `expires_in_seconds` are over; new options replace them.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct AccountOptions {
+    /// The options for `navigator.credentials.create({ publicKey })`, bytes as base64 for URLs.
+    #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
+    pub options: Box<CreationOptions>,
+    /// How many seconds the options work: until the claim ticket or its setup code ends.
+    pub expires_in_seconds: u32,
+}
+
+impl AccountOptions {
+    /// The answer with `options`, which work for `seconds`.
+    #[must_use]
+    pub const fn new(options: Box<CreationOptions>, seconds: u32) -> Self {
+        Self { options, expires_in_seconds: seconds }
+    }
+}
+
+impl fmt::Debug for AccountOptions {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AccountOptions")
+            .field("expires_in_seconds", &self.expires_in_seconds)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The body of `POST /api/v1/setup/account`: `{"credential":{...}}`, the browser's new passkey.
+///
+/// `credential` is what `PublicKeyCredential.toJSON()` gives for the passkey that
+/// `navigator.credentials.create` made with the options: `id`, `rawId`, `type`,
+/// `response.clientDataJSON`, `response.attestationObject`, `response.transports` and
+/// `clientExtensionResults`, bytes as base64 for URLs. Members that the server does not use, such
+/// as `response.publicKey`, may be there. Its `Debug` form hides it.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct AccountRequest {
+    /// The new passkey, as `PublicKeyCredential.toJSON()` gives it.
+    #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
+    pub credential: RegisterPublicKeyCredential,
+}
+
+impl AccountRequest {
+    /// The body for the browser's new passkey `credential`.
+    #[must_use]
+    pub const fn new(credential: RegisterPublicKeyCredential) -> Self {
+        Self { credential }
+    }
+}
+
+impl fmt::Debug for AccountRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("AccountRequest(hidden)")
+    }
+}
+
+/// The answer to a claim: `{"session_expires_in_seconds":604800}`.
+///
+/// The install is claimed, and the browser is signed in as its first org admin: the answer sets the
+/// cookie of the new session ([`crate::session`]) and clears the cookie of the claim ticket. `GET
+/// /api/v1/setup` then answers row 4, with the company's name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct AccountAnswer {
+    /// How many seconds the new session lasts at most: 604800, 7 days, and 12 hours without use.
+    pub session_expires_in_seconds: u32,
+}
+
+impl AccountAnswer {
+    /// The answer for a session that lasts at most `seconds`.
+    #[must_use]
+    pub const fn new(seconds: u32) -> Self {
+        Self { session_expires_in_seconds: seconds }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ClaimAnswer, ClaimRequest, SetupState, Status};
+    use super::{AccountAnswer, AccountOptionsRequest, AccountRequest, ClaimAnswer, ClaimRequest, SetupState, Status};
 
     /// The four rows of the plan's table, in its order: what the row is, and the JSON that the
     /// server answers with, which the documentation of [`SetupState`] shows too. The test below
@@ -269,5 +395,29 @@ mod tests {
     fn the_request_hides_the_code_from_debug() {
         let shown = format!("{:?}", ClaimRequest::new("K7QM-4XPA".to_owned()));
         assert_eq!(shown, r#"ClaimRequest { code: "hidden" }"#);
+    }
+
+    #[test]
+    fn the_shapes_of_step_2_are_their_json_and_hide_what_was_typed() {
+        let json = r#"{"name":"Ada Byron","email":"ada@northwind.example","organisation_name":"Northwind Freight"}"#;
+        let request: AccountOptionsRequest = serde_json::from_str(json).unwrap();
+        let typed = ("Ada Byron".to_owned(), "ada@northwind.example".to_owned(), "Northwind Freight".to_owned());
+        assert_eq!(request, AccountOptionsRequest::new(typed.0, typed.1, typed.2));
+        assert_eq!(serde_json::to_string(&request).unwrap(), json);
+        assert_eq!(format!("{request:?}"), "AccountOptionsRequest(hidden)");
+        for body in [
+            "{}",
+            r#"{"name":"Ada","email":"a@b.c"}"#,
+            r#"{"name":"Ada","email":"a@b.c","organisation_name":"N","x":1}"#,
+        ] {
+            assert!(serde_json::from_str::<AccountOptionsRequest>(body).is_err(), "{body}");
+        }
+        assert_eq!(
+            serde_json::to_string(&AccountAnswer::new(604_800)).unwrap(),
+            r#"{"session_expires_in_seconds":604800}"#
+        );
+        for body in ["{}", r#"{"credential":{}}"#, r#"{"credential":null}"#] {
+            assert!(serde_json::from_str::<AccountRequest>(body).is_err(), "{body}");
+        }
     }
 }

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -185,6 +186,26 @@ def die(number: int) -> int:
     return 128 + number
 
 
+# A moment as Docker writes it, to the nanosecond, in UTC or with an offset:
+# 2026-11-29T16:13:40.335858592Z, or 2026-11-29T17:13:40.335858592+01:00.
+INSTANT = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?(?:Z|([+-])(\d\d):(\d\d))")
+
+
+def instant(text: str) -> float | None:
+    """The moment in `text`, in seconds since 1970 with its fraction, or None for another form.
+
+    The fraction counts: a container whose time is rounded down to the second looks up to a
+    second older than it is.
+    """
+    found = INSTANT.fullmatch(text.strip())
+    if not found:
+        return None
+    whole, fraction, sign, hours, minutes = found.groups()
+    offset = datetime.timedelta(hours=int(hours or 0), minutes=int(minutes or 0)) * (-1 if sign == "-" else 1)
+    moment = datetime.datetime.strptime(whole, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone(offset))
+    return moment.timestamp() + (float("0." + fraction) if fraction else 0.0)
+
+
 def leftovers(label: str, seconds: float) -> int:
     """Remove the containers with the label that do not run and are older than SECONDS.
 
@@ -194,6 +215,10 @@ def leftovers(label: str, seconds: float) -> int:
     start together would collide, and a prune leaves the containers' volumes behind. This
     removes each one with its volumes, and without --force, so that Docker refuses one that
     started to run in the meantime. One that another run removed first is no failure.
+
+    Docker writes a container's time of creation by its own clock, so the age is measured on
+    that clock too (`docker info`), and not on this machine's. On a Mac, Docker runs in a
+    virtual machine, whose clock can be behind or ahead of the Mac's.
     """
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     listed = subprocess.run(["docker", "ps", "--all", "--quiet", "--no-trunc", "--filter", f"label={label}"], capture_output=True, text=True, check=False)
@@ -208,16 +233,28 @@ def leftovers(label: str, seconds: float) -> int:
         ["docker", "container", "inspect", "--format", "{{.Id}} {{.State.Status}} {{.Created}}", *listed.stdout.split()],
         capture_output=True, text=True, check=False,
     )
-    removed = 0
+    stopped = []
     for line in details.stdout.splitlines():
         parts = line.split()
         if len(parts) != 3 or parts[1] in ("running", "restarting", "paused", "removing"):
             continue
-        # Docker gives the time in UTC, to the nanosecond: 2026-11-29T16:13:40.335858592Z
-        created = datetime.datetime.strptime(parts[2][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc)
-        if time.time() - created.timestamp() < seconds:
+        # A time of another form leaves the container where it is.
+        created = instant(parts[2])
+        if created is not None:
+            stopped.append((parts[0], created))
+    if not stopped:
+        return 0
+    clock = subprocess.run(["docker", "info", "--format", "{{.SystemTime}}"], capture_output=True, text=True, check=False)
+    now = instant(clock.stdout) if clock.returncode == 0 else None
+    if now is None:
+        reason = (clock.stderr.strip().splitlines() or [f"it answered {clock.stdout.strip()!r}"])[0]
+        sys.stderr.write(f"Docker could not tell the time of its clock, so the test databases that earlier runs left behind stay: {reason}\n")
+        return 0
+    removed = 0
+    for container, created in stopped:
+        if now - created < seconds:
             continue
-        done = subprocess.run(["docker", "container", "rm", "--volumes", parts[0]], capture_output=True, check=False)
+        done = subprocess.run(["docker", "container", "rm", "--volumes", container], capture_output=True, check=False)
         removed += done.returncode == 0
     if removed == 1:
         sys.stderr.write("Removed 1 stopped test database that an earlier run left behind.\n")

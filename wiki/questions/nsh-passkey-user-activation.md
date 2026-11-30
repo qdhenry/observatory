@@ -6,11 +6,13 @@ status: answered
 priority: P1
 owner:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - https://nsh.dev/llms.txt
   - https://www.w3.org/TR/webauthn-3/
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[firefox-in-the-first-release]]"

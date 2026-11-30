@@ -1,7 +1,8 @@
 // The places setup opens at, and the states every load has: waiting, and a problem.
 //
-// The landing screens are placeholders in step F1: each has its heading and its line, and says
-// that its form is not built yet. F2 builds step 1, F3 step 2, F4 the sign-in, F5 the next step.
+// Step 1, the setup code, is SetupCodeScreen.tsx (step F2). The other landing screens are still
+// the placeholders of step F1: each has its heading and its line, and says that its form is not
+// built yet. F3 builds step 2, F4 the sign-in, F5 the next step.
 
 import { Text } from "nsh";
 import type { Problem } from "../api/client";
@@ -25,17 +26,6 @@ function SavedNote() {
   return <Text class="text-[13px] text-subtle">{words.shell.saved}</Text>;
 }
 
-/** Step 1: the setup code. F2 builds its form. */
-export function SetupCodeScreen() {
-  const { title, line } = words.screens.setupCode;
-  return (
-    <Screen title={title} line={line} testID="screen-setup-code">
-      <NotBuilt />
-      <SavedNote />
-    </Screen>
-  );
-}
-
 /** Step 2: the first org admin's account. F3 builds its form. */
 export function AccountScreen() {
   const { title, line } = words.screens.account;
@@ -47,11 +37,16 @@ export function AccountScreen() {
   );
 }
 
-/** The install is claimed and this browser is not signed in. F4 builds it. */
-export function SignInScreen() {
+/**
+ * The install is claimed and this browser is not signed in. F4 builds it. `notice` says how the
+ * person came here, when that needs saying: after a setup code sent to an install that is claimed
+ * already. The heading takes the focus, and a screen reader then reads the notice by itself.
+ */
+export function SignInScreen(props: { readonly notice?: string | null }) {
   const { title, line } = words.screens.signIn;
   return (
     <Screen title={title} line={line} testID="screen-sign-in">
+      <StatusLine text={props.notice ?? ""} boxed testID="sign-in-notice" />
       <NotBuilt />
     </Screen>
   );

@@ -10,11 +10,14 @@ paths:
   - scripts/test-install.sh
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - deploy/Dockerfile
   - deploy/build.sh
   - deploy/about.toml
+  - deny.toml
+  - THIRD-PARTY-NOTICES.md
+  - Cargo.lock
   - deploy/about.hbs
   - deploy/html_to_text.py
   - deploy/merge_images.py
@@ -31,6 +34,8 @@ sources:
   - crates/observatory-cli/src/checks.rs
   - crates/observatory-cli/src/templates.rs
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-account-choices]]"
   - "[[install-and-claim]]"
   - "[[images-and-start]]"
   - "[[images-and-start-choices]]"
@@ -61,7 +66,7 @@ Step B3 of [[install-and-claim]] built it ([[images-and-start]]). Its choices ar
 
 ## Responsibilities
 
-- Build both programs as static programs, from pinned sources, with no network once the sources are fetched.
+- Build both programs as static programs, from pinned sources, with no network once the sources are fetched. Since step D1 the server holds the passkey library `webauthn-rs` 0.6, which checks signatures with the RustCrypto crates and needs no OpenSSL, so the server is still one static program; `Cargo.lock` holds no OpenSSL crate ([[first-account-with-a-passkey]]).
 - Package the web app with `nsh` and put it in the server image.
 - Write the file of licence texts and check it against what was compiled.
 - Write the files a person copies to a server, with their checksums.
@@ -154,7 +159,7 @@ To take a local trial down: `docker compose --file <folder>/compose.yaml down`, 
 `THIRD-PARTY-LICENCES.txt` is in the image at `/usr/share/observatory/` and beside the tools. In order, it holds:
 
 1. A title, `Third-party licences of Observatory <version>`, a list of what the file covers, and what it does not.
-2. The crates compiled into either program, for either processor type, through `cargo-about`, grouped by licence.
+2. The crates compiled into either program, for either processor type, through `cargo-about`, grouped by licence. Since step D1 they include five crates under MPL-2.0, all in the server: `webauthn-rs`, `webauthn-rs-core`, `webauthn-rs-proto`, `webauthn-attestation-ca` and `crypto-glue`, each at its pinned version. The software passkey of the tests, `webauthn-authenticator-rs`, is in no program, so not in the file.
 3. The notices of Rust's standard library, from the pinned toolchain's `COPYRIGHT-library.html`, turned into text by `deploy/html_to_text.py`.
 4. musl's `COPYRIGHT`.
 5. The SIL Open Font License texts of DM Sans and DM Mono ([[open-font-licence-for-fonts]]).
@@ -174,7 +179,7 @@ To take a local trial down: `docker compose --file <folder>/compose.yaml down`, 
 
 The script runs `cargo tree` itself, in the repository, when no list is given (was "from the caller's folder" until 2026-11-29: the Linux gate found that the self-test then missed `rust-toolchain.toml`). It needs Python 3.11 or newer, and exits 0 or 1.
 
-**`deploy/about.toml`** lists the licences `cargo-about` accepts: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016 and Zlib, exactly the allow list of `deny.toml`. A self-test holds the two to each other. **A new MPL-2.0 crate needs its own table in `deploy/about.toml`** (`[<name>]` with `accepted = ["MPL-2.0"]`), as well as its exception line in `deny.toml` ([[licence-check-in-the-gate]]). Neither file has one yet.
+**`deploy/about.toml`** lists the licences `cargo-about` accepts: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016 and Zlib, exactly the allow list of `deny.toml`. A self-test holds the two to each other. **A new MPL-2.0 crate that a shipped program compiles needs its own table in `deploy/about.toml`** (`[<name>]` with `accepted = ["MPL-2.0"]`), as well as its exception line in `deny.toml` ([[licence-check-in-the-gate]]). A crate that only tests use gets the exception and no table. Since step D1 `deny.toml` has an exception for each of the six MPL-2.0 crates of the passkey library, and `deploy/about.toml` a table for each of the five that the server compiles; `THIRD-PARTY-NOTICES.md` names all six with the address of each one's exact source. Was "Neither file has one yet" until 2026-11-30. Since 2026-11-30 a crate that only tests use gets no table: `cargo-about` leaves it out, and warns about a table for a crate it does not see. Since 2026-11-30 the self-test holds the tables in two tests: `cargo-about` allows MPL-2.0 only for crates that `deny.toml` allows it for, and a table exists for each MPL-2.0 crate that a program compiles (the same `cargo tree` lists that the build checks the licence texts against) and for no other. Was one test, "`cargo-about` allows MPL-2.0 for exactly the crates that the policy allows it for", and the rule "A new MPL-2.0 crate needs its own table", for every such crate, until 2026-11-30.
 
 ### The install test
 
@@ -185,7 +190,7 @@ scripts/test-install.sh [--skip-build] [--keep] [--keep-volumes] [--port <PORT>]
 It is check 2.1 of the plan in its automated form, which step B4 runs. It runs as a user who is not root, who may use Docker, with curl, Python 3.11 or newer, the Compose plugin and `buildx`. It needs cargo only off Linux. Since 2026-11-29 it checks the Compose plugin by the install's own rule: it reads the oldest version from `OLDEST_COMPOSE` in `crates/observatory-cli/src/checks.rs` (now 2.20.2), reads `docker compose version --short` as the install does, and stops with "Docker Compose … is too old for the install, which needs version … or newer" before it builds. It was, until 2026-11-29: "the Compose plugin and `buildx`; the install itself needs Compose 2.20.2 or newer", and the script checked only that `docker compose version` answered.
 
 1. Runs `deploy/build.sh`, unless `--skip-build`.
-2. Installs a local trial from the files: on Linux with `target/deploy/observatory-linux-<arch>`, elsewhere with a host tool built by cargo; `install --local --port --dir --images --accept-earlier-data`. It hides the setup code in what it prints, and checks the two printed lines.
+2. Installs a local trial from the files: on Linux with `target/deploy/observatory-linux-<arch>`, elsewhere with a host tool built by cargo; `install --local --port --dir --images --accept-earlier-data`. It hides the setup code in what it prints, and checks the two printed lines. Since 2026-11-30 it reads the code only from the line "    XXXX-XXXX    works until the first account is made, and at most until … UTC", and hides any printed code of that form whatever words follow it; it matched "works once, until …" until then.
 3. Through the front: `/readyz` is ready; `/` is the page with its content policy and `no-cache`; every script and style sheet the page names, and `nsh.*.wasm` asked for with brotli, answer with their types and the year-long cache; `GET /api/v1/status` is `{"claimed":false}`; `GET /api/v1/setup` is the first row exactly. It loads the files; it does not run them.
 4. Sends the printed code to `POST /api/v1/setup/claim` with an `Origin` and a cookie jar; `GET /api/v1/setup` then gives the second row with the ticket's cookie, and the first without it.
 5. Runs `observatory status`.
@@ -204,7 +209,7 @@ On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with 
 | `scripts/tests/test_fetch_image.py` | 16 | Against a fake registry on the machine: the platform's manifest is written as `docker save` writes it, under the tag, and `merge_images.py` joins it; the token never reaches the address a layer is sent on to; a list, a manifest, a configuration or a layer with other bytes, a layer cut short, a list without the platform, a pin of one manifest, a bad reference and a registry that cannot be reached are refused with one sentence, and leave no file. New on 2026-11-29 |
 | `scripts/tests/test_deploy_scripts.py` | 5 | `--help` of `build.sh` and of `test-install.sh` is the whole comment at their top; the install test takes Compose as new as `OLDEST_COMPOSE` and refuses an older one, a missing plugin and a version it cannot read (skipped as root). New on 2026-11-29 |
 
-The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires.
+The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires. It has 23 since 2026-11-30 (was 22): the test of `deploy/about.toml`'s tables is split in two (see above).
 
 ## Depends on
 
@@ -217,6 +222,7 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 - [[dependency-licences-and-advisories]]: Q's decision 2 of 2026-11-28, the licence texts generated by the build ([[licence-texts-in-what-we-ship]]).
 - [[open-font-licence-for-fonts]]: the fonts under the SIL Open Font License.
 - [[images-and-start-choices]]: the choices of step B3. Proposed; Q reviews them before step D.
+- [[first-account-choices]]: choices 1 and 55 of step D1, the passkey library and its MPL-2.0 crates. Proposed. MPL-2.0 itself is Q's decision 5 of [[install-and-claim-decisions]].
 
 ## Known issues
 

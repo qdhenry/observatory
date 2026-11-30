@@ -23,6 +23,10 @@ sources:
   - crates/observatory-server/migrations/0004_versions_for_the_server.sql
   - git log f996dc2..e14c633
 related:
+  - "[[setup-code-screen-choices]]"
+  - "[[first-account-choices]]"
+  - "[[setup-code-screen]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[setup-codes-and-claim]]"
   - "[[observatory-server]]"

@@ -19,6 +19,8 @@ sources:
   - Cargo.toml
   - docs/spec/functional-spec.md
 related:
+  - "[[first-account-decisions]]"
+  - "[[first-account-choices]]"
   - "[[install-and-claim]]"
   - "[[audit-log]]"
   - "[[database]]"

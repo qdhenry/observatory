@@ -7,7 +7,7 @@ paths:
   - crates/observatory-cli/
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - crates/observatory-cli/src/lib.rs
   - crates/observatory-cli/src/cli.rs
@@ -30,6 +30,9 @@ sources:
   - crates/observatory-cli/Cargo.toml
   - docs/prototype/Setup.dc.html
 related:
+  - "[[first-account-with-a-passkey]]"
+  - "[[first-admin-after-the-claim]]"
+  - "[[install-host-name-after-the-claim]]"
   - "[[install-and-claim]]"
   - "[[host-tool]]"
   - "[[host-tool-choices]]"
@@ -266,7 +269,7 @@ Built in step B3 ([[images-and-start]]), in `src/start.rs`. Every call to Compos
 | 7 | `admin prepare` | `run --rm --no-deps -T admin admin prepare --config /etc/observatory/settings.toml --superuser-password-file … --owner-password-file …`, at most 5 minutes | "The database could not be prepared (…); fix that, then run the same install command again with --rewrite-files." | `--rewrite-files` |
 | 8 | `admin migrate` | The same, with `admin migrate` and the owner's password; "✓ Database is ready" | "The database could not be migrated (…); fix that, then run the same install command again with --rewrite-files." | `--rewrite-files` |
 | 9 | The server and the front | "Starting the server and the front, and waiting until the server is ready." `up --detach --wait --wait-timeout 300 --no-deps [--force-recreate] server front`; "✓ Observatory is running at …" | "Observatory did not become ready (…); see why with {sudo}docker compose --file "…" logs server front, then run the same install command again with --rewrite-files." | `--rewrite-files` |
-| 10 | Is it claimed? | `exec -T server /usr/local/bin/observatory-server status --config /etc/observatory/settings.toml`, at most 2 minutes. A claimed install ends here with exit status 0: "The install is claimed already, so it needs no setup code: open … and sign in." | "Observatory runs, but did not say whether it is claimed (…); if it is not, make one with {sudo}observatory setup-code …" | `observatory setup-code` |
+| 10 | Is it claimed? | `exec -T server /usr/local/bin/observatory-server status --config /etc/observatory/settings.toml`, at most 2 minutes. A claimed install ends here with exit status 0: "The install is claimed already, so it needs no setup code: its first org admin's account exists, and that admin's passkey is the only way in." Was "… so it needs no setup code: open … and sign in." until 2026-11-30, which sent the person to a sign-in that step D2 builds | "Observatory runs, but did not say whether it is claimed (…); if it is not, make one with {sudo}observatory setup-code …" | `observatory setup-code` |
 | 11 | The first setup code | `exec -T server /usr/local/bin/observatory-server admin setup-code --config /etc/observatory/settings.toml`. Output that is not a code of the form `XXXX-XXXX` is never shown | "Observatory runs, but its first setup code could not be made (…); make one with … setup-code …" | `observatory setup-code` |
 
 `docker compose --wait` waits up to 300 seconds for each start; the tool gives up after 30 minutes. A rerun without `--rewrite-files` after step 5 is refused, because the folder holds an install. `--rewrite-files` keeps the passwords and the project, and makes every container again.
@@ -278,10 +281,10 @@ The end:
 
 Open <address> and enter this code:
 
-    XXXX-XXXX    works once, until <YYYY-MM-DD HH:MM> UTC
+    XXXX-XXXX    works until the first account is made, and at most until <YYYY-MM-DD HH:MM> UTC
 ```
 
-The expiry is the tool's own clock plus 24 hours, in UTC, to the minute ("24 hours from now" when it cannot be worked out). The prototype shows a local time with no zone ("works once, until Nov 29, 9:00 AM"); the other lines follow it.
+The expiry is the tool's own clock plus 24 hours, in UTC, to the minute ("24 hours from now" when it cannot be worked out). The prototype shows a local time with no zone ("works once, until Nov 29, 9:00 AM"); the other lines follow it. Since 2026-11-30 the code's line does not: "works once" is not exact, because a correct code is not used up when it is typed, and works until step 2 makes the first account, within its 24 hours. The line read "    XXXX-XXXX    works once, until <YYYY-MM-DD HH:MM> UTC" until 2026-11-30. `scripts/test-install.sh` reads the code only from a line in the new words, and hides any printed code, whatever words follow it ([[deploy]]).
 
 **Ctrl-C during the start.** From step 6 on, SIGINT and SIGTERM set a flag, which the tool reads after each Docker call ends. It then says "The install was stopped while it started the database (or prepared the database, migrated the database, started the server and the front); its files and passwords are kept, so finish it by running the same install command again with --rewrite-files, or take it down with {sudo}docker compose --file "…" down." At steps 10 and 11 it says that Observatory runs, and to make a code with `observatory setup-code`. Before step 6, Ctrl-C ends the tool at once, with nothing written. A SIGTERM sent to the tool alone does not reach Docker's command, so the step runs to its end first.
 
@@ -311,7 +314,7 @@ Both read the install's folder first (`--dir`, default `/etc/observatory`), in `
 
 **`status`** prints "Observatory at <address>, from the folder <folder>:", then one line for each part ("✓ The database runs and is healthy", "✓ The server runs and is ready", "✓ The front runs", or "✗ … runs, but is …", "✗ … is not running (…)", "✗ … has no container"), then "✓ The install is claimed" or "The install is not claimed yet: open <address> and enter the setup code that the install printed; {sudo}observatory setup-code … makes a new one." It asks the server with `exec` of `observatory-server status`. Exit status 0 when all three parts run and the server answers; else 1, with "Part of Observatory is not running or not ready; start it with {sudo}docker compose --file "…" up --detach --wait, or see why with {sudo}docker compose --file "…" logs." or "The server runs, but did not say whether the install is claimed (…); see why with … logs server."
 
-**`setup-code`** checks the database, the server and the claim, then makes a code with `exec` of `observatory-server admin setup-code`, prints it as the install does, then "Any earlier setup code no longer works." Every failure has exit status 1 and names the command to run again. Once the install is claimed: "The install is claimed already, so it takes no new setup code; its first org admin signs in with the passkey made at the claim, because this version of observatory cannot reset that admin yet."
+**`setup-code`** checks the database, the server and the claim, then makes a code with `exec` of `observatory-server admin setup-code`, prints it as the install does, then "Any earlier setup code no longer works." Every failure has exit status 1 and names the command to run again. Once the install is claimed: "The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version of observatory." Was "The install is claimed already, so it takes no new setup code; its first org admin signs in with the passkey made at the claim, because this version of observatory cannot reset that admin yet." until 2026-11-30: no sign-in is built before step D2.
 
 ### Tests
 

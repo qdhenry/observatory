@@ -22,6 +22,9 @@ sources:
   - app/wording.ts
   - git log main..51bb3a2
 related:
+  - "[[setup-code-screen-choices]]"
+  - "[[first-account-choices]]"
+  - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[setup-state]]"
   - "[[observatory-server]]"

@@ -24,6 +24,8 @@ sources:
   - scripts/lint.sh
   - git log f996dc2..e14c633
 related:
+  - "[[setup-code-screen-choices]]"
+  - "[[setup-code-screen]]"
   - "[[install-and-claim]]"
   - "[[app-shell]]"
   - "[[app]]"

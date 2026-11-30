@@ -219,6 +219,14 @@ impl Source<'_> {
         }
     }
 
+    /// What to do about the public address: change it in the settings file to `what`.
+    fn set_the_address(self, what: &str) -> String {
+        match self {
+            Self::Local { .. } => format!("run the server with a settings file whose public_address is {what}"),
+            Self::File(path) => format!("set public_address in the settings file {} to {what}", Quoted(path)),
+        }
+    }
+
     /// The sentence for a failure of `serve`: what went wrong, and what to do.
     ///
     /// What to do depends on the source. With `--local` the port comes from `--port`, and
@@ -259,6 +267,14 @@ impl Source<'_> {
                 format!("The server cannot watch for the stop signals ({source}); start it again.")
             }
             ServeError::Serve(source) => format!("The server stopped on a system error ({source}); start it again."),
+            ServeError::NoRelyingParty { address } => format!(
+                "The server cannot make passkeys at {address}; {}.",
+                self.set_the_address("an https address with a host name that browsers take as it is")
+            ),
+            ServeError::OtherRelyingParty { address, ids } => format!(
+                "The install's passkeys were made for {ids}, and the public address is {address}; a passkey works for its own host alone, so {}. A port may change.",
+                self.set_the_address(&format!("an address with the host {ids}"))
+            ),
         }
     }
 }
@@ -465,7 +481,14 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
     log.drain();
     match served {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => fail(FAILURE, &source.explain(&error)),
+        Err(error) => {
+            // An address that the settings may not have is a settings file that cannot be used.
+            let status = match error {
+                ServeError::NoRelyingParty { .. } | ServeError::OtherRelyingParty { .. } => USAGE,
+                _ => FAILURE,
+            };
+            fail(status, &source.explain(&error))
+        }
     }
 }
 
@@ -722,6 +745,24 @@ mod tests {
         assert_eq!(
             Source::Local { port: 8080 }.explain(&odd),
             "The server cannot listen on 127.0.0.1:8080 (invalid input parameter); fix what the system reports, or choose another port with --port."
+        );
+    }
+
+    #[test]
+    fn an_address_without_passkeys_or_of_another_host_than_the_passkeys_names_the_setting_to_change() {
+        let file = Source::File(Path::new("s.toml"));
+        let none = ServeError::NoRelyingParty { address: "https://xn--a.example".to_owned() };
+        assert_eq!(
+            file.explain(&none),
+            "The server cannot make passkeys at https://xn--a.example; set public_address in the settings file \"s.toml\" to an https address with a host name that browsers take as it is."
+        );
+        let other = ServeError::OtherRelyingParty {
+            address: "https://new.example.com".to_owned(),
+            ids: "observatory.example.com".to_owned(),
+        };
+        assert_eq!(
+            file.explain(&other),
+            "The install's passkeys were made for observatory.example.com, and the public address is https://new.example.com; a passkey works for its own host alone, so set public_address in the settings file \"s.toml\" to an address with the host observatory.example.com. A port may change."
         );
     }
 
