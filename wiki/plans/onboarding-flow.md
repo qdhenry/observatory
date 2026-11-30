@@ -24,6 +24,7 @@ related:
   - "[[intent-first-release]]"
   - "[[functional-spec]]"
   - "[[repository-public-date]]"
+  - "[[how-a-server-says-setup-is-finished]]"
 tags:
   - onboarding
   - first-release

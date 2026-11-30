@@ -33,6 +33,7 @@ const FAILURES: [string, string][] = [
   ["timeout", words.problems.timeout],
   ["unreadable", words.problems.unreadable],
   ["no request id", words.problems.noRequestId],
+  ["first steps missing", words.problems.firstStepsMissing],
 ];
 
 describe("error codes", () => {

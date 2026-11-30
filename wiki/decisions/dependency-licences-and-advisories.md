@@ -28,6 +28,10 @@ related:
   - "[[security-advisories-ci-job]]"
   - "[[ci-paused-on-github]]"
   - "[[install-and-claim-technical-choices]]"
+  - "[[images-and-start]]"
+  - "[[images-and-start-choices]]"
+  - "[[deploy]]"
+  - "[[licences-of-the-nsh-runtime]]"
 tags:
   - licence
   - dependencies

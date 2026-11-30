@@ -52,6 +52,10 @@ sec1               = { version = "0.8.1", default-features = false, features = [
 serde             = { version = "1.0.229", default-features = false, features = ["std", "derive"] }
 serde_json         = { version = "1.0.154", default-features = false, features = ["std"] }
 sha2               = { version = "0.11.2", default-features = false }
+# The host tool's start notices Ctrl-C and a stop signal, to say what state the install is in
+# (`observatory_cli::start::Interrupt`). Only its module `flag`: no feature. tokio uses its
+# `signal-hook-registry` already.
+signal-hook        = { version = "0.4.6", default-features = false }
 # PostgreSQL. No TLS feature: the database runs beside the server on the install's own
 # container network. A TLS feature with bundled root certificates would bring a licence
 # outside the list in deny.toml. No `macros` or `derive`: queries are checked by tests against
@@ -63,7 +67,7 @@ thiserror          = { version = "2.0.21", default-features = false, features = 
 tokio              = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 toml               = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }
 tower              = { version = "0.5.3", default-features = false, features = ["util"] }
-tower-http         = { version = "0.7.1", default-features = false, features = ["catch-panic", "request-id", "timeout", "trace"] }
+tower-http         = { version = "0.7.1", default-features = false, features = ["catch-panic", "fs", "request-id", "timeout", "trace"] }
 tracing            = { version = "0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "json"] }
 # Writes the app's TypeScript types from the Rust types of the API (accepted choice 10 of

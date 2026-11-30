@@ -18,6 +18,7 @@ related:
   - "[[licence-check-in-the-gate]]"
   - "[[security-advisories-ci-job]]"
   - "[[ci-paused-on-github]]"
+  - "[[install-proven-on-x86-64]]"
 tags:
   - ci
   - github

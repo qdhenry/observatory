@@ -10,6 +10,14 @@ owner: Q
 created: 2026-11-28
 updated: 2026-11-29
 sources:
+  - crates/observatory-server/src/setup/state.rs
+  - crates/observatory-server/src/session.rs
+  - crates/observatory-server/src/cookie.rs
+  - crates/observatory-server/src/http/site.rs
+  - crates/observatory-server/src/cli/probe.rs
+  - crates/observatory-server/tests/database/resume.rs
+  - crates/observatory-server/tests/web_app.rs
+  - crates/observatory-server/migrations/0005_session_use_moves_forward.sql
   - crates/observatory-server/src/lib.rs
   - crates/observatory-server/src/cli.rs
   - crates/observatory-server/src/settings.rs
@@ -33,6 +41,15 @@ sources:
   - crates/observatory-server/src/cli/admin.rs
   - crates/observatory-server/src/files.rs
 related:
+  - "[[setup-state]]"
+  - "[[setup-state-choices]]"
+  - "[[images-and-start]]"
+  - "[[images-and-start-choices]]"
+  - "[[deploy]]"
+  - "[[company-name-before-sign-in]]"
+  - "[[how-a-server-says-setup-is-finished]]"
+  - "[[reading-the-setup-state-is-no-use-of-the-session]]"
+  - "[[local-trial-cookies-shared-across-ports]]"
   - "[[install-and-claim]]"
   - "[[server-skeleton]]"
   - "[[server-skeleton-choices]]"
@@ -52,7 +69,6 @@ related:
   - "[[app]]"
   - "[[app-shell]]"
   - "[[claim-tickets-are-never-removed]]"
-  - "[[company-name-before-sign-in]]"
   - "[[server-route-to-the-internet]]"
   - "[[dev-server-for-the-app]]"
 tags:
@@ -63,9 +79,9 @@ tags:
 
 ## Purpose
 
-The server is the program a company runs. It will serve the web app and the API, apply the rules for claiming and signing in, and keep the audit log and the database code. In an install it runs in a container, behind the https front.
+The server is the program a company runs. It serves the web app and the API, applies the rules for claiming and signing in, and keeps the audit log and the database code. In an install it runs in a container, behind the https front. Was "It will serve the web app" until 2026-11-29.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), and setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29.
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]).
 
 ## Responsibilities
 
@@ -78,7 +94,11 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Record audit events and read them back, in the module `audit`. The setup code and the claim ticket record their events since steps C1 and C2. Was "Nothing calls it yet but the tests" until 2026-11-29.
 - Make, check and cancel setup codes, and give a claim ticket for a correct code, in the module `setup` (steps C1 and C2).
 - Answer whether the install is claimed, and take a setup code, through the API.
+- Tell a browser where setup stands, through the API (step E1).
+- Start, find, use and end sessions, in the module `session` (step E1). No route calls it yet but the setup state's, which only reads.
+- Serve the packaged web app at its root, from the setting `web_app` (step B3).
 - Make and migrate the database, and make a setup code, through its admin commands.
+- Ask the running server whether it is ready and whether it is claimed, through `healthcheck` and `status` (step B3).
 
 It deliberately does not:
 
@@ -98,11 +118,15 @@ It deliberately does not:
 | `observatory-server admin prepare --config <file> --superuser-password-file <file> --owner-password-file <file> [--superuser <name>]` | Makes the roles and the database, as PostgreSQL's superuser (`postgres` unless `--superuser` names another), logged in to the database `postgres`. It sets the passwords of the owner and of the application, whose password comes from the settings |
 | `observatory-server admin migrate --config <file> --owner-password-file <file>` | Runs the migrations as the owner role, `observatory_owner`. Refuses a database that a newer program migrated |
 | `observatory-server admin setup-code --config <file>` | Logs in as the application role, as `serve` does. Cancels the open setup code with the reason `replaced`, makes a new one, and prints it on standard output once, as `XXXX-XXXX` and a line break, and nothing else |
+| `observatory-server healthcheck --config <file>` | Asks the running server's `/readyz`, at the address of `listen` on this machine. Prints `ready`. The container file's health check runs it. Since step B3 |
+| `observatory-server status --config <file>` | Asks the running server's `GET /api/v1/status` the same way. Prints `claimed` or `not claimed`. The host tool runs it with `docker compose exec`. Since step B3 |
 | `observatory-server --version` | Prints the name and the version |
 
-`serve` takes exactly one of `--config` and `--local`, and `--port` only with `--local`.
+`serve` takes exactly one of `--config` and `--local`, and `--port` only with `--local`. With a settings file whose `web_app` folder holds no `index.html`, `serve` stops with exit status 2: "The web app's folder … holds no index.html; set web_app in [server] of the settings file … to the folder that nsh package app --target web wrote." (since step B3).
 
-An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line.
+**The two probes** (`src/cli/probe.rs`, since step B3) connect to `listen` on the machine itself (`0.0.0.0` becomes `127.0.0.1`, `[::]` becomes `[::1]`; port 0 is refused), and send `Host` with the authority of `public_address`, so the API's check of the address passes. They allow 2 seconds to connect and write, and 8 seconds from the request to the last byte of the answer, as one deadline, so a slow trickle cannot hold them; at most 64 KiB, and no `transfer-encoding`. They read no password file and write no log line. Exit status 0 when the server answered (and, for `healthcheck`, is ready), 1 when it is not ready or did not answer, 2 when the settings file cannot be used. Their sentences: "The server is not ready: /readyz answered … (…); its log line "the server is not ready" says why.", "The server is not ready, so it cannot say whether the install is claimed; its log line "the server is not ready" says why.", and "The server does not answer at … (…); check that it runs, and that listen in the settings file … is its address."
+
+An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Since step B3 the host tool runs `prepare` and `migrate` in the one-off `admin` container, and `setup-code` with `docker compose exec` in the running server ([[observatory-cli]]). Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line.
 
 `admin setup-code` refuses:
 
@@ -126,6 +150,7 @@ TOML. `crates/observatory-server/settings.example.toml` is the example, and a te
 | --- | --- | --- |
 | `[server] listen` | Yes | The IP address and port to listen on, such as `0.0.0.0:8080` inside a container |
 | `[server] public_address` | Yes | The address people open: `https://` and a host name, with a port when it is not 443, or `http://localhost` for the local trial, with a port when it is not 80. The scheme's own port is dropped. A host that a browser reads as an IP address is refused, because passkeys never work on one. Since step C2 |
+| `[server] web_app` | No | The whole path of the folder of the packaged web app, which `nsh package app --target web` wrote. In the image it is `/usr/share/observatory/web-app`, and the host tool writes that. Without it, every path that no route has is `not_found`, as before. Since step B3 |
 | `[log] level` | No | `error`, `warn`, `info`, `debug` or `trace`. Without it: `info` |
 | `[database] host` | Yes | PostgreSQL's host: a host name, an IPv4 address, or an IPv6 address in brackets such as `[::1]`. No URL, user name, password or port. Since step C2 |
 | `[database] port` | No | Without it: 5432 |
@@ -144,9 +169,11 @@ The settings file and a password file are opened first, without waiting, and the
 | `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work, else 503 with the code `not_ready`: see "When the server is ready". Was "It checks no database yet; step C2 adds that" until 2026-11-29 |
 | `GET /api/v1/status` | 200 `{"claimed":false}`, or `{"claimed":true}` once the install is claimed. Once true, it never becomes false. It says nothing about the setup code. Since step C2 |
 | `POST /api/v1/setup/claim` | Takes `{"code":"K7QM-4XPA"}`, the code as the person typed it. A correct code answers 200 `{"ticket_expires_in_seconds":1800}` and sets the claim ticket's cookie. Else an error answer. Since step C2 |
+| `GET /api/v1/setup` | 200 with where setup stands for this browser: see "Where setup stands". Since step E1 |
+| Any other path, with `web_app` set | A file of the web app, or an error answer: see "The web app". Since step B3 |
 | Anything else | An error answer |
 
-The JSON types are in `src/api.rs`: `Status`, `ClaimRequest` and `ClaimAnswer`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
+The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
 
 A request body is JSON, of the type `application/json`. The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route). Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
 
@@ -195,7 +222,55 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 
 Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`.
 
-**A new code is one line in `ApiError` and one sentence in `app/wording.ts`.** The app's type check fails until the sentence is there ([[app]]). A new type of a request or an answer takes the one derive line that `typescript` in `src/lib.rs` shows, and `python3 -I scripts/check_generated_types.py --write` then writes its TypeScript type.
+**A new code is one line in `ApiError` and one sentence in `app/wording.ts`.** The app's type check fails until the sentence is there ([[app]]). A new type of a request or an answer takes the one derive line that `typescript` in `src/lib.rs` shows, and `python3 -I scripts/check_generated_types.py --write` then writes its TypeScript type. Each field's doc on such a type is one line, which `ts-rs` copies into the TypeScript.
+
+### Where setup stands
+
+`GET /api/v1/setup` (`src/setup/state.rs`, `src/http/setup.rs`, since step E1, [[setup-state]]). Its choices are proposed in [[setup-state-choices]].
+
+| Row | The answer |
+| --- | --- |
+| Not claimed, no valid claim ticket | `{"claimed":false,"claim_ticket":false,"signed_in":false,"organisation_name":null,"next_step":null}` |
+| Not claimed, a valid claim ticket | `{"claimed":false,"claim_ticket":true,"signed_in":false,"organisation_name":null,"next_step":null}` |
+| Claimed, not signed in | `{"claimed":true,"claim_ticket":false,"signed_in":false,"organisation_name":null,"next_step":null}` |
+| Claimed, signed in, in phase 2 | `{"claimed":true,"claim_ticket":false,"signed_in":true,"organisation_name":"<the company's name>","next_step":null}` |
+
+- `claimed` uses the condition of `GET /api/v1/status`. `claim_ticket` counts only before the claim, `signed_in` only after it.
+- **The company's name goes to a signed-in browser only**, by Q's decision of 2026-11-29 ([[company-name-before-sign-in]]); the statement gives `null` to every other browser.
+- `next_step` is the first step of `Step::ALL` (`setup_code`, `account`) that the table `setup_step` does not mark done, for a signed-in browser; `null` when none is open, and for every other browser. In phase 2 it is `null` once the install is claimed ([[how-a-server-says-setup-is-finished]]). A newer server may name a step that an older app does not know.
+- **One statement** reads `setup_code`, `organisation`, `claim_ticket`, `session` and `setup_step`, so the answer is one moment's truth. The conditions of "claimed", a valid ticket and a live session are macros shared with `setup`, `setup::ticket` and `session`.
+- **It changes nothing**, not even the use of the session ([[reading-the-setup-state-is-no-use-of-the-session]]). It reads the claim cookie and the session cookie, sets no cookie, and sends `cache-control: no-store`. A request must name the public address in `Host`.
+- `src/api.rs` writes the four rows' JSON into `app/api/generated/setupStateRows.ts` in a test, which the gate's check of the generated types keeps current.
+
+### The web app
+
+`src/http/site.rs`, since step B3 ([[images-and-start]]). With `web_app` set, the web app is the router's fallback: every route of the API and the two health addresses come first.
+
+| Rule | Value |
+| --- | --- |
+| The page | `/` gives `index.html`. A folder without `index.html` is `not_found`; no folder is listed, and no path is sent to its trailing slash |
+| No fallback | A missing file is `not_found`, never the page |
+| The page's cache | `cache-control: no-cache` for `index.html`, `/`, any path ending in `/`, and `manifest.webmanifest`. It relies on each file's etag and time |
+| Other files' cache | `cache-control: public, max-age=31536000, immutable` |
+| Compressed copies | Brotli, then gzip, chosen by `accept-encoding`; every 200 and 304 has `vary: accept-encoding` |
+| Types | `.wasm` is `application/wasm`; also `text/javascript`, `text/css`, `font/ttf`, `text/html`, `application/manifest+json` |
+| `/api` | `/api` and every path under it are never a file, and answer `not_found` |
+| Methods | GET and HEAD only; else `method_not_allowed` with `allow: GET, HEAD` |
+| Whole files | `range`, `if-range`, `if-match` and `if-unmodified-since` are dropped from the request, and `accept-ranges` from the answer, so no answer is 206, 412 or 416. `if-none-match` and `if-modified-since` still give 304 |
+| Names | A part of a path over 255 bytes, or a path over 1024 bytes, is `not_found`. The rules read the path after `%`-decoding, so `/index%2Ehtml` is the page and `/%61pi/` is the API; `..` is `not_found` |
+| Addresses | No check of `Host` or `Origin` on the files |
+
+Every answer of the web app, its errors included, carries these headers; the server's own routes do not:
+
+| Header | Value |
+| --- | --- |
+| `content-security-policy` | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `x-content-type-options` | `nosniff` |
+| `referrer-policy` | `no-referrer` |
+| `cross-origin-opener-policy` | `same-origin` |
+| `cross-origin-resource-policy` | `same-origin` |
+
+`tests/web_app.rs` has 16 tests of these rules, among them that `/healthz` carries no content policy.
 
 ### Setup codes and the claim ticket
 
@@ -230,7 +305,45 @@ There is no limit of wrong tries in a period: Q dropped it on 2026-11-29 ([[setu
 | `Secure` | When `public_address` is https |
 | `Domain` | None |
 
-For step D1, `ticket::lock_the_code_of` locks the ticket's code inside the claim's transaction; for step E1, `ticket::find_valid` finds the browser's ticket.
+For step D1, `ticket::lock_the_code_of` locks the ticket's code inside the claim's transaction, and `ClaimCookie::clear` (since step E1) makes the browser drop the claim cookie. `ticket::find_valid` finds the browser's ticket; the route of the setup state uses the same condition inside its one statement (was "for step E1, `ticket::find_valid` finds the browser's ticket" until 2026-11-29). Since step E1 the cookie's attributes and the token's form live in the module `cookie`, which the session shares, and the ticket's token has no `==`.
+
+### Sessions
+
+The module `session` (`src/session.rs`, since step E1, [[setup-state]]). Its choices are proposed in [[setup-state-choices]].
+
+**The token.** 32 random bytes from the operating system, as a claim ticket's, sent as 43 characters of URL-safe base64 without padding. The table `session` holds only its SHA-256 digest. Its `Debug` form hides it, its bytes are wiped when it is dropped, and it has no `==`. It is a type of its own, so a ticket's token cannot be given where a session's is asked for.
+
+**The cookie.** `__Host-observatory-session` on https, `observatory-session` on http. `Max-Age` is the seconds until the session's 7 days end, 604,800 when it starts, and is not written again at a use. `Path=/`, `HttpOnly`, `SameSite=Strict`, no `Domain`, and `Secure` on https.
+
+**Its life.** The database gives a session its start and its end: 7 days at most, and 12 hours without use. `find_live` and `use_live` ask for a session with the trigger `session_use`'s two conditions, word for word, so a session the trigger would refuse is never found. A session's token never changes and is never rotated at a use; only a new sign-in gives a browser a new token.
+
+| Function | What it does |
+| --- | --- |
+| `start(executor, account)` | Starts a session for the account, in the caller's transaction; gives the token and the seconds for the cookie |
+| `find_live(executor, token)` | The session of the token, when it has not ended. It only reads: no use |
+| `use_live(executor, token)` | Marks a use: the session lasts 12 more hours, never beyond its 7 days |
+| `end(executor, token)` | Removes the session's row, ended or not, as a sign-out does, and gives back whose it was |
+| `end_all_of(executor, account)` | Removes every session of the account, as a reset does, and gives back how many |
+| `SessionCookie::set`, `SessionCookie::clear` | The cookie with the token, and the same name and attributes with no value and `Max-Age=0` |
+
+| Step | Calls | And sends |
+| --- | --- | --- |
+| D1, the claim | `start`, in the claim's transaction | `SessionCookie::set`, after the commit |
+| D2, a sign-in | `start` | `SessionCookie::set` |
+| D2, a route that acts for the person | `use_live`, on the pool | — |
+| D2, a sign-out | `end` | `SessionCookie::clear` |
+| D3, the emergency sign-in | `start`, only after both proofs: the passkey and, while single sign-on works, a recovery code | `SessionCookie::set` |
+| D4, a reset | `end_all_of`, in the reset's transaction | — |
+
+**A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. No route calls them yet.
+
+### Cookies
+
+The private module `cookie` (`src/cookie.rs`, since step E1) holds what the claim ticket's and the session's cookies share: the 32-byte secret and its digest, `set`, `clear` and `find`, and the attributes; only the names differ.
+
+`find` reads the bytes of each `cookie` header, not its text. A browser sends every cookie of the host in one header, also those that other servers set, and one of them may hold a byte that is not ASCII. So each part between two `;` is read on its own: its ASCII white space trimmed, its name compared byte for byte, its value used only when it is ASCII. Until 2026-11-29 the header was read as text, so one such byte in any cookie hid the claim ticket (since step C2) and, in E1's first build, the session too; the review found it ([[setup-state]]). On https only the names with the `__Host-` prefix count.
+
+**Known limits of the local trial on `http://localhost`**, as the module documents them: a browser does not separate cookies by port, so every other server this browser opens on `localhost`, at any port, receives both cookies and can overwrite them, because the names have no `__Host-` prefix and no `Secure` there; and the cookies go over http, on this machine's own interface only. Neither holds on https ([[local-trial-cookies-shared-across-ports]]).
 
 **No secret in a log.** The typed code goes into no statement: only its hash is compared, in the program. A token goes into a statement only as its digest, as a bound value. None of these functions writes a log line. Codes, tokens, typed codes and passwords are wiped from memory when they are dropped (`zeroize`); the bytes of a request that the HTTP library holds are not.
 
@@ -312,9 +425,10 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 ## Depends on
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
-- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it.
+- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects since step C2.
-- The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers (step B3).
+- The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
+- The packaged web app and the image, both built by `deploy/Dockerfile` ([[deploy]]), since step B3.
 - The app ([[app]]) reads the API's JSON through TypeScript types made from `src/api.rs` and `src/error.rs`.
 - Its tests of the database need the gate's throwaway PostgreSQL: `./scripts/with-test-database.sh cargo test` ([[back-end-gate]]).
 
@@ -325,6 +439,8 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - [[database-choices]]: the choices of the database and the gate's database step. Proposed by Claude. Q reviews them before step D.
 - [[audit-log-choices]]: the choices of the audit log. Four are Q's own decisions of 2026-11-29 ([[audit-record-where-it-came-from]]); the rest are proposed by Claude, for review before step D.
 - [[claim-choices]]: the 50 choices of setup codes and the claim. Proposed by Claude, for review before step D, apart from Q's own decision of 2026-11-29 ([[setup-code-wrong-try-limit]]).
+- [[setup-state-choices]]: the choices of step E1: where setup stands, sessions and cookies, migration 5. Proposed, for review before step D. Q's decision on the company's name is in [[company-name-before-sign-in]].
+- [[images-and-start-choices]]: the choices of step B3: serving the web app, the probes, the image. Proposed, for review before step D.
 
 ## Known issues
 
@@ -349,7 +465,14 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - A flood of tries waits in one queue, so it delays the rightful person's try too: each waits at most 10 seconds, then gets `busy`.
 - The bytes of a request that the HTTP library holds, which include a typed code, are not wiped from memory.
 - The body limit of 1024 bytes (`LARGEST_BODY`) is set on the route of the claim. Each later route that takes a body sets a limit of its own; step D1's passkey routes need a larger one.
-- `GET /api/v1/setup`, which the app asks first, does not exist until step E1. A real server answers the app `not_found` until then ([[app]]).
+- Fixed on 2026-11-29 by step E1: `GET /api/v1/setup` exists, and a real install lands the app on step 1 ([[setup-state]]). The known issue read, until 2026-11-29: "`GET /api/v1/setup`, which the app asks first, does not exist until step E1. A real server answers the app `not_found` until then ([[app]])."
+- No server of phase 2 can say that setup is finished: `next_step` is `null` once the install is claimed ([[how-a-server-says-setup-is-finished]]).
+- Reading the setup state is no use of the session, so a person is signed out 12 hours after their last real action, even with the page open ([[reading-the-setup-state-is-no-use-of-the-session]]).
+- On the local trial, every other server on `localhost` receives Observatory's cookies and can overwrite them ([[local-trial-cookies-shared-across-ports]]).
+- No route creates a session yet; steps D1 and D2 do.
+- The page's cache relies on each file's etag and time; a reproducible build with fixed file times would serve an old page.
+- Fixed on 2026-11-29: the comment of the probe's `ANSWER_LIMIT` says that it limits the whole answer, from the end of the request to the answer's last byte, as the code and the module's documentation do. The known issue read, until 2026-11-29: "The comment of the probe's `ANSWER_LIMIT` says "each part of the answer"; the code applies it to the whole answer, as the module's documentation says. Found on 2026-11-29, not fixed, because the record changes no code." The same day, the documentation of `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs` was wrapped by hand to the file's width: one line of it was 161 characters, and `cargo fmt` does not wrap comments.
+- A request of the web app answers 404 for `/favicon.ico`; the app has none.
 - `audit::read_after` is complete only once every transaction that writes events has ended. It is not a reader for a live log.
 - The rule "no secret in an audit event" rests on review as well as on the types (see "The audit log").
 - The three examples that must not compile name no error code, because the stable rustdoc of the pinned toolchain, 1.99.1, does not check one. Each passes for any error.

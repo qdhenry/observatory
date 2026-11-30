@@ -35,7 +35,14 @@ const GOLDEN_PROJECT: &str = "observatory-000000000000";
 const COMPARED: [&str; 4] = ["settings.toml", "compose.yaml", "Caddyfile", "install.toml"];
 
 fn request(folder: &Path, mode: Mode) -> Request {
-    Request { folder: folder.to_owned(), mode, server_image: IMAGE.to_owned(), rewrite_files: false }
+    Request {
+        folder: folder.to_owned(),
+        mode,
+        server_image: IMAGE.to_owned(),
+        rewrite_files: false,
+        images: None,
+        accept_earlier_data: false,
+    }
 }
 
 fn rewrite(folder: &Path, mode: Mode) -> Request {
@@ -104,16 +111,6 @@ fn issued_files(folder: &Path) -> (PathBuf, PathBuf) {
     (certificate, key_file)
 }
 
-/// The end of every install until the start is built.
-fn not_built(address: &str, folder: &Path) -> Failure {
-    Failure {
-        status: Status::NotBuilt,
-        sentence: format!(
-            "Starting Observatory is not built yet, so the install stops here: its files for {address} are ready in {folder:?}."
-        ),
-    }
-}
-
 fn mode_of(path: &Path) -> u32 {
     fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777
 }
@@ -164,7 +161,7 @@ fn golden_automatic_certificate() {
     let folder = TempFolder::new("golden-automatic");
     let mut terminal = FakeTerminal::silent();
     let ended = install(&FakeSystem::new(), &mut terminal, &request(folder.path(), automatic()));
-    assert_eq!(ended, Err(not_built("https://observatory.example.com", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert_golden("automatic", folder.path());
 }
 
@@ -175,7 +172,7 @@ fn golden_own_certificate() {
     let folder = TempFolder::new("golden-own");
     let mut terminal = FakeTerminal::silent();
     let ended = install(&FakeSystem::new(), &mut terminal, &request(folder.path(), own(&certificate, &key)));
-    assert_eq!(ended, Err(not_built("https://observatory.example.com", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert_golden("own", folder.path());
 }
 
@@ -184,15 +181,15 @@ fn golden_local_trial() {
     let folder = TempFolder::new("golden-local");
     let system = FakeSystem::new().running_as(UserIds::new(501, 20));
     let ended = install(&system, &mut FakeTerminal::silent(), &request(folder.path(), Mode::Local { port: 80 }));
-    assert_eq!(ended, Err(not_built("http://localhost", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert_golden("local", folder.path());
 }
 
 #[test]
-fn an_install_says_each_step_and_ends_where_the_start_would_begin() {
+fn an_install_says_each_step_from_the_checks_to_the_setup_code() {
     let folder = TempFolder::new("transcript");
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), automatic())).unwrap();
     let project = project_of(folder.path());
     let at = |name: &str| format!("{:?}", folder.path().join(name));
     let expected = [
@@ -204,20 +201,34 @@ fn an_install_says_each_step_and_ends_where_the_start_would_begin() {
         format!("✓ Docker holds nothing of another install under this install's project {project}"),
         "✓ Ports 80 and 443 are free".to_owned(),
         "✓ observatory.example.com points at 93.184.216.34".to_owned(),
-        "✓ Agreed with --accept-public-logs: The automatic certificate comes from a public certificate authority, Let's Encrypt or ZeroSSL: the https front asks it over the internet for the certificate, and again every few weeks to renew it, and the hostname observatory.example.com then appears in public certificate logs, where anyone can read it. This is not the install's only call outside the company's network: Docker downloads the Caddy and PostgreSQL images from Docker Hub, over the internet, unless this server has them already.".to_owned(),
+        "✓ Agreed with --accept-public-logs: The automatic certificate comes from a public certificate authority, Let's Encrypt or ZeroSSL: the https front asks it over the internet for the certificate, and again every few weeks to renew it, and the hostname observatory.example.com then appears in public certificate logs, where anyone can read it. The install downloads the pinned Caddy and PostgreSQL images from Docker Hub, over the internet, unless this server has them already.".to_owned(),
+        "✓ Docker has the server's image observatory-server:0.1.0".to_owned(),
+        "✓ Docker has the Caddy image that this version pins, as observatory-front:2.11.9-alpine".to_owned(),
+        "✓ Docker has the PostgreSQL image that this version pins, as observatory-database:19.0-trixie".to_owned(),
         format!("✓ Made the three database passwords in {}, which only root can open", at("secrets")),
         format!("✓ Wrote {}", at("settings.toml")),
         format!("✓ Wrote {}", at("Caddyfile")),
         format!("✓ Wrote {}", at("compose.yaml")),
         format!("✓ Wrote {}", at("install.toml")),
+        "Starting the database, and waiting until it is healthy.".to_owned(),
+        "✓ Database is ready".to_owned(),
+        "Starting the server and the front, and waiting until the server is ready.".to_owned(),
+        "✓ Observatory is running at https://observatory.example.com".to_owned(),
+        String::new(),
+        "Open https://observatory.example.com and enter this code:".to_owned(),
+        String::new(),
+        "    7KQ4-M9TX    works once, until 2026-11-30 12:00 UTC".to_owned(),
     ];
     assert_eq!(terminal.lines(), expected);
     assert_eq!(terminal.warnings(), Vec::<String>::new());
     assert!(record::Project::parse(&project).is_some(), "{project}");
 }
 
-/// What every route on a server says about the images.
-const DOWNLOAD_ON_A_SERVER: &str = "Docker downloads the Caddy and PostgreSQL images from Docker Hub, over the internet, unless this server has them already.";
+/// What every route on a server says about the images without `--images`.
+const DOWNLOAD_ON_A_SERVER: &str = "The install downloads the pinned Caddy and PostgreSQL images from Docker Hub, over the internet, unless this server has them already.";
+
+/// What every route says about the images with `--images`, on a server and in a trial.
+const NO_DOWNLOAD: &str = "The install downloads no image: the images file holds every image that it needs.";
 
 /// The place of the one line of progress that holds `sentence`. No warning and no question holds it.
 fn said_once(terminal: &FakeTerminal, sentence: &str) -> usize {
@@ -233,23 +244,28 @@ fn line_at(terminal: &FakeTerminal, at: usize) -> &str {
     terminal.lines().get(at).map_or("", String::as_str)
 }
 
-#[test]
-fn every_route_says_once_that_docker_downloads_the_images_from_docker_hub() {
+/// Runs every route with the images file `images`, or without one, and checks that each says the
+/// sentence about the images once, in its place: `on_a_server` on a server, `on_the_machine` in
+/// a trial.
+fn every_route_says(images: Option<&Path>, on_a_server: &str, on_the_machine: &str) {
+    let with_images = |request: Request| Request { images: images.map(Path::to_owned), ..request };
+
     // The automatic route, agreed by option: the line of the agreement ends with it.
     let folder = TempFolder::new("download-automatic");
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), automatic())).unwrap_err();
-    let line = line_at(&terminal, said_once(&terminal, DOWNLOAD_ON_A_SERVER));
+    install(&FakeSystem::new(), &mut terminal, &with_images(request(folder.path(), automatic()))).unwrap();
+    let line = line_at(&terminal, said_once(&terminal, on_a_server));
     assert!(line.starts_with("✓ Agreed with --accept-public-logs: The automatic certificate comes from"), "{line}");
-    assert!(line.ends_with(&format!("outside the company's network: {DOWNLOAD_ON_A_SERVER}")), "{line}");
+    assert!(line.ends_with(&format!("where anyone can read it. {on_a_server}")), "{line}");
 
     // The automatic route, asked: the notice before the question ends with it.
     let folder = TempFolder::new("download-automatic-asked");
     let mut terminal = FakeTerminal::answering(&[HOST, "1", "yes"]);
-    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), Mode::Server(Given::default()))).unwrap_err();
-    let line = line_at(&terminal, said_once(&terminal, DOWNLOAD_ON_A_SERVER));
+    let asked = with_images(request(folder.path(), Mode::Server(Given::default())));
+    install(&FakeSystem::new(), &mut terminal, &asked).unwrap();
+    let line = line_at(&terminal, said_once(&terminal, on_a_server));
     assert!(line.starts_with("The automatic certificate comes from"), "{line}");
-    assert!(line.ends_with(DOWNLOAD_ON_A_SERVER), "{line}");
+    assert!(line.ends_with(on_a_server), "{line}");
 
     // The company's own, by option and asked: its own line, right after the certificate's.
     let source = TempFolder::new("download-own-source");
@@ -260,25 +276,38 @@ fn every_route_says_once_that_docker_downloads_the_images_from_docker_hub() {
         (FakeTerminal::answering(&typed), Mode::Server(Given::default())),
     ] {
         let folder = TempFolder::new("download-own");
-        install(&FakeSystem::new(), &mut terminal, &request(folder.path(), mode)).unwrap_err();
-        let at = said_once(&terminal, DOWNLOAD_ON_A_SERVER);
-        assert_eq!(line_at(&terminal, at), DOWNLOAD_ON_A_SERVER);
+        install(&FakeSystem::new(), &mut terminal, &with_images(request(folder.path(), mode))).unwrap();
+        let at = said_once(&terminal, on_a_server);
+        assert_eq!(line_at(&terminal, at), on_a_server);
         assert!(
             line_at(&terminal, at.saturating_sub(1)).starts_with("✓ The certificate covers observatory.example.com")
         );
     }
 
-    // The local trial asks nothing: its own line, after the checks and before the files.
+    // The local trial asks nothing: its own line, after the checks and before the images.
     let folder = TempFolder::new("download-local");
     let system = FakeSystem::new().running_as(UserIds::new(501, 20));
     let mut terminal = FakeTerminal::silent();
-    install(&system, &mut terminal, &request(folder.path(), Mode::Local { port: 8081 })).unwrap_err();
-    let on_the_machine = DOWNLOAD_ON_A_SERVER.replace("this server", "this machine");
-    let at = said_once(&terminal, &on_the_machine);
+    install(&system, &mut terminal, &with_images(request(folder.path(), Mode::Local { port: 8081 }))).unwrap();
+    let at = said_once(&terminal, on_the_machine);
     assert_eq!(line_at(&terminal, at), on_the_machine);
     assert_eq!(line_at(&terminal, at.saturating_sub(1)), "✓ Port 8081 of this machine is free on 127.0.0.1 and ::1");
-    assert!(line_at(&terminal, at.saturating_add(1)).starts_with("✓ Made the three database passwords in "));
+    let next = if images.is_some() { "Loading the images from " } else { "✓ Docker has the server's image " };
+    assert!(line_at(&terminal, at.saturating_add(1)).starts_with(next), "{:#?}", terminal.lines());
     assert!(!terminal.lines().iter().any(|line| line.contains("this server")), "{:#?}", terminal.lines());
+}
+
+#[test]
+fn without_an_images_file_every_route_says_once_that_the_install_downloads_the_pinned_images() {
+    every_route_says(None, DOWNLOAD_ON_A_SERVER, &DOWNLOAD_ON_A_SERVER.replace("this server", "this machine"));
+}
+
+#[test]
+fn with_an_images_file_every_route_says_once_that_the_install_downloads_no_image() {
+    let source = TempFolder::new("download-none-source");
+    let images = source.path().join("observatory-images-0.1.0-arm64.tar");
+    fs::write(&images, "images").unwrap();
+    every_route_says(Some(&images), NO_DOWNLOAD, NO_DOWNLOAD);
 }
 
 #[test]
@@ -286,8 +315,8 @@ fn two_installs_get_two_projects_so_neither_takes_over_the_others_containers() {
     let first = TempFolder::new("project-first");
     let second = TempFolder::new("project-second");
     let system = FakeSystem::new();
-    install(&system, &mut FakeTerminal::silent(), &request(first.path(), automatic())).unwrap_err();
-    install(&system, &mut FakeTerminal::silent(), &request(second.path(), automatic())).unwrap_err();
+    install(&system, &mut FakeTerminal::silent(), &request(first.path(), automatic())).unwrap();
+    install(&system, &mut FakeTerminal::silent(), &request(second.path(), automatic())).unwrap();
     assert_ne!(project_of(first.path()), project_of(second.path()));
     let compose = fs::read_to_string(first.path().join("compose.yaml")).unwrap();
     assert!(compose.contains(&format!("\nname: {}\n", project_of(first.path()))), "{compose}");
@@ -297,7 +326,7 @@ fn two_installs_get_two_projects_so_neither_takes_over_the_others_containers() {
 fn the_passwords_are_files_that_only_root_can_open_and_the_servers_user_can_read() {
     let folder = TempFolder::new("secrets");
     let system = FakeSystem::new();
-    install(&system, &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&system, &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let secrets = folder.path().join("secrets");
     assert_eq!(mode_of(&secrets), 0o700);
     let mut inodes = Vec::new();
@@ -327,7 +356,7 @@ fn the_passwords_are_files_that_only_root_can_open_and_the_servers_user_can_read
 fn a_missing_folder_is_made_with_its_mode_on_the_way() {
     let temporary = TempFolder::new("made");
     let folder = temporary.path().join("srv/observatory");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(&folder, automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(&folder, automatic())).unwrap();
     assert_eq!(mode_of(&folder), 0o755);
     assert_eq!(mode_of(&temporary.path().join("srv")), 0o755);
 }
@@ -338,7 +367,7 @@ fn no_password_or_key_appears_in_any_file_but_its_own_or_on_the_screen() {
     let (certificate, key) = certificate_files(source.path());
     let folder = TempFolder::new("leak");
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap_err();
+    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap();
     let secrets: Vec<String> = DatabaseRole::ALL
         .iter()
         .map(|role| fs::read_to_string(folder.path().join("secrets").join(role.file_name())).unwrap())
@@ -364,7 +393,7 @@ fn the_companys_certificate_and_key_are_written_with_their_modes_and_the_key_sta
     let folder = TempFolder::new("own");
     let system = FakeSystem::new();
     let mut terminal = FakeTerminal::silent();
-    install(&system, &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap_err();
+    install(&system, &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap();
     let written_certificate = folder.path().join("tls/certificate.pem");
     let written_key = folder.path().join("secrets/tls-key.pem");
     assert_eq!(mode_of(&written_certificate), 0o644);
@@ -389,7 +418,7 @@ fn a_certificate_from_the_companys_authority_names_that_authority_and_what_every
     let (certificate, key) = issued_files(source.path());
     let folder = TempFolder::new("authority");
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap_err();
+    install(&FakeSystem::new(), &mut terminal, &request(folder.path(), own(&certificate, &key))).unwrap();
     assert_eq!(
         terminal.warnings(),
         [
@@ -403,7 +432,7 @@ fn a_trial_by_another_user_keeps_every_file_with_that_user_and_runs_the_server_a
     let folder = TempFolder::new("local-user");
     let system = FakeSystem::new().running_as(UserIds::new(501, 20));
     let mut terminal = FakeTerminal::silent();
-    install(&system, &mut terminal, &request(folder.path(), Mode::Local { port: 8081 })).unwrap_err();
+    install(&system, &mut terminal, &request(folder.path(), Mode::Local { port: 8081 })).unwrap();
     assert_eq!(system.given(), Vec::new());
     let compose = fs::read_to_string(folder.path().join("compose.yaml")).unwrap();
     assert!(compose.contains("    user: \"501:20\"\n"), "{compose}");
@@ -420,7 +449,7 @@ fn a_trial_by_another_user_keeps_every_file_with_that_user_and_runs_the_server_a
 fn a_trial_on_a_machine_without_ipv6_publishes_on_127_0_0_1_only() {
     let folder = TempFolder::new("local-ipv4");
     let system = FakeSystem::new().address_missing("[::1]:80");
-    install(&system, &mut FakeTerminal::silent(), &request(folder.path(), Mode::Local { port: 80 })).unwrap_err();
+    install(&system, &mut FakeTerminal::silent(), &request(folder.path(), Mode::Local { port: 80 })).unwrap();
     let compose = fs::read_to_string(folder.path().join("compose.yaml")).unwrap();
     assert!(compose.contains("      - \"127.0.0.1:80:80\"\n    configs:"), "{compose}");
 }
@@ -428,7 +457,7 @@ fn a_trial_on_a_machine_without_ipv6_publishes_on_127_0_0_1_only() {
 #[test]
 fn a_second_install_into_the_same_folder_is_refused_and_changes_nothing() {
     let folder = TempFolder::new("rerun");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let before = snapshot(folder.path());
     let ended = install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic()));
     assert_eq!(
@@ -447,7 +476,7 @@ fn a_second_install_into_the_same_folder_is_refused_and_changes_nothing() {
 #[test]
 fn rewrite_files_writes_the_files_again_and_keeps_every_password_and_the_project_as_they_were() {
     let folder = TempFolder::new("rewrite");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let project = project_of(folder.path());
     let passwords: Vec<Vec<u8>> = DatabaseRole::ALL
         .iter()
@@ -458,10 +487,7 @@ fn rewrite_files_writes_the_files_again_and_keeps_every_password_and_the_project
     fs::set_permissions(&owner_file, fs::Permissions::from_mode(0o644)).unwrap();
     let local = rewrite(folder.path(), Mode::Local { port: 8081 });
     let mut terminal = FakeTerminal::silent();
-    assert_eq!(
-        install(&FakeSystem::new(), &mut terminal, &local),
-        Err(not_built("http://localhost:8081", folder.path()))
-    );
+    assert_eq!(install(&FakeSystem::new(), &mut terminal, &local), Ok(()));
     let kept: Vec<Vec<u8>> = DatabaseRole::ALL
         .iter()
         .map(|role| fs::read(folder.path().join("secrets").join(role.file_name())).unwrap())
@@ -483,7 +509,7 @@ fn rewrite_files_writes_the_files_again_and_keeps_every_password_and_the_project
 #[test]
 fn a_rewrite_that_stops_at_a_question_changes_nothing() {
     let folder = TempFolder::new("rewrite-stopped");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let owner_file = folder.path().join("secrets/database-owner-password");
     fs::set_permissions(&owner_file, fs::Permissions::from_mode(0o644)).unwrap();
     let before = snapshot(folder.path());
@@ -498,7 +524,7 @@ fn a_rewrite_that_stops_at_a_question_changes_nothing() {
 #[test]
 fn rewrite_files_refuses_a_missing_password_beside_a_record_and_one_of_the_wrong_form() {
     let folder = TempFolder::new("rewrite-missing");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let app = folder.path().join("secrets/database-app-password");
     fs::remove_file(&app).unwrap();
     let before = snapshot(folder.path());
@@ -534,7 +560,7 @@ fn a_folder_with_only_the_secrets_of_a_broken_install_counts_as_an_install_and_i
     assert!(ended.sentence.contains("(secrets/ is there)"), "{}", ended.sentence);
     // No install.toml: the earlier install never reached the start, so no database holds the passwords yet.
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &rewrite(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut terminal, &rewrite(folder.path(), automatic())).unwrap();
     assert_eq!(fs::read_to_string(folder.path().join("secrets/database-superuser-password")).unwrap(), "s".repeat(64));
     assert_eq!(fs::read_to_string(folder.path().join("secrets/database-app-password")).unwrap().len(), 64);
     assert!(
@@ -550,7 +576,7 @@ fn a_folder_with_only_the_secrets_of_a_broken_install_counts_as_an_install_and_i
 #[test]
 fn a_record_that_cannot_be_read_ends_a_rewrite() {
     let folder = TempFolder::new("bad-record");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     fs::write(folder.path().join("install.toml"), "project = [\n").unwrap();
     let ended =
         install(&FakeSystem::new(), &mut FakeTerminal::silent(), &rewrite(folder.path(), automatic())).unwrap_err();
@@ -560,7 +586,7 @@ fn a_record_that_cannot_be_read_ends_a_rewrite() {
 #[test]
 fn a_rewrite_refuses_containers_of_its_project_that_another_folder_made() {
     let folder = TempFolder::new("copied");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), automatic())).unwrap();
     let system = FakeSystem::new().docker_answers("ps --all", Ok(Ran::success("/srv/the-original\n")));
     let ended = install(&system, &mut FakeTerminal::silent(), &rewrite(folder.path(), automatic())).unwrap_err();
     assert!(ended.sentence.contains("that were made from the folder \"/srv/the-original\""), "{}", ended.sentence);
@@ -571,11 +597,10 @@ fn rewrite_files_with_the_automatic_certificate_removes_the_copies_of_the_compan
     let source = TempFolder::new("switch-source");
     let (certificate, key) = certificate_files(source.path());
     let folder = TempFolder::new("switch");
-    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), own(&certificate, &key)))
-        .unwrap_err();
+    install(&FakeSystem::new(), &mut FakeTerminal::silent(), &request(folder.path(), own(&certificate, &key))).unwrap();
     assert!(folder.path().join("secrets/tls-key.pem").exists());
     let mut terminal = FakeTerminal::silent();
-    install(&FakeSystem::new(), &mut terminal, &rewrite(folder.path(), automatic())).unwrap_err();
+    install(&FakeSystem::new(), &mut terminal, &rewrite(folder.path(), automatic())).unwrap();
     assert!(!folder.path().join("secrets/tls-key.pem").exists());
     assert!(!folder.path().join("tls/certificate.pem").exists());
     assert!(terminal.lines().iter().any(|line| line.starts_with("✓ Removed the copies of the company's certificate")));
@@ -616,7 +641,7 @@ fn a_person_answers_the_questions_and_a_wrong_answer_is_asked_again() {
     let given = Mode::Server(Given::default());
     let mut terminal = FakeTerminal::answering(&["https://observatory.example.com", HOST, "3", "1", "maybe", "yes"]);
     let ended = install(&FakeSystem::new(), &mut terminal, &request(folder.path(), given));
-    assert_eq!(ended, Err(not_built("https://observatory.example.com", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert_eq!(
         terminal.questions(),
         [
@@ -659,7 +684,7 @@ fn a_person_who_turns_the_automatic_certificate_down_chooses_the_companys_own() 
         key.to_str().unwrap(),
     ]);
     let ended = install(&FakeSystem::new(), &mut terminal, &request(folder.path(), Mode::Server(Given::default())));
-    assert_eq!(ended, Err(not_built("https://observatory.example.com", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert!(terminal.lines().iter().any(|line| line == "Then choose the company's own certificate."));
     assert!(
         terminal
@@ -694,7 +719,7 @@ fn a_private_address_on_this_server_is_a_warning_and_the_install_goes_on() {
     let system = FakeSystem::new().resolves_to(&["127.0.1.1"]);
     let mut terminal = FakeTerminal::silent();
     let ended = install(&system, &mut terminal, &request(folder.path(), automatic()));
-    assert_eq!(ended, Err(not_built("https://observatory.example.com", folder.path())));
+    assert_eq!(ended, Ok(()));
     assert_eq!(terminal.warnings().len(), 1);
     assert!(
         terminal.warnings().first().unwrap().starts_with("On this server observatory.example.com points at 127.0.1.1")

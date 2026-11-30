@@ -36,6 +36,10 @@ related:
   - "[[dev-server-for-the-app]]"
   - "[[product-facts]]"
   - "[[back-end-gate]]"
+  - "[[setup-state]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
+  - "[[how-a-server-says-setup-is-finished]]"
 tags:
   - app
   - nsh

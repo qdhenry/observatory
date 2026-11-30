@@ -563,7 +563,7 @@ fn a_settings_file_that_cannot_be_used_is_status_2_and_the_sentence_names_the_fi
     assert_eq!(
         ended.stderr,
         format!(
-            "error: The settings file {} has a mistake at line 3, column 1: unknown key `prot`, expected `listen` or `public_address`.\n",
+            "error: The settings file {} has a mistake at line 3, column 1: unknown key `prot`, expected one of `listen`, `public_address`, `web_app`.\n",
             quoted(misspelled.path())
         )
     );
@@ -1036,4 +1036,79 @@ fn a_start_with_too_few_open_files_is_status_1_and_a_sentence_whatever_the_limit
         failed_with_a_sentence = failed_with_a_sentence.saturating_add(1);
     }
     assert!(failed_with_a_sentence > 0, "no limit from 4 to 16 made the start fail");
+}
+
+#[test]
+fn a_web_app_folder_without_its_page_is_status_2_and_the_sentence_names_the_setting() {
+    let folder = test_path("binary-no-web-app");
+    let settings = SettingsFile::new(
+        "binary-web-app-missing.toml",
+        format!("[server]\nlisten = \"127.0.0.1:0\"\nweb_app = {:?}\n", folder.to_str().expect("text")),
+    );
+    let ended = run(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
+    assert_eq!(ended.status.code(), Some(2));
+    assert_eq!(
+        ended.stderr,
+        format!(
+            "error: The web app's folder {} holds no index.html; set web_app in [server] of the settings file {} to the folder that nsh package app --target web wrote.\n",
+            quoted(&folder),
+            quoted(settings.path())
+        )
+    );
+    assert_eq!(ended.stdout, Vec::<String>::new());
+}
+
+/// A port of this machine that was free a moment ago, for a settings file that the probes read:
+/// they cannot learn a port that the system chose.
+fn free_port() -> u16 {
+    TcpListener::bind("127.0.0.1:0").and_then(|listener| listener.local_addr()).expect("a free port").port()
+}
+
+#[test]
+fn the_server_serves_its_web_app_and_the_probes_ask_it_at_the_address_of_its_settings() {
+    let site = test_path("binary-web-app");
+    fs::create_dir_all(&site).expect("the folder is made");
+    let page = TestFile::new("binary-web-app/index.html", "<!doctype html><title>Observatory</title>");
+    let port = free_port();
+    let settings = SettingsFile::new(
+        "binary-probes.toml",
+        format!("[server]\nlisten = \"127.0.0.1:{port}\"\nweb_app = {:?}\n", site.to_str().expect("text")),
+    );
+    let program = Program::start(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
+    let address = program.listening();
+
+    let answer = get(&address, "/");
+    assert!(answer.starts_with("HTTP/1.1 200 OK\r\n"), "{answer}");
+    assert_eq!(header(&answer, "cache-control"), "no-cache");
+    assert!(answer.ends_with("<title>Observatory</title>"), "{answer}");
+
+    // Nothing answers at the database's address, so the server is not ready, and says why.
+    let probe = |command: &str| run(&[OsStr::new(command), OsStr::new("--config"), settings.path().as_os_str()]);
+    let healthcheck = probe("healthcheck");
+    assert_eq!(healthcheck.status.code(), Some(1));
+    assert_eq!(
+        healthcheck.stderr,
+        "error: The server is not ready: /readyz answered 503 (not_ready); its log line \"the server is not ready\" says why.\n"
+    );
+    let status = probe("status");
+    assert_eq!(status.status.code(), Some(1));
+    assert_eq!(
+        status.stderr,
+        "error: The server is not ready, so it cannot say whether the install is claimed; its log line \"the server is not ready\" says why.\n"
+    );
+    assert_eq!((healthcheck.stdout.len(), status.stdout.len()), (0, 0));
+
+    program.signal("TERM");
+    assert_eq!(program.ended().status.code(), Some(0));
+    drop(page);
+    drop(fs::remove_dir(&site));
+
+    // With the server gone, the probe says that nothing answers, and names the setting.
+    let gone = probe("healthcheck");
+    assert_eq!(gone.status.code(), Some(1));
+    assert!(
+        gone.stderr.starts_with(&format!("error: The server does not answer at 127.0.0.1:{port} (")),
+        "{}",
+        gone.stderr
+    );
 }

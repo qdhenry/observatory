@@ -27,6 +27,9 @@ pkcs1 = { workspace = true }
 pkcs8 = { workspace = true }
 rustix = { workspace = true }
 sec1 = { workspace = true }
+# `sha2` checks an images file against its line in SHA256SUMS. The server uses it already.
+sha2 = { workspace = true }
+signal-hook = { workspace = true }
 # `serde` and `toml` read `install.toml` again, the record of what an install set up.
 serde = { workspace = true }
 toml = { workspace = true }

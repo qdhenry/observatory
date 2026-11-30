@@ -48,6 +48,8 @@ related:
   - "[[app-shell-choices]]"
   - "[[observatory-cli]]"
   - "[[app]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
 tags:
   - install
   - sign-in

@@ -68,6 +68,7 @@ related:
   - "[[claim-tickets-are-never-removed]]"
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
+  - "[[setup-state]]"
 tags:
   - server
   - setup

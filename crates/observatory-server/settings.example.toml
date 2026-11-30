@@ -18,6 +18,10 @@ listen = "0.0.0.0:8080"
 # An IP address does not work: passkeys need a host name. The server refuses a request of the API
 # that the browser sent to another address, so this must be the address that people type.
 public_address = "https://observatory.example.com"
+# Optional. The whole path of the folder of the packaged web app (nsh package app --target web),
+# which the server serves at the root of public_address. The server's image holds it here.
+# Without this key the server serves the API and its health addresses alone.
+web_app = "/usr/share/observatory/web-app"
 
 [log]
 # Optional. How much the server logs: "error", "warn", "info", "debug" or "trace".

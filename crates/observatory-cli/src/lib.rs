@@ -5,17 +5,17 @@
 //! the install's files into `/etc/observatory/`: the server's settings, the container file, the
 //! https front's file, and the database passwords. The container file has four services: the
 //! https front, the server, the database, and a one-off `admin` for the server's own commands.
-//! Starting the containers is the next step of the plan (`wiki/plans/install-and-claim.md`,
-//! step B3); until it is built, `install` stops after the files with a sentence that says so,
-//! and exit status 3.
+//! Then it starts Observatory ([`start`]) and prints the address and the first setup code.
+//! `observatory status` and `observatory setup-code` look after the running install
+//! ([`running`]).
 //!
-//! The program holds no database or passkey code. For work on the database it will call the
-//! server program inside a container ([`templates`] names that container `admin`).
+//! The program holds no database or passkey code. For work on the database it calls the server
+//! program inside a container: the one-off `admin`, or the running server.
 //!
 //! | Module | What it holds |
 //! |---|---|
 //! | [`cli`] | The command line, the exit statuses and the sentence of each failure. |
-//! | [`install`] | The install: the checks, the two questions, the files, and the seam for the start. |
+//! | [`install`] | The install: the checks, the two questions, the images, the files, then the start. |
 //! | [`checks`] | The checks of the server: root, Docker, its Compose plugin, the folder and the ports. |
 //! | [`hostname`] | The hostname: its form, its address in DNS, and whether a public certificate can name it. |
 //! | [`certificate`] | The company's own certificate and key: reading them, and judging them. |
@@ -23,6 +23,8 @@
 //! | [`layout`] | The files of an install folder, with their paths and modes, and how each is written. |
 //! | [`record`] | `install.toml`, the record of an install, and the install's own Compose project. |
 //! | [`templates`] | The texts of the files, filled with the answers. |
+//! | [`start`] | The start: the images, the containers, the database, and the first setup code. |
+//! | [`running`] | The commands for an install that runs: `status` and `setup-code`. |
 //! | [`system`] | What the host tool asks of the machine, behind a trait that the tests fake. |
 //! | [`terminal`] | What the host tool says and asks, behind a trait that the tests fake. |
 //!
@@ -41,7 +43,9 @@ pub mod hostname;
 pub mod install;
 pub mod layout;
 pub mod record;
+pub mod running;
 pub mod secrets;
+pub mod start;
 pub mod system;
 pub mod templates;
 pub mod terminal;

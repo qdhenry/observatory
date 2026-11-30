@@ -29,6 +29,9 @@ related:
   - "[[host-tool]]"
   - "[[setup-codes-and-claim]]"
   - "[[app-shell]]"
+  - "[[images-and-start]]"
+  - "[[setup-state]]"
+  - "[[install-proven-on-x86-64]]"
 tags:
   - ci
   - github

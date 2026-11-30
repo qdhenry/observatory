@@ -1,6 +1,7 @@
 //! The database tests: the twelve tables of the first migration, the audit log of the second,
-//! the triggers that the third makes fire always, the rights of the two roles, and the steps that
-//! prepare the database and run the migrations.
+//! the triggers that the third makes fire always, the rights of the two roles, the steps that
+//! prepare the database and run the migrations, the claim (`claim`), and where setup stands with
+//! the sessions that it reads (`resume`).
 //!
 //! They need a PostgreSQL server. Run them with `./scripts/with-test-database.sh cargo test`,
 //! which starts a throwaway PostgreSQL 19 and sets the one variable they read
@@ -16,6 +17,7 @@ mod cleanup;
 #[path = "../paths/mod.rs"]
 mod paths;
 mod program;
+mod resume;
 mod rights;
 mod setup;
 mod support;

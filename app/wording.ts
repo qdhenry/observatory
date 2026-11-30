@@ -75,7 +75,11 @@ export const words = {
 
   /** The bar at the top of every setup screen. */
   shell: {
-    /** Until step 2 has saved the company's name, the bar says "Setting up Observatory" (accepted choice 12). */
+    /**
+     * The bar names the company only for a browser that is signed in (Q's decision of 2026-11-29).
+     * Before step 2 has saved the name, and for every browser that is not signed in, it says
+     * "Setting up Observatory" (accepted choice 12).
+     */
     settingUp: (organisation: string | null) => `Setting up ${organisation ?? PRODUCT}`,
     /** A toggle button: it reads the same in both themes, and says whether it is on. */
     darkTheme: "Dark theme",
@@ -108,11 +112,6 @@ export const words = {
       title: "Setup goes on",
       line: "Your account is ready. Setup goes on with the next step.",
     },
-    /** Every step is done. */
-    finished: {
-      title: "Setup is finished",
-      line: "Every step of setup is done.",
-    },
     /** Said on a screen whose form a later step of the plan builds. */
     notBuilt: "This part is not built yet.",
   },
@@ -129,6 +128,9 @@ export const words = {
     /** Said above the id, which stands on a line of its own so it can be copied whole. */
     searchLog: "Search the server's log for this id:",
     noRequestId: "The answer came without an id. Note the time now, and look in the server's log at that time.",
+    /** A signed-in browser whose first steps the server says are not done: an answer that cannot happen. */
+    firstStepsMissing:
+      "The server says you are signed in, but has no record that steps 1 and 2 of setup are done. Setup cannot go on from here. Ask whoever runs the server to search its log for the id below. Then press Try again.",
     retry: "Try again",
     /** The button while it asks the server again. */
     retrying: "Trying again…",

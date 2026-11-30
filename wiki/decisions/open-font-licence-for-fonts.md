@@ -19,6 +19,8 @@ related:
   - "[[app]]"
   - "[[app-shell]]"
   - "[[app-shell-choices]]"
+  - "[[images-and-start]]"
+  - "[[deploy]]"
 tags:
   - licences
   - app

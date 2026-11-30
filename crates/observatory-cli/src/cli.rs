@@ -3,8 +3,9 @@
 //! ```text
 //! observatory install [--dir <FOLDER>] [--hostname <NAME>] [--certificate automatic|own]
 //!                     [--certificate-file <PATH> --key-file <PATH>] [--accept-public-logs]
-//!                     [--server-image <IMAGE>] [--rewrite-files]
-//! observatory install --local [--port <PORT>] [--dir <FOLDER>] [--server-image <IMAGE>] [--rewrite-files]
+//!                     [--server-image <IMAGE>] [--images <FILE>] [--rewrite-files]
+//! observatory install --local [--port <PORT>] [--dir <FOLDER>] [--server-image <IMAGE>] [--images <FILE>]
+//!                     [--rewrite-files]
 //! observatory setup-code [--dir <FOLDER>]
 //! observatory reset-admin [--dir <FOLDER>]
 //! observatory status [--dir <FOLDER>]
@@ -16,8 +17,11 @@
 //! options. `--certificate-file` and `--key-file` come together and mean `--certificate own`;
 //! `--accept-public-logs` means `--certificate automatic`.
 //!
-//! `setup-code`, `reset-admin` and `status` need the running install, which this version
-//! cannot start yet (step B3 of the plan). Each says so in one sentence, with exit status 3.
+//! `--images` names a file of images that `docker load` reads, as `deploy/build.sh` writes it.
+//! Without it, Docker must have the server's image already.
+//!
+//! `status` and `setup-code` need the running install ([`crate::running`]). `reset-admin` is not
+//! built yet (step D4 of the plan): it says so in one sentence, with exit status 3.
 //!
 //! # Exit status
 //!
@@ -26,7 +30,7 @@
 //! | 0 | Done. Also after `--help` and `--version` |
 //! | 1 | A check failed, or a fact that an option led to (a hostname without an address, a certificate that is refused, a name for which no automatic certificate exists), or the system failed: one sentence says what to do |
 //! | 2 | The command line is wrong, an option's value has the wrong form, or a question cannot be asked because the input is not a terminal |
-//! | 3 | The command needs a part that is not built yet: the start of the install |
+//! | 3 | The command needs a part that is not built yet: `reset-admin` |
 //!
 //! Every failure is one sentence on standard error, after `error: `. For a wrong command line
 //! the sentence is clap's, followed by the usage.
@@ -40,6 +44,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 
 use crate::install::{self, Given, Mode, Request, Route};
 use crate::layout::DEFAULT_FOLDER;
+use crate::running;
 use crate::system::{Host, System};
 use crate::templates;
 use crate::terminal::{Console, Terminal};
@@ -114,13 +119,13 @@ struct Cli {
 /// The commands of the program.
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Check this server, ask two things (the hostname, and how to get the https certificate), and write the install's files.
+    /// Check this server, ask two things (the hostname, and how to get the https certificate), write the install's files, start Observatory, and print its address and its setup code.
     Install(InstallArgs),
-    /// Print a new setup code, which claims the install in the browser. Not built yet.
+    /// Print a new setup code, which claims the install in the browser. The code it replaces no longer works.
     SetupCode(FolderArg),
     /// Print a one-time code with which the first org admin registers a new passkey. Not built yet.
     ResetAdmin(FolderArg),
-    /// Say what runs, and whether the install is claimed. Not built yet.
+    /// Say what runs, and whether the install is claimed.
     Status(FolderArg),
 }
 
@@ -143,6 +148,7 @@ enum CertificateArg {
 
 /// The options of `install`.
 #[derive(Debug, Args)]
+#[expect(clippy::struct_excessive_bools, reason = "each bool is one flag of the command line, as clap reads it")]
 struct InstallArgs {
     /// The folder of the install's files.
     #[command(flatten)]
@@ -180,9 +186,17 @@ struct InstallArgs {
     #[arg(long, value_name = "IMAGE")]
     server_image: Option<String>,
 
+    /// A file of images to load into Docker first, as deploy/build.sh writes it: the server's, and the pinned Caddy and PostgreSQL images.
+    #[arg(long, value_name = "FILE")]
+    images: Option<PathBuf>,
+
     /// Write the files of an earlier install in the folder again, from new answers. Its database passwords are kept.
     #[arg(long)]
     rewrite_files: bool,
+
+    /// Go on with a new install although Docker holds the data of an earlier install of Observatory that this folder did not make.
+    #[arg(long)]
+    accept_earlier_data: bool,
 }
 
 impl InstallArgs {
@@ -227,7 +241,15 @@ impl InstallArgs {
                 accept_public_logs: self.accept_public_logs,
             })
         };
-        Ok(Request { folder, mode, server_image, rewrite_files: self.rewrite_files })
+        let images = self.images.as_deref().map(absolute).transpose()?;
+        Ok(Request {
+            folder,
+            mode,
+            server_image,
+            rewrite_files: self.rewrite_files,
+            images,
+            accept_earlier_data: self.accept_earlier_data,
+        })
     }
 }
 
@@ -264,18 +286,13 @@ where
         Command::Install(arguments) => {
             arguments.request().and_then(|request| install::install(system, terminal, &request))
         }
-        Command::SetupCode(_) => Err(Failure::not_built(
-            "This version of observatory cannot make a setup code yet, because starting the install is not built; the install will print the first code when it starts Observatory.",
-        )),
+        Command::SetupCode(FolderArg { dir }) => {
+            absolute(&dir).and_then(|dir| running::setup_code(system, terminal, &dir))
+        }
         Command::ResetAdmin(_) => Err(Failure::not_built(
-            "This version of observatory cannot reset the first org admin yet, because starting the install is not built.",
+            "This version of observatory cannot reset the first org admin yet; that comes with a later version, and until then the first org admin keeps the passkey made at the claim.",
         )),
-        Command::Status(FolderArg { dir }) => absolute(&dir).and_then(|dir| {
-            Err(Failure::not_built(format!(
-                "This version of observatory cannot say what runs yet, because starting the install is not built; to see the containers, run docker compose --file {} ps.",
-                Quoted(&dir.join(crate::layout::COMPOSE))
-            )))
-        }),
+        Command::Status(FolderArg { dir }) => absolute(&dir).and_then(|dir| running::status(system, terminal, &dir)),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,

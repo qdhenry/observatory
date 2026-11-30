@@ -8,10 +8,13 @@
 //! | `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` when it cannot: see "When the server is ready". |
 //! | `GET /api/v1/status` | 200 [`crate::api::Status`]: whether the install is claimed. |
 //! | `POST /api/v1/setup/claim` | 200 [`crate::api::ClaimAnswer`] and the cookie of a claim ticket, for a correct setup code in a [`crate::api::ClaimRequest`]. Else an error answer: see [`crate::setup`]. |
+//! | `GET /api/v1/setup` | 200 [`crate::api::SetupState`]: where setup stands, for the browser that asks, by its cookies. See [`crate::setup::state`]. |
 //!
-//! Every other request gets an error answer. The body of every error answer is described in
-//! [`crate::error`]. Every answer of these routes, and every error answer, carries
-//! `cache-control: no-store`.
+//! Every other request gets an error answer, unless the settings name the folder of the web app
+//! (`[server] web_app`): then a `GET` or a `HEAD` of any other path outside `/api/` gets a file of
+//! the web app, `/` its page. The rules, with their headers, are in [`site`]. The body of every
+//! error answer is described in [`crate::error`]. Every answer of these routes, and every error
+//! answer, carries `cache-control: no-store`.
 //!
 //! A request body is JSON, of the type `application/json`, and at most [`LARGEST_BODY`] bytes.
 //! Any other body is `bad_request`, and the reason is not logged: it can quote the body.
@@ -70,6 +73,7 @@
 //! `tests/serve.rs` sends one request of each kind and holds the library to this table.
 
 mod setup;
+pub mod site;
 
 use std::any::Any;
 use std::borrow::Cow;
@@ -78,7 +82,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, FromRequest, FromRequestParts, Request, State};
-use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN};
+use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, HOST, ORIGIN};
 use axum::http::request::Parts;
 use axum::http::{HeaderName, HeaderValue, Method, Response as HttpResponse, StatusCode};
 use axum::middleware::{self, Next};
@@ -170,6 +174,8 @@ impl Readiness {
 pub struct AppState {
     readiness: Readiness,
     database: Option<Database>,
+    /// The packaged web app, served at the root, when the settings name its folder ([`site`]).
+    web_app: Option<site::WebApp>,
 }
 
 /// What the routes of the API of a server with a database need.
@@ -190,7 +196,14 @@ impl AppState {
     #[must_use]
     pub fn new(readiness: Readiness, pool: PgPool, address: PublicAddress) -> Self {
         let cookie = ClaimCookie::new(address.is_https());
-        Self { readiness, database: Some(Database { pool, address, cookie, checks: Checks::new() }) }
+        Self { readiness, database: Some(Database { pool, address, cookie, checks: Checks::new() }), web_app: None }
+    }
+
+    /// The same state, with the packaged web app in `folder` served at the root ([`site`]).
+    /// `serve` checks first that the folder holds an `index.html`.
+    #[must_use]
+    pub fn with_web_app(self, folder: &std::path::Path) -> Self {
+        Self { web_app: Some(site::WebApp::new(folder)), ..self }
     }
 
     /// The state of a server without a database, as `serve --local` runs. It answers its health
@@ -198,7 +211,7 @@ impl AppState {
     /// no `Host` and no `Origin`: nothing of the API does any work.
     #[must_use]
     pub const fn without_database(readiness: Readiness) -> Self {
-        Self { readiness, database: None }
+        Self { readiness, database: None, web_app: None }
     }
 
     /// What the routes of the API need, or `not_ready` for a server without a database.
@@ -228,10 +241,16 @@ pub fn router(state: AppState) -> Router {
     let api = Router::new()
         .route("/api/v1/status", get(setup::status))
         .route("/api/v1/setup/claim", post(setup::claim).layer(DefaultBodyLimit::max(LARGEST_BODY)))
+        .route("/api/v1/setup", get(setup::state))
         .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address));
+    let web_app = state.web_app.clone();
     let routes =
         Router::new().route("/healthz", get(healthz)).route("/readyz", get(readyz)).merge(api).with_state(state);
-    with_layers(routes)
+    // The web app answers every path that no route has; without it, such a path is `not_found`.
+    match web_app {
+        Some(web_app) => layered(routes.fallback(move |request: Request| web_app.clone().answer(request))),
+        None => with_layers(routes),
+    }
 }
 
 /// Refuses a request of the API that was not sent to the install's public address, as
@@ -286,7 +305,12 @@ fn the_address_fits(address: &PublicAddress, request: &Request) -> Result<(), Ap
 /// 7. Catch a panic and answer 500. The panic hook of [`crate::logging`] has logged it by
 ///    then, inside the span of step 4.
 pub fn with_layers(routes: Router) -> Router {
-    routes.fallback(not_found).method_not_allowed_fallback(method_not_allowed).layer(
+    layered(routes.fallback(not_found))
+}
+
+/// [`with_layers`] for `routes` that have their fallback already: the web app's, in [`router`].
+fn layered(routes: Router) -> Router {
+    routes.method_not_allowed_fallback(method_not_allowed).layer(
         ServiceBuilder::new()
             .map_request(drop_caller_request_id)
             .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
@@ -563,7 +587,7 @@ async fn write_error_body(request: Request, next: Next) -> Response {
         log_a_code_given(status, error);
     }
     let (mut inner, _replaced_body) = response.into_parts();
-    for name in [CONTENT_TYPE, CONTENT_LENGTH, CONTENT_ENCODING, CACHE_CONTROL] {
+    for name in [CONTENT_TYPE, CONTENT_LENGTH, CONTENT_ENCODING, CONTENT_RANGE, CACHE_CONTROL] {
         inner.headers.remove(name);
     }
     let body = Json(ErrorBody::new(error, &request_id));

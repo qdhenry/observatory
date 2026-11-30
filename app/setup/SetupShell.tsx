@@ -9,7 +9,7 @@ import { ToggleButton } from "../ui/Button";
 import { isDark, toggleAppearance } from "../ui/appearance";
 
 interface SetupShellProps {
-  /** The company's name once step 2 saved it; until then the bar names Observatory. */
+  /** The company's name, for a browser that is signed in only; for every other the bar names Observatory. */
   readonly organisation: string | null;
   readonly children: JSX.Element;
 }

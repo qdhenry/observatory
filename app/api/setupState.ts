@@ -1,20 +1,32 @@
 // Where setup stands, as the server says, and which screen the app opens at.
 //
-// PROPOSAL. `GET /api/v1/setup` does not exist yet: step E1 of wiki/plans/install-and-claim.md
-// builds it. `SetupState` below is the shape this app expects, written here until the server has
-// the Rust type. When E1 adds that type, it joins app/api/generated/ with the one attribute that
-// `typescript` in crates/observatory-server/src/lib.rs shows; then `SetupState` here is deleted,
-// the generated one is imported, and `readSetupState` keeps checking the JSON against it.
+// The server answers `GET /api/v1/setup` (step E1 of wiki/plans/install-and-claim.md). Its JSON
+// shape is the Rust type `SetupState` in crates/observatory-server/src/api.rs, generated into
+// app/api/generated/SetupState.ts. `readSetupState` takes the fields that type names, so a field
+// that the Rust type renames fails `nsh check`.
+//
+// | The server says          | `claimed` | `claim_ticket` | `signed_in` | The app shows                   |
+// |--------------------------|-----------|----------------|-------------|---------------------------------|
+// | Not claimed, no ticket   | false     | false          | false       | Step 1, the setup code          |
+// | Not claimed, ticket      | false     | true           | false       | Step 2, the account             |
+// | Claimed, not signed in   | true      | false          | false       | Sign-in                         |
+// | Claimed, signed in       | true      | false          | true        | The next open step              |
+//
+// The company's name comes only to a browser that is signed in (Q's decision of 2026-11-29), and
+// the app shows it to no other either, so a fault of one side alone does not show it to a stranger.
 
-import { isObject, type Reader } from "./client";
+import { isObject, type Fields, type Reader } from "./client";
+import type { SetupState } from "./generated/SetupState";
+
+export type { SetupState };
 
 /** The path of the request. */
 export const SETUP_STATE_PATH = "/api/v1/setup";
 
 /**
  * The ten steps of setup, by the names the database's `setup_step` table uses for the first two.
- * The names of steps 3 to 10 are this app's proposal too. A name the server knows and this list
- * does not is still read: a newer server may have a step this app has no page for yet.
+ * The names of steps 3 to 10 are this app's proposal. A name the server knows and this list does
+ * not is still read: a newer server may have a step this app has no page for yet.
  */
 export const SETUP_STEPS = [
   "setup_code",
@@ -31,33 +43,25 @@ export const SETUP_STEPS = [
 
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
-/** The answer of `GET /api/v1/setup`, for the browser that asks. PROPOSAL until step E1. */
-export type SetupState = {
-  /** Whether the install has been claimed: the first org admin's account exists. */
-  claimed: boolean;
-  /** Whether this browser holds a valid claim ticket, from a correct setup code. Only before the claim. */
-  claim_ticket: boolean;
-  /** Whether this browser is signed in. Only after the claim. */
-  signed_in: boolean;
-  /**
-   * The company's name, once step 2 has saved it; `null` before.
-   *
-   * QUESTION FOR Q, before step E1: should a visitor who is not signed in get this name? The bar
-   * of the sign-in screen shows it, but anyone who can open the address would read it then. If
-   * not, the server sends `null` until the browser is signed in, and this type stays the same.
-   */
-  organisation_name: string | null;
-  /**
-   * For a browser that is signed in: the name of the first step that is not done, or `null` when
-   * every step is done. Not read for a browser that is not signed in.
-   */
-  next_step: string | null;
-};
+/**
+ * The step that follows the last step the server has. The server says `next_step: null` to a
+ * signed-in browser when no step that it has is open. A server of phase 2 has steps 1 and 2, which
+ * the claim marks done, so setup goes on with the vault, which phase 3 builds. The release that
+ * gives the server its next step moves this on with it; the app and the server ship together.
+ */
+export const STEP_AFTER_THE_SERVERS: SetupStep = "vault";
+
+/**
+ * The steps that the claim marks done, in the transaction that makes the first account. A server
+ * that names one of them as the next step of a signed-in browser gives an answer that cannot
+ * happen: the app shows it as a problem, with the answer's id, and does not guess a screen.
+ */
+export const CLAIM_STEPS: readonly SetupStep[] = ["setup_code", "account"];
 
 /** Checks the JSON of the answer. Anything of another shape gives `null`, which the client reports as unreadable. */
 export const readSetupState: Reader<SetupState> = (json) => {
   if (!isObject(json)) return null;
-  const { claimed, claim_ticket, signed_in, organisation_name, next_step } = json;
+  const { claimed, claim_ticket, signed_in, organisation_name, next_step }: Fields<SetupState> = json;
   if (typeof claimed !== "boolean" || typeof claim_ticket !== "boolean" || typeof signed_in !== "boolean") return null;
   if (organisation_name !== null && (typeof organisation_name !== "string" || organisation_name.trim() === "")) return null;
   if (next_step !== null && (typeof next_step !== "string" || next_step.trim() === "")) return null;
@@ -75,21 +79,25 @@ export type Landing =
   | { readonly screen: "account" }
   | { readonly screen: "sign-in" }
   | { readonly screen: "next-step"; readonly step: string }
-  | { readonly screen: "finished" };
+  | { readonly screen: "first-steps-missing" };
 
 /**
- * The landing table of the plan ("Resuming"): the claim decides first, then the ticket or the
- * sign-in. A ticket after the claim and a sign-in before it cannot happen; they count for nothing.
- *
- * | The server says          | The app shows                                   |
- * |--------------------------|-------------------------------------------------|
- * | Not claimed, no ticket   | Step 1                                          |
- * | Not claimed, ticket      | Step 2                                          |
- * | Claimed, not signed in   | Sign-in                                         |
- * | Claimed, signed in       | The next open step; with none left, "finished"  |
+ * The landing table of the plan ("Resuming"), in the table at the top of this file: the claim
+ * decides first, then the ticket or the sign-in. A ticket after the claim and a sign-in before it
+ * cannot happen; they count for nothing. A signed-in browser goes to the step the server names, or
+ * to `STEP_AFTER_THE_SERVERS` when the server has no open step. A step of `CLAIM_STEPS` named for a
+ * signed-in browser cannot happen either, and lands on "first-steps-missing".
  */
 export function landingFor(state: SetupState): Landing {
   if (!state.claimed) return { screen: state.claim_ticket ? "account" : "setup-code" };
   if (!state.signed_in) return { screen: "sign-in" };
-  return state.next_step === null ? { screen: "finished" } : { screen: "next-step", step: state.next_step };
+  if (state.next_step !== null && (CLAIM_STEPS as readonly string[]).includes(state.next_step)) {
+    return { screen: "first-steps-missing" };
+  }
+  return { screen: "next-step", step: state.next_step ?? STEP_AFTER_THE_SERVERS };
+}
+
+/** The company's name for the bar: the answer's, for a browser that is signed in, and else none. */
+export function organisationFor(state: SetupState): string | null {
+  return state.claimed && state.signed_in ? state.organisation_name : null;
 }

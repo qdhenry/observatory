@@ -12,7 +12,10 @@ services:
   # The https front: the only container that can be reached from outside, and the only one
   # on a network with a way to the internet, for its certificate.
   front:
-    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    # A tag of this install's own, which the install checked against the pinned image
+    # (observatory_cli::templates::FRONT). Compose never downloads an image: the install does.
+    image: observatory-front:2.11.9-alpine
+    pull_policy: never
     restart: unless-stopped
     # Caddy runs as root inside its container, with one right only: to listen on ports below 1024.
     cap_drop:
@@ -35,14 +38,17 @@ services:
     networks:
       - edge
       - inside
+    # The front starts once the server is ready, so that nobody gets an error from it first.
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     logging:
       driver: local
 
   # The Observatory server. Only the https front reaches it, and it reaches nothing outside.
   server:
     image: "observatory-server:0.1.0"
+    pull_policy: never
     command: ["serve", "--config", "/etc/observatory/settings.toml"]
     restart: unless-stopped
     user: "501:20"
@@ -65,12 +71,24 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    # The image has no shell and no curl: the server's own program asks /readyz at the address
+    # of its settings. /readyz waits up to 5 seconds for the database, so a probe may take 10.
+    # Every second while the server starts, so that the install waits no longer than it must;
+    # then every 30 seconds, because each probe is one line in the server's log.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/observatory-server", "healthcheck", "--config", "/etc/observatory/settings.toml"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
     logging:
       driver: local
 
   # The database. It is on the internal network only, and publishes no port.
   database:
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: observatory-database:19.0-trixie
+    pull_policy: never
     restart: unless-stopped
     # No POSTGRES_DB and no POSTGRES_USER: the superuser is postgres, and the server's own
     # command makes Observatory's roles and its database.
@@ -96,10 +114,12 @@ services:
   # The server's commands that need more than the application's password: admin prepare and
   # admin migrate. Only a one-off run starts this container (docker compose run --rm admin ...).
   # It holds the passwords of the superuser and the owner, which the running server never gets.
-  # admin setup-code needs the application's password alone, and runs in a one-off container of
-  # the service server (docker compose run --rm --no-deps server admin setup-code ...).
+  # admin setup-code needs the application's password alone, and runs inside the running server
+  # (docker compose exec server observatory-server admin setup-code ...): Docker keeps what a
+  # command run so prints in no log, and the setup code must reach no log.
   admin:
     image: "observatory-server:0.1.0"
+    pull_policy: never
     profiles:
       - admin
     restart: "no"

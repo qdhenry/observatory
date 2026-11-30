@@ -57,29 +57,44 @@ describe("the landing table", () => {
     expect(app.texts()).toContain(words.screens.account.title);
   });
 
-  test("claimed and not signed in: the sign-in, with the company's name in the bar", async () => {
-    const app = await openSetup(answer(state({ claimed: true, organisation_name: "Example Co." })));
+  test("claimed and not signed in: the sign-in, and the bar does not name the company", async () => {
+    const app = await openSetup(answer(state({ claimed: true })));
     await app.waitFor("id:screen-sign-in");
     expect(app.texts()).toContain(words.screens.signIn.title);
+    expect(app.texts()).toContain("Setting up Observatory");
+  });
+
+  test("not signed in, the bar names no company even when an answer carries the name", async () => {
+    const app = await openSetup(answer(state({ claimed: true, organisation_name: "Example Co." })));
+    await app.waitFor("id:screen-sign-in");
+    expect(app.texts()).toContain("Setting up Observatory");
+    expect(app.texts().some((text) => text.includes("Example Co."))).toBe(false);
+  });
+
+  test("claimed and signed in, with no open step on the server: the vault's page, and the company's name in the bar", async () => {
+    const app = await openSetup(answer(state({ claimed: true, signed_in: true, organisation_name: "Example Co.", next_step: null })));
+    await app.waitFor("id:screen-next-step");
+    expect(app.texts()).toContain(words.screens.vault.title);
+    expect(app.texts()).toContain(words.screens.vault.line);
     expect(app.texts()).toContain("Setting up Example Co.");
   });
 
-  test("claimed and signed in: the next open step, which in phase 2 is the vault", async () => {
-    const app = await openSetup(answer(state({ claimed: true, signed_in: true, organisation_name: "Example Co.", next_step: "vault" })));
-    await app.waitFor("id:screen-next-step");
-    expect(app.texts()).toContain(words.screens.vault.title);
+  test("signed in, with step 1 or 2 named as next: a problem with the answer's id, and Try again", async () => {
+    for (const step of ["setup_code", "account"]) {
+      const app = await openSetup(answer(state({ claimed: true, signed_in: true, organisation_name: "Example Co.", next_step: step })));
+      await app.waitFor("id:problem-first-steps-missing");
+      expect(app.texts()).toContain(words.problems.setupStateTitle);
+      expect(app.texts()).toContain(words.problems.firstStepsMissing);
+      expect(app.texts()).toContain(ID);
+      expect(app.shows("id:retry")).toBe(true);
+      expect(app.shows("id:screen-next-step")).toBe(false);
+    }
   });
 
   test("a step this page has no words for leads to the page that says setup goes on", async () => {
     const app = await openSetup(answer(state({ claimed: true, signed_in: true, next_step: "model_choice" })));
     await app.waitFor("id:screen-next-step");
     expect(app.texts()).toContain(words.screens.later.title);
-  });
-
-  test("signed in with every step done: the page that says setup is finished", async () => {
-    const app = await openSetup(answer(state({ claimed: true, signed_in: true, next_step: null })));
-    await app.waitFor("id:screen-finished");
-    expect(app.texts()).toContain(words.screens.finished.title);
   });
 
   test("a ticket counts for nothing once the install is claimed", async () => {
@@ -344,8 +359,8 @@ describe("the shell", () => {
   for (const width of [390, 1440]) {
     for (const [kind, name] of Object.entries(NAMES)) {
       test(`at ${width} points wide a company name of ${kind} wraps beside the toggle, and nothing leaves the page`, async () => {
-        const app = await openSetup(answer(state({ claimed: true, organisation_name: name })), { width });
-        await app.waitFor("id:screen-sign-in");
+        const app = await openSetup(answer(state({ claimed: true, signed_in: true, organisation_name: name })), { width });
+        await app.waitFor("id:screen-next-step");
         const text = app.layout("id:setting-up")!;
         const toggle = app.layout("id:theme")!;
         const apart =
@@ -365,9 +380,9 @@ describe("the shell", () => {
     const screens: [unknown, string][] = [
       [answer(state()), "id:screen-setup-code"],
       [answer(state({ claim_ticket: true })), "id:screen-account"],
-      [answer(state({ claimed: true, organisation_name: "Example Company of the North Inc." })), "id:screen-sign-in"],
-      [answer(state({ claimed: true, signed_in: true, next_step: "vault" })), "id:screen-next-step"],
-      [answer(state({ claimed: true, signed_in: true, next_step: null })), "id:screen-finished"],
+      [answer(state({ claimed: true })), "id:screen-sign-in"],
+      [answer(state({ claimed: true, signed_in: true, organisation_name: "Example Company of the North Inc." })), "id:screen-next-step"],
+      [answer(state({ claimed: true, signed_in: true, next_step: "model_choice" })), "id:screen-next-step"],
       [failing("internal"), "id:problem-error"],
       [{ error: "offline" }, "id:problem-unreachable"],
     ];

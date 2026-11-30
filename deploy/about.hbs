@@ -1,0 +1,14 @@
+The Rust crates below are compiled into observatory-server, observatory, or both. Each licence
+comes with the crates that use it ("Used by", one crate and its version on each line), then its
+text as the crates give it.
+{{#each licenses}}
+
+--- {{{name}}} ({{{id}}}) ---
+
+Used by:
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+{{{text}}}
+{{/each}}

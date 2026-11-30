@@ -202,7 +202,7 @@ fn the_output_of_docker_info_is_read_line_by_line() {
 }
 
 #[test]
-fn compose_of_version_2_or_newer_passes() {
+fn compose_of_version_2_20_2_or_newer_passes() {
     for version in ["5.5.1\n", "2.29.7\n", "v2.20.2-desktop.1\n"] {
         let mut terminal = FakeTerminal::silent();
         let system = FakeSystem::new().docker_answers("compose", Ok(Ran::success(version)));
@@ -225,14 +225,16 @@ fn compose_missing_says_to_install_the_plugin_in_the_words_of_new_and_old_versio
 }
 
 #[test]
-fn compose_of_version_1_is_too_old_and_a_version_that_cannot_be_read_says_so() {
-    let system = FakeSystem::new().docker_answers("compose", Ok(Ran::success("1.29.2\n")));
-    assert_eq!(
-        compose(&system, &mut FakeTerminal::silent()),
-        Err(failed(
-            "Docker Compose 1.29.2 is too old; install version 2 or newer (the package docker-compose-plugin), then run the install again."
-        ))
-    );
+fn compose_before_2_20_2_is_too_old_and_a_version_that_cannot_be_read_says_so() {
+    for old in ["1.29.2", "2.20.1", "2.19.9"] {
+        let system = FakeSystem::new().docker_answers("compose", Ok(Ran::success(&format!("{old}\n"))));
+        assert_eq!(
+            compose(&system, &mut FakeTerminal::silent()),
+            Err(failed(&format!(
+                "Docker Compose {old} is too old; install version 2.20.2 or newer (the package docker-compose-plugin), then run the install again."
+            )))
+        );
+    }
     let system = FakeSystem::new().docker_answers("compose", Ok(Ran::success("dev\n")));
     assert!(compose(&system, &mut FakeTerminal::silent()).unwrap_err().sentence.contains("(dev)"));
 }
@@ -277,7 +279,7 @@ fn containers_of_the_project_made_from_another_folder_are_refused() {
     assert_eq!(
         project(&system, &mut FakeTerminal::silent(), &ours(), true),
         Err(failed(
-            "Docker already has containers of this install's project observatory-0123456789ab that were made from the folder \"/srv/other-install\"; run the install there with --dir \"/srv/other-install\", or remove those containers (docker compose --file \"/srv/other-install\"/compose.yaml down), then run the install again."
+            "Docker already has containers of this install's project observatory-0123456789ab that were made from the folder \"/srv/other-install\"; run the install there with --dir \"/srv/other-install\", or remove those containers (sudo docker compose --file \"/srv/other-install\"/compose.yaml down), then run the install again."
         ))
     );
     let mine = FakeSystem::new().docker_answers("ps --all", Ok(Ran::success("/etc/observatory\n/etc/observatory\n")));
@@ -383,6 +385,17 @@ fn only_the_front_of_this_project_made_from_this_folder_counts_as_free() {
     let mut terminal = FakeTerminal::silent();
     assert_eq!(ports(&system, &mut terminal, Ports::Install, &ours()), Ok(true));
     assert_eq!(terminal.lines(), ["✓ Ports 80 and 443 are free (this install's own https front holds them now)"]);
+    // A trial's front holds one port, over http.
+    let trial = Ok(Ran::success(&format!(
+        "{PROJECT}-front-1\t{PROJECT}\t/etc/observatory\t127.0.0.1:8081->80/tcp, [::1]:8081->80/tcp\n"
+    )));
+    let system = FakeSystem::new().port_taken("127.0.0.1:8081").docker_answers("ps", trial);
+    let mut terminal = FakeTerminal::silent();
+    assert_eq!(ports(&system, &mut terminal, Ports::Local(8081), &ours()), Ok(true));
+    assert_eq!(
+        terminal.lines(),
+        ["✓ Port 8081 of this machine is free on 127.0.0.1 and ::1 (this install's own front holds it now)"]
+    );
     // Another install, even one under the old shared name, or one made from another folder.
     for (project, folder) in
         [("observatory", "/etc/observatory"), (PROJECT, "/srv/copy"), ("observatory-ffffffffffff", "/etc/observatory")]

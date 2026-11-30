@@ -16,6 +16,11 @@ sources:
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/migrations/0003_triggers_always_on.sql
   - crates/observatory-server/migrations/0004_versions_for_the_server.sql
+  - crates/observatory-server/migrations/0005_session_use_moves_forward.sql
+  - crates/observatory-server/src/session.rs
+  - crates/observatory-server/src/setup/state.rs
+  - crates/observatory-server/tests/database/resume.rs
+  - crates/observatory-cli/src/start.rs
   - crates/observatory-server/src/db.rs
   - crates/observatory-server/src/setup.rs
   - crates/observatory-server/src/error.rs
@@ -53,6 +58,11 @@ related:
   - "[[observatory-cli]]"
   - "[[host-tool-choices]]"
   - "[[server-skeleton-choices]]"
+  - "[[setup-state]]"
+  - "[[setup-state-choices]]"
+  - "[[images-and-start]]"
+  - "[[images-and-start-choices]]"
+  - "[[reading-the-setup-state-is-no-use-of-the-session]]"
 tags:
   - database
   - server
@@ -71,10 +81,13 @@ Step A4 of [[install-and-claim]] built it ([[database-and-the-gate]]), and step 
 | 2 | `migrations/0002_audit_log.sql` | A5: the audit log's triggers, three columns and eleven rules, the type `person_role`, an index, the rights of types |
 | 3 | `migrations/0003_triggers_always_on.sql` | A5: the three triggers of migration 1 fire ALWAYS. A fix found while A5's record was written |
 | 4 | `migrations/0004_versions_for_the_server.sql` | C2: the application role may read the column `version` of `_sqlx_migrations`, and nothing else of it. No table, type, trigger or rule |
+| 5 | `migrations/0005_session_use_moves_forward.sql` | E1: a use of a session never moves `last_used_at` back. It replaces the function of the trigger `session_use` in place, and grants nothing ([[setup-state]]) |
 
 The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). `serve` opens a pool as the application role, `/readyz` checks the database, and the admin commands `prepare`, `migrate` and `setup-code` call `db::prepare`, `db::migrate` and the setup code's functions ([[observatory-server]]). The install's database container comes from the host tool ([[observatory-cli]]). Was "Only the tests use it today. The settings file, `serve` and `/readyz` ... do not know the database yet" until 2026-11-29.
 
 **Why migration 4.** `/readyz` and `admin setup-code` compare the migrations that ran with the program's own, so that a database older or newer than the program is named as such. The application role needs to read the versions for that. A database that has not reached migration 4 gives "no right" (42501) for the read, which the server takes to mean that the database is older than the program.
+
+**Why migration 5.** Migration 1's trigger `session_use` wrote `now()` into `last_used_at` at each use. `now()` is the time at which the use's transaction began, not the time of the use. So a transaction that began before a second use, and changed the row after that use was saved, wrote the earlier time, and the session could end that much too early (never too late). Since migration 5 a use writes `greatest(OLD.last_used_at, now())`. The function keeps its rule word for word, still runs with `search_path = pg_catalog`, keeps its rights (the file's `REVOKE EXECUTE ... FROM PUBLIC` grants nothing), and the file enables the trigger ALWAYS again, as migration 3's rule asks. The server's module `session` holds its own condition to that rule's line ([[observatory-server]]). Step E1 added it, after the review ([[setup-state]]).
 
 ## Responsibilities
 
@@ -155,7 +168,7 @@ Never print the `PgConnectOptions` that a login is made from: their `Debug` form
 | `setting` | One row. `single_sign_on_works`, off by default | Read; change `single_sign_on_works` |
 | `audit_event` | Who did what, acting as what, to what, where it came from, what changed, and when. A flag for the events a person must see. No role may change or delete an event (migration 2) | Read; add `action`, `flagged`, `actor`, `person_id`, `acting_as`, `way_in`, `request_id`, `target_kind`, `target_id`, `details` (the three in the middle since migration 2) |
 
-Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. Since migration 4 it may also read the column `version` of sqlx's record of the migrations, `_sqlx_migrations`, and no other column of it. The exact list, 55 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Was 54 lines until 2026-11-29, when migration 4 added that one; was 50 before migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
+Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. Since migration 4 it may also read the column `version` of sqlx's record of the migrations, `_sqlx_migrations`, and no other column of it. The exact list, 55 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Migration 5 grants nothing, so the list stays at 55 lines; the test of the versions the application reads now expects `[1, 2, 3, 4, 5]`. Was 54 lines until 2026-11-29, when migration 4 added that one; was 50 before migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
 
 Since migration 2 the test also compares the rights to types: the domains and the row type of each table, not the array types. No role but the owner may use a type of the schema, not `PUBLIC` and not the application, and no statement of the application needs that right: a value goes into a column of a domain without it. Migration 2 took USAGE from every type there, and its default rights take it from every type and domain made later. They do not reach the row type of a table made later, so **a migration that makes a table also runs `REVOKE USAGE ON TYPE <table> FROM PUBLIC`**. The test of the rights fails until it does.
 
@@ -202,7 +215,7 @@ Only a superuser may set `session_replication_role`, or a role to which a superu
 | Trigger | Refuses | Writes |
 | --- | --- | --- |
 | `setup_code_change` | Any change of a used or cancelled code (`setup_code_closed_for_good`). Wrong tries that fall or rise by more than one (`setup_code_wrong_tries_only_rise`) | `cancelled_at` and `used_at` as `now()` |
-| `session_use` | A use of a session that has ended, at `expires_at` or after 12 hours without use (`session_has_ended`) | `last_used_at` as `now()` |
+| `session_use` | A use of a session that has ended, at `expires_at` or after 12 hours without use (`session_has_ended`) | `last_used_at` as the later of its old value and `now()`, since migration 5. Was "`last_used_at` as `now()`" until 2026-11-29 |
 | `recovery_code_use` | Any change of a used code (`recovery_code_used_for_good`) | `used_at` as `now()` |
 
 Checks worth knowing beside them: a setup code is cancelled in the same change as its 30th wrong try, with the reason `too_many_wrong_tries` (`setup_code_cancelled_at_30_wrong_tries`); a code cannot be used once it has expired (`setup_code_used_before_it_expires`); a cancel names its reason, `replaced` or `too_many_wrong_tries`; a hash of a code must be Argon2id; a token's digest is 32 bytes.
@@ -304,7 +317,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 
 ## Depends on
 
-- PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container uses the same image, pinned by the same digest, in the container file that the host tool writes since step B2 ([[observatory-cli]]). It sits on an internal network only, publishes no port, and has its superuser's password from a file; step B3 starts it. Was "The install's database container comes in step B" until 2026-11-29.
+- PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container uses the same image, pinned by the same digest, in the container file that the host tool writes since step B2 ([[observatory-cli]]). It sits on an internal network only, publishes no port, and has its superuser's password from a file. Since step B3 the install starts it, then runs `admin prepare` and `admin migrate` in the one-off `admin` container ([[images-and-start]]); was "step B3 starts it" until 2026-11-29. Was "The install's database container comes in step B" until 2026-11-29.
 - `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate`, `uuid` and `json`. Was without `json` until 2026-11-29: step A5 added it, to write and read the details of an audit event; `Cargo.lock` did not change. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier.
 - [[observatory-server]]: the `db` module is part of the server crate.
 
@@ -314,6 +327,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - [[install-and-claim-decisions]]: the gate's database in Docker (decision 4).
 - [[database-choices]]: the 60 choices of step A4. Proposed; Q reviews them before step D.
 - [[claim-choices]]: the choices of steps C1 and C2, among them migration 4 (choice 42). Proposed; Q reviews them before step D.
+- [[setup-state-choices]]: the choices of step E1, among them migration 5. Proposed; Q reviews them before step D.
 - [[audit-log-choices]]: the 40 choices of step A5. Four are Q's own and decided; the rest are proposed, for review with [[database-choices]].
 - [[audit-record-where-it-came-from]]: Q's answer of 2026-11-29 on what an audit event records in phase 2.
 - [[spec-q16-one-organisation-per-install]]: the schema holds one organisation per install, the spec's default answer.

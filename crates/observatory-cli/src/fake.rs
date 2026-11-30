@@ -8,6 +8,12 @@
 //!
 //! Docker's answers are chosen by the call: `info`, `compose`, `ps` (the running containers),
 //! `ps --all` (the containers of a project) and `volume` (the volumes of a project).
+//!
+//! The calls of the start, and of `status` and `setup-code`, are answered by rules: a call that
+//! holds every word of a rule, as whole arguments, gets the rule's answer, the newest rule first.
+//! [`FakeSystem::new`] has a rule for each, so that the start succeeds: the server's image is
+//! there, every step of Compose succeeds, the install is not claimed, and the setup code is
+//! [`CODE`]. A test adds a rule to change one answer ([`FakeSystem::docker_answers_when`]).
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -20,6 +26,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
 use crate::system::{PortState, Ran, RunError, System, UserIds, Writable};
+use crate::templates::{DATABASE, FRONT};
 use crate::terminal::Terminal;
 
 /// 2026-11-29 12:00:00 UTC, the time of the fake machine, as hours since 1970.
@@ -39,18 +46,48 @@ fn copy(answer: &Result<Ran, RunError>) -> Result<Ran, RunError> {
 pub(crate) const ENGINE: &str =
     "29.7.2\n/var/lib/docker\nUbuntu 24.04.3 LTS\nname=apparmor\nname=seccomp,profile=builtin\nname=cgroupns\n";
 
+/// The setup code that the fake server's `admin setup-code` prints.
+pub(crate) const CODE: &str = "7KQ4-M9TX";
+
+/// What the fake `docker compose ps` gives: the three services, running, the server and the
+/// database healthy.
+pub(crate) const ALL_RUNNING: &str = "database\trunning\thealthy\nfront\trunning\t\nserver\trunning\thealthy\n";
+
+/// The rules of a start that succeeds, oldest first.
+fn start_rules() -> Vec<(Vec<String>, Result<Ran, RunError>)> {
+    let rule =
+        |words: &[&str], answer: Result<Ran, RunError>| (words.iter().map(|word| (*word).to_owned()).collect(), answer);
+    vec![
+        rule(&["image", "inspect", FRONT.local], Ok(Ran::success(&format!("{}\n", FRONT.ids[0])))),
+        rule(&["image", "inspect", DATABASE.local], Ok(Ran::success(&format!("{}\n", DATABASE.ids[0])))),
+        rule(&["image", "inspect"], Ok(Ran::success("sha256:3f2a\n"))),
+        rule(&["load"], Ok(Ran::success("Loaded image: observatory-server:0.1.0\n"))),
+        rule(&["compose", "up"], Ok(Ran::success(""))),
+        rule(&["compose", "run", "prepare"], Ok(Ran::success(""))),
+        rule(&["compose", "run", "migrate"], Ok(Ran::success(""))),
+        rule(&["compose", "exec", "status"], Ok(Ran::success("not claimed\n"))),
+        rule(&["compose", "exec", "setup-code"], Ok(Ran::success(&format!("{CODE}\n")))),
+        rule(&["compose", "ps"], Ok(Ran::success(ALL_RUNNING))),
+    ]
+}
+
 /// The key of a fake answer of Docker for a call: its first argument, and `ps --all` apart.
 fn key(arguments: &[&str]) -> String {
     let first = arguments.first().copied().unwrap_or_default();
     if first == "ps" && arguments.contains(&"--all") { "ps --all".to_owned() } else { first.to_owned() }
 }
 
+/// A rule of the fake Docker: the words a call must hold, and its answers in turn.
+type Rule = (Vec<String>, RefCell<VecDeque<Result<Ran, RunError>>>);
+
 /// A machine whose answers a test chooses.
 pub(crate) struct FakeSystem {
     user: UserIds,
     account: Option<(u32, String)>,
     docker: HashMap<String, Result<Ran, RunError>>,
+    rules: Vec<Rule>,
     docker_asked: RefCell<Vec<String>>,
+    docker_calls: RefCell<Vec<(Vec<String>, Duration)>>,
     taken: HashSet<SocketAddr>,
     missing: HashSet<SocketAddr>,
     ports_asked: RefCell<Vec<SocketAddr>>,
@@ -75,7 +112,12 @@ impl FakeSystem {
             user: UserIds::new(0, 0),
             account: None,
             docker,
+            rules: start_rules()
+                .into_iter()
+                .map(|(words, answer)| (words, RefCell::new(VecDeque::from([answer]))))
+                .collect(),
             docker_asked: RefCell::new(Vec::new()),
+            docker_calls: RefCell::new(Vec::new()),
             taken: HashSet::new(),
             missing: HashSet::new(),
             ports_asked: RefCell::new(Vec::new()),
@@ -106,9 +148,27 @@ impl FakeSystem {
         self
     }
 
+    /// A call of Docker that holds every one of `words`, as whole arguments, gets `answer`. The
+    /// rule comes before every earlier one.
+    pub(crate) fn docker_answers_when(self, words: &[&str], answer: Result<Ran, RunError>) -> Self {
+        self.docker_answers_in_turn(words, vec![answer])
+    }
+
+    /// As [`FakeSystem::docker_answers_when`], with one answer for each call in turn; the last
+    /// answer stays for every later call.
+    pub(crate) fn docker_answers_in_turn(mut self, words: &[&str], answers: Vec<Result<Ran, RunError>>) -> Self {
+        self.rules.insert(0, (words.iter().map(|word| (*word).to_owned()).collect(), RefCell::new(answers.into())));
+        self
+    }
+
     /// The keys of the calls of Docker, in order.
     pub(crate) fn docker_asked(&self) -> Vec<String> {
         self.docker_asked.borrow().clone()
+    }
+
+    /// The calls of Docker, in order: their arguments joined by spaces, and their time limits.
+    pub(crate) fn docker_calls(&self) -> Vec<(String, Duration)> {
+        self.docker_calls.borrow().iter().map(|(arguments, limit)| (arguments.join(" "), *limit)).collect()
     }
 
     /// Something listens on this address.
@@ -170,10 +230,22 @@ impl System for FakeSystem {
         self.user
     }
 
-    fn docker(&self, arguments: &[&str]) -> Result<Ran, RunError> {
+    fn docker_within(&self, arguments: &[&str], limit: Duration) -> Result<Ran, RunError> {
         let key = key(arguments);
         self.docker_asked.borrow_mut().push(key.clone());
-        self.docker.get(&key).map_or_else(|| Err(RunError::Io(io::Error::other("no fake answer"))), copy)
+        self.docker_calls.borrow_mut().push((arguments.iter().map(|argument| (*argument).to_owned()).collect(), limit));
+        let rule = self.rules.iter().find(|(words, _)| words.iter().all(|word| arguments.contains(&word.as_str())));
+        match rule {
+            Some((_, answers)) => {
+                let mut answers = answers.borrow_mut();
+                if answers.len() > 1 {
+                    answers.pop_front().unwrap_or_else(|| Err(RunError::Io(io::Error::other("no fake answer"))))
+                } else {
+                    answers.front().map_or_else(|| Err(RunError::Io(io::Error::other("no fake answer"))), copy)
+                }
+            }
+            None => self.docker.get(&key).map_or_else(|| Err(RunError::Io(io::Error::other("no fake answer"))), copy),
+        }
     }
 
     fn port(&self, address: SocketAddr) -> PortState {
@@ -197,6 +269,12 @@ impl System for FakeSystem {
 
     fn account(&self, uid: u32) -> Option<String> {
         self.account.as_ref().filter(|(id, _)| *id == uid).map(|(_, name)| name.clone())
+    }
+
+    /// The folders of a test belong to the test's pretended user, whoever runs the tests.
+    /// So a test gives the same sentences when root runs it, as in the Linux gate's container.
+    fn root_owns(&self, _folder: &Path) -> bool {
+        self.user.is_root()
     }
 
     fn give(&self, file: &File, owner: UserIds) -> io::Result<()> {

@@ -10,6 +10,8 @@ listen = "0.0.0.0:{{server_port}}"
 # The address that people open in the browser. The server refuses a request of the API that
 # names another address in its Host or its Origin.
 public_address = "{{public_address}}"
+# The web app, which the server serves at that address. The server's image holds it here.
+web_app = "{{web_app}}"
 
 [log]
 level = "info"

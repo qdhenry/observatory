@@ -1,0 +1,27 @@
+# The files that deploy/Dockerfile may see, and nothing else. Everything is left out first, then
+# each path the build needs is let in again. So target/, .git, the wiki, editor and system files,
+# secrets and local settings never reach the build or a layer.
+
+*
+
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!LICENSE
+!crates/
+!app/
+!deploy/about.toml
+!deploy/about.hbs
+!deploy/html_to_text.py
+!scripts/check_licence_texts.py
+
+# Inside the folders let in above: what tools and systems leave there.
+**/target
+**/.nsh
+**/node_modules
+**/__pycache__
+**/.DS_Store
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

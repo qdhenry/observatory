@@ -17,6 +17,12 @@ owner: Q
 created: 2026-11-29
 updated: 2026-11-29
 sources:
+  - scripts/tests/test_check_licence_texts.py
+  - scripts/tests/test_html_to_text.py
+  - scripts/tests/test_merge_images.py
+  - scripts/tests/test_fetch_image.py
+  - scripts/tests/test_deploy_scripts.py
+  - scripts/test-install.sh
   - scripts/lint.sh
   - scripts/with-test-database.sh
   - scripts/with-test-database.py
@@ -31,6 +37,9 @@ sources:
   - README.md
   - CLAUDE.md
 related:
+  - "[[images-and-start]]"
+  - "[[setup-state]]"
+  - "[[deploy]]"
   - "[[database]]"
   - "[[database-and-the-gate]]"
   - "[[database-choices]]"
@@ -58,11 +67,11 @@ tags:
 
 `scripts/lint.sh` is the check that must pass before every commit. Since 2026-11-29 it checks the app and the host tool as well as the server. CI runs the same file when CI is on; it is paused since 2026-11-28 ([[ci-paused-on-github]]). This page says what the gate runs, in which order, what it needs, and how its database step works.
 
-The gate gained its licence step in step A1 ([[licence-check-in-the-gate]]), its suppression script in A3 ([[server-skeleton]]), and its database step in A4 ([[database-and-the-gate]]). On 2026-11-29 it gained four steps: the check of Docker's Compose plugin and the Caddy image, for the host tool's tests (steps B1 and B2, [[host-tool]]), and the check of the generated types, the app's type check and the app's tests (step F1, [[app-shell]]). So it checks the app too, not only the back end; the script's own header now says "The gate" (was "The back-end gate" until 2026-11-29).
+The gate gained its licence step in step A1 ([[licence-check-in-the-gate]]), its suppression script in A3 ([[server-skeleton]]), and its database step in A4 ([[database-and-the-gate]]). On 2026-11-29 it gained four steps: the check of Docker's Compose plugin and the Caddy image, for the host tool's tests (steps B1 and B2, [[host-tool]]), and the check of the generated types, the app's type check and the app's tests (step F1, [[app-shell]]). So it checks the app too, not only the back end; the script's own header now says "The gate" (was "The back-end gate" until 2026-11-29). Step B3 added two self-tests to the licence step and a new step, "The images file", for the scripts that build what ships ([[images-and-start]], [[deploy]]).
 
 ## Responsibilities
 
-The steps, in the order the gate runs them. The first that fails ends the gate. The last line is "The gate passed." Thirteen steps since 2026-11-29; was nine until then.
+The steps, in the order the gate runs them. The first that fails ends the gate. The last line is "The gate passed." Fourteen steps since step B3 on 2026-11-29; was thirteen earlier that day, and nine before.
 
 | # | Step | What runs |
 | --- | --- | --- |
@@ -71,22 +80,29 @@ The steps, in the order the gate runs them. The first that fails ends the gate. 
 | 3 | Every crate root forbids unsafe code | Each `lib.rs`, `main.rs` and `src/bin/*.rs` has `#![forbid(unsafe_code)]` |
 | 4 | Every crate inherits the workspace lints | Each crate's manifest has `[lints] workspace = true` |
 | 5 | No suppression without a reason, and no `#[allow]` | `scripts/check_suppressions.py`, then its self-test (41 tests) |
-| 6 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests) |
-| 7 | Clippy | All targets and all features, warnings as errors |
-| 8 | Format | `cargo fmt --all -- --check` |
-| 9 | Docs | `cargo doc` with private items and all features, warnings as errors |
-| 10 | Generated types are current | `scripts/check_generated_types.py`, then its self-test (25 tests). It fails when `app/api/generated/` differs from what the Rust types give, and names the command that puts it right. New on 2026-11-29 |
-| 11 | The app type-checks | Checks that `nsh --version` is the one version `app/nsh.json` names, else says how to install it; then `nsh check app`. New on 2026-11-29 |
-| 12 | The app's tests pass | `nsh test app`, headless: no browser and no window, so it runs on Linux too. New on 2026-11-29 |
-| 13 | Tests | The self-test of the database script (43 tests), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features`. Since 2026-11-29 this also runs the host tool's tests, two of which hand its stored files to the real Docker Compose and Caddy |
+| 6 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests). Since step B3 also the self-tests of the build's licence file: `scripts/tests/test_check_licence_texts.py` (22 tests since a later change of 2026-11-29, was 21; one checks that `--help` names every part the check requires: the check fails on a crate without its licence and on a file without the fonts or NSH, and `deploy/about.toml` keeps the licence list of `deny.toml`) and `scripts/tests/test_html_to_text.py` (20 tests: text, lists, links and entities come through, and no character of the page is lost) |
+| 7 | The images file | `scripts/tests/test_merge_images.py` (13 tests): with small made-up archives, every image and tag of each is in the join, and a tag that two archives give, or a broken archive, is refused with one sentence and leaves no file. New on 2026-11-29 (step B3). Since a later change of 2026-11-29 also `scripts/tests/test_fetch_image.py` (16 tests: against a fake registry on the machine, the download of a pinned image for the other processor type is written as `docker save` writes it, and bytes that do not give their digest or size are refused) and `scripts/tests/test_deploy_scripts.py` (5 tests: the help of `deploy/build.sh` and `scripts/test-install.sh` is whole, and the install test takes Docker Compose by `OLDEST_COMPOSE`) ([[deploy]]) |
+| 8 | Clippy | All targets and all features, warnings as errors |
+| 9 | Format | `cargo fmt --all -- --check` |
+| 10 | Docs | `cargo doc` with private items and all features, warnings as errors |
+| 11 | Generated types are current | `scripts/check_generated_types.py`, then its self-test (25 tests). It fails when `app/api/generated/` differs from what the Rust types give, and names the command that puts it right. New on 2026-11-29 |
+| 12 | The app type-checks | Checks that `nsh --version` is the one version `app/nsh.json` names, else says how to install it; then `nsh check app`. New on 2026-11-29 |
+| 13 | The app's tests pass | `nsh test app`, headless: no browser and no window, so it runs on Linux too. New on 2026-11-29 |
+| 14 | Tests | The self-test of the database script (43 tests), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features`. Since 2026-11-29 this also runs the host tool's tests, two of which hand its stored files to the real Docker Compose and Caddy |
 
 Each `cargo` step uses `--locked`, so it fails when `Cargo.lock` is out of date. The Python scripts run with `python3 -I`.
 
-The gate does not check security advisories, because that needs the network: `cargo-deny --locked --workspace check advisories` runs by hand while CI is paused. The check that the generated TypeScript types are current is step 10 since step F1. Was "comes in step F1" until 2026-11-29.
+The gate does not check security advisories, because that needs the network: `cargo-deny --locked --workspace check advisories` runs by hand while CI is paused. The check that the generated TypeScript types are current is step 11 since step B3 (was step 10 from step F1, and "comes in step F1" before, until 2026-11-29). Since step E1 it also keeps `app/api/generated/setupStateRows.ts` current, the JSON of the four rows of `GET /api/v1/setup` ([[setup-state]]).
+
+**What the gate does not build.** The gate builds no image and runs no install: `deploy/Dockerfile` takes minutes and the network. It runs only the self-tests of the build's scripts, and the licence file is checked inside the build itself. `scripts/test-install.sh` builds the files with `deploy/build.sh`, installs a local trial from them, and checks it; step B4 runs it ([[deploy]]).
 
 **Why the Compose plugin and the Caddy image come early.** The host tool's tests in `crates/observatory-cli/tests/real_tools.rs` read each stored container file with `docker compose config`, and each stored Caddyfile with `caddy fmt` and `caddy validate` in the pinned image. The early step fails with a sentence where the test would fail deep in its output, and it downloads the image in the open, not hidden inside a test. It reads the pin from the host tool's source, the one place that holds it.
 
 **The gate's result on 2026-11-29**, on the branch `integrate-b-c-f1`, on Q's Mac and in the Linux container for arm64, with the same counts on both: the server 115 unit, 22 `binary`, 152 `database`, 29 `http`, 1 `panic`, 4 `panic_process`, 9 `serve` and 32 `settings` tests and 4 doc tests; the host tool 138 unit tests, 3 of the built program and 2 with the real tools; the app 93 tests; the generated-types check and its self-test of 25.
+
+**The gate's result after steps B3 and E1, on 2026-11-29**, on the branch `integrate-b3-e1`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, with the same counts on both: 613 cargo tests, 9 in the step of the generated types, 100 app tests and 215 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 21 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 25 of the generated types' check, 43 of the database script). x86-64 is not proven ([[images-and-start]], [[setup-state]]).
+
+**The gate's result after the fixes of 2026-11-29** (the texts found out of date while steps B3 and E1 were recorded, and the build for another processor type), on the branch `integrate-b3-e1`, on Q's Mac only: 614 cargo tests, 9 in the step of the generated types, 100 app tests and 237 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 22 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 16 of `fetch_image.py`, 5 of the shell scripts, 25 of the generated types' check, 43 of the database script). `./scripts/gate-in-linux.sh` has not been run on this change ([[observatory-cli]], [[deploy]], [[observatory-server]]).
 
 ## Interfaces
 
@@ -181,6 +197,10 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
 - The gate in its present form has never run on GitHub's own runner; CI is paused. The run in an `ubuntu:24.04` container stands in for it.
 - **The Linux check catches what the Mac cannot.** On 2026-11-29 clippy passed on the Mac and failed in the Linux container, in the host tool's helper `mode` (`crates/observatory-cli/src/layout.rs`): the system's number for a file mode is 16 bits on macOS and 32 on Linux, so a conversion was needed on one and useless on the other. The helper now sets the nine permission bits one by one ([[host-tool]]). Run `./scripts/gate-in-linux.sh` before a commit that touches code which talks to the system.
 - The same day the merge showed a flaky test of the host tool, which expected a port to read as free the moment its listener closed while another test took it. It now tries up to eight ports ([[host-tool]]).
-- The gate needs more than a Rust toolchain now: Docker with its Compose plugin, the Caddy image, and `nsh` at one exact version. A machine without `nsh` fails at step 11 with the command that installs it.
+- The gate needs more than a Rust toolchain now: Docker with its Compose plugin, the Caddy image, and `nsh` at one exact version. A machine without `nsh` fails at step 12 with the command that installs it (was step 11 until step B3 added a step on 2026-11-29).
+- **The Linux run found two faults of step B3 on 2026-11-29**, both fixed on the branch ([[images-and-start]]):
+  - `scripts/check_licence_texts.py` ran `cargo tree` from the caller's folder. Its self-test calls it from a temporary folder, where `rust-toolchain.toml` does not apply, so on a machine without a default toolchain, as in the container, cargo refused. It now runs cargo in the repository.
+  - Seven tests of the host tool failed when root ran them, as the container does: the tool puts `sudo` before the commands it names when root owns the install's folder, and it read the owner from the real file system, where every test folder was root's. The trait `System` now has `root_owns`, which the fake answers from the test's pretended user. The program's behaviour is unchanged.
+  Both are faults that only a run as root, or without a default toolchain, shows. Run `./scripts/gate-in-linux.sh` before a commit that touches code which reads the system or runs a tool.
 - `nsh test app --target web`, in a browser, is not part of the gate. It needs a Chrome, and has not been tried on Linux.
 - On Q's Mac that container is Linux for arm64, not x86-64 like GitHub's runner. An x86-64 container there runs under an emulator, and two tests of the server program in `tests/binary.rs` fail under it for reasons of the emulator. So x86-64 is proven only by the first run on GitHub's runner after CI returns (found on 2026-11-29, [[database-and-the-gate]]).

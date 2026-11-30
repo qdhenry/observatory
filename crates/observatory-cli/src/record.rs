@@ -10,7 +10,8 @@
 //! **The record.** The install writes `install.toml` last, from `templates/install.toml`. Its
 //! presence means that every other file of the install was written, and that the start may have
 //! run, so that a database may exist that was made with the folder's passwords. [`read`] reads it
-//! again; the host tool's later commands (step B3) read the address from it too.
+//! again; the host tool's later commands, `status` and `setup-code`, read the project and the
+//! address from it too.
 
 use std::fs::File;
 use std::io::{self, Read};
@@ -65,6 +66,16 @@ impl Project {
     }
 }
 
+/// The form of `install.toml` that this version writes and reads.
+const FILE_VERSION: u32 = 1;
+
+/// Only the form of `install.toml`, read before anything else.
+#[derive(Debug, Deserialize)]
+struct Version {
+    /// The form of the file.
+    file_version: Option<u32>,
+}
+
 /// The form of `install.toml`, as serde reads it.
 #[derive(Debug, Deserialize)]
 struct RecordFile {
@@ -107,10 +118,18 @@ pub fn read(path: &Path) -> Result<Option<Record>, String> {
     };
     let mut text = String::new();
     file.take(MOST_BYTES).read_to_string(&mut text).map_err(|error| damaged(&error.to_string()))?;
+    // The version first, alone: a newer tool may have changed the other keys.
+    if let Ok(Version { file_version: Some(version) }) = toml::from_str::<Version>(&text)
+        && version > FILE_VERSION
+    {
+        return Err(format!(
+            "{shown} was written by a newer version of observatory (its file_version is {version}, and this version reads {FILE_VERSION}); look after this install with that version, or a newer one."
+        ));
+    }
     let record: RecordFile = toml::from_str(&text).map_err(|error| damaged(error.message()))?;
-    if record.file_version != 1 {
+    if record.file_version != FILE_VERSION {
         return Err(damaged(&format!(
-            "its file_version is {}, and this version of the tool reads 1",
+            "its file_version is {}, and this version of the tool reads {FILE_VERSION}",
             record.file_version
         )));
     }
@@ -124,6 +143,15 @@ mod tests {
 
     use super::{Project, read};
     use crate::fake::{FakeSystem, TempFolder};
+
+    #[test]
+    fn a_record_of_a_newer_version_names_the_newer_tool_as_the_fix() {
+        let folder = crate::fake::TempFolder::new("record-newer");
+        let path = folder.path().join("install.toml");
+        std::fs::write(&path, "file_version = 2\nproject = 7\nsomething_new = true\n").unwrap();
+        let sentence = super::read(&path).unwrap_err();
+        assert!(sentence.ends_with("was written by a newer version of observatory (its file_version is 2, and this version reads 1); look after this install with that version, or a newer one."), "{sentence}");
+    }
 
     #[test]
     fn a_new_project_has_the_form_of_one_and_two_differ() {
@@ -158,7 +186,7 @@ mod tests {
         assert_eq!(record.address, "http://localhost");
         for text in [
             "file_version = 1\n",
-            "file_version = 2\nproject = \"observatory-0123456789ab\"\naddress = \"x\"\n",
+            "file_version = 0\nproject = \"observatory-0123456789ab\"\naddress = \"x\"\n",
             "project = [\n",
         ] {
             fs::write(&path, text).unwrap();

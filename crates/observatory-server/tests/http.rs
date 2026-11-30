@@ -124,6 +124,7 @@ async fn readyz_says_not_ready_once_the_stop_has_begun() {
 async fn the_routes_of_the_api_without_a_database_are_not_ready() {
     assert_error(&call(app(), get("/api/v1/status")).await, ApiError::NotReady);
     assert_error(&call(app(), post_json("/api/v1/setup/claim", r#"{"code":"K7QM-4XPA"}"#)).await, ApiError::NotReady);
+    assert_error(&call(app(), get("/api/v1/setup")).await, ApiError::NotReady);
 }
 
 /// The body of the claim is read before anything else, so these hold with a database too.
@@ -182,7 +183,8 @@ async fn an_unknown_path_is_not_found() {
         "/api",
         "/api/v1",
         "/api/v1/status/",
-        "/api/v1/setup",
+        "/api/v1/setup/",
+        "/api/v1/setup/state",
         "/api/v2/status",
     ] {
         assert_error(&call(app(), get(path)).await, ApiError::NotFound);
@@ -195,7 +197,7 @@ async fn an_unknown_path_is_not_found() {
 
 #[tokio::test]
 async fn a_wrong_method_is_method_not_allowed_and_keeps_the_allow_header() {
-    for path in ["/healthz", "/readyz", "/api/v1/status"] {
+    for path in ["/healthz", "/readyz", "/api/v1/status", "/api/v1/setup"] {
         for method in [Method::POST, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
             let answer = call(app(), request(method, path)).await;
             assert_error(&answer, ApiError::MethodNotAllowed);

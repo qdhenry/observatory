@@ -10,6 +10,8 @@ listen = "0.0.0.0:8080"
 # The address that people open in the browser. The server refuses a request of the API that
 # names another address in its Host or its Origin.
 public_address = "http://localhost"
+# The web app, which the server serves at that address. The server's image holds it here.
+web_app = "/usr/share/observatory/web-app"
 
 [log]
 level = "info"

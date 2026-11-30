@@ -37,6 +37,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[database-and-the-gate]]"
   - "[[back-end-gate]]"
+  - "[[deploy]]"
 tags:
   - licence
   - gate

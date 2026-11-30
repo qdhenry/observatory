@@ -33,6 +33,8 @@ related:
   - "[[spec-q07-roles-fixed-set-organisation-define]]"
   - "[[claim-choices]]"
   - "[[setup-codes-and-claim]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
 tags:
   - database
   - audit

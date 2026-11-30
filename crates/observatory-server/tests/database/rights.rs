@@ -15,10 +15,12 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// `migrations/0002_audit_log.sql`, which adds the three columns `acting_as`, `request_id` and
 /// `way_in` of an audit event, and the right to run the function that a check of an event's
 /// details calls (a check runs a function with the rights of the role that writes the row).
-/// `migrations/0003_triggers_always_on.sql` grants nothing. `migrations/0004_versions_for_the_server.sql`
-/// lets the application read the column `version` of sqlx's record of the migrations, and nothing
-/// else of it. A migration that adds a table, a column grant or a right changes this list in the
-/// same change, or this test fails.
+/// `migrations/0003_triggers_always_on.sql` grants nothing.
+/// `migrations/0004_versions_for_the_server.sql` lets the application read the column `version`
+/// of sqlx's record of the migrations, and nothing else of it.
+/// `migrations/0005_session_use_moves_forward.sql` replaces the trigger function `session_use`,
+/// which keeps its rights, and grants nothing. A migration that adds a table, a column grant or a
+/// right changes this list in the same change, or this test fails.
 /// `PUBLIC` holds nothing: its default rights to connect, to make temporary tables, to use the
 /// schema, to run new functions and to use types are taken away, here and in the databases
 /// `postgres` and `template1`. So no role but the owner may use the two domains or the row type of
@@ -506,7 +508,7 @@ async fn the_application_role_reads_only_the_versions_of_the_record_of_the_migra
             .fetch_all(&database.app)
             .await
             .unwrap();
-        assert_eq!(versions, [1, 2, 3, 4]);
+        assert_eq!(versions, [1, 2, 3, 4, 5]);
         for statement in [
             "SELECT * FROM _sqlx_migrations",
             "SELECT checksum FROM _sqlx_migrations",

@@ -5,7 +5,7 @@
 //! | [`user`] | The tool runs as root. `--local` needs no root | "The install must run as root" |
 //! | [`server_account`] | When root installs: no account has the user id the server runs as, 65532 | "The account … on this server has the user id 65532" |
 //! | [`docker`] | `docker info` reaches Docker Engine 28.3.3 or newer, which runs as root, without remapped user ids, and is not the snap package | "Docker is not installed", "Docker is installed but not running", "This user may not use Docker", "Docker … lets other machines …", "Docker on this server runs rootless", "… remaps user ids", "… is the snap package", "Docker did not answer" |
-//! | [`compose`] | `docker compose version` gives version 2 or newer | "Docker's Compose plugin is missing", "Docker Compose … is too old" |
+//! | [`compose`] | `docker compose version` gives version 2.20.2 or newer | "Docker's Compose plugin is missing", "Docker Compose … is too old" |
 //! | [`folder`] | The install's folder, or the folder above it where it would be made, can be written; when root installs, root owns every folder on the way and only root may change them | "This user may not write to", "… is on a file system that cannot be written", "… is a file", "The folder … can be changed by other users", "The folder … belongs to another user" |
 //! | [`project`] | Docker holds no container of the install's project that another folder made, and no volume of it that this folder did not make | "Docker already has containers of this install's project", "Docker already holds the volumes" |
 //! | [`ports`] | TCP ports 80 and 443 are free on every address; with `--local`, the chosen port on `127.0.0.1` and `::1`. Both by asking the system and by reading Docker's own list of published ports | "Port 80 is in use by …" |
@@ -30,9 +30,12 @@ use crate::templates::SERVER_USER;
 use crate::terminal::Terminal;
 use crate::{Quoted, on_one_line};
 
-/// The oldest major version of Docker Compose that the container file is written for.
+/// The oldest Docker Compose that reads the container file.
+///
 /// Version 1 was a separate program, `docker-compose`; the plugin `docker compose` starts at 2.
-pub const OLDEST_COMPOSE: u32 = 2;
+/// The server's health check sets `start_interval`, which Compose reads from 2.20.2 on (with
+/// Docker Engine 25 or newer, below [`OLDEST_DOCKER`]); an older one refuses the file.
+pub const OLDEST_COMPOSE: [u32; 3] = [2, 20, 2];
 
 /// The oldest Docker Engine that keeps ports published to the server itself from other machines
 /// on its network, also after a reload of firewalld. The module documentation says why.
@@ -73,7 +76,7 @@ impl<'a> Ours<'a> {
     }
 
     /// Whether `working_dir`, from Compose's label on a container, is this install's folder.
-    fn made_here(&self, working_dir: &str) -> bool {
+    pub(crate) fn made_here(&self, working_dir: &str) -> bool {
         let there = Path::new(working_dir);
         there == self.folder
             || matches!((there.canonicalize(), self.folder.canonicalize()), (Ok(there), Ok(here)) if there == here)
@@ -273,7 +276,7 @@ fn first_line(words: &str) -> String {
         .map_or_else(|| "it gave no reason".to_owned(), on_one_line)
 }
 
-/// Checks that Docker's Compose plugin is installed, at version 2 or newer.
+/// Checks that Docker's Compose plugin is installed, at [`OLDEST_COMPOSE`] or newer.
 ///
 /// # Errors
 ///
@@ -306,13 +309,14 @@ pub fn compose(system: &dyn System, terminal: &mut dyn Terminal) -> Result<(), F
     }
     let version = ran.stdout.trim().trim_start_matches('v');
     match version_numbers(version) {
-        Some([major, ..]) if major >= OLDEST_COMPOSE => {
+        Some(numbers) if numbers >= OLDEST_COMPOSE => {
             terminal.say(&format!("✓ Docker Compose {} is installed", on_one_line(version)));
             Ok(())
         }
         Some(_) => Err(Failure::failed(format!(
-            "Docker Compose {} is too old; install version {OLDEST_COMPOSE} or newer (the package docker-compose-plugin), then run the install again.",
-            on_one_line(version)
+            "Docker Compose {} is too old; install version {} or newer (the package docker-compose-plugin), then run the install again.",
+            on_one_line(version),
+            OLDEST_COMPOSE.map(|number| number.to_string()).join(".")
         ))),
         None => Err(Failure::failed(format!(
             "Docker Compose gave a version that the install cannot read ({}); check that `docker compose version` works, then run the install again.",
@@ -397,8 +401,9 @@ pub fn project(
     if let Some(other) = folders.iter().find(|folder| !ours.made_here(folder)) {
         let other = on_one_line(other);
         return Err(Failure::failed(format!(
-            "Docker already has containers of this install's project {} that were made from the folder {other:?}; run the install there with --dir {other:?}, or remove those containers (docker compose --file {other:?}/compose.yaml down), then run the install again.",
-            ours.project
+            "Docker already has containers of this install's project {} that were made from the folder {other:?}; run the install there with --dir {other:?}, or remove those containers ({}docker compose --file {other:?}/compose.yaml down), then run the install again.",
+            ours.project,
+            if system.user().is_root() { "sudo " } else { "" }
         )));
     }
     let volumes = docker_lines(system, &["volume", "ls", "--filter", &label, "--format", "{{.Name}}"], "its volumes")?;
@@ -535,7 +540,11 @@ pub fn ports(system: &dyn System, terminal: &mut dyn Terminal, ports: Ports, our
         Ports::Local(port) => format!("✓ Port {port} of this machine is free on 127.0.0.1 (this machine has no ::1)"),
     };
     if held_by_ours {
-        line.push_str(" (this install's own https front holds them now)");
+        // A trial's front speaks http, and holds one port.
+        line.push_str(match ports {
+            Ports::Install => " (this install's own https front holds them now)",
+            Ports::Local(_) => " (this install's own front holds it now)",
+        });
     }
     terminal.say(&line);
     Ok(ipv6_loopback)

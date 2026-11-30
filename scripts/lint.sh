@@ -98,6 +98,29 @@ fi
 python3 -I scripts/check_licences.py
 # The self-test proves that the check above fails on a licence outside the list, and on an MPL-2.0 crate with no notice.
 python3 -I scripts/tests/test_check_licences.py
+# The build checks the file of licence texts that ships (deploy/Dockerfile, stage licence-texts).
+# Its self-test proves that the check fails on a crate without its licence, and on a file without
+# the fonts or NSH, and that deploy/about.toml keeps the licence list of deny.toml.
+python3 -I scripts/tests/test_check_licence_texts.py
+# The build turns the notices of Rust's standard library from HTML into text for that file
+# (deploy/html_to_text.py). Its self-test proves that text, lists, links and entities come through,
+# and that no character of the page is lost, also of the pinned toolchain's own page.
+python3 -I scripts/tests/test_html_to_text.py
+
+step "The images file"
+# deploy/build.sh joins the server image and the pinned images into one images file with
+# deploy/merge_images.py when it builds for another processor type. Its self-test proves, with
+# small made-up archives, that every image and tag of each is in the join, and that a tag that two
+# archives give, or a broken archive, is refused with one sentence and leaves no file.
+python3 -I scripts/tests/test_merge_images.py
+# For another processor type, deploy/fetch_image.py downloads the pinned images without this
+# machine's Docker, so that no name there moves. Its self-test proves, against a fake registry on
+# this machine, that it writes the platform's manifest as docker save does, under the tag, sends
+# the token to the registry only, and refuses bytes that do not give their digest or their size.
+python3 -I scripts/tests/test_fetch_image.py
+# The help of deploy/build.sh and of scripts/test-install.sh is the whole comment at their top,
+# and the install test takes Docker Compose by the install's own rule (OLDEST_COMPOSE).
+python3 -I scripts/tests/test_deploy_scripts.py
 
 step "Clippy"
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings

@@ -180,7 +180,7 @@ fn setup_code(arguments: &SettingsArgs) -> ExitCode {
             }
             Made::Refused(ReplaceError::AlreadyClaimed) => (
                 FAILURE,
-                "The install is claimed already, so it takes no new setup code; to get back in as its first org admin, run observatory reset-admin on the server.".to_owned(),
+                "The install is claimed already, so it takes no new setup code; its first org admin signs in with the passkey made at the claim, because a reset of that admin comes with a later version (observatory reset-admin).".to_owned(),
             ),
             Made::Refused(fault) => (
                 FAILURE,

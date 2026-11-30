@@ -42,16 +42,16 @@ const fn request(n: u128) -> Uuid {
     Uuid::from_u128(0x5e55_0000_0000_4000_8000_0000_0000_0000 | n)
 }
 
-/// One answer of the router.
-struct Answer {
-    status: StatusCode,
-    headers: HeaderMap,
-    body: String,
+/// One answer of the router. `resume.rs` shares it, with the helpers below that say so.
+pub(crate) struct Answer {
+    pub(crate) status: StatusCode,
+    pub(crate) headers: HeaderMap,
+    pub(crate) body: String,
 }
 
 impl Answer {
     /// The one value of a header, or the empty text.
-    fn header(&self, name: &str) -> &str {
+    pub(crate) fn header(&self, name: &str) -> &str {
         self.headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default()
     }
 
@@ -61,7 +61,7 @@ impl Answer {
     }
 
     /// Asserts that this is the error answer of `error`.
-    fn assert_error(&self, error: ApiError) {
+    pub(crate) fn assert_error(&self, error: ApiError) {
         assert_eq!(self.status, error.status(), "{}", self.body);
         let id = self.header("x-request-id");
         assert_eq!(self.body, format!(r#"{{"error":{{"code":"{}","request_id":"{id}"}}}}"#, error.code()));
@@ -70,7 +70,7 @@ impl Answer {
     }
 
     /// The token of the ticket that the answer's cookie carries, by the cookie of `cookie`.
-    fn ticket(&self, cookie: ClaimCookie) -> Token {
+    pub(crate) fn ticket(&self, cookie: ClaimCookie) -> Token {
         let set = self.header("set-cookie");
         let value = set
             .strip_prefix(cookie.name())
@@ -82,7 +82,7 @@ impl Answer {
 }
 
 /// Sends `request` to `app`.
-async fn call(app: &Router, request: Request<Body>) -> Answer {
+pub(crate) async fn call(app: &Router, request: Request<Body>) -> Answer {
     let response = app.clone().oneshot(request).await.expect("the router cannot fail");
     let (head, body) = response.into_parts();
     let body = axum::body::to_bytes(body, 64 * 1024).await.expect("the body is short");
@@ -93,7 +93,7 @@ async fn call(app: &Router, request: Request<Body>) -> Answer {
 ///
 /// Like every request that these helpers make, it is sent to the host `localhost`, the host of the
 /// address of [`app_of`] on http, as a browser sends it there.
-fn claim(typed: &str) -> Request<Body> {
+pub(crate) fn claim(typed: &str) -> Request<Body> {
     Request::builder()
         .method(Method::POST)
         .uri("/api/v1/setup/claim")
@@ -104,12 +104,12 @@ fn claim(typed: &str) -> Request<Body> {
 }
 
 /// A `GET` request.
-fn get(path: &str) -> Request<Body> {
+pub(crate) fn get(path: &str) -> Request<Body> {
     Request::builder().uri(path).header(HOST, "localhost").body(Body::empty()).expect("the request is valid")
 }
 
 /// `request` with the header `name` set to `value`, in place of any it had.
-fn with_header(mut request: Request<Body>, name: HeaderName, value: &'static str) -> Request<Body> {
+pub(crate) fn with_header(mut request: Request<Body>, name: HeaderName, value: &'static str) -> Request<Body> {
     request.headers_mut().insert(name, HeaderValue::from_static(value));
     request
 }
@@ -127,7 +127,7 @@ fn address(text: &str) -> PublicAddress {
 
 /// The router of a server with the test's database, at `http://localhost` unless `secure`, and
 /// then at `https://observatory.example.com`.
-fn app_of(database: &TestDatabase, secure: bool) -> Router {
+pub(crate) fn app_of(database: &TestDatabase, secure: bool) -> Router {
     let at = if secure { "https://observatory.example.com" } else { "http://localhost" };
     router(AppState::new(Readiness::new(), database.app.clone(), address(at)))
 }
@@ -155,12 +155,12 @@ fn another_code(code: &SetupCode) -> String {
 }
 
 /// Makes a code as `admin setup-code` does.
-async fn new_code(app: &PgPool) -> SetupCode {
+pub(crate) async fn new_code(app: &PgPool) -> SetupCode {
     setup::replace_code(app).await.expect("a code is made")
 }
 
 /// The id and the wrong tries of the open code.
-async fn open_code(app: &PgPool) -> (Uuid, i32) {
+pub(crate) async fn open_code(app: &PgPool) -> (Uuid, i32) {
     sqlx::query_as("SELECT id, wrong_tries FROM setup_code WHERE used_at IS NULL AND cancelled_at IS NULL")
         .fetch_one(app)
         .await
@@ -208,7 +208,7 @@ async fn claim_as_step_d1_will(app: &PgPool, code: Uuid) {
 
 /// Writes, as the owner, an open setup code for the text `typed` that the database's clock made
 /// at `made` and that expires at `expires`, both SQL, and gives back its id.
-async fn owners_code(database: &TestDatabase, typed: &str, made: &str, expires: &str) -> Uuid {
+pub(crate) async fn owners_code(database: &TestDatabase, typed: &str, made: &str, expires: &str) -> Uuid {
     let hash = SetupCode::read(typed).expect("the text is a code").hash().expect("the code is hashed");
     let mut owner = database.logged_in_as_owner().await;
     query_scalar(AssertSqlSafe(format!(
@@ -318,7 +318,7 @@ async fn a_second_right_code_gives_a_ticket_of_its_own_and_the_first_stays_valid
         let code = new_code(&database.app).await;
         let first = call(&app, claim(&code.reveal())).await.ticket(ClaimCookie::new(false));
         let second = call(&app, claim(&code.reveal())).await.ticket(ClaimCookie::new(false));
-        assert_ne!(first, second);
+        assert_ne!(first.digest(), second.digest());
         for token in [&first, &second] {
             assert!(ticket::find_valid(&database.app, token).await.unwrap().is_some());
         }
@@ -580,7 +580,7 @@ async fn two_right_codes_at_the_same_moment_each_get_a_valid_ticket() {
             setup::try_code(&database.app, &checks, &shown, request(2))
         );
         let (one, two) = (one.unwrap().ticket.token, two.unwrap().ticket.token);
-        assert_ne!(one, two);
+        assert_ne!(one.digest(), two.digest());
         for token in [&one, &two] {
             assert!(ticket::find_valid(&database.app, token).await.unwrap().is_some());
         }

@@ -3,15 +3,17 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-29
-**Total Pages**: 92
+**Total Pages**: 103
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (14)
+## Decisions (16)
 
+- [[images-and-start-choices|The images and the start of the install: choices made in step B3]] — 53 choices in seven groups: the build, the licence file, serving the web app, the probes, the images, the start, `status` and the install test · proposed
+- [[setup-state-choices|Where setup stands, and sessions: choices made in step E1]] — 39 choices in five groups; the company's name is Q's own decision, the rest for Q to review before step D · proposed
 - [[claim-choices|Setup codes and the claim: choices made in steps C1 and C2]] — 50 choices in six groups; one is Q's own decision, the rest for Q to review before step D · proposed
 - [[host-tool-choices|Host tool: choices made in steps B1 and B2]] — 49 choices in six groups: the checks, the certificate, the files, the containers, the start · proposed
 - [[app-shell-choices|App shell: choices made in step F1]] — 37 choices in six groups; the fonts are Q's own decision, the rest for Q to review before step D · proposed
@@ -27,8 +29,10 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (9)
+## Work (11)
 
+- [[images-and-start|The images, the web app and the start of the install]] — Step B3 of phase 2: the server image, the static host tools, the licence file, serving the web app, and `observatory install` starts Observatory and prints the first setup code · done
+- [[setup-state|Where setup stands, and the session module]] — Step E1 of phase 2: `GET /api/v1/setup`, the modules `session` and `cookie`, migration 5, and the app's landing on the server's answer · done
 - [[setup-codes-and-claim|Setup codes and the claim routes]] — Steps C1 and C2 of phase 2: setup codes, the claim ticket, the admin commands, two routes of the API, and `/readyz` with the database · done
 - [[host-tool|The host tool: checks, questions and the install's files]] — Steps B1 and B2 of phase 2: the program `observatory` checks a server and writes an install's files; the start is B3 · done
 - [[app-shell|The app's shell: theme, wording, client, generated types and landing]] — Step F1 of phase 2: `app/` is no longer the starter; it lands on the screen that setup's state names · done
@@ -46,16 +50,23 @@
 - [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (accepted on 2026-11-28; was draft) · current
 - [[product-facts|Product facts (PRODUCT.md)]] — Pointer to PRODUCT.md, the confirmed product facts · current
 
-## Components (5)
+## Components (6)
 
-- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the containers it writes, and the seam for step B3 · active
-- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the proposed setup state, capabilities, and known gaps · active
-- [[observatory-server|observatory-server: the server]] — Command line with the admin commands, settings file, the API's routes and 13 error codes, setup codes and the claim ticket, readiness, logs, stopping, the database and audit modules · active
+- [[deploy|deploy: the build of the images, the host tools and the licence texts]] — The build file's stages and pins, what `deploy/build.sh` writes, how to install from it, the licence file and its limits, the install test · active
+- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the containers it writes, the start step by step, `status` and `setup-code` · active
+- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the server's setup state and the landings, capabilities, and known gaps · active
+- [[observatory-server|observatory-server: the server]] — Command line with the admin commands and the probes, settings file, the API's routes and 13 error codes, where setup stands, the web app, setup codes and the claim ticket, sessions and cookies, readiness, logs, stopping, the database and audit modules · active
 - [[database|The database: tables, rights, rules and roles]] — The twelve tables, the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed · active
 
-## Questions (58)
+## Questions (64)
 
+- [[licences-of-the-nsh-runtime|Who asks NSH for the licences of what its browser runtime holds, and what does the first release do until then?]] · open
+- [[server-image-pinned-by-the-host-tool|Should the host tool pin the server image it was built with, as it pins Caddy and PostgreSQL?]] · open
+- [[how-a-server-says-setup-is-finished|How does a later server say that setup is finished?]] · open
+- [[reading-the-setup-state-is-no-use-of-the-session|Should reading the setup state count as a use of the session?]] · open
+- [[local-trial-cookies-shared-across-ports|Should the local trial warn that other programs on localhost can read and overwrite its cookies?]] · open
+- [[install-proven-on-x86-64|When is the install proven on x86-64?]] · open
 - [[company-name-before-sign-in|Does a visitor who is not signed in see the company's name?]] · answered
 - [[text-spacing-in-nsh|How is WCAG 2.2's text spacing met, when NSH does not re-wrap text whose spacing a person widens?]] · open
 - [[claim-tickets-are-never-removed|Are old claim tickets ever removed, and should their number be limited?]] · open

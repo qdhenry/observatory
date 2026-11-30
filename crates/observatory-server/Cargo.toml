@@ -20,6 +20,9 @@ getrandom = { workspace = true }
 hmac = { workspace = true }
 libc = { workspace = true }
 serde = { workspace = true }
+# The probes read the server's JSON answers (`src/cli/probe.rs`), and the tests read the JSON
+# of answers and log lines. axum and sqlx use it already.
+serde_json = { workspace = true }
 sha2 = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
@@ -32,8 +35,6 @@ tracing-subscriber = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
-# The tests read the JSON of answers and log lines. The server itself writes JSON through axum.
-serde_json = { workspace = true }
 # `io-util` reads and writes a socket. `test-util` lets a test move the clock, so the test
 # of the 30-second limit does not wait 30 seconds.
 tokio = { workspace = true, features = ["io-util", "test-util"] }

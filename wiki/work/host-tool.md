@@ -52,6 +52,7 @@ related:
   - "[[server-route-to-the-internet]]"
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
+  - "[[images-and-start]]"
 tags:
   - install
   - host-tool

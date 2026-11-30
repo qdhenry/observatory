@@ -9,26 +9,29 @@
 // answer leads to another screen, so a retry or a fresh ask leaves the focus where it was.
 
 import { cleanup, computed, effect, lifecycle, signal, untracked, wakeCount, type JSX } from "nsh";
-import type { Client, Outcome, Problem } from "../api/client";
-import { landingFor, readSetupState, SETUP_STATE_PATH, type Landing, type SetupState } from "../api/setupState";
+import type { Client, Outcome } from "../api/client";
+import { landingFor, organisationFor, readSetupState, SETUP_STATE_PATH, type Landing, type SetupState } from "../api/setupState";
 import { words } from "../wording";
 import { SetupShell } from "./SetupShell";
 import {
   AccountScreen,
   describeProblem,
-  FinishedScreen,
   LoadingScreen,
   NextStepScreen,
   ProblemScreen,
   SetupCodeScreen,
   SignInScreen,
+  type SetupProblem,
 } from "./screens";
+
+/** A landing that opens a screen of its own: every landing but the one shown as a problem. */
+type ScreenLanding = Exclude<Landing, { readonly screen: "first-steps-missing" }>;
 
 /** What the page shows. */
 type View =
   | { readonly kind: "loading" }
-  | { readonly kind: "landing"; readonly landing: Landing; readonly organisation: string | null }
-  | { readonly kind: "problem"; readonly problem: Problem };
+  | { readonly kind: "landing"; readonly landing: ScreenLanding; readonly organisation: string | null }
+  | { readonly kind: "problem"; readonly problem: SetupProblem };
 
 /** Two views with one key are one screen: the screen stays, and only its words change. */
 function keyOf(view: View): string {
@@ -38,7 +41,12 @@ function keyOf(view: View): string {
 
 function viewOf(outcome: Exclude<Outcome<SetupState>, { kind: "cancelled" }>): View {
   if (outcome.kind !== "ok") return { kind: "problem", problem: outcome };
-  return { kind: "landing", landing: landingFor(outcome.value), organisation: outcome.value.organisation_name };
+  const landing = landingFor(outcome.value);
+  // An answer that cannot happen: the app shows it as a problem, with the answer's id.
+  if (landing.screen === "first-steps-missing") {
+    return { kind: "problem", problem: { kind: "first-steps-missing", requestId: outcome.requestId } };
+  }
+  return { kind: "landing", landing, organisation: organisationFor(outcome.value) };
 }
 
 export function SetupApp(props: { readonly client: Client }) {
@@ -105,7 +113,7 @@ function sameProblem(before: View, after: View): boolean {
 
 function screenFor(
   view: View,
-  problem: () => Problem | null,
+  problem: () => SetupProblem | null,
   trying: () => boolean,
   status: () => string,
   retry: () => void,
@@ -133,8 +141,6 @@ function screenFor(
           return <SignInScreen />;
         case "next-step":
           return <NextStepScreen step={view.landing.step} />;
-        case "finished":
-          return <FinishedScreen />;
       }
   }
 }

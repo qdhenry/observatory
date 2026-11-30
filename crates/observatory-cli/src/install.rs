@@ -1,4 +1,4 @@
-//! The install: the checks, the two questions, the files, and the seam for the start.
+//! The install: the checks, the two questions, the images, the files, and the start.
 //!
 //! [`install`] runs these steps in order, and stops at the first that fails:
 //!
@@ -11,12 +11,20 @@
 //!    agreement that the hostname appears in public certificate logs; a private address on this
 //!    server is a warning only. The company's own needs a certificate and a key that pass
 //!    [`crate::certificate::judge`]. `--local` asks nothing. Every route says, in one sentence,
-//!    that Docker downloads the Caddy and PostgreSQL images from Docker Hub: the automatic
-//!    route in its notice, the company's own after the certificate, and `--local` here.
-//! 3. **The files** ([`crate::layout`] says where and how): the passwords, the certificate and
+//!    whether the install downloads images (`download_notice`): the automatic route at the
+//!    end of its notice, the company's own after the certificate, and `--local` here.
+//! 3. **The images** ([`crate::start::images`]): the images file of `--images`, checked against
+//!    `SHA256SUMS` beside it and loaded into Docker; the server's image, which Docker must have;
+//!    and the pinned Caddy and PostgreSQL images. Without `--images` the install downloads each
+//!    pinned image by its digest, unless Docker has it already; with `--images` it downloads
+//!    nothing. Nothing is written before this step, so that a run again after a failure here is
+//!    the same command.
+//! 4. **The files** ([`crate::layout`] says where and how): the passwords, the certificate and
 //!    key, the settings, the https front's file, the container file, and `install.toml`, last.
-//! 4. **The start** ([`start`]): not built yet. It ends the install with exit status 3 and a
-//!    sentence that says so. Its documentation lists what step B3 of the plan must do there.
+//! 5. **The start** ([`crate::start::start`]): the database, its roles and its migrations, the
+//!    server and the front, and the first setup code, which the install prints with the address.
+//!    After a failure here the sentence says to run the same command again with
+//!    `--rewrite-files`, which keeps the passwords and the project.
 //!
 //! **An earlier install.** When the folder already holds the files of an install, the install
 //! refuses, so that it never replaces a working install by accident. With `--rewrite-files` it
@@ -46,6 +54,7 @@ use crate::layout::{
 };
 use crate::record::{self, Project};
 use crate::secrets::{DatabaseRole, Password};
+use crate::start;
 use crate::system::System;
 use crate::templates::{self, Answers, SERVER_USER, Site};
 use crate::terminal::Terminal;
@@ -102,6 +111,10 @@ pub struct Request {
     pub server_image: String,
     /// `--rewrite-files`: write the files of an earlier install again, and keep its passwords.
     pub rewrite_files: bool,
+    /// `--images`: a file of images that `docker load` reads, as `deploy/build.sh` writes it.
+    pub images: Option<PathBuf>,
+    /// `--accept-earlier-data`: go on with a new install while Docker holds the data of another.
+    pub accept_earlier_data: bool,
 }
 
 /// The answers to the two questions.
@@ -142,8 +155,7 @@ struct Earlier {
 ///
 /// # Errors
 ///
-/// Fails with the sentence of the first step that fails. Until the start is built, it also
-/// ends with [`crate::cli::Status::NotBuilt`] after the files are written.
+/// Fails with the sentence of the first step that fails.
 pub fn install(system: &dyn System, terminal: &mut dyn Terminal, request: &Request) -> Result<(), Failure> {
     let layout = Layout::new(&request.folder);
     let ports = match request.mode {
@@ -167,23 +179,28 @@ pub fn install(system: &dyn System, terminal: &mut dyn Terminal, request: &Reque
     };
     let ours = Ours::new(project.as_str(), layout.folder());
     checks::project(system, terminal, &ours, recorded)?;
+    if !recorded {
+        earlier_data(system, terminal, &project, request.accept_earlier_data)?;
+    }
     let ipv6 = checks::ports(system, terminal, ports, &ours)?;
 
+    let downloads = download_notice(request);
     let chosen = match &request.mode {
         // A trial asks nothing, so it says where the questions would be asked.
         Mode::Local { port } => {
-            terminal.say(&download_notice("machine"));
+            terminal.say(&downloads);
             Chosen::Local(*port)
         }
-        Mode::Server(given) => ask(system, terminal, given)?,
+        Mode::Server(given) => ask(system, terminal, given, &downloads)?,
     };
     let answers = Answers::new(chosen.site(ipv6), &project, &request.server_image, server_user);
     let supplied = match &chosen {
         Chosen::Own(_, supplied) => Some(supplied.as_ref()),
         _ => None,
     };
+    start::images(system, terminal, request.images.as_deref(), &request.server_image)?;
     write(system, terminal, &layout, &answers, supplied, &earlier.kept)?;
-    start(system, terminal, &layout, &answers)
+    start::start(system, terminal, &layout, &answers, request.rewrite_files)
 }
 
 /// The sentence for a random source that cannot be read.
@@ -231,6 +248,70 @@ fn earlier_install(terminal: &mut dyn Terminal, layout: &Layout, rewrite_files: 
     Ok(Earlier { kept, project: record.map(|record| record.project) })
 }
 
+/// The `docker volume ls` format that [`earlier_data`] reads: the Compose project of each volume.
+const PROJECT_OF_A_VOLUME: &str = "{{.Label \"com.docker.compose.project\"}}";
+
+/// For a new install: when Docker holds the volumes of another Observatory project, such as an
+/// earlier install whose folder is gone, says so in one sentence and asks whether to go on.
+/// `--accept-earlier-data` agrees beforehand. Nothing is written before the answer.
+fn earlier_data(
+    system: &dyn System,
+    terminal: &mut dyn Terminal,
+    project: &Project,
+    accepted: bool,
+) -> Result<(), Failure> {
+    let listed = system.docker(&[
+        "volume",
+        "ls",
+        "--filter",
+        "label=com.docker.compose.project",
+        "--format",
+        PROJECT_OF_A_VOLUME,
+    ]);
+    let Ok(ran) = listed.as_ref().map_err(|_| ()).and_then(|ran| if ran.succeeded { Ok(ran) } else { Err(()) }) else {
+        return Err(Failure::failed(
+            "Docker did not list its volumes; check that docker info works, then run the install again.",
+        ));
+    };
+    let mut others: Vec<&str> = ran
+        .stdout
+        .lines()
+        .map(str::trim)
+        .filter(|name| *name != project.as_str() && record::Project::parse(name).is_some())
+        .collect();
+    others.sort_unstable();
+    others.dedup();
+    let Some(first) = others.first() else { return Ok(()) };
+    let sudo = if system.user().is_root() { "sudo " } else { "" };
+    let notice = format!(
+        "Docker holds the data of an earlier install of Observatory that this folder did not make (the project {}): its database is still in the volume {first}_database, and {sudo}docker volume ls --filter label=com.docker.compose.project={first} shows its volumes; this install makes a new project beside it, and does not use that data.",
+        others.join(", ")
+    );
+    if accepted {
+        terminal.say(&format!("✓ Agreed with --accept-earlier-data: {notice}"));
+        return Ok(());
+    }
+    if !terminal.can_ask() {
+        return Err(Failure::usage(format!(
+            "Docker holds the data of an earlier install of Observatory (the project {}), and the install cannot ask whether to make a new one beside it, because its input is not a terminal; give --accept-earlier-data to go on.",
+            others.join(", ")
+        )));
+    }
+    terminal.say("");
+    terminal.say(&notice);
+    loop {
+        match answer(terminal, "Go on with a new install beside it? Type yes or no: ")?.to_ascii_lowercase().as_str() {
+            "yes" | "y" => return Ok(()),
+            "no" | "n" => {
+                return Err(Failure::failed(
+                    "The install stopped, and nothing was written; to use the earlier install's data, put back the folder that made it, whose install.toml names its project, and run the install there with --rewrite-files.",
+                ));
+            }
+            _ => {}
+        }
+    }
+}
+
 /// The sentence for a question that cannot be asked, which names the option that answers it.
 fn cannot_ask(option: &str, what: &str) -> Failure {
     Failure::usage(format!(
@@ -250,8 +331,9 @@ fn answer(terminal: &mut dyn Terminal, question: &str) -> Result<String, Failure
     }
 }
 
-/// Asks the two questions, or takes their answers from the options.
-fn ask(system: &dyn System, terminal: &mut dyn Terminal, given: &Given) -> Result<Chosen, Failure> {
+/// Asks the two questions, or takes their answers from the options. `downloads` is the sentence
+/// about the images ([`download_notice`]).
+fn ask(system: &dyn System, terminal: &mut dyn Terminal, given: &Given, downloads: &str) -> Result<Chosen, Failure> {
     let (hostname, addresses) = ask_hostname(system, terminal, given)?;
     loop {
         let route = match given.route {
@@ -265,8 +347,8 @@ fn ask(system: &dyn System, terminal: &mut dyn Terminal, given: &Given) -> Resul
             None => ask_route(terminal)?,
         };
         let chosen = match route {
-            Route::Automatic => ask_automatic(terminal, given, &hostname, &addresses)?,
-            Route::Own => ask_own(system, terminal, given, &hostname)?,
+            Route::Automatic => ask_automatic(terminal, given, &hostname, &addresses, downloads)?,
+            Route::Own => ask_own(system, terminal, given, &hostname, downloads)?,
         };
         if let Some(chosen) = chosen {
             return Ok(chosen);
@@ -322,24 +404,30 @@ fn ask_route(terminal: &mut dyn Terminal) -> Result<Route, Failure> {
     }
 }
 
-/// The sentence that every route says about the images: the one call outside the company's
-/// network that every route makes. `machine` is "server", or "machine" for a trial.
+/// The sentence that every route says about the images, which tells whether the install calls
+/// outside the company's network for them.
 ///
-/// It names the images of the front (Caddy) and the database (PostgreSQL) only. The server's
-/// image is not named: its default is built by this repository, and `--server-image` may name
-/// one from anywhere. True with images from a file and without: Docker downloads an image only
-/// when the machine does not have it yet.
-fn download_notice(machine: &str) -> String {
-    format!(
-        "Docker downloads the Caddy and PostgreSQL images from Docker Hub, over the internet, unless this {machine} has them already."
-    )
+/// Without `--images`, the install downloads each pinned image by its digest in step 3, unless
+/// Docker has it already ([`crate::start::images`]). The sentence names the images of the front
+/// (Caddy) and the database (PostgreSQL) only: the install never downloads the server's image,
+/// which Docker must have. With `--images`, the install downloads nothing: it stops when the file
+/// does not bring every image. A trial says "this machine", an install on a server "this server".
+fn download_notice(request: &Request) -> String {
+    let machine = if matches!(request.mode, Mode::Local { .. }) { "machine" } else { "server" };
+    if request.images.is_some() {
+        "The install downloads no image: the images file holds every image that it needs.".to_owned()
+    } else {
+        format!(
+            "The install downloads the pinned Caddy and PostgreSQL images from Docker Hub, over the internet, unless this {machine} has them already."
+        )
+    }
 }
 
-/// What the person agrees to with the automatic certificate.
-fn public_notice(hostname: &Hostname) -> String {
+/// What the person agrees to with the automatic certificate, and then the sentence about the
+/// images, `downloads`.
+fn public_notice(hostname: &Hostname, downloads: &str) -> String {
     format!(
-        "The automatic certificate comes from a public certificate authority, Let's Encrypt or ZeroSSL: the https front asks it over the internet for the certificate, and again every few weeks to renew it, and the hostname {hostname} then appears in public certificate logs, where anyone can read it. This is not the install's only call outside the company's network: {}",
-        download_notice("server")
+        "The automatic certificate comes from a public certificate authority, Let's Encrypt or ZeroSSL: the https front asks it over the internet for the certificate, and again every few weeks to renew it, and the hostname {hostname} then appears in public certificate logs, where anyone can read it. {downloads}"
     )
 }
 
@@ -350,6 +438,7 @@ fn ask_automatic(
     given: &Given,
     hostname: &Hostname,
     addresses: &[IpAddr],
+    downloads: &str,
 ) -> Result<Option<Chosen>, Failure> {
     match hostname::public_certificate_possible(hostname, addresses) {
         Ok(None) => {}
@@ -361,7 +450,7 @@ fn ask_automatic(
         }
     }
     if given.accept_public_logs {
-        terminal.say(&format!("✓ Agreed with --accept-public-logs: {}", public_notice(hostname)));
+        terminal.say(&format!("✓ Agreed with --accept-public-logs: {}", public_notice(hostname, downloads)));
         return Ok(Some(Chosen::Automatic(hostname.clone())));
     }
     if !terminal.can_ask() {
@@ -370,7 +459,7 @@ fn ask_automatic(
         )));
     }
     terminal.say("");
-    terminal.say(&public_notice(hostname));
+    terminal.say(&public_notice(hostname, downloads));
     loop {
         match answer(terminal, "Go on with the automatic certificate? Type yes or no: ")?.to_ascii_lowercase().as_str()
         {
@@ -395,10 +484,11 @@ fn ask_own(
     terminal: &mut dyn Terminal,
     given: &Given,
     hostname: &Hostname,
+    downloads: &str,
 ) -> Result<Option<Chosen>, Failure> {
     if let (Some(certificate_file), Some(key_file)) = (&given.certificate_file, &given.key_file) {
         let supplied = judged(system, certificate_file, key_file, hostname).map_err(Failure::failed)?;
-        return Ok(Some(own(terminal, hostname, supplied)));
+        return Ok(Some(own(terminal, hostname, supplied, downloads)));
     }
     if !terminal.can_ask() {
         return Err(cannot_ask("--certificate-file and --key-file", "the certificate and its key"));
@@ -410,7 +500,7 @@ fn ask_own(
             answer(terminal, "Certificate file (the certificate first, then the certificates that issued it): ")?;
         let key_file = answer(terminal, "Key file (without a passphrase): ")?;
         match judged(system, Path::new(&certificate_file), Path::new(&key_file), hostname) {
-            Ok(supplied) => return Ok(Some(own(terminal, hostname, supplied))),
+            Ok(supplied) => return Ok(Some(own(terminal, hostname, supplied, downloads))),
             Err(sentence) => terminal.say(&format!("✗ {sentence}")),
         }
     }
@@ -428,9 +518,9 @@ fn judged(
     certificate::judge((certificate_file, &certificate_text), (key_file, &key_text), hostname, system.now())
 }
 
-/// Says what was found in a certificate that passed, with its warnings, and names the authority
-/// that every device must trust.
-fn own(terminal: &mut dyn Terminal, hostname: &Hostname, supplied: Supplied) -> Chosen {
+/// Says what was found in a certificate that passed, with its warnings, names the authority that
+/// every device must trust, and then says `downloads`, the sentence about the images.
+fn own(terminal: &mut dyn Terminal, hostname: &Hostname, supplied: Supplied, downloads: &str) -> Chosen {
     let covered_by =
         if supplied.covered_by == hostname.as_str() { String::new() } else { format!(" (as {})", supplied.covered_by) };
     terminal.say(&format!(
@@ -446,7 +536,7 @@ fn own(terminal: &mut dyn Terminal, hostname: &Hostname, supplied: Supplied) -> 
             on_one_line(authority)
         ));
     }
-    terminal.say(&download_notice("server"));
+    terminal.say(downloads);
     Chosen::Own(hostname.clone(), Box::new(supplied))
 }
 
@@ -573,54 +663,6 @@ fn write_certificate(
         terminal.say("✓ Removed the copies of the company's certificate and key that the earlier install used");
     }
     Ok(())
-}
-
-/// Starts the install: **not built yet** (step B3 of the plan).
-///
-/// Step B3 replaces this body. What it must do, in this order:
-///
-/// 1. Load the images when `--images` names a file; else Docker downloads the front's and the
-///    database's from Docker Hub, which every route has already said (`download_notice`).
-/// 2. Recreate every container after `--rewrite-files`, not only start them: each file reaches
-///    its container as a bind mount of its inode, and writing a file again makes a new inode, so
-///    a running container keeps the old file until it is made again
-///    (`docker compose --file <folder>/compose.yaml up --detach --force-recreate`).
-/// 3. Wait until the database is healthy before the first command of the server: `admin prepare`
-///    connects once and does not retry. `docker compose up --wait` waits for its health check.
-/// 4. Prepare and migrate the database in the one-off container `admin`, which holds the
-///    superuser's and the owner's passwords that the running server never gets. The image's
-///    entrypoint is the program `observatory-server`, so the arguments follow the service:
-///    `docker compose --file <folder>/compose.yaml run --rm admin admin prepare --config
-///    /etc/observatory/settings.toml --superuser-password-file
-///    /run/secrets/database_superuser_password --owner-password-file
-///    /run/secrets/database_owner_password`, then `... run --rm admin admin migrate --config
-///    /etc/observatory/settings.toml --owner-password-file /run/secrets/database_owner_password`.
-///    `prepare` takes the application role's password from the settings' `password_file`.
-/// 5. Wait until the server's `/readyz` answers 200: it needs the database and exactly the
-///    program's migrations, so the server starts answering only after step 4. A health check of
-///    the server, which needs a probe in its image, must allow more than 5 seconds.
-/// 6. Make the first setup code in a one-off container of the service `server`, which holds the
-///    application role's password alone, as `admin setup-code` needs no other:
-///    `docker compose --file <folder>/compose.yaml run --rm --no-deps server admin setup-code
-///    --config /etc/observatory/settings.toml`. It prints the code alone, as `XXXX-XXXX`. Then
-///    print the address and the code in the prototype's words.
-///
-/// Until then the install ends here, after its files.
-///
-/// # Errors
-///
-/// Always, until B3: [`crate::cli::Status::NotBuilt`].
-pub fn start(
-    _system: &dyn System,
-    _terminal: &mut dyn Terminal,
-    layout: &Layout,
-    answers: &Answers<'_>,
-) -> Result<(), Failure> {
-    Err(Failure::not_built(format!(
-        "Starting Observatory is not built yet, so the install stops here: its files for {} are ready in {}.",
-        answers.site.address(),
-        Quoted(layout.folder())
-    )))
 }
 
 #[cfg(test)]

@@ -31,6 +31,9 @@ related:
   - "[[docker-variants-the-install-supports]]"
   - "[[server-route-to-the-internet]]"
   - "[[database]]"
+  - "[[images-and-start]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
 tags:
   - install
   - host-tool

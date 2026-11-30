@@ -135,6 +135,10 @@ pub async fn run(settings: &Settings, database: Option<&Login>) -> Result<(), Se
             AppState::new(readiness.clone(), pool, settings.server.public_address.clone())
         },
     );
+    let state = match &settings.server.web_app {
+        Some(folder) => state.with_web_app(folder),
+        None => state,
+    };
     serve(listener, router(state), readiness, stop, SHUTDOWN_GRACE).await.map_err(ServeError::Serve)
 }
 

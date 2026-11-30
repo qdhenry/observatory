@@ -4,6 +4,7 @@
 //! [server]
 //! listen = "0.0.0.0:8080"                              # required: the IP address and the port to listen on
 //! public_address = "https://observatory.example.com"   # required: the address people open in the browser
+//! web_app = "/usr/share/observatory/web-app"           # optional: the folder of the web app that the server serves
 //!
 //! [log]
 //! level = "info"            # optional: error, warn, info, debug or trace. Default: info
@@ -86,6 +87,9 @@ const PUBLIC_ADDRESS_EXAMPLE: &str = "\"https://observatory.example.com\"";
 /// An example of the value of `password_file`, used in the error sentences.
 const PASSWORD_FILE_EXAMPLE: &str = "\"/run/secrets/observatory_app_password\"";
 
+/// An example of the value of `web_app`, used in the error sentences.
+const WEB_APP_EXAMPLE: &str = "\"/usr/share/observatory/web-app\"";
+
 /// The most characters of a host name, here and in DNS.
 const LONGEST_HOST: usize = 253;
 
@@ -128,7 +132,17 @@ pub struct ServerSettings {
     pub listen: SocketAddr,
     /// The address that people open in the browser, which the https front answers.
     pub public_address: PublicAddress,
+    /// The whole path of the folder of the packaged web app, which the server serves at the root
+    /// of its address ([`crate::http`]). The server's image holds it at [`WEB_APP_IN_IMAGE`].
+    /// Without it the server serves the API and its health addresses alone, as `serve --local`
+    /// does.
+    #[serde(default, deserialize_with = "web_app_folder")]
+    pub web_app: Option<PathBuf>,
 }
+
+/// Where the server's image holds the packaged web app (`deploy/Dockerfile`), and so the value of
+/// `web_app` in the settings that an install writes.
+pub const WEB_APP_IN_IMAGE: &str = "/usr/share/observatory/web-app";
 
 /// The `[database]` table: where PostgreSQL is, and the file with the application role's password.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -419,6 +433,21 @@ fn database_name<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DatabaseN
     DatabaseName::new(&name).map_err(|error| de::Error::custom(format_args!("\"{}\": {error}", on_one_line(&name))))
 }
 
+/// Reads `web_app` of `[server]`: the whole path of a folder. Whether the folder is there, and
+/// holds the web app, is checked when `serve` starts.
+fn web_app_folder<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<PathBuf>, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    let path = PathBuf::from(&text);
+    if path.is_absolute() {
+        Ok(Some(path))
+    } else {
+        Err(de::Error::custom(format_args!(
+            "{} is not the whole path of a folder; write the whole path of the web app's folder, such as {WEB_APP_EXAMPLE}",
+            shown(&text)
+        )))
+    }
+}
+
 /// Reads `password_file` of `[database]`: a whole path.
 ///
 /// No sentence shows the value, of any type: a password typed here by mistake would be shown.
@@ -596,6 +625,7 @@ impl Settings {
             server: ServerSettings {
                 listen: SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
                 public_address: PublicAddress::local(port),
+                web_app: None,
             },
             log: LogSettings::default(),
             database: None,
@@ -685,7 +715,7 @@ fn in_the_words_of_the_file(message: &str) -> String {
 }
 
 /// When the fault at the byte `at` is in the value of a key whose value is text in quotes
-/// (`listen`, `public_address`, `level`, `host`, `name` or `password_file`), and that value does
+/// (`listen`, `public_address`, `web_app`, `level`, `host`, `name` or `password_file`), and that value does
 /// not start with a quote: where the value starts, and what to write in its place.
 ///
 /// The likeliest mistake in the file is `listen = 0.0.0.0:8080`. The TOML reader takes the
@@ -719,6 +749,7 @@ fn value_without_quotes(text: &str, at: usize) -> Option<(usize, String)> {
         "host" => "\"database\"",
         "name" => "\"observatory\"",
         "password_file" => PASSWORD_FILE_EXAMPLE,
+        "web_app" => WEB_APP_EXAMPLE,
         _ => return None,
     };
     let what_to_write = format!("the value of `{key}` needs quotes around it; write the value like {example}");

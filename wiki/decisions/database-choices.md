@@ -38,6 +38,8 @@ related:
   - "[[audit-log-choices]]"
   - "[[when-the-audit-chain-is-sealed]]"
   - "[[claim-choices]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
 tags:
   - database
   - gate

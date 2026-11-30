@@ -11,12 +11,17 @@ sources:
   - app/api/client.ts
   - app/App.tsx
   - README.md
+  - crates/observatory-server/src/http/site.rs
+  - scripts/test-install.sh
 related:
   - "[[install-and-claim]]"
   - "[[app]]"
   - "[[app-shell]]"
   - "[[app-shell-choices]]"
   - "[[observatory-server]]"
+  - "[[images-and-start]]"
+  - "[[deploy]]"
+  - "[[observatory-cli]]"
 tags:
   - app
   - nsh
@@ -37,3 +42,7 @@ In an install this does not arise: the server will serve the app at its root, on
 The server checks `Host` and `Origin` against its `public_address` ([[observatory-server]]), so the proxy's address must be the address in the server's settings, such as `http://localhost:<port>`.
 
 ## Answer
+
+Partly settled by step B3 on 2026-11-29 ([[images-and-start]]): the server now serves the packaged app at its root, on the API's own origin, so an install gives both on one origin with no proxy. `observatory install --local --dir <folder> --images target/deploy/observatory-images-<version>-<arch>.tar`, after `deploy/build.sh`, shows the app against a real server ([[deploy]], [[observatory-cli]]). On 2026-11-29 a fresh local install landed on step 1, and after the printed code on step 2. That meets the need of steps F2 to F4 to see their screens against a real server.
+
+What it does not give: hot reload. The image holds the app as it was when it was built, so each change needs `deploy/build.sh` and `install --rewrite-files` again, which takes minutes. A proxy in front of `nsh run app --target web` and `observatory-server` is still the only way to work on the app against a real server with hot reload. Whether to commit one stays open for Q; nothing in phase 2 needs it now.

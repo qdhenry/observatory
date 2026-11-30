@@ -2,7 +2,8 @@
 //!
 //! Features are added by the steps of the plan in `wiki/plans/install-and-claim.md`. Today the
 //! server has the first step of setup: the setup code that claims a fresh install, and the claim
-//! ticket that a correct code gives (steps C1 and C2).
+//! ticket that a correct code gives (steps C1 and C2). It tells a browser where setup stands, and
+//! has the reading side of sessions, which steps D1 and D2 start (step E1).
 //!
 //! The program `observatory-server serve` reads its settings, listens for HTTP requests,
 //! answers two health addresses and the first routes of the API, writes its logs as JSON lines
@@ -16,7 +17,8 @@
 //! | [`settings`] | The settings file. |
 //! | [`db`] | The database: its two roles, its preparation, its migrations and the server's connections. |
 //! | [`audit`] | The audit log: the one function that records an event, the ways to read events back, and the check that its table is as migrated. |
-//! | [`setup`] | Setup codes and claim tickets: making a code, trying one, and the limits on wrong tries. |
+//! | [`setup`] | Setup codes and claim tickets: making a code, trying one, and the limit of 30 wrong tries of a code. Where setup stands for a browser. |
+//! | [`session`] | Sessions: the token and the cookie of a browser that is signed in, starting a session, and finding one that has not ended. |
 //! | [`api`] | The JSON shapes of the API's requests and answers, from which the app's types are made. |
 //! | [`http`] | The routes, the layers around them and the request id. |
 //! | [`error`] | The one error type of the HTTP API and the body of an error answer. |
@@ -34,12 +36,14 @@ compile_error!("observatory-server builds for Linux and macOS only: it stops on 
 pub mod api;
 pub mod audit;
 pub mod cli;
+mod cookie;
 pub mod db;
 pub mod error;
 mod files;
 pub mod http;
 pub mod logging;
 pub mod server;
+pub mod session;
 pub mod settings;
 pub mod setup;
 

@@ -13,6 +13,9 @@ sources:
   - https://opensource.org/license/bsd-3-clause
   - https://github.com/EmbarkStudios/cargo-about
   - THIRD-PARTY-NOTICES.md
+  - deploy/Dockerfile
+  - deploy/about.toml
+  - scripts/check_licence_texts.py
 related:
   - "[[install-and-claim]]"
   - "[[licence-check-in-the-gate]]"
@@ -20,6 +23,10 @@ related:
   - "[[dependency-licences-and-advisories]]"
   - "[[app]]"
   - "[[open-font-licence-for-fonts]]"
+  - "[[images-and-start]]"
+  - "[[deploy]]"
+  - "[[licences-of-the-nsh-runtime]]"
+  - "[[images-and-start-choices]]"
 tags:
   - licence
   - dependencies
@@ -58,3 +65,15 @@ Step B3 of [[install-and-claim]] carries the work: one file with every dependenc
 
 
 Found in step F1 on 2026-11-29 ([[app]]): what ships is more than Rust crates. The image will hold the packaged web app, with the fonts DM Sans and DM Mono under the SIL Open Font License ([[open-font-licence-for-fonts]]; their `OFL.txt` files are in `app/assets/fonts/`) and NSH's runtime. The file of B3 must cover those too. The gate's licence check reads Rust crates only, so it does not see them.
+
+Built in step B3 on 2026-11-29 ([[images-and-start]], [[deploy]]). The build writes `THIRD-PARTY-LICENCES.txt` into the image, at `/usr/share/observatory/`, and beside the host tools in `target/deploy/`. It holds:
+
+| Part | Source |
+| --- | --- |
+| The crates compiled into the server and the host tool, for x86-64 and arm64 | `cargo-about` 0.9.3, checked against `cargo tree` lists of what is compiled |
+| Rust's standard library | The pinned toolchain's notices, as text |
+| musl | Its `COPYRIGHT`, v1.2.5 |
+| DM Sans and DM Mono | Their SIL Open Font License texts ([[open-font-licence-for-fonts]]) |
+| NSH | Its licence, and its list of the JavaScript packages in its browser runtime |
+
+The build fails when a compiled crate has no entry, or when a required licence text is missing. **Its limits**, which its first lines state: it does not cover the Rust crates compiled into NSH's browser runtime (`nsh.<digest>.wasm`), nor the origin and licence of `nsh-syntaxes.<digest>.bin` and `nsh-math.<digest>.bin`, because NSH publishes neither ([[licences-of-the-nsh-runtime]]); nor the files of the server image's base, whose notices the image carries in `/usr/share/doc/`. A new MPL-2.0 crate needs its entry in `deploy/about.toml` as well as in `deny.toml`.

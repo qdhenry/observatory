@@ -7,6 +7,8 @@
 //! claim ticket for 30 minutes ([`ticket`]). The code is not used up: step D1 uses it, in the
 //! transaction that makes the first account.
 //!
+//! [`state`] tells a browser where setup stands, for `GET /api/v1/setup` (step E1).
+//!
 //! # A try
 //!
 //! [`try_code`] answers a try in this order. Each refusal is a [`Refusal`], and the API turns each
@@ -89,6 +91,7 @@
 //! values. None of these functions writes a log line.
 
 pub mod code;
+pub mod state;
 pub mod ticket;
 
 use std::sync::Arc;
@@ -230,19 +233,30 @@ impl From<DbError> for ReplaceError {
     }
 }
 
+/// The condition "the install is claimed", as SQL: a setup code was used, or the organisation
+/// exists. [`is_claimed`] and the one statement of [`state`] share it.
+macro_rules! claimed {
+    () => {
+        "(EXISTS (SELECT FROM setup_code WHERE used_at IS NOT NULL) OR EXISTS (SELECT FROM organisation))"
+    };
+}
+pub(crate) use claimed;
+
 /// Whether the install is claimed: a setup code was used, or the organisation exists. Step D1
 /// does both in one transaction; either one alone means a claim, so a second one is refused.
+///
+/// It is the one answer to "is the install claimed": `GET /api/v1/status` asks it, and so do the
+/// try of a code and `admin setup-code`. `GET /api/v1/setup` asks the same condition inside its one
+/// statement ([`state`]).
 ///
 /// # Errors
 ///
 /// Fails when the statement fails.
 pub async fn is_claimed<'c>(executor: impl PgExecutor<'c>) -> Result<bool, DbError> {
-    sqlx::query_scalar(
-        "SELECT EXISTS (SELECT FROM setup_code WHERE used_at IS NOT NULL) OR EXISTS (SELECT FROM organisation)",
-    )
-    .fetch_one(executor)
-    .await
-    .map_err(failed("tell whether the install is claimed"))
+    sqlx::query_scalar(concat!("SELECT ", claimed!()))
+        .fetch_one(executor)
+        .await
+        .map_err(failed("tell whether the install is claimed"))
 }
 
 /// A correct code: the ticket that it gave.

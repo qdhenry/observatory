@@ -15,6 +15,9 @@ related:
   - "[[licence-texts-in-what-we-ship]]"
   - "[[observatory-cli]]"
   - "[[onboarding-flow]]"
+  - "[[deploy]]"
+  - "[[licences-of-the-nsh-runtime]]"
+  - "[[server-image-pinned-by-the-host-tool]]"
 tags:
   - intent
 ---

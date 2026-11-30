@@ -19,6 +19,8 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
+use zeroize::Zeroize;
+
 /// How long a call of Docker may take. `docker version` answers in well under a second; a
 /// daemon that is still starting can take some seconds.
 pub const DOCKER_LIMIT: Duration = Duration::from_secs(30);
@@ -29,6 +31,15 @@ const CONNECT_LIMIT: Duration = Duration::from_secs(1);
 
 /// The most bytes of Docker's output that the tool reads from each stream.
 const MOST_OUTPUT: u64 = 1024 * 1024;
+
+/// The variables of Docker Compose that the tool never passes on to `docker`.
+///
+/// Each would change what a call of the install means: another project than the install's own,
+/// another container file, more services than the call names (`COMPOSE_PROFILES=admin` would
+/// start the one-off `admin` with every `up`), or variables from another file. The tool names
+/// the project and the file on every call, and wants nothing else.
+pub const COMPOSE_VARIABLES: [&str; 5] =
+    ["COMPOSE_PROJECT_NAME", "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES", "COMPOSE_PROJECT_DIRECTORY"];
 
 /// A user of the system, and that user's group, as numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,9 +147,23 @@ pub trait System {
     ///
     /// # Errors
     ///
+    /// As [`System::docker_within`].
+    fn docker(&self, arguments: &[&str]) -> Result<Ran, RunError> {
+        self.docker_within(arguments, DOCKER_LIMIT)
+    }
+
+    /// Runs `docker` with these arguments, for at most `limit`, and gives back what it wrote, or
+    /// why it could not run. The start uses it for the calls that take minutes: loading the
+    /// images, and starting the containers, which can download them first.
+    ///
+    /// The program does not get the variables of Docker Compose that would choose another
+    /// project, another file or more services than the call names ([`COMPOSE_VARIABLES`]).
+    ///
+    /// # Errors
+    ///
     /// [`RunError::NotFound`] when there is no `docker` program, [`RunError::TimedOut`] when it
     /// did not end within the limit, and [`RunError::Io`] for any other failure of the system.
-    fn docker(&self, arguments: &[&str]) -> Result<Ran, RunError>;
+    fn docker_within(&self, arguments: &[&str], limit: Duration) -> Result<Ran, RunError>;
 
     /// Whether something listens on this TCP address of the machine.
     fn port(&self, address: SocketAddr) -> PortState;
@@ -158,6 +183,9 @@ pub trait System {
 
     /// The name of the account on this machine that has the user id `uid`, if one has it.
     fn account(&self, uid: u32) -> Option<String>;
+
+    /// Whether root owns `folder`. A folder that cannot be read is not root's.
+    fn root_owns(&self, folder: &Path) -> bool;
 
     /// Gives the open file to this user and group. Only root may do this.
     ///
@@ -187,8 +215,8 @@ impl System for Host {
         UserIds::new(rustix::process::geteuid().as_raw(), rustix::process::getegid().as_raw())
     }
 
-    fn docker(&self, arguments: &[&str]) -> Result<Ran, RunError> {
-        run_limited("docker", arguments, DOCKER_LIMIT)
+    fn docker_within(&self, arguments: &[&str], limit: Duration) -> Result<Ran, RunError> {
+        run_limited("docker", arguments, limit)
     }
 
     fn port(&self, address: SocketAddr) -> PortState {
@@ -213,6 +241,11 @@ impl System for Host {
         fs::read_to_string("/etc/passwd").ok().and_then(|accounts| account_in(&accounts, uid))
     }
 
+    fn root_owns(&self, folder: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        fs::metadata(folder).is_ok_and(|metadata| metadata.uid() == 0)
+    }
+
     fn give(&self, file: &File, owner: UserIds) -> io::Result<()> {
         unix_fs::fchown(file, Some(owner.uid), Some(owner.gid))
     }
@@ -226,18 +259,18 @@ impl System for Host {
     }
 }
 
-/// Runs `program` with `arguments`, its input closed, and waits for it for at most `limit`.
+/// Runs `program` with `arguments`, its input closed and without [`COMPOSE_VARIABLES`], and
+/// waits for it for at most `limit`.
 ///
 /// One thread reads each output stream, so the program never blocks on a full pipe. A program
 /// still running at the limit is killed.
 fn run_limited(program: &str, arguments: &[&str], limit: Duration) -> Result<Ran, RunError> {
-    let mut child = Command::new(program)
-        .args(arguments)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(
+    let mut command = Command::new(program);
+    for variable in COMPOSE_VARIABLES {
+        command.env_remove(variable);
+    }
+    let mut child =
+        command.args(arguments).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(
             |error| if error.kind() == io::ErrorKind::NotFound { RunError::NotFound } else { RunError::Io(error) },
         )?;
     let stdout = child.stdout.take().map(read_all);
@@ -262,7 +295,14 @@ fn read_all<R: Read + Send + 'static>(stream: R) -> thread::JoinHandle<io::Resul
     thread::spawn(move || {
         let mut bytes = Vec::new();
         stream.take(MOST_OUTPUT).read_to_end(&mut bytes)?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        // Text that is UTF-8 keeps its bytes, and leaves no copy behind; other text is copied,
+        // and its bytes are wiped. The output can hold a setup code.
+        Ok(String::from_utf8(bytes).unwrap_or_else(|error| {
+            let mut bytes = error.into_bytes();
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            bytes.zeroize();
+            text
+        }))
     })
 }
 

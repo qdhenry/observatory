@@ -17,6 +17,7 @@ related:
   - "[[claim-choices]]"
   - "[[observatory-server]]"
   - "[[database]]"
+  - "[[setup-state]]"
 tags:
   - server
   - database

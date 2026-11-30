@@ -58,6 +58,8 @@ related:
   - "[[product-facts]]"
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
+  - "[[images-and-start]]"
+  - "[[setup-state]]"
 tags:
   - app
   - nsh

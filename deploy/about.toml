@@ -1,0 +1,38 @@
+# The settings of cargo-about, which collects the licence texts of the crates compiled into
+# observatory-server and observatory (deploy/Dockerfile, stage crate-licences).
+#
+# `accepted` is exactly the list in `allow` of deny.toml, in the order in which cargo-about
+# chooses a licence for a crate that offers more than one ("MIT OR Apache-2.0" takes MIT). The
+# self-test of scripts/check_licence_texts.py fails when the two lists differ. Only Q widens the
+# list, in deny.toml; change this file with it.
+#
+# An MPL-2.0 crate is allowed one crate at a time, as in `exceptions` of deny.toml. Each such
+# exception gets a table of its own here, which the self-test also holds to deny.toml:
+#
+#     [name]
+#     accepted = ["MPL-2.0"]
+#
+# deny.toml has no exception yet, so neither has this file.
+
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+]
+
+# The two targets of the programs (deploy/Dockerfile, stage programs). A crate that only another
+# platform compiles is left out.
+targets = [
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+]
+
+# A build script and its crates run while the programs are compiled, and are not part of them.
+ignore-build-dependencies = true
+# The tests' crates are not part of the programs either.
+ignore-dev-dependencies = true

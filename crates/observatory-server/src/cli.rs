@@ -6,6 +6,8 @@
 //! observatory-server admin prepare --config <PATH> --superuser-password-file <PATH> --owner-password-file <PATH> [--superuser <NAME>]
 //! observatory-server admin migrate --config <PATH> --owner-password-file <PATH>
 //! observatory-server admin setup-code --config <PATH>
+//! observatory-server healthcheck --config <PATH>
+//! observatory-server status --config <PATH>
 //! observatory-server --version
 //! ```
 //!
@@ -35,18 +37,27 @@
 //! newer program migrated the database, it says that this program is the older one. The superuser's and the owner's passwords are in no setting, so
 //! `serve` never holds them. No admin command writes a log line.
 //!
+//! # The probes
+//!
+//! `healthcheck` and `status` ask the running server at the address of its settings file, on the
+//! machine itself, with one `GET` each: `/readyz`, and `/api/v1/status` with the `Host` of
+//! `public_address`. The container's health check runs `healthcheck`, which prints `ready` and
+//! ends with status 0 when the server is ready. The host tool runs `status` inside the running
+//! container, and it prints `claimed` or `not claimed`. Neither reads a password file or writes a
+//! log line. `src/cli/probe.rs` has the details.
+//!
 //! # Exit status
 //!
 //! | Status | Meaning |
 //! |---|---|
 //! | 0 | The server stopped after SIGTERM or Ctrl-C, or an admin command did its work. Also after `--help` and `--version`. |
 //! | 2 | The command line is wrong, or the settings file or a password file cannot be used. |
-//! | 1 | Anything else, for example the port is in use, the system gives the server too few files or threads to start, the database cannot be reached, the install is claimed and `setup-code` refuses, or the database's migrations are not this program's. |
+//! | 1 | Anything else, for example the port is in use, the system gives the server too few files or threads to start, the database cannot be reached, the install is claimed and `setup-code` refuses, the database's migrations are not this program's, or a probe finds the server not ready or not answering. |
 //!
 //! Every failure is one sentence on standard error, after `error: `, that says what to do.
 //! For a wrong command line the sentence is clap's, followed by the usage. Standard output
-//! carries only the log lines, the texts of `--help` and `--version`, and the code that
-//! `admin setup-code` prints.
+//! carries only the log lines, the texts of `--help` and `--version`, the code that
+//! `admin setup-code` prints, and the one line of a probe.
 //!
 //! # What the start needs from the system
 //!
@@ -74,6 +85,7 @@ use std::thread;
 use std::time::Duration;
 
 mod admin;
+mod probe;
 
 use clap::{Args, Parser, Subcommand};
 use tokio::runtime::{Builder, Runtime};
@@ -125,6 +137,10 @@ enum Command {
     /// Work on the database of an install, then end. An install runs these inside the server's container.
     #[command(subcommand)]
     Admin(admin::Admin),
+    /// Ask the running server at the address of its settings whether it is ready, and end with status 0 when it is. The container's health check runs it.
+    Healthcheck(probe::ProbeArgs),
+    /// Ask the running server at the address of its settings whether the install is claimed, and print "claimed" or "not claimed".
+    Status(probe::ProbeArgs),
 }
 
 /// The options of `serve`.
@@ -260,6 +276,8 @@ where
     match Cli::try_parse_from(arguments) {
         Ok(Cli { command: Command::Serve(arguments) }) => serve(&arguments),
         Ok(Cli { command: Command::Admin(command) }) => admin::run(&command),
+        Ok(Cli { command: Command::Healthcheck(arguments) }) => probe::healthcheck(&arguments),
+        Ok(Cli { command: Command::Status(arguments) }) => probe::status(&arguments),
         Err(refusal) => print_refusal(&refusal),
     }
 }
@@ -411,6 +429,11 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
         Ok(settings) => settings,
         Err(error) => return fail(USAGE, &error.to_string()),
     };
+    if let (Some(folder), Source::File(path)) = (&settings.server.web_app, source)
+        && let Err(sentence) = check_web_app(folder, path)
+    {
+        return fail(USAGE, &sentence);
+    }
     // A settings file always has `[database]`; `--local` has none. The password is read once, here.
     let database = match (&settings.database, source) {
         (Some(database), Source::File(path)) => match app_login(database, path) {
@@ -446,6 +469,20 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
     }
 }
 
+/// Checks that `folder`, the web app's folder from the settings file at `settings`, holds the
+/// page `index.html`, so that a wrong path stops the start with a sentence and not every visitor
+/// with `not_found`.
+fn check_web_app(folder: &Path, settings: &Path) -> Result<(), String> {
+    if folder.join("index.html").is_file() {
+        return Ok(());
+    }
+    Err(format!(
+        "The web app's folder {} holds no index.html; set web_app in [server] of the settings file {} to the folder that nsh package app --target web wrote.",
+        Quoted(folder),
+        Quoted(settings)
+    ))
+}
+
 /// The `settings loaded` line at the level `debug`. The settings hold no secret, so they may be
 /// logged; the line shows which values are in use. The database is `none` for `serve --local`.
 fn log_settings(settings: &Settings) {
@@ -453,9 +490,12 @@ fn log_settings(settings: &Settings) {
         || "none".to_owned(),
         |database| format!("{}:{}/{}", database.host, database.port, database.name.as_str()),
     );
+    let web_app =
+        settings.server.web_app.as_ref().map_or_else(|| "none".to_owned(), |folder| folder.display().to_string());
     debug!(
         listen = %settings.server.listen,
         public_address = %settings.server.public_address,
+        web_app,
         database,
         log_level = settings.log.level.name(),
         "settings loaded"

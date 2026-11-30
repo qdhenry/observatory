@@ -34,6 +34,9 @@ related:
   - "[[database-choices]]"
   - "[[claim-tickets-are-never-removed]]"
   - "[[company-name-before-sign-in]]"
+  - "[[setup-state]]"
+  - "[[images-and-start-choices]]"
+  - "[[setup-state-choices]]"
 tags:
   - server
   - setup

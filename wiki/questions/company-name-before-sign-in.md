@@ -11,6 +11,7 @@ sources:
   - app/api/setupState.ts
   - app/setup/SetupShell.tsx
   - docs/prototype/Setup.dc.html
+  - crates/observatory-server/src/setup/state.rs
 related:
   - "[[install-and-claim]]"
   - "[[app]]"
@@ -18,6 +19,8 @@ related:
   - "[[app-shell-choices]]"
   - "[[claim-choices]]"
   - "[[observatory-server]]"
+  - "[[setup-state]]"
+  - "[[setup-state-choices]]"
 tags:
   - app
   - privacy
@@ -47,3 +50,5 @@ The address of an install usually names the company already, and the https front
 ## Answer
 
 Q answered on 2026-11-29, before step E1 started: no. A visitor who is not signed in does not see the company's name, and neither does a browser that holds only a claim ticket. The answer of `GET /api/v1/setup` gives the name to a signed-in browser only. Until then the header reads without it, and the sign-in page does not show it. This differs from the prototype, which shows the name from step 1.
+
+Built in step E1 on 2026-11-29 ([[setup-state]]). The one statement of `GET /api/v1/setup` gives `organisation_name` only when the browser is signed in (`CASE WHEN signed_in`), and `null` to every other browser, also once the name is saved. The app shows the name only when the answer says claimed and signed in, so a fault of one side alone does not show it to a stranger. Tests on both sides prove it. Choice 6 of [[setup-state-choices]] records it as Q's decision.

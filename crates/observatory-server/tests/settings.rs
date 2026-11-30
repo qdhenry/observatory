@@ -215,6 +215,26 @@ fn a_refused_value_that_may_hold_a_password_is_not_shown() {
 }
 
 #[test]
+fn the_web_app_is_a_whole_path_and_may_be_left_out() {
+    assert_eq!(load("web-app-none.toml", MINIMAL).server.web_app, None);
+    let with_web_app = |value: &str| {
+        format!(
+            "[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = \"https://observatory.example.com\"\nweb_app = {value}\n{DATABASE}"
+        )
+    };
+    let image = load("web-app-image.toml", &with_web_app("\"/usr/share/observatory/web-app\""));
+    assert_eq!(image.server.web_app.as_deref(), Some(Path::new(observatory_server::settings::WEB_APP_IN_IMAGE)));
+    assert_eq!(
+        mistake("web-app-relative.toml", &with_web_app("\"web-app\"")),
+        "line 4, column 11: \"web-app\" is not the whole path of a folder; write the whole path of the web app's folder, such as \"/usr/share/observatory/web-app\"."
+    );
+    assert_eq!(
+        mistake("web-app-unquoted.toml", &with_web_app("/srv/web-app")),
+        "line 4, column 11: the value of `web_app` needs quotes around it; write the value like \"/usr/share/observatory/web-app\"."
+    );
+}
+
+#[test]
 fn the_public_address_of_the_file_is_https_or_http_localhost() {
     let with_address =
         |value: &str| format!("[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = \"{value}\"\n{DATABASE}");
@@ -369,7 +389,7 @@ fn a_file_over_the_size_limit_is_refused_and_one_at_the_limit_is_read() {
 fn an_unknown_key_is_refused_with_its_place_and_the_keys_that_exist() {
     assert_eq!(
         refusal("unknown-key.toml", "[server]\nlisten = \"127.0.0.1:9000\"\nprot = 8080\n"),
-        "The settings file FILE has a mistake at line 3, column 1: unknown key `prot`, expected `listen` or `public_address`."
+        "The settings file FILE has a mistake at line 3, column 1: unknown key `prot`, expected one of `listen`, `public_address`, `web_app`."
     );
     assert_eq!(
         mistake("unknown-table.toml", &format!("{MINIMAL}\n[sever]\nx = 1\n")),
@@ -386,7 +406,7 @@ fn an_unknown_key_is_refused_with_its_place_and_the_keys_that_exist() {
     // The names are lower case, as TOML keys are told apart by case.
     assert_eq!(
         mistake("upper-case-key.toml", "[server]\nListen = \"127.0.0.1:9000\"\n"),
-        "line 2, column 1: unknown key `Listen`, expected `listen` or `public_address`."
+        "line 2, column 1: unknown key `Listen`, expected one of `listen`, `public_address`, `web_app`."
     );
 }
 
@@ -508,7 +528,7 @@ fn a_sentence_stays_on_one_line_whatever_the_file_holds() {
     // A quoted key may hold a line break and a terminal control code. Both are shown as escapes.
     assert_eq!(
         mistake("control-characters.toml", "[server]\nlisten = \"127.0.0.1:9000\"\n\"a\\nb\\u001b[31m\" = 1\n"),
-        "line 3, column 1: unknown key `a\\nb\\u{1b}[31m`, expected `listen` or `public_address`."
+        "line 3, column 1: unknown key `a\\nb\\u{1b}[31m`, expected one of `listen`, `public_address`, `web_app`."
     );
     assert_eq!(
         mistake(

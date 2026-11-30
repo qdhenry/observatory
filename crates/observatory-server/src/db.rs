@@ -191,11 +191,12 @@ pub const QUIET_SETTINGS: [(&str, &str); 19] = [
 /// and its description with `_` for each space. A test holds the folder and this list to each
 /// other. sqlx keeps a checksum of each migration that has run, and [`migrate`] refuses to go on
 /// when a migration that ran has changed since: add a new migration, never change one.
-const MIGRATIONS: [(i64, &str, &str); 4] = [
+const MIGRATIONS: [(i64, &str, &str); 5] = [
     (1, "install and claim", include_str!("../migrations/0001_install_and_claim.sql")),
     (2, "audit log", include_str!("../migrations/0002_audit_log.sql")),
     (3, "triggers always on", include_str!("../migrations/0003_triggers_always_on.sql")),
     (4, "versions for the server", include_str!("../migrations/0004_versions_for_the_server.sql")),
+    (5, "session use moves forward", include_str!("../migrations/0005_session_use_moves_forward.sql")),
 ];
 
 /// SQLSTATE of a statement about a table that does not exist.
@@ -1257,11 +1258,11 @@ mod tests {
 
     #[test]
     fn the_versions_of_a_database_are_current_older_or_newer() {
-        assert_eq!(compare_versions(&[1, 2, 3, 4]), Schema::Current);
-        for older in [&[][..], &[1], &[1, 2, 3], &[1, 2, 4]] {
+        assert_eq!(compare_versions(&[1, 2, 3, 4, 5]), Schema::Current);
+        for older in [&[][..], &[1], &[1, 2, 3], &[1, 2, 4], &[1, 2, 3, 4]] {
             assert_eq!(compare_versions(older), Schema::Older, "{older:?}");
         }
-        for newer in [&[1, 2, 3, 4, 5][..], &[1, 2, 3, 4, 9999], &[5]] {
+        for newer in [&[1, 2, 3, 4, 5, 6][..], &[1, 2, 3, 4, 5, 9999], &[6]] {
             assert_eq!(compare_versions(newer), Schema::Newer, "{newer:?}");
         }
         assert_eq!(Schema::Current.fault(), None);

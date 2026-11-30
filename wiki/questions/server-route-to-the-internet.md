@@ -17,6 +17,7 @@ related:
   - "[[host-tool-choices]]"
   - "[[observatory-server]]"
   - "[[spec-q03-ai-models-selfhosted-install-use]]"
+  - "[[images-and-start]]"
 tags:
   - install
   - architecture

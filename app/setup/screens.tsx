@@ -58,8 +58,9 @@ export function SignInScreen() {
 }
 
 /**
- * Signed in: the next step that is not done. In phase 2 that is the vault, and F5 builds the page.
- * A step this page has no words for (a newer server's) gets the page that says setup goes on.
+ * Signed in: the next step that is not done. In phase 2 the server has no open step after the
+ * claim, so this is the vault, and F5 builds the page. A step this page has no words for (a newer
+ * server's) gets the page that says setup goes on.
  */
 export function NextStepScreen(props: { readonly step: string }) {
   const { title, line } = props.step === "vault" ? words.screens.vault : words.screens.later;
@@ -71,24 +72,22 @@ export function NextStepScreen(props: { readonly step: string }) {
   );
 }
 
-/** Signed in, and every step of setup is done. */
-export function FinishedScreen() {
-  const { title, line } = words.screens.finished;
-  return (
-    <Screen title={title} line={line} testID="screen-finished">
-      <NotBuilt />
-    </Screen>
-  );
-}
-
 /** While the app waits for the server. The line is read out, as a status. */
 export function LoadingScreen() {
   return <StatusLine text={words.loading} testID="screen-loading" />;
 }
 
+/**
+ * A problem with where setup stands: one of a request, or an answer that does not fit together, as
+ * a signed-in browser whose first steps the server says are not done.
+ */
+export type SetupProblem = Problem | { readonly kind: "first-steps-missing"; readonly requestId: string | null };
+
 /** The sentence for a problem, and the answer it came with, if any. */
-export function describeProblem(problem: Problem): { sentence: string; answer?: { requestId: string | null } } {
+export function describeProblem(problem: SetupProblem): { sentence: string; answer?: { requestId: string | null } } {
   switch (problem.kind) {
+    case "first-steps-missing":
+      return { sentence: words.problems.firstStepsMissing, answer: { requestId: problem.requestId } };
     case "unreachable":
       return { sentence: words.problems.unreachable };
     case "timeout":
@@ -103,7 +102,7 @@ export function describeProblem(problem: Problem): { sentence: string; answer?: 
 interface ProblemScreenProps {
   readonly title: string;
   /** The problem now. It changes in place when a retry gives another one, and the screen stays. */
-  readonly problem: Problem;
+  readonly problem: SetupProblem;
   /** Whether a retry runs: the button says so, and keeps the focus. */
   readonly trying: boolean;
   /** What the line under the button says: that the app is trying again, or what came of it. */

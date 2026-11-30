@@ -61,6 +61,7 @@ related:
   - "[[app-shell]]"
   - "[[host-tool]]"
   - "[[setup-codes-and-claim]]"
+  - "[[install-proven-on-x86-64]]"
 tags:
   - database
   - gate

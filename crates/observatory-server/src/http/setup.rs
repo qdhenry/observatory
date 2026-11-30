@@ -1,7 +1,8 @@
-//! The routes of setup's first step: whether the install is claimed, and the setup code.
+//! The routes of setup: whether the install is claimed, the setup code, and where setup stands.
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::HeaderMap;
 use axum::http::header::{CACHE_CONTROL, SET_COOKIE};
 use axum::response::IntoResponse;
 
@@ -9,6 +10,7 @@ use super::{AppState, JsonBody, NO_STORE, RequestUuid, database_fault, log_fault
 use crate::api::{ClaimAnswer, ClaimRequest, Status};
 use crate::db;
 use crate::error::ApiError;
+use crate::session::SessionCookie;
 use crate::setup::{self, Fault, TryError};
 
 /// `GET /api/v1/status`: whether the install is claimed.
@@ -41,4 +43,17 @@ pub(super) async fn claim(
             Err(fault.api_error())
         }
     }
+}
+
+/// `GET /api/v1/setup`: where setup stands, for the browser that asks, by its cookies.
+/// [`crate::setup::state`] says what each answer means. It reads, and changes nothing: not even
+/// the use of the session.
+pub(super) async fn state(State(state): State<AppState>, headers: HeaderMap) -> Result<impl IntoResponse, ApiError> {
+    let database = state.database()?;
+    let ticket = database.cookie.token_in(&headers);
+    let session = SessionCookie::new(database.address.is_https()).token_in(&headers);
+    let fault = |error| database_fault("tell where setup stands", &error);
+    let mut connection = db::connection(&database.pool).await.map_err(fault)?;
+    let answer = setup::state::of_a_browser(&mut connection, ticket.as_ref(), session.as_ref()).await.map_err(fault)?;
+    Ok(([(CACHE_CONTROL, NO_STORE)], Json(answer)))
 }

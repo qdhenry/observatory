@@ -39,6 +39,62 @@ pub const FRONT_IMAGE: &str =
 pub const DATABASE_IMAGE: &str =
     "postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e";
 
+/// An image that the install runs exactly as pinned, under a tag of its own.
+///
+/// The container file names the image by [`Pinned::local`], a tag that only this tool makes,
+/// so that no tag a person uses is moved, and Compose never downloads an image
+/// (`pull_policy: never`). The install makes the tag from the pinned reference when it downloads
+/// the image, or finds it in an images file of `deploy/build.sh`, and in both cases runs the
+/// image only when Docker's id of it is one of [`Pinned::ids`].
+///
+/// Docker's id of an image differs between its two stores of images: the containerd store gives
+/// the digest of the list of platforms, or of one platform's manifest when the image came from a
+/// file with one platform; the older store gives the digest of the platform's configuration. All
+/// of them follow from the pinned digest at the registry, which names the list, which names each
+/// manifest, which names its configuration; so a match on any of them is as strong as the pin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Pinned {
+    /// What a sentence calls the image, such as `Caddy`.
+    pub name: &'static str,
+    /// The image at Docker Hub, by its tag and the digest of its list of platforms.
+    pub reference: &'static str,
+    /// The tag of this tool's own that the container file names.
+    pub local: &'static str,
+    /// The ids that Docker may give the pinned image: the list's digest, then for linux/amd64 and
+    /// linux/arm64 the manifest's digest and the configuration's digest.
+    pub ids: [&'static str; 5],
+}
+
+/// The https front's image, pinned: Caddy 2.11.9 on Alpine. The digests were read from Docker Hub
+/// on 2026-11-29 (`docker buildx imagetools inspect --raw`).
+pub const FRONT: Pinned = Pinned {
+    name: "Caddy",
+    reference: FRONT_IMAGE,
+    local: "observatory-front:2.11.9-alpine",
+    ids: [
+        "sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+        "sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424",
+        "sha256:5813f7eb9b94fac4970f9f576695fe1ed1d53d41586fd3eaa350caf7c4627d9c",
+        "sha256:9ee998103a2bc0d4392bbe9738b4069da1562d6920b3cd8088cfd098a8270120",
+        "sha256:6e5bf6e6409f03049c41cf4b4c29fbd27b21c8551a900bdbceef3c3a5890b9df",
+    ],
+};
+
+/// The database's image, pinned: PostgreSQL 19.0 on Debian 13, read as for [`FRONT`].
+pub const DATABASE: Pinned = Pinned {
+    name: "PostgreSQL",
+    reference: DATABASE_IMAGE,
+    local: "observatory-database:19.0-trixie",
+    ids: [
+        "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e",
+        "sha256:3fb624f672a1cb628d0bdc0f533cffad31345421eedf16ab1f85ed1ea0d07d2e",
+        "sha256:d4bc84774caeb69f85d1453368c340824392d6ca9bca20ba8594b7f47ffa39e2",
+        "sha256:7a2d71c02bf63a2296900a86e9a2c889a3eea22f9004e1ea343ceb4586aa57e6",
+        "sha256:0b9282c26220c9d285240dd8bc8158c6faac4fa49ddfb76d3b335b2215239f60",
+    ],
+};
+
 /// The port that the server listens on inside its container.
 pub const SERVER_PORT: u16 = 8080;
 
@@ -68,6 +124,20 @@ pub const DATABASE_NAME: &str = "observatory";
 
 /// Where a container finds a Docker secret.
 pub const SECRETS_IN_CONTAINER: &str = "/run/secrets";
+
+/// Where the server and its commands find the settings file inside their containers. The
+/// container file mounts `settings.toml` there.
+pub const SETTINGS_IN_CONTAINER: &str = "/etc/observatory/settings.toml";
+
+/// Where the server's image holds the program `observatory-server` (`deploy/Dockerfile`).
+///
+/// The image's entrypoint is this program; a command run inside the running container, and the
+/// container's health check, name it.
+pub const PROGRAM_IN_IMAGE: &str = "/usr/local/bin/observatory-server";
+
+/// Where the server's image holds the packaged web app (`deploy/Dockerfile`), which the settings
+/// name (`observatory_server::settings::WEB_APP_IN_IMAGE`).
+pub const WEB_APP_IN_IMAGE: &str = "/usr/share/observatory/web-app";
 
 /// The most characters of the name part of an image reference, by Docker's rules.
 const LONGEST_IMAGE_NAME: usize = 255;
@@ -319,6 +389,7 @@ pub fn settings(answers: &Answers<'_>) -> String {
         &[
             ("server_port", Fill::Text(&port)),
             ("public_address", Fill::Text(&address)),
+            ("web_app", Fill::Text(WEB_APP_IN_IMAGE)),
             ("database_host", Fill::Text(DATABASE_HOST)),
             ("database_port", Fill::Text(&database_port)),
             ("database_name", Fill::Text(DATABASE_NAME)),
@@ -452,13 +523,14 @@ pub fn compose(answers: &Answers<'_>) -> String {
         include_str!("../templates/compose.yaml"),
         &[
             ("project", Fill::Text(answers.project.as_str())),
-            ("front_image", Fill::Text(FRONT_IMAGE)),
+            ("front_image", Fill::Text(FRONT.local)),
             ("front_ports", Fill::Lines(&blocks.front_ports)),
             ("front_configs", Fill::Lines(&blocks.front_configs)),
             ("front_secrets", Fill::Lines(&blocks.front_secrets)),
             ("server_image", Fill::Text(answers.server_image)),
             ("server_user", Fill::Text(&user)),
-            ("database_image", Fill::Text(DATABASE_IMAGE)),
+            ("program", Fill::Text(PROGRAM_IN_IMAGE)),
+            ("database_image", Fill::Text(DATABASE.local)),
             ("tls_config", Fill::Lines(&blocks.tls_config)),
             ("tls_secret", Fill::Lines(&blocks.tls_secret)),
         ],
@@ -598,6 +670,26 @@ mod tests {
     }
 
     #[test]
+    fn each_pinned_image_has_a_tag_of_its_own_and_its_ids_follow_from_its_pin() {
+        for pinned in [super::FRONT, super::DATABASE] {
+            let (tagged, digest) = pinned.reference.split_once('@').unwrap();
+            let (_, tag) = tagged.split_once(':').unwrap();
+            assert_eq!(pinned.ids[0], digest, "the first id is the pinned list");
+            assert!(pinned.local.starts_with("observatory-") && pinned.local.ends_with(&format!(":{tag}")));
+            for id in pinned.ids {
+                assert!(id.starts_with("sha256:") && id.len() == 71, "{id}");
+            }
+            let project = project();
+            let text = compose(&Answers::new(Site::Local { port: 80, ipv6: true }, &project, "x", SERVER_USER));
+            assert!(text.contains(&format!("    image: {}\n    pull_policy: never\n", pinned.local)), "{text}");
+            assert!(!text.contains(pinned.reference), "{text}");
+        }
+        let project = project();
+        let text = compose(&Answers::new(Site::Local { port: 80, ipv6: true }, &project, "x", SERVER_USER));
+        assert_eq!(text.matches("pull_policy: never").count(), 4, "no service downloads its image: {text}");
+    }
+
+    #[test]
     fn the_database_image_is_the_one_the_gate_tests_against() {
         let script = include_str!("../../../scripts/with-test-database.sh");
         assert!(
@@ -686,12 +778,46 @@ mod tests {
             let read = observatory_server::settings::Settings::from_file(&path).expect("the server reads the settings");
             assert_eq!(read.server.listen.to_string(), "0.0.0.0:8080");
             assert_eq!(read.server.public_address.to_string(), address);
+            // The web app where the image holds it, which is where the server's own constant says.
+            assert_eq!(read.server.web_app.as_deref(), Some(std::path::Path::new(super::WEB_APP_IN_IMAGE)));
+            assert_eq!(super::WEB_APP_IN_IMAGE, observatory_server::settings::WEB_APP_IN_IMAGE);
             let database = read.database.expect("the table [database]");
             assert_eq!(database.host, "database");
             assert_eq!(database.port, 5432);
             assert_eq!(database.name.as_str(), "observatory");
             assert_eq!(database.password_file, std::path::PathBuf::from("/run/secrets/database_app_password"));
         }
+    }
+
+    #[test]
+    fn the_server_has_a_health_check_by_its_own_program_and_the_front_waits_until_it_passes() {
+        let project = project();
+        let text = compose(&Answers::new(Site::Local { port: 80, ipv6: true }, &project, "x", SERVER_USER));
+        let probe = format!(
+            "      test: [\"CMD\", \"{}\", \"healthcheck\", \"--config\", \"{}\"]\n",
+            super::PROGRAM_IN_IMAGE,
+            super::SETTINGS_IN_CONTAINER
+        );
+        assert!(text.contains(&probe), "{text}");
+        // More than the 5 seconds that /readyz waits for the database.
+        assert!(text.contains(&format!("{probe}      interval: 30s\n      timeout: 10s\n")), "{text}");
+        assert!(text.contains("    depends_on:\n      server:\n        condition: service_healthy\n"), "{text}");
+        assert!(text.contains(&format!("        target: {}\n", super::SETTINGS_IN_CONTAINER)), "{text}");
+    }
+
+    #[test]
+    fn the_image_holds_the_program_and_the_web_app_where_the_files_name_them() {
+        let dockerfile = include_str!("../../../deploy/Dockerfile");
+        assert!(
+            dockerfile.contains(&format!("/out/${{TARGETARCH}}/observatory-server {}\n", super::PROGRAM_IN_IMAGE)),
+            "deploy/Dockerfile puts the program elsewhere"
+        );
+        assert!(dockerfile.contains(&format!("ENTRYPOINT [\"{}\"]\n", super::PROGRAM_IN_IMAGE)));
+        assert!(
+            dockerfile.contains(&format!("/out/Observatory/ {}/\n", super::WEB_APP_IN_IMAGE)),
+            "deploy/Dockerfile puts the web app elsewhere"
+        );
+        assert!(dockerfile.contains(&format!("USER {}:{}\n", SERVER_USER.uid, SERVER_USER.gid)));
     }
 
     #[test]

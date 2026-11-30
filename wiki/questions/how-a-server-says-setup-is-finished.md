@@ -1,0 +1,47 @@
+---
+title: "How does a later server say that setup is finished?"
+type: question
+project: observatory
+status: open
+priority: P3
+owner: Q
+created: 2026-11-29
+updated: 2026-11-29
+sources:
+  - crates/observatory-server/src/setup/state.rs
+  - crates/observatory-server/src/api.rs
+  - app/api/setupState.ts
+related:
+  - "[[install-and-claim]]"
+  - "[[onboarding-flow]]"
+  - "[[setup-state]]"
+  - "[[setup-state-choices]]"
+  - "[[observatory-server]]"
+  - "[[app]]"
+  - "[[app-shell-choices]]"
+tags:
+  - setup
+  - api
+  - app
+  - phase-2
+---
+
+## Question
+
+`GET /api/v1/setup` answers `next_step: null` when no step that this server knows is open. A server of phase 2 knows two steps, `setup_code` and `account`, so after the claim it always answers `null`, and the app shows the vault page: setup goes on with the vault ([[setup-state]]). The app's "finished" screen was removed for that reason.
+
+So `null` today means "no step this server knows is open", not "setup is finished". When a later phase has every step of setup, how does its server say that setup is finished, so that the app can open Observatory itself?
+
+## Why it matters
+
+Step F5 of [[install-and-claim]] builds the vault page that `null` lands on. The phase that builds the last step of setup ([[onboarding-flow]]) needs a way to say "done" that an older app does not misread, and that a newer app can tell from a server that simply does not know the later steps.
+
+| Option | Effect |
+| --- | --- |
+| A new field, such as `finished: true` | Clear. An older app leaves out the field it does not know and keeps showing the vault page |
+| A step name that means the end, such as `next_step: "done"` | No new field. An older app reads an unknown step and shows "Setup goes on" |
+| `null` means finished once the server knows every step | No change to the shape. A server of phase 2 and a finished server of a later phase would give the same answer, and the app could not tell them apart |
+
+Choices 8 and 36 of [[setup-state-choices]] record the present behaviour.
+
+## Answer

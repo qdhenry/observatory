@@ -9,46 +9,44 @@
 //! # A valid ticket
 //!
 //! A ticket is valid while it has not expired and its setup code is still open and has not
-//! expired. A ticket of a code that was replaced, cancelled or used claims nothing. Step E1 asks
-//! [`find_valid`] for the browser's ticket. Step D1, which makes the first account, locks the
+//! expired. A ticket of a code that was replaced, cancelled or used claims nothing. [`find_valid`]
+//! finds a valid ticket, and the one statement of step E1 ([`crate::setup::state`]) asks the same
+//! condition, `valid_ticket!`, inside it. Step D1, which makes the first account, locks the
 //! ticket's code with [`lock_the_code_of`] inside its own transaction, and marks the code used in
 //! that same transaction. Two claims at the same moment then wait for each other on the lock of
 //! the code, and the second finds no open code: exactly one claim makes an account.
 //!
 //! # The cookie
 //!
-//! | Attribute | Value | Why |
-//! |---|---|---|
-//! | Name | `__Host-observatory-claim` on https, `observatory-claim` on http | The prefix `__Host-` makes the browser take the cookie only from an https page of this very host, with `Path=/` and no `Domain`, so no other site or subdomain can set it in its place. It needs `Secure`, so the local trial on `http://localhost` uses the name without it |
-//! | `Max-Age` | The seconds the ticket has left: 1800 | The browser drops the cookie when the ticket has expired |
-//! | `Path` | `/` | `__Host-` requires it. The server reads the cookie only on the routes of setup |
-//! | `HttpOnly` | Yes | No script of the page can read the token |
-//! | `SameSite` | `Strict` | The browser sends the cookie only with requests that this site itself starts |
-//! | `Secure` | When the public address is https | The browser sends the cookie over https only. The local trial runs on `http://localhost`, where a browser may refuse a `Secure` cookie |
-//! | `Domain` | None | The cookie belongs to this host alone |
+//! The cookie [`ClaimCookie`] is `__Host-observatory-claim` on https and `observatory-claim` on
+//! http. Its `Max-Age` is the seconds the ticket has left, 1800. The server reads it only on the
+//! routes of setup. Its other attributes are those that the session's cookie has too, and
+//! `crate::cookie` gives them with their reasons: `Path=/`, `HttpOnly`, `SameSite=Strict`, no
+//! `Domain`, and `Secure` when the public address is https.
 
 use std::fmt;
 
-use axum::http::header::COOKIE;
 use axum::http::{HeaderMap, HeaderValue};
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use sha2::{Digest, Sha256};
 use sqlx::postgres::PgExecutor;
 use sqlx::types::Uuid;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::ZeroizeOnDrop;
 
+use crate::cookie::{self, Secret};
 use crate::db::DbError;
 
 /// How many random bytes a token has.
-pub const TOKEN_BYTES: usize = 32;
+pub const TOKEN_BYTES: usize = cookie::TOKEN_BYTES;
 
 /// How many characters a token has in the cookie.
-pub const TOKEN_CHARACTERS: usize = 43;
+pub const TOKEN_CHARACTERS: usize = cookie::TOKEN_CHARACTERS;
 
-/// The secret of a claim ticket, which the browser holds. Its `Debug` form hides it.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Token([u8; TOKEN_BYTES]);
+/// The secret of a claim ticket, which the browser holds.
+///
+/// Its `Debug` form hides it, and its 32 bytes are wiped from memory when it is dropped;
+/// `crate::cookie` says what that does not cover. It has no `==`: compare two tokens by their
+/// digests.
+#[derive(Clone)]
+pub struct Token(Secret);
 
 impl Token {
     /// A new token from the operating system's random source.
@@ -57,43 +55,30 @@ impl Token {
     ///
     /// Fails when the system gives no random bytes.
     pub fn make() -> Result<Self, getrandom::Error> {
-        let mut bytes = [0_u8; TOKEN_BYTES];
-        getrandom::fill(&mut bytes)?;
-        Ok(Self(bytes))
+        Secret::make().map(Self)
     }
 
     /// The token as the cookie holds it: base64 for URLs, without padding.
     #[must_use]
     pub fn cookie_value(&self) -> String {
-        URL_SAFE_NO_PAD.encode(self.0)
+        self.0.cookie_value()
     }
 
     /// The token of a cookie's value, when the value has the form that [`Token::cookie_value`]
     /// writes.
     #[must_use]
     pub fn from_cookie_value(value: &str) -> Option<Self> {
-        if value.len() != TOKEN_CHARACTERS {
-            return None;
-        }
-        let mut bytes = URL_SAFE_NO_PAD.decode(value).ok()?;
-        let token = <[u8; TOKEN_BYTES]>::try_from(bytes.as_slice()).ok().map(Self);
-        bytes.zeroize();
-        token
+        Secret::from_cookie_value(value).map(Self)
     }
 
     /// The SHA-256 digest of the token's bytes, which the database holds.
     #[must_use]
     pub fn digest(&self) -> [u8; 32] {
-        Sha256::digest(self.0).into()
+        self.0.digest()
     }
 }
 
-impl Drop for Token {
-    fn drop(&mut self) {
-        self.0.zeroize();
-    }
-}
-
+/// The bytes are wiped by the secret of `crate::cookie` that holds them, when it is dropped.
 impl ZeroizeOnDrop for Token {}
 
 impl fmt::Debug for Token {
@@ -130,28 +115,22 @@ impl ClaimCookie {
     /// The value of the `set-cookie` header that gives the browser `token` for `seconds`.
     #[must_use]
     pub fn set(self, token: &Token, seconds: u32) -> HeaderValue {
-        let secure = if self.secure { "; Secure" } else { "" };
-        let text = format!(
-            "{}={}; Max-Age={seconds}; Path=/; HttpOnly; SameSite=Strict{secure}",
-            self.name(),
-            token.cookie_value()
-        );
-        // The text has only ASCII letters, digits and `-_=;/ ` in it, which a header value takes.
-        HeaderValue::from_str(&text).unwrap_or_else(|_| HeaderValue::from_static(""))
+        cookie::set(self.name(), &token.0, seconds, self.secure)
+    }
+
+    /// The value of the `set-cookie` header that makes the browser drop the cookie: the same name
+    /// and attributes, no value, and `Max-Age=0`. Step D1 may send it with the claim.
+    #[must_use]
+    pub fn clear(self) -> HeaderValue {
+        cookie::clear(self.name(), self.secure)
     }
 
     /// The token of the first cookie of this name in the `cookie` headers of a request that has
-    /// the form of a token. A cookie of this name with another value is passed over.
+    /// the form of a token. A cookie of this name with another value is passed over, and a byte
+    /// that is not ASCII in another cookie hides nothing (`crate::cookie`).
     #[must_use]
     pub fn token_in(self, headers: &HeaderMap) -> Option<Token> {
-        headers
-            .get_all(COOKIE)
-            .iter()
-            .filter_map(|header| header.to_str().ok())
-            .flat_map(|cookies| cookies.split(';'))
-            .filter_map(|cookie| cookie.trim().split_once('='))
-            .filter(|(name, _)| *name == self.name())
-            .find_map(|(_, value)| Token::from_cookie_value(value))
+        cookie::find(headers, self.name()).map(Token)
     }
 }
 
@@ -198,10 +177,26 @@ pub(crate) async fn issue<'c>(executor: impl PgExecutor<'c>, setup_code: Uuid) -
     Ok(Issued { ticket: Ticket { id, setup_code }, token, seconds })
 }
 
-/// The conditions of a valid ticket, which [`find_valid`] and [`lock_the_code_of`] share.
-const VALID: &str = "FROM claim_ticket t JOIN setup_code c ON c.id = t.setup_code_id
-     WHERE t.token_hash = $1 AND t.expires_at > now()
-       AND c.used_at IS NULL AND c.cancelled_at IS NULL AND c.expires_at > now()";
+/// The conditions of a valid ticket whose token's digest is the statement's parameter `$token`,
+/// as SQL that starts with `FROM`: the module documentation says when a ticket is valid.
+/// [`find_valid`], [`lock_the_code_of`] and the one statement of [`crate::setup::state`] share it,
+/// so that a valid ticket means one thing everywhere.
+macro_rules! valid_ticket {
+    ($token:literal) => {
+        concat!(
+            "FROM claim_ticket t JOIN setup_code c ON c.id = t.setup_code_id WHERE t.token_hash = ",
+            $token,
+            " AND t.expires_at > now() AND c.used_at IS NULL AND c.cancelled_at IS NULL AND c.expires_at > now()"
+        )
+    };
+}
+pub(crate) use valid_ticket;
+
+/// The statement of [`find_valid`].
+const FIND_VALID: &str = concat!("SELECT t.id, t.setup_code_id ", valid_ticket!("$1"));
+
+/// The statement of [`lock_the_code_of`].
+const LOCK_THE_CODE: &str = concat!("SELECT t.id, t.setup_code_id ", valid_ticket!("$1"), " FOR UPDATE OF c");
 
 /// The ticket of `token`, when it is valid: the module documentation says when that is.
 ///
@@ -209,8 +204,7 @@ const VALID: &str = "FROM claim_ticket t JOIN setup_code c ON c.id = t.setup_cod
 ///
 /// Fails when the statement fails.
 pub async fn find_valid<'c>(executor: impl PgExecutor<'c>, token: &Token) -> Result<Option<Ticket>, DbError> {
-    let statement = format!("SELECT t.id, t.setup_code_id {VALID}");
-    sqlx::query_as(sqlx::AssertSqlSafe(statement))
+    sqlx::query_as(FIND_VALID)
         .bind(token.digest().as_slice())
         .fetch_optional(executor)
         .await
@@ -228,8 +222,7 @@ pub async fn find_valid<'c>(executor: impl PgExecutor<'c>, token: &Token) -> Res
 ///
 /// Fails when the statement fails.
 pub async fn lock_the_code_of<'c>(executor: impl PgExecutor<'c>, token: &Token) -> Result<Option<Ticket>, DbError> {
-    let statement = format!("SELECT t.id, t.setup_code_id {VALID} FOR UPDATE OF c");
-    sqlx::query_as(sqlx::AssertSqlSafe(statement))
+    sqlx::query_as(LOCK_THE_CODE)
         .bind(token.digest().as_slice())
         .fetch_optional(executor)
         .await
@@ -253,8 +246,8 @@ mod tests {
         let value = token.cookie_value();
         assert_eq!(value.len(), TOKEN_CHARACTERS);
         assert!(value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')), "{value}");
-        assert_eq!(Token::from_cookie_value(&value), Some(token.clone()));
-        assert_ne!(Token::make().unwrap(), token);
+        assert_eq!(Token::from_cookie_value(&value).map(|read| read.digest()), Some(token.digest()));
+        assert_ne!(Token::make().unwrap().digest(), token.digest());
         assert_eq!(format!("{token:?}"), "Token(hidden)");
         is_wiped_on_drop::<Token>();
     }
@@ -266,7 +259,7 @@ mod tests {
         let short = good.get(1..).unwrap_or_default().to_owned();
         let padded = format!("{short}=");
         for value in ["", "x", long.as_str(), short.as_str(), padded.as_str(), &"!".repeat(TOKEN_CHARACTERS)] {
-            assert_eq!(Token::from_cookie_value(value), None, "{value}");
+            assert!(Token::from_cookie_value(value).is_none(), "{value}");
         }
     }
 
@@ -288,6 +281,14 @@ mod tests {
             ))
             .unwrap()
         );
+        assert_eq!(
+            ClaimCookie::new(true).clear(),
+            HeaderValue::from_static("__Host-observatory-claim=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict; Secure")
+        );
+        assert_eq!(
+            ClaimCookie::new(false).clear(),
+            HeaderValue::from_static("observatory-claim=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict")
+        );
     }
 
     #[test]
@@ -303,12 +304,13 @@ mod tests {
         };
         let (secure, plain) = (ClaimCookie::new(true), ClaimCookie::new(false));
         let both = headers(&[&format!("other=1; __Host-observatory-claim={value}; observatory-claim=nothing")]);
-        assert_eq!(secure.token_in(&both), Some(token.clone()));
-        assert_eq!(plain.token_in(&both), None);
+        let digest = |found: Option<Token>| found.map(|token| token.digest());
+        assert_eq!(digest(secure.token_in(&both)), Some(token.digest()));
+        assert!(plain.token_in(&both).is_none());
         // In a second header, and after a cookie of the same name whose value is no token.
         let second = headers(&["a=b", &format!("observatory-claim=bad;observatory-claim={value}")]);
-        assert_eq!(plain.token_in(&second), Some(token));
-        assert_eq!(secure.token_in(&second), None);
-        assert_eq!(plain.token_in(&HeaderMap::new()), None);
+        assert_eq!(digest(plain.token_in(&second)), Some(token.digest()));
+        assert!(secure.token_in(&second).is_none());
+        assert!(plain.token_in(&HeaderMap::new()).is_none());
     }
 }
