@@ -56,7 +56,7 @@
 
 ## Questions (58)
 
-- [[company-name-before-sign-in|Does a visitor who is not signed in see the company's name?]] · open
+- [[company-name-before-sign-in|Does a visitor who is not signed in see the company's name?]] · answered
 - [[text-spacing-in-nsh|How is WCAG 2.2's text spacing met, when NSH does not re-wrap text whose spacing a person widens?]] · open
 - [[claim-tickets-are-never-removed|Are old claim tickets ever removed, and should their number be limited?]] · open
 - [[docker-variants-the-install-supports|Does the install support rootless Docker, remapped user ids and the snap package of Docker?]] · open

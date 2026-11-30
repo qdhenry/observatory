@@ -2,7 +2,7 @@
 title: "Does a visitor who is not signed in see the company's name?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P2
 owner: Q
 created: 2026-11-29
@@ -45,3 +45,5 @@ The app's type stays the same either way: `organisation_name` is text or `null` 
 The address of an install usually names the company already, and the https front's certificate names the hostname. With the automatic certificate the hostname is in public certificate logs.
 
 ## Answer
+
+Q answered on 2026-11-29, before step E1 started: no. A visitor who is not signed in does not see the company's name, and neither does a browser that holds only a claim ticket. The answer of `GET /api/v1/setup` gives the name to a signed-in browser only. Until then the header reads without it, and the sign-in page does not show it. This differs from the prototype, which shows the name from step 1.

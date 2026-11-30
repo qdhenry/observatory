@@ -166,3 +166,8 @@
 - Updated: `components/observatory-cli.md` (the local trial's front serves `localhost` alone and sends `127.0.0.1` and `[::1]` there, with the file's text; what every route says about the images; the tests, 139 unit and 3 with the real tools; three known issues marked fixed, each with its old wording), `decisions/host-tool-choices.md` (choice 45 and its row under "Weigh these most", old wording kept; a dated note on choice 20), `plans/install-and-claim.md` (the note at B3 marked fixed, old wording kept; a note that every route names the download), `work/host-tool.md` (a new section, "Faults found while this record was written", with the three fixes and how they were verified; the deviation on outside calls and the follow-up, old wording kept; refs)
 - Verification: the full gate passed on Q's Mac. A real Caddy container on `127.0.0.1:18081` and `[::1]:18081` ran the file that `observatory install --local --port 18081` wrote: `localhost` reached a stand-in for the server, the two addresses got 302 to `http://localhost:18081` with the same path, other names got no answer. The container was removed.
 - Outside the wiki: `crates/observatory-cli/src/templates.rs`, `src/install.rs`, `src/install/tests.rs`, `src/lib.rs`, `tests/real_tools.rs`, `tests/golden/local/Caddyfile`; in the server's crate, comments in `src/db.rs`, `src/settings.rs` (and the name of one test), `tests/binary.rs` and `tests/database/program.rs`.
+
+## 2026-11-29 — question — Q: a visitor who is not signed in does not see the company's name
+
+- Updated: `questions/company-name-before-sign-in.md` (answered), `_index.md`
+- Outside the wiki: nothing yet. Step E1 builds the answer of `GET /api/v1/setup` to this rule.
