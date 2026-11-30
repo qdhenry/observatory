@@ -37,6 +37,7 @@ related:
   - "[[audit-log]]"
   - "[[audit-log-choices]]"
   - "[[when-the-audit-chain-is-sealed]]"
+  - "[[claim-choices]]"
 tags:
   - database
   - gate

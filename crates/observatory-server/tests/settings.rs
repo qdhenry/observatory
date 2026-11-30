@@ -7,12 +7,23 @@ use std::net::SocketAddr;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use observatory_server::settings::{LOCAL_PORT, LogLevel, MAX_FILE_BYTES, Position, Settings};
+use observatory_server::settings::{DATABASE_PORT, LOCAL_PORT, LogLevel, MAX_FILE_BYTES, Position, Settings};
 
 use crate::paths::{TestFile, quoted, test_path};
 
-/// The smallest file that is accepted.
-const MINIMAL: &str = "[server]\nlisten = \"127.0.0.1:9000\"\n";
+/// The required key of `[server]` beside `listen`, on one line.
+const PUBLIC: &str = "public_address = \"https://observatory.example.com\"\n";
+
+/// The `[database]` table with its two required keys, on three lines after an empty one.
+const DATABASE: &str = "\n[database]\nhost = \"database\"\npassword_file = \"/run/secrets/observatory_app_password\"\n";
+
+/// The smallest file that is accepted: seven lines.
+const MINIMAL: &str = "[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = \"https://observatory.example.com\"\n\n[database]\nhost = \"database\"\npassword_file = \"/run/secrets/observatory_app_password\"\n";
+
+/// A file with `listen` set to `value`, and every other required key.
+fn with_listen(value: &str) -> String {
+    format!("[server]\nlisten = \"{value}\"\n{PUBLIC}{DATABASE}")
+}
 
 /// The settings of a file with this content. The file must be accepted.
 fn load(name: &str, content: &str) -> Settings {
@@ -71,7 +82,176 @@ fn the_example_file_is_accepted() {
     let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("settings.example.toml");
     let settings = Settings::from_file(&example).unwrap();
     assert_eq!(settings.server.listen, SocketAddr::from(([0, 0, 0, 0], 8080)));
+    assert_eq!(settings.server.public_address.to_string(), "https://observatory.example.com");
     assert_eq!(settings.log.level, LogLevel::Info);
+    let database = settings.database.expect("the example has a database");
+    assert_eq!((database.host.as_str(), database.port, database.name.as_str()), ("database", 5432, "observatory"));
+    assert_eq!(database.password_file, Path::new("/run/secrets/observatory_app_password"));
+}
+
+#[test]
+fn the_database_has_a_port_and_a_name_unless_the_file_names_others() {
+    let database = load("database-defaults.toml", MINIMAL).database.unwrap();
+    assert_eq!(DATABASE_PORT, 5432);
+    assert_eq!((database.host.as_str(), database.port, database.name.as_str()), ("database", 5432, "observatory"));
+    assert_eq!(database.server().host(), "database");
+
+    let other = load(
+        "database-others.toml",
+        &format!(
+            "[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"10.0.0.5\"\nport = 6543\nname = \"observatory_two\"\npassword_file = \"/etc/observatory/secrets/app\"\n"
+        ),
+    )
+    .database
+    .unwrap();
+    assert_eq!((other.host.as_str(), other.port, other.name.as_str()), ("10.0.0.5", 6543, "observatory_two"));
+    assert_eq!(other.password_file, Path::new("/etc/observatory/secrets/app"));
+}
+
+#[test]
+fn a_bad_value_in_the_database_table_is_refused_with_what_to_write() {
+    let database = |lines: &str| format!("[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\n{lines}");
+    let password = "password_file = \"/run/secrets/observatory_app_password\"\n";
+    let cases = [
+        (format!("host = \"\"\n{password}"), HOST_REFUSED),
+        (format!("host = \"data base\"\n{password}"), HOST_REFUSED),
+        (format!("host = \"database:5432\"\n{password}"), HOST_REFUSED),
+        (format!("host = \"/var/run/postgresql\"\n{password}"), HOST_REFUSED),
+        (format!("host = \"::1\"\n{password}"), HOST_REFUSED),
+        (
+            format!("host = \"database\"\nport = 0\n{password}"),
+            "line 7, column 8: 0 is not the port of PostgreSQL; write its port, such as 5432.",
+        ),
+        (
+            format!("host = \"database\"\nport = 70000\n{password}"),
+            "line 7, column 8: invalid value: integer `70000`, expected u16.",
+        ),
+        (
+            format!("host = \"database\"\nname = \"Observatory\"\n{password}"),
+            "line 7, column 8: \"Observatory\": a database name must start with a small letter, have only small letters, digits and '_', and be at most 63 characters long.",
+        ),
+        ("host = \"database\"\npassword_file = \"secrets/app\"\n".to_owned(), FILE_REFUSED_7),
+        (
+            "host = \"database\"\npassword_file = /run/secrets/app\n".to_owned(),
+            "line 7, column 17: the value of `password_file` needs quotes around it; write the value like \"/run/secrets/observatory_app_password\".",
+        ),
+        (
+            format!("host = \"database\"\n{password}password = \"x\"\n"),
+            "line 8, column 1: unknown key `password`, expected one of `host`, `port`, `name`, `password_file`.",
+        ),
+        (password.to_owned(), "line 5, column 1: the key `host` is missing."),
+        ("host = \"database\"\n".to_owned(), "line 5, column 1: the key `password_file` is missing."),
+    ];
+    for (lines, sentence) in cases {
+        assert_eq!(mistake("database-bad.toml", &database(&lines)), sentence, "{lines}");
+    }
+}
+
+/// What a sentence says when `host` or `password_file` is refused, at line 6 or 7, column 8 or 17.
+const HOST_REFUSED: &str = concat!(
+    "line 6, column 8: ",
+    "the value of `host` is not a host name, an IPv4 address or an IPv6 address in brackets, and so it is not shown; write only the host of PostgreSQL, such as \"database\", with no user name, password or port."
+);
+const FILE_REFUSED_7: &str = concat!(
+    "line 7, column 17: ",
+    "the value of `password_file` is not the whole path of a file, and so it is not shown, in case it is a password; write the whole path of the password file, such as \"/run/secrets/observatory_app_password\"."
+);
+
+/// What a sentence says when `host` is refused, without its place.
+const HOST_TEXT: &str = "the value of `host` is not a host name, an IPv4 address or an IPv6 address in brackets, and so it is not shown; write only the host of PostgreSQL, such as \"database\", with no user name, password or port.";
+
+#[test]
+fn the_host_of_the_database_is_a_host_name_an_ipv4_address_or_an_ipv6_address_in_brackets() {
+    let database = |host: &str| {
+        format!(
+            "[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"{host}\"\npassword_file = \"/run/x\"\n"
+        )
+    };
+    for (host, server) in [
+        ("database", "database"),
+        ("observatory_database-1", "observatory_database-1"),
+        ("db.internal.example", "db.internal.example"),
+        ("10.0.0.5", "10.0.0.5"),
+        ("[::1]", "::1"),
+        ("[fd00::5]", "fd00::5"),
+    ] {
+        let settings = load("host-good.toml", &database(host)).database.unwrap();
+        assert_eq!(settings.host, host);
+        assert_eq!(settings.server().host(), server, "a connection takes an IPv6 address without its brackets");
+    }
+}
+
+/// A connection URL with its password in `host`, a password typed into `password_file`: neither
+/// sentence shows the value.
+#[test]
+fn a_refused_value_that_may_hold_a_password_is_not_shown() {
+    let secret = "Zq8vN2wL5xR7tY3pK9mB4cD6fG1hJ0sA";
+    let host = format!(
+        "[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"observatory_app:{secret}@database\"\npassword_file = \"/run/x\"\n"
+    );
+    let typed = format!(
+        "[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"database\"\npassword_file = \"{secret}\"\n"
+    );
+    let as_a_number = format!(
+        "[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"database\"\npassword_file = 41528370\n"
+    );
+    let in_listen = format!("[server]\nlisten = \"postgres://observatory_app:{secret}@database\"\n{PUBLIC}{DATABASE}");
+    let in_address = format!(
+        "[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = \"https://ada:{secret}@observatory.example.com\"\n{DATABASE}"
+    );
+    let in_a_table = format!("server = \"postgres://observatory_app:{secret}@database\"\n{DATABASE}");
+    for (name, content) in [
+        ("hidden-host.toml", host),
+        ("hidden-file.toml", typed),
+        ("hidden-number.toml", as_a_number),
+        ("hidden-listen.toml", in_listen),
+        ("hidden-address.toml", in_address),
+        ("hidden-table.toml", in_a_table),
+    ] {
+        let sentence = mistake(name, &content);
+        assert!(!sentence.contains(secret) && !sentence.contains("41528370"), "{name}: {sentence}");
+        assert!(sentence.contains("not shown"), "{name}: {sentence}");
+    }
+}
+
+#[test]
+fn the_public_address_of_the_file_is_https_or_http_localhost() {
+    let with_address =
+        |value: &str| format!("[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = \"{value}\"\n{DATABASE}");
+    let local = load("public-local.toml", &with_address("http://localhost:8080"));
+    assert!(!local.server.public_address.is_https());
+    assert!(load("public-https.toml", &with_address("https://ops.example.com")).server.public_address.is_https());
+    assert_eq!(
+        mistake("public-http.toml", &with_address("http://ops.example.com")),
+        "line 3, column 18: \"http://ops.example.com\" uses http, which only the local trial on one machine may, as \"http://localhost\"; use https."
+    );
+    assert_eq!(
+        mistake("public-ip.toml", &with_address("https://192.0.2.7")),
+        "line 3, column 18: \"https://192.0.2.7\" is an IP address to a browser, and passkeys never work on one; give the install a host name, such as \"https://observatory.example.com\"."
+    );
+    // A browser reads these as IP addresses too.
+    for value in ["https://0x7f000001", "https://127.1", "https://observatory.0x10", "https://ops.example.0X1f"] {
+        assert!(
+            mistake("public-ip-like.toml", &with_address(value)).contains("is an IP address to a browser"),
+            "{value}"
+        );
+    }
+    // The scheme's own port is dropped, as a browser drops it.
+    assert_eq!(
+        load("public-443.toml", &with_address("https://ops.example.com:443")).server.public_address.port(),
+        None
+    );
+    assert_eq!(
+        mistake("public-path.toml", &with_address("https://ops.example.com/observatory")),
+        "line 3, column 18: \"https://ops.example.com/observatory\" is not an address that people open in a browser; write it like \"https://observatory.example.com\", with no path."
+    );
+    assert_eq!(
+        mistake(
+            "public-no-quotes.toml",
+            &format!("[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = https://x.example\n{DATABASE}")
+        ),
+        "line 3, column 18: the value of `public_address` needs quotes around it; write the value like \"https://observatory.example.com\"."
+    );
 }
 
 #[test]
@@ -96,7 +276,7 @@ fn the_log_level_is_info_unless_the_file_names_another() {
 
 #[test]
 fn listen_is_an_ip_address_and_a_port() {
-    let listen = |name: &str, value: &str| load(name, &format!("[server]\nlisten = \"{value}\"\n")).server.listen;
+    let listen = |name: &str, value: &str| load(name, &with_listen(value)).server.listen;
     assert_eq!(listen("listen-v4.toml", "127.0.0.1:9000"), SocketAddr::from(([127, 0, 0, 1], 9000)));
     assert_eq!(listen("listen-all.toml", "0.0.0.0:80"), SocketAddr::from(([0, 0, 0, 0], 80)));
     assert_eq!(listen("listen-system-port.toml", "127.0.0.1:0"), SocketAddr::from(([127, 0, 0, 1], 0)));
@@ -105,11 +285,19 @@ fn listen_is_an_ip_address_and_a_port() {
 
 #[test]
 fn the_tables_may_come_in_any_order_and_in_any_toml_form() {
-    let reordered = load("reordered.toml", "[log]\nlevel = \"warn\"\n\n[server]\nlisten = \"127.0.0.1:9000\"\n");
-    let inline = load("inline.toml", "server = { listen = \"127.0.0.1:9000\" }\nlog = { level = \"warn\" }\n");
-    let dotted = load("dotted.toml", "server.listen = \"127.0.0.1:9000\"\nlog.level = \"warn\"\n");
-    let windows_line_ends =
-        load("crlf.toml", "[server]\r\nlisten = \"127.0.0.1:9000\"\r\n[log]\r\nlevel = \"warn\"\r\n");
+    let reordered = load(
+        "reordered.toml",
+        &format!("{}\n[log]\nlevel = \"warn\"\n\n[server]\n{PUBLIC}listen = \"127.0.0.1:9000\"\n", DATABASE.trim()),
+    );
+    let inline = load(
+        "inline.toml",
+        "server = { listen = \"127.0.0.1:9000\", public_address = \"https://observatory.example.com\" }\nlog = { level = \"warn\" }\ndatabase = { host = \"database\", password_file = \"/run/secrets/observatory_app_password\" }\n",
+    );
+    let dotted = load(
+        "dotted.toml",
+        "server.listen = \"127.0.0.1:9000\"\nserver.public_address = \"https://observatory.example.com\"\nlog.level = \"warn\"\ndatabase.host = \"database\"\ndatabase.password_file = \"/run/secrets/observatory_app_password\"\n",
+    );
+    let windows_line_ends = load("crlf.toml", &format!("{MINIMAL}[log]\nlevel = \"warn\"\n").replace('\n', "\r\n"));
     assert_eq!(reordered.log.level, LogLevel::Warn);
     assert_eq!(reordered, inline);
     assert_eq!(reordered, dotted);
@@ -121,7 +309,9 @@ fn the_local_settings_listen_on_this_machine_only() {
     assert_eq!(LOCAL_PORT, 8080);
     let local = Settings::local(LOCAL_PORT);
     assert_eq!(local.server.listen, SocketAddr::from(([127, 0, 0, 1], 8080)));
+    assert_eq!(local.server.public_address.to_string(), "http://localhost:8080");
     assert_eq!(local.log.level, LogLevel::Info);
+    assert_eq!(local.database, None, "serve --local runs without a database");
     assert_eq!(Settings::local(0).server.listen.port(), 0);
 }
 
@@ -179,24 +369,24 @@ fn a_file_over_the_size_limit_is_refused_and_one_at_the_limit_is_read() {
 fn an_unknown_key_is_refused_with_its_place_and_the_keys_that_exist() {
     assert_eq!(
         refusal("unknown-key.toml", "[server]\nlisten = \"127.0.0.1:9000\"\nprot = 8080\n"),
-        "The settings file FILE has a mistake at line 3, column 1: unknown key `prot`, expected `listen`."
+        "The settings file FILE has a mistake at line 3, column 1: unknown key `prot`, expected `listen` or `public_address`."
     );
     assert_eq!(
         mistake("unknown-table.toml", &format!("{MINIMAL}\n[sever]\nx = 1\n")),
-        "line 4, column 2: unknown key `sever`, expected `server` or `log`."
+        "line 9, column 2: unknown key `sever`, expected one of `server`, `log`, `database`."
     );
     assert_eq!(
         mistake("unknown-top-level-key.toml", "listen = \"127.0.0.1:9000\"\n"),
-        "line 1, column 1: unknown key `listen`, expected `server` or `log`."
+        "line 1, column 1: unknown key `listen`, expected one of `server`, `log`, `database`."
     );
     assert_eq!(
         mistake("unknown-log-key.toml", &format!("{MINIMAL}[log]\nlevle = \"info\"\n")),
-        "line 4, column 1: unknown key `levle`, expected `level`."
+        "line 9, column 1: unknown key `levle`, expected `level`."
     );
     // The names are lower case, as TOML keys are told apart by case.
     assert_eq!(
         mistake("upper-case-key.toml", "[server]\nListen = \"127.0.0.1:9000\"\n"),
-        "line 2, column 1: unknown key `Listen`, expected `listen`."
+        "line 2, column 1: unknown key `Listen`, expected `listen` or `public_address`."
     );
 }
 
@@ -206,6 +396,15 @@ fn a_missing_key_is_refused_with_its_name() {
     assert_eq!(mistake("only-a-comment.toml", "# nothing yet\n"), "line 1, column 1: the key `server` is missing.");
     assert_eq!(mistake("only-log.toml", "[log]\nlevel = \"info\"\n"), "line 1, column 1: the key `server` is missing.");
     assert_eq!(mistake("no-listen.toml", "# a comment\n[server]\n"), "line 2, column 1: the key `listen` is missing.");
+    assert_eq!(
+        mistake("no-public-address.toml", &format!("[server]\nlisten = \"127.0.0.1:9000\"\n{DATABASE}")),
+        "line 1, column 1: the key `public_address` is missing."
+    );
+    // Only `serve --local` runs without a database. A settings file must say where it is.
+    assert_eq!(
+        mistake("no-database.toml", &format!("[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}")),
+        "line 1, column 1: the key `database` is missing."
+    );
 }
 
 #[test]
@@ -220,7 +419,18 @@ fn a_value_of_the_wrong_type_is_refused_with_the_right_form() {
     );
     assert_eq!(
         mistake("level-number.toml", &format!("{MINIMAL}[log]\nlevel = 3\n")),
-        "line 4, column 9: invalid type: integer `3`, expected one of \"error\", \"warn\", \"info\", \"debug\" or \"trace\"."
+        "line 9, column 9: invalid type: integer `3`, expected one of \"error\", \"warn\", \"info\", \"debug\" or \"trace\"."
+    );
+    assert_eq!(
+        mistake(
+            "database-text.toml",
+            &format!("database = \"postgres\"\n[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}")
+        ),
+        "line 1, column 12: invalid type: string \"postgres\", expected the table [database]."
+    );
+    assert_eq!(
+        mistake("public-address-number.toml", "[server]\nlisten = \"127.0.0.1:9000\"\npublic_address = 443\n"),
+        "line 3, column 18: invalid type: integer `443`, expected an address in quotes, such as \"https://observatory.example.com\"."
     );
     assert_eq!(
         mistake("server-text.toml", "server = \"127.0.0.1:9000\"\n"),
@@ -259,7 +469,7 @@ fn a_bad_level_is_refused_with_the_levels_that_exist() {
         assert_eq!(
             mistake(&format!("level-bad-{name}.toml"), &format!("{MINIMAL}[log]\nlevel = \"{value}\"\n")),
             format!(
-                "line 4, column 9: \"{value}\" is not a log level; use \"error\", \"warn\", \"info\", \"debug\" or \"trace\"."
+                "line 9, column 9: \"{value}\" is not a log level; use \"error\", \"warn\", \"info\", \"debug\" or \"trace\"."
             )
         );
     }
@@ -284,18 +494,28 @@ fn text_that_is_not_toml_is_refused_with_its_place() {
         "line 2, column 9: string values must be quoted, expected literal string."
     );
     assert_eq!(
-        mistake("key-twice.toml", &format!("{MINIMAL}listen = \"127.0.0.1:9001\"\n")),
+        mistake(
+            "key-twice.toml",
+            &format!("[server]\nlisten = \"127.0.0.1:9000\"\nlisten = \"127.0.0.1:9001\"\n{PUBLIC}")
+        ),
         "line 3, column 1: duplicate key."
     );
-    assert_eq!(mistake("table-twice.toml", &format!("{MINIMAL}[server]\n")), "line 3, column 2: duplicate key.");
+    assert_eq!(mistake("table-twice.toml", &format!("{MINIMAL}[server]\n")), "line 8, column 2: duplicate key.");
 }
 
 #[test]
 fn a_sentence_stays_on_one_line_whatever_the_file_holds() {
     // A quoted key may hold a line break and a terminal control code. Both are shown as escapes.
     assert_eq!(
-        mistake("control-characters.toml", &format!("{MINIMAL}\"a\\nb\\u001b[31m\" = 1\n")),
-        "line 3, column 1: unknown key `a\\nb\\u{1b}[31m`, expected `listen`."
+        mistake("control-characters.toml", "[server]\nlisten = \"127.0.0.1:9000\"\n\"a\\nb\\u001b[31m\" = 1\n"),
+        "line 3, column 1: unknown key `a\\nb\\u{1b}[31m`, expected `listen` or `public_address`."
+    );
+    assert_eq!(
+        mistake(
+            "control-characters-in-a-host.toml",
+            &format!("[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}\n[database]\nhost = \"a\\nb\"\n")
+        ),
+        format!("line 6, column 8: {HOST_TEXT}")
     );
     assert_eq!(
         mistake("control-characters-in-a-value.toml", "[server]\nlisten = \"a\\nb\"\n"),
@@ -363,12 +583,12 @@ fn a_byte_order_mark_single_quotes_and_a_missing_last_line_end_are_accepted() {
     let plain = load("plain.toml", MINIMAL);
     // Some editors on Windows start a UTF-8 file with a byte order mark.
     assert_eq!(load("byte-order-mark.toml", &format!("\u{feff}{MINIMAL}")), plain);
-    assert_eq!(load("single-quotes.toml", "[server]\nlisten = '127.0.0.1:9000'\n"), plain);
+    assert_eq!(load("single-quotes.toml", &MINIMAL.replace('"', "'")), plain);
     assert_eq!(load("no-last-line-end.toml", MINIMAL.trim_end()), plain);
     assert_eq!(
         load(
             "spaces-tabs-and-comments.toml",
-            "  [server]  # the server\n\n\tlisten\t=\t\"127.0.0.1:9000\"   # where\n"
+            &format!("  [server]  # the server\n\n\tlisten\t=\t\"127.0.0.1:9000\"   # where\n{PUBLIC}{DATABASE}")
         ),
         plain
     );
@@ -436,18 +656,30 @@ fn a_device_is_refused_like_a_file_with_the_same_content() {
 /// take a table and nothing else in that place (`table` in `settings.rs`).
 #[test]
 fn a_list_in_the_place_of_a_table_is_refused() {
+    let server_list = "server = [\"127.0.0.1:9000\", \"https://observatory.example.com\"]\n";
     let files = [
-        ("list-server.toml", "server = [\"127.0.0.1:9000\"]\n"),
-        ("list-server-and-more.toml", "server = [\"127.0.0.1:9000\", \"a value that nothing reads\"]\n"),
-        ("list-log.toml", "log = [\"debug\"]\n[server]\nlisten = \"127.0.0.1:9000\"\n"),
-        ("list-log-empty.toml", "log = []\n[server]\nlisten = \"127.0.0.1:9000\"\n"),
+        ("list-server.toml", format!("{server_list}{DATABASE}")),
+        (
+            "list-server-and-more.toml",
+            format!(
+                "server = [\"127.0.0.1:9000\", \"https://observatory.example.com\", \"a value that nothing reads\"]\n{DATABASE}"
+            ),
+        ),
+        ("list-log.toml", format!("log = [\"debug\"]\n{MINIMAL}")),
+        ("list-log-empty.toml", format!("log = []\n{MINIMAL}")),
+        (
+            "list-database.toml",
+            format!(
+                "database = [\"database\", 5432, \"observatory\", \"/run/secrets/observatory_app_password\"]\n[server]\nlisten = \"127.0.0.1:9000\"\n{PUBLIC}"
+            ),
+        ),
     ];
-    let accepted: Vec<&str> = files
+    let accepted: Vec<String> = files
         .into_iter()
         .filter(|(name, content)| Settings::from_file(TestFile::new(name, content).path()).is_ok())
         .map(|(_, content)| content)
         .collect();
-    assert_eq!(accepted, Vec::<&str>::new(), "these files were accepted");
+    assert_eq!(accepted, Vec::<String>::new(), "these files were accepted");
 }
 
 /// The likeliest mistake in the file is an address without its quotes. The TOML reader's
@@ -506,14 +738,21 @@ fn a_value_without_quotes_inside_a_table_on_one_line_gets_the_sentence_that_asks
         format!("line 2, column 21: {listen}")
     );
     assert_eq!(
-        mistake("no-quotes-one-line-level.toml", &format!("{MINIMAL}log = {{ level = info }}\n")),
-        format!("line 3, column 17: {level}")
+        mistake("no-quotes-one-line-level.toml", &format!("log = {{ level = info }}\n{MINIMAL}")),
+        format!("line 1, column 17: {level}")
     );
     assert_eq!(
         mistake("no-quotes-own-line-level.toml", &format!("{MINIMAL}[log]\nlevel = info\n")),
-        format!("line 4, column 9: {level}")
+        format!("line 9, column 9: {level}")
+    );
+    assert_eq!(
+        mistake("no-quotes-one-line-host.toml", "database = { host = database }\n"),
+        "line 1, column 21: the value of `host` needs quotes around it; write the value like \"database\"."
     );
 
     // With its quotes, the same table is accepted.
-    assert_eq!(load("quotes-one-line.toml", "server = { listen = \"0.0.0.0:8080\" }\n").server.listen.port(), 8080);
+    let one_line = format!(
+        "server = {{ listen = \"0.0.0.0:8080\", public_address = \"https://observatory.example.com\" }}\n{DATABASE}"
+    );
+    assert_eq!(load("quotes-one-line.toml", &one_line).server.listen.port(), 8080);
 }

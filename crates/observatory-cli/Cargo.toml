@@ -1,0 +1,40 @@
+[package]
+name = "observatory-cli"
+description = "The Observatory host tool: installs Observatory on a server and looks after it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# The program is called `observatory`, as the install guide and the setup screen name it.
+[[bin]]
+name = "observatory"
+path = "src/main.rs"
+
+# The versions and the features are in `[workspace.dependencies]` in the root Cargo.toml.
+# The host tool holds no database or passkey code: no `sqlx`, no TLS stack, no OpenSSL.
+[dependencies]
+base64 = { workspace = true }
+clap = { workspace = true }
+getrandom = { workspace = true }
+p256 = { workspace = true }
+p384 = { workspace = true }
+pkcs1 = { workspace = true }
+pkcs8 = { workspace = true }
+rustix = { workspace = true }
+sec1 = { workspace = true }
+# `serde` and `toml` read `install.toml` again, the record of what an install set up.
+serde = { workspace = true }
+toml = { workspace = true }
+x509-cert = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+# The tests read the settings file that the install writes with the server's own reader, so
+# that the two cannot drift apart. Only the tests use it; the program does not.
+observatory-server = { path = "../observatory-server" }
+rcgen = { workspace = true }

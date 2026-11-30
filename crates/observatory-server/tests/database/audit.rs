@@ -22,8 +22,8 @@ use sqlx::types::Uuid;
 use sqlx::{AssertSqlSafe, Connection, Executor, Row, SqlSafeStr, query, query_scalar};
 
 use crate::support::{
-    CHECK, FOREIGN_KEY, TestDatabase, assert_breaks, assert_no_right, keep_the_lines_of_this_thread,
-    person_with_account, rights, setup_code, with_database, with_database_without_migrations,
+    CHECK, FOREIGN_KEY, assert_breaks, assert_no_right, keep_the_lines_of_this_thread, person_with_account, rights,
+    setup_code, with_database, with_database_without_migrations,
 };
 
 /// The rule that the triggers of migration 2 keep.
@@ -86,25 +86,6 @@ async fn lock_the_code(connection: &mut PgConnection, code: Uuid) {
         .execute(connection)
         .await
         .expect("the application may lock a setup code");
-}
-
-/// Waits until a session of this test's database waits for a lock, for at most 10 seconds.
-async fn until_a_session_waits_for_a_lock(database: &TestDatabase) {
-    let mut superuser = database.as_superuser().await;
-    let mut waiting = 0_i64;
-    for _ in 0..500 {
-        waiting = query_scalar(
-            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        )
-        .fetch_one(&mut superuser)
-        .await
-        .expect("the superuser reads the sessions");
-        if waiting > 0 {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    assert!(waiting > 0, "no session came to wait for the lock");
 }
 
 #[tokio::test]
@@ -806,7 +787,7 @@ async fn a_wrong_try_recorded_under_the_lock_of_the_code_is_seen_by_the_next_cou
             second.rollback().await.unwrap();
             counted
         });
-        until_a_session_waits_for_a_lock(database).await;
+        database.until_a_session_waits_for_a_lock().await;
         first.commit().await.unwrap();
         // Once it holds the lock, its count sees the first request's event.
         assert_eq!(second.await.unwrap(), 1);
@@ -1213,7 +1194,7 @@ async fn a_database_with_events_of_the_first_migration_migrates_and_keeps_them_a
             .fetch_all(&mut superuser)
             .await
             .unwrap();
-        assert_eq!(versions, [1, 2, 3]);
+        assert_eq!(versions, [1, 2, 3, 4]);
         // The migration wrote both tables anew, as its header says.
         let files_after: (i64, i64) = sqlx::query_as(files).fetch_one(&mut superuser).await.unwrap();
         assert!(files_after.0 != files_before.0 && files_after.1 != files_before.1, "{files_before:?} {files_after:?}");

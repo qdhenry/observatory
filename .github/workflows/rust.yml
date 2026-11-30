@@ -31,6 +31,14 @@ jobs:
       # Python 3.11 or newer; the runner has 3.12.
       - name: Install cargo-deny
         run: ./scripts/ci-install-cargo-deny.sh
+      # The gate type-checks and tests the app with nsh, at the one version app/nsh.json names. The
+      # install script of nsh.dev checks the download against the checksum of its release. The
+      # first `nsh check` downloads TypeScript 7 (about 9 MB) from the npm registry.
+      - name: Install nsh
+        run: |
+          version=$(python3 -I -c 'import json; print(json.load(open("app/nsh.json"))["nsh"].removeprefix("="))')
+          curl -fsSL https://nsh.dev/install.sh | NSH_VERSION="v$version" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # The gate's tests run against a throwaway PostgreSQL 19 in Docker, which
       # scripts/with-test-database.sh starts and removes. The runner has Docker running, and
       # its user may use it, so this needs no step of its own. The first run on a runner

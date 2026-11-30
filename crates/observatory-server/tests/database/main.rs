@@ -11,7 +11,11 @@
 //! gets a database of its own, which is dropped when the test ends (see `cleanup`).
 
 mod audit;
+mod claim;
 mod cleanup;
+#[path = "../paths/mod.rs"]
+mod paths;
+mod program;
 mod rights;
 mod setup;
 mod support;

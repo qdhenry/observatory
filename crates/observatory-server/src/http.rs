@@ -5,10 +5,37 @@
 //! | Request | Answer |
 //! |---|---|
 //! | `GET /healthz` | 200 `{"status":"ok"}`. The process is up. It checks nothing else. |
-//! | `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` when it cannot. |
+//! | `GET /readyz` | 200 `{"status":"ready"}` when the server can do its work. 503 with the code `not_ready` when it cannot: see "When the server is ready". |
+//! | `GET /api/v1/status` | 200 [`crate::api::Status`]: whether the install is claimed. |
+//! | `POST /api/v1/setup/claim` | 200 [`crate::api::ClaimAnswer`] and the cookie of a claim ticket, for a correct setup code in a [`crate::api::ClaimRequest`]. Else an error answer: see [`crate::setup`]. |
 //!
 //! Every other request gets an error answer. The body of every error answer is described in
-//! [`crate::error`]. Health and error answers carry `cache-control: no-store`.
+//! [`crate::error`]. Every answer of these routes, and every error answer, carries
+//! `cache-control: no-store`.
+//!
+//! A request body is JSON, of the type `application/json`, and at most [`LARGEST_BODY`] bytes.
+//! Any other body is `bad_request`, and the reason is not logged: it can quote the body.
+//!
+//! The routes of the API need the database. A server without one, as `serve --local` runs,
+//! answers them with `not_ready`.
+//!
+//! A request of the API whose `Host` is not the host of `public_address` gets `wrong_host`, and
+//! one that may change something and whose `Origin` is another gets `wrong_origin`: see
+//! [`router`].
+//!
+//! # When the server is ready
+//!
+//! `/readyz` answers 200 when all of these hold, and else `not_ready`, with one log line at the
+//! level `WARN`, `the server is not ready`, whose field `reason` says which failed:
+//!
+//! - The server has not begun to stop. (Then it writes no such line.)
+//! - It has a database: `serve --local` has none.
+//! - The database answers within [`crate::db::ACQUIRE_WAIT`], as the application role.
+//! - The migrations that ran on it are exactly this program's ([`crate::db::schema`]): the reason
+//!   says to run `admin migrate` when some have not run, and that this program is older than the
+//!   database when a newer program migrated it.
+//! - Its audit log's table is as migrated: [`crate::audit::table_faults`] finds nothing. A
+//!   database that was not migrated fails this too, as its table is missing.
 //!
 //! # Request id
 //!
@@ -42,29 +69,40 @@
 //!
 //! `tests/serve.rs` sends one request of each kind and holds the library to this table.
 
+mod setup;
+
 use std::any::Any;
 use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use axum::extract::{Request, State};
-use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
-use axum::http::{HeaderName, HeaderValue, Response as HttpResponse, StatusCode};
+use axum::extract::{DefaultBodyLimit, FromRequest, FromRequestParts, Request, State};
+use axum::http::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN};
+use axum::http::request::Parts;
+use axum::http::{HeaderName, HeaderValue, Method, Response as HttpResponse, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
+use sqlx::PgPool;
+use sqlx::types::Uuid;
 use tower::ServiceBuilder;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, RequestId, SetRequestIdLayer};
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
-use tracing::{Level, Span, debug, info, span};
+use tracing::{Level, Span, debug, info, span, warn};
 
+use crate::audit::{self, TableFault};
+use crate::db::{self, DbError, Schema};
 use crate::error::{ApiError, ErrorBody};
 use crate::must_be_escaped;
+use crate::settings::PublicAddress;
+use crate::setup::Checks;
+use crate::setup::ticket::ClaimCookie;
 
 /// The header that carries the request id on every answer.
 pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
@@ -72,7 +110,12 @@ pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// How long a handler may take. After that the answer is 503 with the code `timeout`.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The `cache-control` value of health and error answers: nothing may keep a copy.
+/// The most bytes of a request body. A setup code and its JSON are some 20 bytes; a larger body
+/// is `bad_request`, and is not read further.
+pub const LARGEST_BODY: usize = 1024;
+
+/// The `cache-control` value of every answer of the routes and of every error answer: nothing
+/// may keep a copy.
 const NO_STORE: HeaderValue = HeaderValue::from_static("no-store");
 
 /// The most bytes of a request's path that a log line holds. A longer path is cut there,
@@ -91,10 +134,7 @@ pub const LOGGED_PATH_BYTES: usize = 2048;
 /// there, like the path at [`LOGGED_PATH_BYTES`].
 pub const LOGGED_METHOD_BYTES: usize = 32;
 
-/// Whether the server can do its work. `/readyz` reports it.
-///
-/// Today the server is ready from its start until it begins to stop. A later step adds the
-/// database: its check joins [`Readiness::is_ready`], and `/readyz` needs no change.
+/// Whether the server has begun to stop. `/readyz` reports it, beside the database.
 ///
 /// A clone shares the state of the value it was cloned from.
 #[derive(Debug, Clone, Default)]
@@ -104,7 +144,7 @@ pub struct Readiness {
 }
 
 impl Readiness {
-    /// The state of a server that has just started: ready.
+    /// The state of a server that has just started: not stopping.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -115,17 +155,111 @@ impl Readiness {
         self.stopping.store(true, Ordering::SeqCst);
     }
 
-    /// Whether the server can do its work now.
+    /// Whether the server has not begun to stop. The server is ready when this holds and its
+    /// database passes the check of `/readyz` (see the module documentation).
     #[must_use]
     pub fn is_ready(&self) -> bool {
         !self.stopping.load(Ordering::SeqCst)
     }
 }
 
+/// What the routes share: whether the server stops, and for a server with a database, what its
+/// routes of the API need. A clone shares all of it.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct AppState {
+    readiness: Readiness,
+    database: Option<Database>,
+}
+
+/// What the routes of the API of a server with a database need.
+#[derive(Debug, Clone)]
+struct Database {
+    /// The pool of the application role.
+    pool: PgPool,
+    /// The address that people open, against which each request of the API is checked.
+    address: PublicAddress,
+    /// The cookie of a claim ticket, `Secure` when the address is https.
+    cookie: ClaimCookie,
+    /// The turns of the tries of setup codes: one at a time.
+    checks: Checks,
+}
+
+impl AppState {
+    /// The state of a server with the pool `pool`, which people reach at `address`.
+    #[must_use]
+    pub fn new(readiness: Readiness, pool: PgPool, address: PublicAddress) -> Self {
+        let cookie = ClaimCookie::new(address.is_https());
+        Self { readiness, database: Some(Database { pool, address, cookie, checks: Checks::new() }) }
+    }
+
+    /// The state of a server without a database, as `serve --local` runs. It answers its health
+    /// addresses, is never ready, and answers every route of the API with `not_ready`. It checks
+    /// no `Host` and no `Origin`: nothing of the API does any work.
+    #[must_use]
+    pub const fn without_database(readiness: Readiness) -> Self {
+        Self { readiness, database: None }
+    }
+
+    /// What the routes of the API need, or `not_ready` for a server without a database.
+    fn database(&self) -> Result<&Database, ApiError> {
+        self.database.as_ref().ok_or(ApiError::NotReady)
+    }
+}
+
 /// The server's routes inside its layers.
-pub fn router(readiness: Readiness) -> Router {
-    let routes = Router::new().route("/healthz", get(healthz)).route("/readyz", get(readyz)).with_state(readiness);
+///
+/// A request of the API is refused, before any of it is read, when it was not sent to the
+/// install's public address:
+///
+/// - `wrong_host` when its `Host` is not the host and the port of `public_address`. Behind the
+///   https front, which passes the `Host` on as the browser sent it, that is the address in the
+///   browser. A request to another name of the same server, as from a page of another site whose
+///   name points at it (DNS rebinding), gets this too.
+/// - `wrong_origin` when it may change something (any method but `GET` and `HEAD`) and has an
+///   `Origin` that is not `public_address`: another site's page sent it, or a page that the
+///   browser gives no origin, which sends `Origin: null`. A request without an `Origin` passes:
+///   every browser sends one with a `POST`, so such a request does not come from a page, and
+///   refusing it would stop only a program that has the code anyway.
+///
+/// The two health addresses check neither, because a health check asks them at the server's own
+/// address. A server without a database checks nothing: its routes of the API answer `not_ready`.
+pub fn router(state: AppState) -> Router {
+    let api = Router::new()
+        .route("/api/v1/status", get(setup::status))
+        .route("/api/v1/setup/claim", post(setup::claim).layer(DefaultBodyLimit::max(LARGEST_BODY)))
+        .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address));
+    let routes =
+        Router::new().route("/healthz", get(healthz)).route("/readyz", get(readyz)).merge(api).with_state(state);
     with_layers(routes)
+}
+
+/// Refuses a request of the API that was not sent to the install's public address, as
+/// [`router`] says.
+async fn check_the_address(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    if let Some(database) = &state.database
+        && let Err(error) = the_address_fits(&database.address, &request)
+    {
+        return error.into_response();
+    }
+    next.run(request).await
+}
+
+/// The check of [`check_the_address`] for the address `address`.
+fn the_address_fits(address: &PublicAddress, request: &Request) -> Result<(), ApiError> {
+    let headers = request.headers();
+    let host = headers.get(HOST).and_then(|host| host.to_str().ok());
+    if !host.is_some_and(|host| address.is_named_by_host(host)) {
+        return Err(ApiError::WrongHost);
+    }
+    let may_change = !matches!(*request.method(), Method::GET | Method::HEAD);
+    if may_change
+        && let Some(origin) = headers.get(ORIGIN)
+        && !origin.to_str().is_ok_and(|origin| address.is_the_origin(origin))
+    {
+        return Err(ApiError::WrongOrigin);
+    }
+    Ok(())
 }
 
 /// Puts the server's layers around `routes`, and answers every path and method that
@@ -191,8 +325,123 @@ async fn healthz() -> impl IntoResponse {
 }
 
 /// `GET /readyz`: the server can do its work, or it cannot.
-async fn readyz(State(readiness): State<Readiness>) -> Result<impl IntoResponse, ApiError> {
-    if readiness.is_ready() { Ok(health("ready")) } else { Err(ApiError::NotReady) }
+///
+/// It is ready when all of these hold, and answers `not_ready` with one log line at the level
+/// `WARN` that says which failed:
+///
+/// - The server has not begun to stop.
+/// - It has a database: `serve --local` has none.
+/// - The database answers within [`crate::db::ACQUIRE_WAIT`], as the application role, and
+///   its audit log's table is as migrated: [`audit::table_faults`] finds nothing. A database that
+///   was not migrated fails the same check, because the table is missing.
+async fn readyz(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    if !state.readiness.is_ready() {
+        return Err(ApiError::NotReady);
+    }
+    let Some(database) = &state.database else {
+        log_not_ready(&"the server runs without a database, as serve --local does");
+        return Err(ApiError::NotReady);
+    };
+    let mut connection = match db::connection(&database.pool).await {
+        Ok(connection) => connection,
+        Err(error) => {
+            log_not_ready(&error);
+            return Err(ApiError::NotReady);
+        }
+    };
+    match db::schema(&mut connection).await {
+        Ok(Schema::Current) => {}
+        Ok(schema) => {
+            log_not_ready(&schema.fault().unwrap_or("the database's migrations are not this program's"));
+            return Err(ApiError::NotReady);
+        }
+        Err(error) => {
+            log_not_ready(&error);
+            return Err(ApiError::NotReady);
+        }
+    }
+    match audit::table_faults(&mut *connection).await {
+        Ok(faults) if faults.is_empty() => Ok(health("ready")),
+        Ok(faults) => {
+            log_table_faults(&faults);
+            Err(ApiError::NotReady)
+        }
+        Err(error) => {
+            log_not_ready(&error);
+            Err(ApiError::NotReady)
+        }
+    }
+}
+
+/// The line of a `/readyz` that is not ready, with the reason. A function of its own to keep the
+/// frame of [`readyz`] small (see [`log_a_code_given`]).
+fn log_not_ready(reason: &dyn std::fmt::Display) {
+    warn!(reason = %reason, "the server is not ready");
+}
+
+/// The line of a `/readyz` whose audit log's table has changed, with each change.
+fn log_table_faults(faults: &[TableFault]) {
+    let reason = faults.iter().map(ToString::to_string).collect::<Vec<String>>().join("; ");
+    warn!(reason, "the server is not ready");
+}
+
+/// Logs a fault of the database or the program inside a request, at the level `ERROR`.
+///
+/// The words are those of the error: what failed, and what PostgreSQL or the system said. They
+/// hold no value that a request sent: the server sends no code and no token to the database, only
+/// the digest of a token, as a bound value, and a message of PostgreSQL about a rule names the
+/// rule and not the row.
+fn log_fault(task: &'static str, fault: &dyn std::fmt::Display) {
+    tracing::error!(task, fault = %fault, "a request failed on a fault");
+}
+
+/// The error for a step of the database that failed inside a request, logged as [`log_fault`]
+/// logs it when it is a fault and not a refusal that a rule gave.
+fn database_fault(task: &'static str, error: &DbError) -> ApiError {
+    let answer = ApiError::for_database(error);
+    if matches!(answer, ApiError::NotReady | ApiError::Internal) {
+        log_fault(task, error);
+    }
+    answer
+}
+
+/// The server's own id of a request, as a UUID: the one in its `x-request-id` header and its log
+/// lines. The audit log records it with each event of the request.
+///
+/// A request always has one, made by the layers of [`with_layers`]. A request without one is a
+/// fault of the program, and answered with `internal`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RequestUuid(pub(crate) Uuid);
+
+impl<S: Send + Sync> FromRequestParts<S> for RequestUuid {
+    type Rejection = ApiError;
+
+    fn from_request_parts(
+        parts: &mut Parts,
+        _state: &S,
+    ) -> impl std::future::Future<Output = Result<Self, ApiError>> + Send {
+        let found = parts
+            .extensions
+            .get::<RequestId>()
+            .and_then(|id| id.header_value().to_str().ok())
+            .and_then(|id| Uuid::try_parse(id).ok())
+            .map(Self)
+            .ok_or(ApiError::Internal);
+        std::future::ready(found)
+    }
+}
+
+/// A JSON body of the type `T`. Any fault of the body is `bad_request`, and its reason, which can
+/// quote the body, is dropped: no log line and no answer holds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct JsonBody<T>(pub(crate) T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for JsonBody<T> {
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
+        Json::<T>::from_request(request, state).await.map(|Json(value)| Self(value)).map_err(|_| ApiError::BadRequest)
+    }
 }
 
 /// Answers a path that no route has.

@@ -11,6 +11,7 @@ sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[server-route-to-the-internet]]"
 tags:
   - spec-register
   - q3

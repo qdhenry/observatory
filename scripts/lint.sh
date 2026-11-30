@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The back-end gate. Run it from anywhere before a commit; CI runs the same file.
-# It needs four things. rustup: rust-toolchain.toml pins the compiler, clippy and
+# The gate. Run it from anywhere before a commit; CI runs the same file.
+# It needs five things. rustup: rust-toolchain.toml pins the compiler, clippy and
 # rustfmt. cargo-deny, at the version pinned below. Python 3.11 or newer, for the
 # suppression check, the licence check and the self-tests of the scripts. Docker, running:
 # the tests run against a throwaway PostgreSQL 19 in Docker (scripts/with-test-database.sh).
+# nsh, at the version app/nsh.json pins, for the app's type check and tests.
 # `--locked` makes each step fail when Cargo.lock is out of date, so every run
 # checks the same dependency versions.
 set -euo pipefail
@@ -25,6 +26,29 @@ step "Docker is running"
 # The check also fetches the PostgreSQL image on the first run, here in the open, and removes
 # the stopped test databases that runs killed earlier left behind.
 scripts/with-test-database.sh --gate --check
+
+step "Docker has what the tests of the host tool need"
+# Those tests hand the files that `observatory install` writes to the real tools: Docker's
+# Compose plugin reads each container file, and the Caddy image reads each file of the https
+# front. This step comes early for the same reason as the one above. It fetches the Caddy
+# image on the first run, here in the open, and not hidden inside a test.
+if ! docker compose version >/dev/null 2>&1; then
+  echo "The gate needs Docker's Compose plugin; install it (the package docker-compose-plugin, or docker-compose-v2 on Ubuntu), then run the gate again." >&2
+  exit 1
+fi
+# The one place that pins the image is the host tool's source, so the gate reads it there.
+front_image=$(sed -n 's/^ *"\(caddy:[^"]*\)";$/\1/p' crates/observatory-cli/src/templates.rs)
+if [ -z "$front_image" ]; then
+  echo 'The gate found no Caddy image in crates/observatory-cli/src/templates.rs; put the pin back on a line of its own.' >&2
+  exit 1
+fi
+if ! docker image inspect "$front_image" >/dev/null 2>&1; then
+  echo "Downloading the Caddy image for the tests of the host tool (once)."
+  if ! docker pull --quiet "$front_image" >/dev/null; then
+    echo "Docker could not download $front_image; check the network, then run the gate again." >&2
+    exit 1
+  fi
+fi
 
 step "Every crate root forbids unsafe code"
 missing=$(find crates \( -path '*/src/lib.rs' -o -path '*/src/main.rs' -o -path '*/src/bin/*.rs' \) \
@@ -83,6 +107,38 @@ cargo fmt --all -- --check
 
 step "Docs"
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --document-private-items --all-features
+
+step "Generated types are current"
+# The app reads the server's JSON through TypeScript types made from the Rust types, and keeps
+# them in app/api/generated/. The script runs the tests that write the types into
+# target/typescript/, and fails when the app's copy differs, with the difference and the command
+# that puts it right: python3 -I scripts/check_generated_types.py --write
+# The step above has checked that python3 is there, and says why the scripts run with `-I`.
+python3 -I scripts/check_generated_types.py
+# The self-test proves that the check above fails on a file edited by hand, a missing file and a file that no type makes any more.
+python3 -I scripts/tests/test_check_generated_types.py
+
+step "The app type-checks"
+# The app's checks need nsh at the one version that app/nsh.json asks for ("nsh": "=0.7.2"), as
+# the gate pins cargo-deny above. nsh would refuse another version itself; this says how to fix it.
+# nsh check downloads TypeScript 7 (about 9 MB) from the npm registry the first time it runs on a
+# machine, into nsh's cache, so the first run of the gate there needs the network.
+nsh_wanted=$(python3 -I -c 'import json; print(json.load(open("app/nsh.json")).get("nsh", "").removeprefix("="))')
+nsh_found=$(nsh --version 2>/dev/null | sed -n 's/^nsh \([^ ]*\).*/\1/p' || true)
+if [ -z "$nsh_wanted" ]; then
+  echo 'The gate cannot tell which nsh to use: app/nsh.json must name one version, as "nsh": "=0.7.2".' >&2
+  exit 1
+fi
+if [ "$nsh_found" != "$nsh_wanted" ]; then
+  printf 'The gate needs nsh %s, which app/nsh.json asks for, and found %s. Install it with: curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v%s sh\n' \
+    "$nsh_wanted" "${nsh_found:-no nsh}" "$nsh_wanted" >&2
+  exit 1
+fi
+nsh check app
+
+step "The app's tests pass"
+# Headless, as nsh test runs by default: no browser and no window is needed, so it runs on Linux too.
+nsh test app
 
 step "Tests"
 # The self-test proves that the script below removes its server after success, after a failure and after a signal, and that it passes the command's exit status on.

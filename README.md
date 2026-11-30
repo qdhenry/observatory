@@ -2,18 +2,21 @@
 
 Observatory is a self-hosted platform for AI-native business operations. A business unit describes a process in plain words, Observatory turns it into rules that AI agents run, and every run is logged, explainable and governed by an admin.
 
-The first features are being built, from the plan in [wiki/plans/install-and-claim.md](wiki/plans/install-and-claim.md). Today the server starts, reads its settings, answers two health addresses and shapes its errors and logs. It has no product feature yet.
+The first features are being built, from the plan in [wiki/plans/install-and-claim.md](wiki/plans/install-and-claim.md). Today the server makes and checks the setup code that claims a fresh install, and gives a claim ticket for a correct code. The host tool `observatory` checks a server and writes an install's files, but cannot start the containers yet. The app has its shell, with placeholder screens.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `crates/` | The Rust back end. One Cargo workspace, one crate per folder. |
-| `crates/observatory-server/` | The server crate. Today it is the server's skeleton: `observatory-server serve` answers `/healthz` and `/readyz` and has no Observatory features yet. `settings.example.toml` in that folder shows the settings file. |
-| `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the NSH starter counter. |
+| `crates/observatory-server/` | The server crate. `observatory-server serve` answers `/healthz`, `/readyz`, `GET /api/v1/status` and `POST /api/v1/setup/claim`; `observatory-server admin` prepares and migrates the database and makes a setup code. `settings.example.toml` in that folder shows the settings file. |
+| `crates/observatory-cli/` | The host tool, the program `observatory`. `observatory install` checks a Linux server with Docker and writes the install's files into `/etc/observatory/`. Starting the containers comes next. |
+| `app/` | The front end, an [NSH](https://nsh.dev) app written in TSX. Today it is the setup shell: theme, wording, the client of the server, and placeholder screens. `app/api/generated/` holds TypeScript types made from the server's Rust types. |
 | `docs/spec/` | A dated copy of the functional spec. |
 | `docs/prototype/` | A dated copy of the Claude Design prototype (22 screens and the unified app). |
-| `scripts/lint.sh` | The back-end gate. CI runs the same script when CI is on. |
+| `scripts/lint.sh` | The gate, for the back end and the app. CI runs the same script when CI is on. |
+| `scripts/gate-in-linux.sh` | Runs the gate in an `ubuntu:24.04` container, the Linux check while CI is paused. |
+| `scripts/check_generated_types.py` | Checks that `app/api/generated/` is what the Rust types give; `--write` rewrites it. |
 | `scripts/with-test-database.sh` | Runs a command beside a throwaway PostgreSQL 19 in Docker, and removes the server afterwards. The gate runs the tests with it. `scripts/with-test-database.py` beside it does the parts that bash cannot do well. |
 | `deny.toml` | The rules for every dependency: the licences it may use, which the gate checks, and the known security advisories, which a separate CI job checks. |
 | `THIRD-PARTY-NOTICES.md` | Names each dependency under MPL-2.0 and where its source is. `scripts/check_licences.py` writes it. |
@@ -26,8 +29,8 @@ The first features are being built, from the plan in [wiki/plans/install-and-cla
 - Rust, installed with [rustup](https://rustup.rs). `rust-toolchain.toml` pins the version, and rustup installs it on first use.
 - cargo-deny, for the licence check in the gate: `cargo install --locked cargo-deny@0.22.2`. `scripts/lint.sh` pins the version, and it prints this command when the installed version is missing or differs. The gate runs the program `cargo-deny` itself, so it must be on the `PATH`.
 - Python 3.11 or newer as `python3`, for the same check and for the gate's check of lint suppressions. The Python that ships with macOS is older: `brew install python`.
-- Docker, running, for the back-end tests and so for the gate. On a Mac, that is [Docker Desktop](https://www.docker.com/products/docker-desktop/). The tests run against a throwaway PostgreSQL 19 that `scripts/with-test-database.sh` starts in Docker and removes afterwards. The first run downloads the image, about 170 MB.
-- The `nsh` command: `brew install longbridge/tap/nsh`. This repository was set up with nsh 0.7.2.
+- Docker, running, with its Compose plugin, for the back-end tests and so for the gate. On a Mac, that is [Docker Desktop](https://www.docker.com/products/docker-desktop/). The tests run against a throwaway PostgreSQL 19 that `scripts/with-test-database.sh` starts in Docker and removes afterwards. The first run downloads the image, about 170 MB.
+- The `nsh` command, at the version `app/nsh.json` names (now 0.7.2); the gate checks it. On a Mac: `brew install longbridge/tap/nsh`. On Linux: `curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.7.2 sh`. The first `nsh check` downloads TypeScript 7, about 9 MB.
 
 ## Commands
 
@@ -36,10 +39,13 @@ Run these from the repository root.
 | To do this | Run |
 |---|---|
 | Build the back end | `cargo build` |
-| Run the server on this machine. It listens on `http://127.0.0.1:8080`, and `--port <PORT>` chooses another port | `cargo run -p observatory-server -- serve --local` |
+| Run the server on this machine. It listens on `http://127.0.0.1:8080`, and `--port <PORT>` chooses another port. It has no database, so `/readyz` answers 503 and the API answers `not_ready` | `cargo run -p observatory-server -- serve --local` |
 | Run the server with a settings file, as an install does. Start the file from `crates/observatory-server/settings.example.toml` | `cargo run -p observatory-server -- serve --config <PATH>` |
 | Test the back end. Docker must be running: the script starts a throwaway PostgreSQL 19 for the tests and removes it afterwards. Plain `cargo test` has no database | `./scripts/with-test-database.sh cargo test` |
-| Check the back end before a commit (licences, lints, format, docs, tests). Docker must be running | `./scripts/lint.sh` |
+| Check everything before a commit (licences, lints, format, docs, generated types, the app's type check and tests, the tests). Docker must be running | `./scripts/lint.sh` |
+| Run the same gate on Linux, in an `ubuntu:24.04` container | `./scripts/gate-in-linux.sh` |
+| Rewrite the app's generated types after a change to a Rust type of the API or to the error codes | `python3 -I scripts/check_generated_types.py --write` |
+| Try the host tool on this machine: it checks Docker and the port, writes a local trial's files into the folder, and stops with exit status 3, because the start is not built yet | `cargo run -p observatory-cli -- install --local --dir <FOLDER>` |
 | Rewrite `THIRD-PARTY-NOTICES.md` after an MPL-2.0 crate is added to `deny.toml` or changes version | `python3 -I scripts/check_licences.py --write-notices` |
 | Check the dependencies for known security advisories. This needs the network. When CI is on, it runs this on every change to `Cargo.lock` and once a day | `cargo-deny --locked --workspace check advisories` |
 | Format the back end | `cargo fmt --all` |

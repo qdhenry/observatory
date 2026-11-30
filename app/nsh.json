@@ -2,5 +2,13 @@
   "name": "Observatory",
   "id": "com.example.observatory",
   "version": "1.0.0",
-  "build": 1
+  "build": 1,
+  "nsh": "=0.7.2",
+  "appearance": "light",
+  "theme": "theme.json",
+  "capabilities": {
+    "network": {
+      "hosts": []
+    }
+  }
 }

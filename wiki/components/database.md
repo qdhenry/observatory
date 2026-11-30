@@ -15,7 +15,12 @@ sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/migrations/0003_triggers_always_on.sql
+  - crates/observatory-server/migrations/0004_versions_for_the_server.sql
   - crates/observatory-server/src/db.rs
+  - crates/observatory-server/src/setup.rs
+  - crates/observatory-server/src/error.rs
+  - crates/observatory-server/tests/database/claim.rs
+  - crates/observatory-server/tests/database/program.rs
   - crates/observatory-server/src/db/scram.rs
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/tests/database/rights.rs
@@ -41,6 +46,13 @@ related:
   - "[[where-the-reset-code-is-stored]]"
   - "[[where-the-passkey-ceremony-state-lives]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[claim-choices]]"
+  - "[[setup-code-wrong-try-limit]]"
+  - "[[claim-tickets-are-never-removed]]"
+  - "[[observatory-cli]]"
+  - "[[host-tool-choices]]"
+  - "[[server-skeleton-choices]]"
 tags:
   - database
   - server
@@ -58,8 +70,11 @@ Step A4 of [[install-and-claim]] built it ([[database-and-the-gate]]), and step 
 | 1 | `migrations/0001_install_and_claim.sql` | A4: the twelve tables, the type `plain_name`, three triggers, the grants |
 | 2 | `migrations/0002_audit_log.sql` | A5: the audit log's triggers, three columns and eleven rules, the type `person_role`, an index, the rights of types |
 | 3 | `migrations/0003_triggers_always_on.sql` | A5: the three triggers of migration 1 fire ALWAYS. A fix found while A5's record was written |
+| 4 | `migrations/0004_versions_for_the_server.sql` | C2: the application role may read the column `version` of `_sqlx_migrations`, and nothing else of it. No table, type, trigger or rule |
 
-Only the tests use it today. The settings file, `serve` and `/readyz` of [[observatory-server]] do not know the database yet: step C1 adds `[database]` to the settings file, and step C2 gives `serve` its pool and `/readyz` its check.
+The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). `serve` opens a pool as the application role, `/readyz` checks the database, and the admin commands `prepare`, `migrate` and `setup-code` call `db::prepare`, `db::migrate` and the setup code's functions ([[observatory-server]]). The install's database container comes from the host tool ([[observatory-cli]]). Was "Only the tests use it today. The settings file, `serve` and `/readyz` ... do not know the database yet" until 2026-11-29.
+
+**Why migration 4.** `/readyz` and `admin setup-code` compare the migrations that ran with the program's own, so that a database older or newer than the program is named as such. The application role needs to read the versions for that. A database that has not reached migration 4 gives "no right" (42501) for the read, which the server takes to mean that the database is older than the program.
 
 ## Responsibilities
 
@@ -140,7 +155,7 @@ Never print the `PgConnectOptions` that a login is made from: their `Debug` form
 | `setting` | One row. `single_sign_on_works`, off by default | Read; change `single_sign_on_works` |
 | `audit_event` | Who did what, acting as what, to what, where it came from, what changed, and when. A flag for the events a person must see. No role may change or delete an event (migration 2) | Read; add `action`, `flagged`, `actor`, `person_id`, `acting_as`, `way_in`, `request_id`, `target_kind`, `target_id`, `details` (the three in the middle since migration 2) |
 
-Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. The exact list, 54 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Was 50 lines until 2026-11-29: migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
+Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. Since migration 4 it may also read the column `version` of sqlx's record of the migrations, `_sqlx_migrations`, and no other column of it. The exact list, 55 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Was 54 lines until 2026-11-29, when migration 4 added that one; was 50 before migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
 
 Since migration 2 the test also compares the rights to types: the domains and the row type of each table, not the array types. No role but the owner may use a type of the schema, not `PUBLIC` and not the application, and no statement of the application needs that right: a value goes into a column of a domain without it. Migration 2 took USAGE from every type there, and its default rights take it from every type and domain made later. They do not reach the row type of a table made later, so **a migration that makes a table also runs `REVOKE USAGE ON TYPE <table> FROM PUBLIC`**. The test of the rights fails until it does.
 
@@ -255,7 +270,9 @@ A name in the details, and a word as a value, is a small ASCII letter, then smal
 
 Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the rule `audit_event_kept_for_good`. The function runs with `search_path = pg_catalog`, and nobody may run it. The triggers are enabled ALWAYS, so they fire also when `session_replication_role` is `replica`. A statement that changes no row passes. The application meets "no right" (42501) before any trigger, as it has no right to update, delete or truncate an event.
 
-**Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period, such as the wrong setup codes of the last 15 minutes (step C1).
+**Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period. Step C1 no longer counts with it: Q dropped the setup code's limit of 5 wrong tries in 15 minutes on 2026-11-29 ([[setup-code-wrong-try-limit]]). A limit of wrong sign-ins (step D2) may use it. Was "such as the wrong setup codes of the last 15 minutes (step C1)" until 2026-11-29.
+
+**The actions written so far.** Since steps C1 and C2: `setup_code.wrong_try` (a visitor, on the code; the facts `wrong_tries` and `cancelled`; flagged for the 30th, which cancels the code), `setup_code.made` (a command, on the new code; the fact `replaced` names a code it cancelled) and `claim_ticket.issued` (a visitor, on the ticket; the fact `setup_code`). The other four actions of the program's list are written by later steps.
 
 **Adding to the audit log later.** Migration 2's comments say how:
 
@@ -279,7 +296,7 @@ Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the r
 | 23503 | A row that points at a row that does not exist |
 | 42501 | The role has no right to the statement |
 
-Every rule and index has a name, so the error names the rule it broke. Step C2 turns names into the API's error codes.
+Every rule and index has a name, so the error names the rule it broke. Since step C2 the server turns five names into the API's error codes, when a race breaks them: `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Every other rule means `internal`. SQLSTATE classes 08, 53 and 57P, 40001, 40P01 and 42P01 mean `not_ready`, and 55P03 (a lock waited for too long) means `busy` ([[observatory-server]]).
 
 ### The environment
 
@@ -287,7 +304,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 
 ## Depends on
 
-- PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container comes in step B.
+- PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container uses the same image, pinned by the same digest, in the container file that the host tool writes since step B2 ([[observatory-cli]]). It sits on an internal network only, publishes no port, and has its superuser's password from a file; step B3 starts it. Was "The install's database container comes in step B" until 2026-11-29.
 - `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate`, `uuid` and `json`. Was without `json` until 2026-11-29: step A5 added it, to write and read the details of an audit event; `Cargo.lock` did not change. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier.
 - [[observatory-server]]: the `db` module is part of the server crate.
 
@@ -296,13 +313,16 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - [[install-and-claim-technical-choices]]: PostgreSQL 19 through `sqlx`, queries checked by tests (choice 3); the audit log's rule (choice 8).
 - [[install-and-claim-decisions]]: the gate's database in Docker (decision 4).
 - [[database-choices]]: the 60 choices of step A4. Proposed; Q reviews them before step D.
+- [[claim-choices]]: the choices of steps C1 and C2, among them migration 4 (choice 42). Proposed; Q reviews them before step D.
 - [[audit-log-choices]]: the 40 choices of step A5. Four are Q's own and decided; the rest are proposed, for review with [[database-choices]].
 - [[audit-record-where-it-came-from]]: Q's answer of 2026-11-29 on what an audit event records in phase 2.
 - [[spec-q16-one-organisation-per-install]]: the schema holds one organisation per install, the spec's default answer.
 
 ## Known issues
 
-- The server does not use the database yet: the settings file, `serve` and `/readyz` do not know it (steps C1 and C2).
+- Fixed on 2026-11-29 by steps C1 and C2: the server uses the database. Was "The server does not use the database yet: the settings file, `serve` and `/readyz` do not know it (steps C1 and C2)".
+- Claim tickets are never removed. Whoever holds the setup code can make as many as they like, each a row and an audit event ([[claim-tickets-are-never-removed]]).
+- A database that has not reached migration 4 cannot tell the server its versions. The server then takes it to be older than the program, which is right for every database made by a program of step C2 or later.
 - The owner can change the audit log's definition, for example turn a trigger off, and a superuser can do anything. Nothing shows it afterwards ([[when-the-audit-chain-is-sealed]]). So the owner's password must stay with the one command that migrates. Was "Until step A5, the owner can change and delete audit events. After A5 too, the owner can turn a trigger off, so the owner's password must stay with the one command that migrates." until 2026-11-29: since A5, no role can change or delete an event.
 - A superuser session with `session_replication_role` set to `replica` skips the foreign keys, and no migration can change that (see "Triggers"). Every trigger of the schema fires ALWAYS since migration 3. Was "The three triggers of migration 1 are not ALWAYS, so a superuser session with `session_replication_role` set to `replica` turns them off. The audit log's are ALWAYS. Making the three ALWAYS needs a new migration. Weighed in [[audit-log-choices]], choice 17." until 2026-11-29, when migration 3 fixed it.
 - A comment of migration 1 says "Step A5 adds the trigger that refuses a change or a delete from every role." It is out of date. Migration 1 cannot be edited: sqlx refuses a migration that changed after it ran.
@@ -316,6 +336,6 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - A role's verifier is stored in `pg_authid`, and so in the write-ahead log and in backups. It lets PostgreSQL check a password; it does not give the password back.
 - An extension that PostgreSQL loads at its start, such as `pgaudit`, can see every statement by its own means. The install's database container must load none.
 - The application's pool logs the text of each statement at the level `debug`, as sqlx does. Step D2 decides whether that stays.
-- A password with a newline at its end is refused. Step B2 strips it when it reads a password file.
-- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the passkey ceremony's state ([[where-the-passkey-ceremony-state-lives]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). The index `audit_event_action_at` serves the setup code's limit of 5 wrong tries in 15 minutes. Was "No index serves the setup code's limit of 5 wrong tries in 15 minutes; step C1 adds one on `audit_event (action, at)`." until 2026-11-29: step A5 added it.
+- A password with a newline at its end is refused. `Password::from_file` strips one line break at the end when it reads a password file (since step C2), and the host tool writes each password without one (step B2). Was "Step B2 strips it when it reads a password file" until 2026-11-29.
+- No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the passkey ceremony's state ([[where-the-passkey-ceremony-state-lives]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). The index `audit_event_action_at` exists, and no limit of the setup code uses it since Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). Was "serves the setup code's limit of 5 wrong tries in 15 minutes" until 2026-11-29; was "No index serves the setup code's limit ...; step C1 adds one on `audit_event (action, at)`." before step A5 added it.
 - Fields of the spec's records that the tables leave out: "invited by" and "end date" of a Local account (phase 3), and the sealed chain of the audit log ([[when-the-audit-chain-is-sealed]]). Was "... and "acting as what", "where it came from" and "before and after" of an audit record, with its sealed chain" until 2026-11-29: step A5 added the three, by Q's answer to [[audit-record-where-it-came-from]].

@@ -1,0 +1,21 @@
+# The https front of Observatory, written by `observatory install`.
+# `observatory install --rewrite-files` writes it again, and replaces changes made by hand.
+{
+	# No admin interface: a new file takes effect when the front starts again.
+	admin off
+	servers {
+		# HTTP/3 is off, so the front needs the TCP ports only.
+		protocols h1 h2
+		# The server sets no limit on how long a client may take to send its request,
+		# so the front sets it here.
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+observatory.example.com {
+	reverse_proxy server:8080
+}

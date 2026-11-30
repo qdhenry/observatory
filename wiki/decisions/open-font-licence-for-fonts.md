@@ -15,6 +15,10 @@ sources:
 related:
   - "[[install-and-claim]]"
   - "[[dependency-licences-and-advisories]]"
+  - "[[licence-texts-in-what-we-ship]]"
+  - "[[app]]"
+  - "[[app-shell]]"
+  - "[[app-shell-choices]]"
 tags:
   - licences
   - app
@@ -39,5 +43,6 @@ Font files may use the SIL Open Font License 1.1. The allowance is for font file
 
 - `CLAUDE.md` names the allowance in its licence rule.
 - The gate's licence check reads Rust crates only, so it does not see font files. Whoever adds a font checks its licence by hand and puts the licence text beside the files.
-- The file of licence texts that step B3 puts in the image must cover the fonts.
+- The file of licence texts that step B3 puts in the image must cover the fonts ([[licence-texts-in-what-we-ship]]).
+- Built in step F1 on 2026-11-29 ([[app-shell]]): DM Sans 4.004 and DM Mono 1.000 from Google's fonts repository, at pinned commits, with their `OFL.txt` files beside them in `app/assets/fonts/` ([[app]]).
 - A later identity can still replace the typefaces; the theme keeps them in one place.

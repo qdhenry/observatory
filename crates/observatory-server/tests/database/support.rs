@@ -234,7 +234,7 @@ impl Drop for Cleanup {
 }
 
 /// The bytes as small hex digits, two for each byte.
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     let mut text = String::with_capacity(bytes.len().saturating_mul(2));
     for byte in bytes {
         write!(text, "{byte:02x}").expect("a String takes any text");
@@ -361,6 +361,45 @@ impl TestDatabase {
         let mut connection = self.as_superuser().await;
         connection.execute("SET ROLE observatory_owner").await.expect("the superuser can act as the owner");
         connection
+    }
+
+    /// The name and the password of the superuser, as the URL of the variable gives them, for a
+    /// test that hands them to the program, the password in a file.
+    pub(crate) fn superuser_name_and_password(&self) -> (String, String) {
+        let password = self
+            .setup
+            .url
+            .split_once("://")
+            .and_then(|(_, rest)| rest.split_once('@'))
+            .and_then(|(user, _)| user.split_once(':'))
+            .map(|(_, password)| password.to_owned())
+            .expect("the URL has the form postgres://<user>:<password>@<host>:<port>/<database>");
+        (self.setup.superuser.get_username().to_owned(), password)
+    }
+
+    /// Waits until a session of this test's database waits for a lock, for at most 10 seconds.
+    pub(crate) async fn until_a_session_waits_for_a_lock(&self) {
+        self.until_sessions_wait_for_locks(1).await;
+    }
+
+    /// Waits until `count` sessions of this test's database wait for a lock, for at most 10
+    /// seconds.
+    pub(crate) async fn until_sessions_wait_for_locks(&self, count: i64) {
+        let mut superuser = self.as_superuser().await;
+        let mut waiting = 0_i64;
+        for _ in 0..500 {
+            waiting = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            )
+            .fetch_one(&mut superuser)
+            .await
+            .expect("the superuser reads the sessions");
+            if waiting >= count {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(waiting >= count, "{waiting} sessions came to wait for a lock, and not {count}");
     }
 
     /// A connection to this database logged in as the owner role itself, with its password, as

@@ -33,6 +33,8 @@ related:
   - "[[back-end-gate]]"
   - "[[database]]"
   - "[[where-the-reset-code-is-stored]]"
+  - "[[host-tool-choices]]"
+  - "[[observatory-cli]]"
 tags:
   - onboarding
   - install

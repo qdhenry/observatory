@@ -14,6 +14,7 @@ related:
   - "[[install-and-claim]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[firefox-in-the-first-release]]"
+  - "[[app]]"
 tags:
   - nsh
   - passkeys

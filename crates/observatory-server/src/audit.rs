@@ -10,9 +10,11 @@
 //! that transaction: it is saved or dropped with the rest of it. Record an event in the
 //! transaction of the act it records, so that both are saved or neither is.
 //!
-//! A wrong setup code is the case that matters most. Step C1 locks the code, counts the wrong tries
-//! of the last 15 minutes with [`count_within`], records the wrong try, and raises the code's
-//! `wrong_tries`, all in one transaction:
+//! A limit of tries in a period, counted from the events, is the case that matters most. It locks
+//! the record that the tries share, counts the recent tries with [`count_within`], records the try,
+//! and raises its count, all in one transaction. The example shows it on a setup code, as the first
+//! version of step C1 counted; Q dropped C1's limit in a period on 2026-11-29, and a limit of wrong
+//! sign-ins (step D2) may follow the example:
 //!
 //! ```no_run
 //! use std::time::Duration;
@@ -220,16 +222,18 @@ actions! {
     /// database checks (`audit_event_action_form`). A name of another form stops the build: a
     /// constant below checks every name when the program is compiled.
     ///
-    /// These are the actions that the plan names for phase 2, each with the step that first writes
-    /// it. A step adds its own in the one list that makes this type: the variant, its name, and the
+    /// These are the actions of phase 2, each with the step that first writes it: the five that
+    /// the plan names, and two that step C1 added. A step adds its own in the one list that makes
+    /// this type: the variant, its name, and the
     /// mark `always_flagged` when every event of it is flagged. An action that is always flagged
     /// goes into the rule `audit_event_always_flagged_action_is_flagged` of a new migration too.
     /// The step that first writes an action may still rename it or change its flag, because no
     /// event of it is stored before then. Once one is stored, its name stays: an event never
     /// changes.
     pub enum Action {
-        /// `setup_code.wrong_try`: a visitor typed a wrong setup code. Step C1. It counts these with
-        /// [`count_within`] for its limit of 5 in any 15 minutes.
+        /// `setup_code.wrong_try`: a visitor typed a wrong setup code, the target. Step C1. The fact
+        /// `wrong_tries` is the code's wrong tries with this one, and `cancelled` says whether this
+        /// try cancelled the code, as the 30th does; that event is flagged.
         SetupCodeWrongTry => "setup_code.wrong_try";
         /// `install.claimed`: the setup code claimed the install, and the first account was made,
         /// in one transaction. Step D1.
@@ -244,6 +248,12 @@ actions! {
         /// and after. The first is `single_sign_on_works`, which phase 3 turns on; phase 2 has no
         /// way to change a setting yet.
         SettingChanged => "setting.changed";
+        /// `claim_ticket.issued`: a visitor typed the right setup code and got a claim ticket, the
+        /// target, for 30 minutes. The fact `setup_code` is the id of the code. Step C2.
+        ClaimTicketIssued => "claim_ticket.issued";
+        /// `setup_code.made`: `admin setup-code` made a new setup code, the target. When it
+        /// cancelled an open code to do so, the fact `replaced` is that code's id. Step C1.
+        SetupCodeMade => "setup_code.made";
     }
 }
 
@@ -925,9 +935,10 @@ fn time_of(micros: i64) -> Option<SystemTime> {
 /// How many events of `action` the audit log holds from the last `within`, by the database's
 /// clock: those after `now() - within`. In a transaction, `now()` is the time it began.
 ///
-/// Step C1 counts the wrong setup codes of the last 15 minutes with it, for the whole install,
-/// inside the transaction that holds the lock of the code, as the module's section on where an
-/// event is recorded shows. It sends [`COUNT_WITHIN`].
+/// A limit of tries in a period counts with it, inside the transaction that holds the lock of what
+/// the tries share, as the module's section on where an event is recorded shows. Step C1 counted
+/// its wrong setup codes with it until Q dropped that limit on 2026-11-29; nothing calls it today
+/// but the tests. It sends [`COUNT_WITHIN`].
 ///
 /// # Errors
 ///

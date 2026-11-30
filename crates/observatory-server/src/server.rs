@@ -42,8 +42,16 @@ use tokio::sync::oneshot;
 use tracing::{info, warn};
 
 use crate::VERSION;
-use crate::http::{Readiness, router};
+use crate::db::{self, Login};
+use crate::http::{AppState, Readiness, router};
 use crate::settings::Settings;
+
+/// The most connections that the server holds to the database at once.
+///
+/// Each request holds at most one, while it runs. The tries of a setup code take one at a time,
+/// in their turns ([`crate::setup::Checks`]), and hold no connection while they wait for a turn,
+/// so a burst of tries leaves the others to `/readyz` and the other routes.
+pub const POOL_CONNECTIONS: u32 = 10;
 
 /// How long open requests may take to finish after the stop signal.
 ///
@@ -101,6 +109,11 @@ pub enum ServeError {
 /// Opens the address of the settings and serves the server's routes until SIGTERM or
 /// Ctrl-C. Open requests then get [`SHUTDOWN_GRACE`] to finish.
 ///
+/// `database` is the login of the application role, from `[database]` of the settings, or
+/// `None` for a server without a database, as `serve --local` runs. The pool connects only when
+/// a request needs it ([`db::connect_lazily`]), so the server starts while the database cannot
+/// be reached yet, and `/readyz` says so.
+///
 /// Logging must be started first. See [`crate::logging::init`].
 ///
 /// # Errors
@@ -108,15 +121,21 @@ pub enum ServeError {
 /// Fails when the handlers for the stop signals cannot be installed, when the address
 /// cannot be opened (for example because the port is in use), or when the system fails
 /// while the server runs.
-pub async fn run(settings: &Settings) -> Result<(), ServeError> {
+pub async fn run(settings: &Settings, database: Option<&Login>) -> Result<(), ServeError> {
     // The handlers come first. A stop signal that arrives while the port opens is then kept
     // and stops the server as soon as it serves.
     let stop = stop_signal().map_err(ServeError::Signals)?;
     let address = settings.server.listen;
     let listener = TcpListener::bind(address).await.map_err(|source| ServeError::Listen { address, source })?;
     let readiness = Readiness::new();
-    let app = router(readiness.clone());
-    serve(listener, app, readiness, stop, SHUTDOWN_GRACE).await.map_err(ServeError::Serve)
+    let state = database.map_or_else(
+        || AppState::without_database(readiness.clone()),
+        |login| {
+            let pool = db::connect_lazily(login, POOL_CONNECTIONS);
+            AppState::new(readiness.clone(), pool, settings.server.public_address.clone())
+        },
+    );
+    serve(listener, router(state), readiness, stop, SHUTDOWN_GRACE).await.map_err(ServeError::Serve)
 }
 
 /// Serves `app` on `listener` until `stop` completes, then stops as the module

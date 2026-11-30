@@ -6,7 +6,7 @@ status: answered
 priority: P2
 owner: Q
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - https://www.apache.org/licenses/LICENSE-2.0
   - https://opensource.org/license/mit
@@ -18,6 +18,8 @@ related:
   - "[[licence-check-in-the-gate]]"
   - "[[repository-public-date]]"
   - "[[dependency-licences-and-advisories]]"
+  - "[[app]]"
+  - "[[open-font-licence-for-fonts]]"
 tags:
   - licence
   - dependencies
@@ -54,3 +56,5 @@ Q decided on 2026-11-28: generate the file during the image build. It is decisio
 
 Step B3 of [[install-and-claim]] carries the work: one file with every dependency's licence text, in the image and beside the host tool.
 
+
+Found in step F1 on 2026-11-29 ([[app]]): what ships is more than Rust crates. The image will hold the packaged web app, with the fonts DM Sans and DM Mono under the SIL Open Font License ([[open-font-licence-for-fonts]]; their `OFL.txt` files are in `app/assets/fonts/`) and NSH's runtime. The file of B3 must cover those too. The gate's licence check reads Rust crates only, so it does not see them.

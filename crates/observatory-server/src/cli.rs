@@ -3,25 +3,50 @@
 //! ```text
 //! observatory-server serve --config <PATH>
 //! observatory-server serve --local [--port <PORT>]
+//! observatory-server admin prepare --config <PATH> --superuser-password-file <PATH> --owner-password-file <PATH> [--superuser <NAME>]
+//! observatory-server admin migrate --config <PATH> --owner-password-file <PATH>
+//! observatory-server admin setup-code --config <PATH>
 //! observatory-server --version
 //! ```
 //!
 //! `serve --config` reads the settings file at `<PATH>`. An install starts the server this
 //! way. `serve --local` uses built-in settings for one machine: it listens on `127.0.0.1`,
-//! on port 8080 unless `--port` names another, and `--port 0` lets the system choose.
+//! on port 8080 unless `--port` names another, and `--port 0` lets the system choose. It has no
+//! database: it answers its health addresses, `/readyz` says it is not ready, and every route of
+//! the API answers `not_ready`. A server with a database needs a settings file.
 //! `serve` takes exactly one of `--config` and `--local`, and `--port` only with `--local`.
+//!
+//! # The admin commands
+//!
+//! Each does its work on the database of the settings file and ends. An install runs them on the
+//! server, inside the server's container, in this order: `prepare`, `migrate`, then `setup-code`
+//! for the first code. Each may run again: `prepare` and `migrate` then change nothing they did
+//! before, and `setup-code` replaces the open code.
+//!
+//! | Command | Logs in as | Needs |
+//! |---|---|---|
+//! | `prepare` | PostgreSQL's superuser, `postgres` unless `--superuser` names another, in the database `postgres` | The superuser's and the owner's password files on the command line, and the application's from the settings. It sets the passwords of both roles |
+//! | `migrate` | The owner role, `observatory_owner` | The owner's password file on the command line |
+//! | `setup-code` | The application role, `observatory_app`, as `serve` does | The settings alone. It prints the new code on standard output, and nothing else: the code once, as `XXXX-XXXX` and a line break |
+//!
+//! `setup-code` refuses once the install is claimed, with a sentence that names
+//! `observatory reset-admin`. It refuses too when the database's migrations are not exactly this
+//! program's: when some have not run, its sentence says to run `admin migrate` first, and when a
+//! newer program migrated the database, it says that this program is the older one. The superuser's and the owner's passwords are in no setting, so
+//! `serve` never holds them. No admin command writes a log line.
 //!
 //! # Exit status
 //!
 //! | Status | Meaning |
 //! |---|---|
-//! | 0 | The server stopped after SIGTERM or Ctrl-C. Also after `--help` and `--version`. |
-//! | 2 | The command line is wrong, or the settings file cannot be used. |
-//! | 1 | Anything else, for example the port is in use, or the system gives the server too few files or threads to start. |
+//! | 0 | The server stopped after SIGTERM or Ctrl-C, or an admin command did its work. Also after `--help` and `--version`. |
+//! | 2 | The command line is wrong, or the settings file or a password file cannot be used. |
+//! | 1 | Anything else, for example the port is in use, the system gives the server too few files or threads to start, the database cannot be reached, the install is claimed and `setup-code` refuses, or the database's migrations are not this program's. |
 //!
 //! Every failure is one sentence on standard error, after `error: `, that says what to do.
 //! For a wrong command line the sentence is clap's, followed by the usage. Standard output
-//! carries only the log lines, and the texts of `--help` and `--version`.
+//! carries only the log lines, the texts of `--help` and `--version`, and the code that
+//! `admin setup-code` prints.
 //!
 //! # What the start needs from the system
 //!
@@ -48,13 +73,16 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
+mod admin;
+
 use clap::{Args, Parser, Subcommand};
 use tokio::runtime::{Builder, Runtime};
 use tracing::debug;
 
+use crate::db::{Login, Password, PasswordFileError, Role};
 use crate::logging::{self, InitError};
 use crate::server::{self, ServeError};
-use crate::settings::{LOCAL_PORT, Settings, SettingsError};
+use crate::settings::{DatabaseSettings, LOCAL_PORT, Settings, SettingsError};
 use crate::{NAME, VERSION, on_one_line};
 
 /// The exit status for a wrong command line and for a settings file that cannot be used.
@@ -94,6 +122,9 @@ struct Cli {
 enum Command {
     /// Run the server until Ctrl-C or SIGTERM stops it.
     Serve(ServeArgs),
+    /// Work on the database of an install, then end. An install runs these inside the server's container.
+    #[command(subcommand)]
+    Admin(admin::Admin),
 }
 
 /// The options of `serve`.
@@ -228,8 +259,42 @@ where
 {
     match Cli::try_parse_from(arguments) {
         Ok(Cli { command: Command::Serve(arguments) }) => serve(&arguments),
+        Ok(Cli { command: Command::Admin(command) }) => admin::run(&command),
         Err(refusal) => print_refusal(&refusal),
     }
+}
+
+/// Where the path of a password file came from, as a sentence names it.
+#[derive(Debug, Clone, Copy)]
+enum PasswordFrom<'a> {
+    /// `password_file` in `[database]` of the settings file at this path.
+    Settings(&'a Path),
+    /// The option of the command line with this name, such as `--owner-password-file`.
+    Option(&'static str),
+}
+
+/// The password in the file at `path`, or the sentence of a failure that names the file, the
+/// fault and where the path came from.
+fn read_password(path: &Path, from: PasswordFrom<'_>) -> Result<Password, String> {
+    Password::from_file(path).map_err(|error| explain_password_file(&error, from))
+}
+
+/// The sentence for a password file that cannot be used.
+fn explain_password_file(error: &PasswordFileError, from: PasswordFrom<'_>) -> String {
+    let fix = match from {
+        PasswordFrom::Settings(settings) => {
+            format!("check password_file in [database] of the settings file {}", Quoted(settings))
+        }
+        PasswordFrom::Option(option) => format!("check the path given to {option}"),
+    };
+    format!("The password file {} {}; {fix}.", Quoted(&error.path), on_one_line(&error.kind.to_string()))
+}
+
+/// The login of the application role to the database of `database`, with the password from its
+/// password file.
+fn app_login(database: &DatabaseSettings, settings: &Path) -> Result<Login, String> {
+    let password = read_password(&database.password_file, PasswordFrom::Settings(settings))?;
+    Ok(Login::new(&database.server(), &database.name, Role::App, &password))
 }
 
 /// Prints what clap answers in place of a parsed command line, and returns the exit status.
@@ -346,12 +411,19 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
         Ok(settings) => settings,
         Err(error) => return fail(USAGE, &error.to_string()),
     };
+    // A settings file always has `[database]`; `--local` has none. The password is read once, here.
+    let database = match (&settings.database, source) {
+        (Some(database), Source::File(path)) => match app_login(database, path) {
+            Ok(login) => Some(login),
+            Err(sentence) => return fail(USAGE, &sentence),
+        },
+        _ => None,
+    };
     let log = match logging::init(settings.log.level) {
         Ok(log) => log,
         Err(error) => return fail(FAILURE, &explain_logs(&error)),
     };
-    // The settings hold no secret, so they may be logged. The line shows which values are in use.
-    debug!(listen = %settings.server.listen, log_level = settings.log.level.name(), "settings loaded");
+    log_settings(&settings);
     let runtime = match start_runtime() {
         Ok(runtime) => runtime,
         Err(sentence) => {
@@ -361,7 +433,7 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
             return fail(FAILURE, &sentence);
         }
     };
-    let served = runtime.block_on(server::run(&settings));
+    let served = runtime.block_on(server::run(&settings, database.as_ref()));
     // A request that is still open after the time to finish must not keep the process
     // alive, so the runtime ends without waiting for its tasks.
     runtime.shutdown_background();
@@ -372,6 +444,22 @@ fn serve(arguments: &ServeArgs) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => fail(FAILURE, &source.explain(&error)),
     }
+}
+
+/// The `settings loaded` line at the level `debug`. The settings hold no secret, so they may be
+/// logged; the line shows which values are in use. The database is `none` for `serve --local`.
+fn log_settings(settings: &Settings) {
+    let database = settings.database.as_ref().map_or_else(
+        || "none".to_owned(),
+        |database| format!("{}:{}/{}", database.host, database.port, database.name.as_str()),
+    );
+    debug!(
+        listen = %settings.server.listen,
+        public_address = %settings.server.public_address,
+        database,
+        log_level = settings.log.level.name(),
+        "settings loaded"
+    );
 }
 
 /// Writes the one sentence of a failure to standard error and returns the exit status.
@@ -408,8 +496,47 @@ mod tests {
     /// Asserts that `serve <arguments>` is accepted and takes its settings from `expected`.
     fn assert_source(arguments: &[&str], expected: Source<'_>) {
         let cli = serve(arguments).expect("the command line is accepted");
-        let Command::Serve(serve) = &cli.command;
+        let Command::Serve(serve) = &cli.command else { unreachable!("`serve` parses as serve") };
         assert_eq!(serve.source(), expected, "{arguments:?}");
+    }
+
+    /// Parses `observatory-server admin <arguments>`, or returns the kind of clap's refusal.
+    fn admin(arguments: &[&str]) -> Result<Cli, ErrorKind> {
+        Cli::try_parse_from([&["observatory-server", "admin"], arguments].concat()).map_err(|refusal| refusal.kind())
+    }
+
+    #[test]
+    fn the_admin_commands_take_the_settings_file_and_the_password_files_they_need() {
+        for arguments in [
+            &["setup-code", "--config", "s.toml"][..],
+            &["migrate", "--config", "s.toml", "--owner-password-file", "/o"],
+            &["prepare", "--config", "s.toml", "--owner-password-file", "/o", "--superuser-password-file", "/s"],
+            &[
+                "prepare",
+                "--config",
+                "s.toml",
+                "--owner-password-file",
+                "/o",
+                "--superuser-password-file",
+                "/s",
+                "--superuser",
+                "admin",
+            ],
+        ] {
+            let cli = admin(arguments).expect("the command line is accepted");
+            assert!(matches!(cli.command, Command::Admin(_)), "{arguments:?}");
+        }
+        for (arguments, kind) in [
+            (&[][..], ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand),
+            (&["setup-code"], ErrorKind::MissingRequiredArgument),
+            (&["setup-code", "--config", "s.toml", "--owner-password-file", "/o"], ErrorKind::UnknownArgument),
+            (&["migrate", "--config", "s.toml"], ErrorKind::MissingRequiredArgument),
+            (&["prepare", "--config", "s.toml", "--owner-password-file", "/o"], ErrorKind::MissingRequiredArgument),
+            (&["reset-admin", "--config", "s.toml"], ErrorKind::InvalidSubcommand),
+            (&["setup-code", "--local"], ErrorKind::UnknownArgument),
+        ] {
+            assert_eq!(admin(arguments).map(drop), Err(kind), "{arguments:?}");
+        }
     }
 
     fn refusal(arguments: &[&str]) -> ErrorKind {

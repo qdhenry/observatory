@@ -1,19 +1,23 @@
 //! The Observatory back end.
 //!
-//! Today this crate is the skeleton of the server. It has no Observatory features yet.
-//! Features are added by the steps of the plan in `wiki/plans/install-and-claim.md`.
+//! Features are added by the steps of the plan in `wiki/plans/install-and-claim.md`. Today the
+//! server has the first step of setup: the setup code that claims a fresh install, and the claim
+//! ticket that a correct code gives (steps C1 and C2).
 //!
 //! The program `observatory-server serve` reads its settings, listens for HTTP requests,
-//! answers two health addresses, writes its logs as JSON lines and stops on SIGTERM or
-//! Ctrl-C. In an install it runs in a container behind an https front, and the install tool
-//! writes its settings file. It must not face the internet directly: see [`http`].
+//! answers two health addresses and the first routes of the API, writes its logs as JSON lines
+//! and stops on SIGTERM or Ctrl-C. In an install it runs in a container behind an https front,
+//! and the install tool writes its settings file. It must not face the internet directly: see
+//! [`http`]. Its `admin` commands prepare and migrate the database, and make a setup code.
 //!
 //! | Module | What it holds |
 //! |---|---|
 //! | [`cli`] | The command line, the exit statuses and the sentence of each failure. |
 //! | [`settings`] | The settings file. |
-//! | [`db`] | The database: its two roles, its preparation, its migrations and the server's connections. Nothing calls it yet but the tests. |
-//! | [`audit`] | The audit log: the one function that records an event, the ways to read events back, and the check that its table is as migrated. Nothing calls it yet but the tests. |
+//! | [`db`] | The database: its two roles, its preparation, its migrations and the server's connections. |
+//! | [`audit`] | The audit log: the one function that records an event, the ways to read events back, and the check that its table is as migrated. |
+//! | [`setup`] | Setup codes and claim tickets: making a code, trying one, and the limits on wrong tries. |
+//! | [`api`] | The JSON shapes of the API's requests and answers, from which the app's types are made. |
 //! | [`http`] | The routes, the layers around them and the request id. |
 //! | [`error`] | The one error type of the HTTP API and the body of an error answer. |
 //! | [`logging`] | The log format, the way of the lines to standard output, and panics as log lines. |
@@ -27,20 +31,66 @@
 #[cfg(not(unix))]
 compile_error!("observatory-server builds for Linux and macOS only: it stops on the Unix signals SIGTERM and SIGINT.");
 
+pub mod api;
 pub mod audit;
 pub mod cli;
 pub mod db;
 pub mod error;
+mod files;
 pub mod http;
 pub mod logging;
 pub mod server;
 pub mod settings;
+pub mod setup;
 
 /// The name of this service, taken from the crate name.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 /// The version of this service, taken from the workspace version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Where the tests write the app's TypeScript types.
+///
+/// A request or answer type of the API joins the app's types with one attribute:
+///
+/// ```text
+/// #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+/// ```
+///
+/// `ts-rs` then makes a test, `export_bindings_<type>`, that writes the type, and every type it
+/// names, into [`typescript::folder`]. Only the tests derive the trait, so the program holds no
+/// part of `ts-rs`. `scripts/check_generated_types.py` runs those tests into a folder of its own,
+/// and compares it with `app/api/generated/`, which the app imports. The gate fails when the two
+/// differ, and `python3 -I scripts/check_generated_types.py --write` copies the new files over.
+#[cfg(test)]
+pub(crate) mod typescript {
+    use std::path::PathBuf;
+
+    /// The variable that names the folder. `ts-rs` reads it too.
+    const EXPORT_DIR: &str = "TS_RS_EXPORT_DIR";
+
+    /// The folder `TS_RS_EXPORT_DIR` names, as the script sets it for each run. Without it, a plain
+    /// `cargo test` writes into `typescript/` of this build's target folder, so it changes no file
+    /// that git keeps, and a build in a container writes into the container's own target folder.
+    pub(crate) fn folder() -> PathBuf {
+        if let Some(folder) = std::env::var_os(EXPORT_DIR) {
+            return PathBuf::from(folder);
+        }
+        // A test program is `<target>/<profile>/deps/<name>`: its third folder up is the target folder.
+        let program = std::env::current_exe().expect("a test program knows where it is");
+        program
+            .ancestors()
+            .nth(3)
+            .expect("a test program lies three folders below the target folder")
+            .join("typescript")
+    }
+
+    /// [`folder`] as `ts-rs`'s `export_to` takes it. With `TS_RS_EXPORT_DIR` it is relative, and
+    /// `ts-rs` puts it under that folder; without, it is the absolute path, which `ts-rs` keeps.
+    pub(crate) fn export_to() -> String {
+        if std::env::var_os(EXPORT_DIR).is_some() { "./".to_owned() } else { format!("{}/", folder().display()) }
+    }
+}
 
 /// Whether a character must be written as its escape wherever the server shows text that
 /// somebody else chose: the path of a request in a log line, and a key or a value of the

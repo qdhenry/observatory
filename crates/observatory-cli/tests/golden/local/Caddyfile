@@ -1,0 +1,34 @@
+# The https front of Observatory, written by `observatory install`.
+# `observatory install --rewrite-files` writes it again, and replaces changes made by hand.
+{
+	# No admin interface: a new file takes effect when the front starts again.
+	admin off
+	# A trial on this machine has no certificate.
+	auto_https off
+	servers {
+		# HTTP/3 is off, so the front needs the TCP ports only.
+		protocols h1 h2
+		# The server sets no limit on how long a client may take to send its request,
+		# so the front sets it here.
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+http://localhost {
+	reverse_proxy server:8080
+}
+
+# The server answers at localhost alone, and passkeys need a name, not an address.
+# So the machine's own addresses send the browser to the same path at localhost.
+http://127.0.0.1, http://[::1] {
+	redir http://localhost{uri}
+}
+
+# Any other name is refused, so that a web page elsewhere cannot reach the trial through a name of its own.
+:80 {
+	abort
+}

@@ -1,0 +1,23 @@
+# Settings of the Observatory server, written by `observatory install`.
+# The server and its admin commands read this file once, when they start.
+# `observatory install --rewrite-files` writes it again, and replaces changes made by hand.
+# No secret belongs in this file: each password reaches the server as a file in /run/secrets.
+
+[server]
+# Inside its container the server listens on every address of the container.
+# Only the https front reaches it there; the server publishes no port.
+listen = "0.0.0.0:{{server_port}}"
+# The address that people open in the browser. The server refuses a request of the API that
+# names another address in its Host or its Origin.
+public_address = "{{public_address}}"
+
+[log]
+level = "info"
+
+[database]
+# The database's container, on the internal network that only the server and its commands share.
+host = "{{database_host}}"
+port = {{database_port}}
+name = "{{database_name}}"
+# The password of the role observatory_app, which the running server logs in as.
+password_file = "/run/secrets/{{app_password_secret}}"

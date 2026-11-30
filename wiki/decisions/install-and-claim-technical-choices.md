@@ -40,6 +40,14 @@ related:
   - "[[audit-log]]"
   - "[[audit-log-choices]]"
   - "[[when-the-audit-chain-is-sealed]]"
+  - "[[host-tool]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[app-shell]]"
+  - "[[host-tool-choices]]"
+  - "[[claim-choices]]"
+  - "[[app-shell-choices]]"
+  - "[[observatory-cli]]"
+  - "[[app]]"
 tags:
   - install
   - sign-in
@@ -99,4 +107,12 @@ Build phase 2 on these fifteen choices.
 - Choices 2 and 9 were built in step A3 on 2026-11-29. The details they left open are in [[server-skeleton-choices]], and the part is described in [[observatory-server]].
 - Choices 3 and 8 were built in step A4 on 2026-11-29: [[database-and-the-gate]]. Choice 3: PostgreSQL 19 through `sqlx` 0.9.1, with every query checked by tests against a real database in the gate. Choice 8 in part: the application role may only add and read audit events, and cannot choose their id or time; the trigger that refuses changes from every role is step A5. The details they left open are proposed in [[database-choices]], and the parts are described in [[database]] and [[back-end-gate]]. Since A4 the gate also needs Docker, running.
 - Choice 8 was completed in step A5 on 2026-11-29: [[audit-log]]. Three triggers refuse every change of an audit event, from every role, the owner and a superuser included. The owner can still change the table's definition; that is the sealed chain of feature G8, which Q left out of phase 2 ([[when-the-audit-chain-is-sealed]]). The details A5 left open are in [[audit-log-choices]].
+- Built or changed on 2026-11-29 in steps B1, B2, C1, C2 and F1 ([[host-tool]], [[setup-codes-and-claim]], [[app-shell]]). The details these steps left open are proposed in [[host-tool-choices]], [[claim-choices]] and [[app-shell-choices]].
+  - Choice 1, built in part. The crate `observatory-cli` builds the host tool `observatory`, with no database or passkey code. The server program carries `admin prepare`, `admin migrate` and `admin setup-code`, and the host tool will run them in the containers (step B3). The static build of the host tool is step B3. The container file has a one-off service `admin` for the two commands that need the superuser's and the owner's passwords.
+  - Choice 4, built: Caddy 2.11.9, pinned by digest, with no admin interface, HTTP/3 off, read-only, and the time limits that the server leaves to it.
+  - Choice 7, built as Q changed it: a code cancelled after 30 wrong tries, and no limit in a period ([[setup-code-wrong-try-limit]]). The 8 characters are Crockford's Base32. The code is not used up when it is typed; step D1 uses it. A correct code gives a ticket for 30 minutes, and a second correct code gives a ticket of its own.
+  - Choice 9, built further: 13 error codes, 7 of them new. The app's wording file holds one sentence per code, and a code without one fails the app's type check.
+  - Choice 10, built: `ts-rs` 12.0.1, used by the server's tests only; the gate's step "Generated types are current" fails when the app's copy differs.
+  - Choice 11, built with one change of form. The secrets are files handed to the containers as Docker secrets, and nothing secret is in the settings, the container file or an environment variable. But the three database passwords belong to the server's user, 65532, with mode 0400, inside `secrets/`, which only root may open: inside the containers the server's user must read them. Outside the containers only root can reach them. On Docker Desktop any user in a container can read them. Q weighs this as choice 29 of [[host-tool-choices]]; the choice above is unchanged until Q decides.
+- The first consequence above: the crate `observatory-cli` exists since 2026-11-29; `deploy/` and `e2e/` come with steps B3 and G1. The gate's three steps of the second consequence all exist since step F1. The gate also needs Docker's Compose plugin and `nsh` at one exact version since 2026-11-29 ([[back-end-gate]]).
 - If a choice is changed later, the plan step that uses it changes before that step starts: 1 and 13 affect B, 3 and 8 affect A4 and A5, 5 to 7 affect C and D, 9, 10 and 14 affect F.

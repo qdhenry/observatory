@@ -49,6 +49,8 @@ related:
   - "[[spec-q20-audit-records-system-logs-traces]]"
   - "[[spec-q07-roles-fixed-set-organisation-define]]"
   - "[[ci-paused-on-github]]"
+  - "[[onboarding-flow]]"
+  - "[[setup-codes-and-claim]]"
 tags:
   - database
   - audit

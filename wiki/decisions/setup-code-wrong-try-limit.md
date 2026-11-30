@@ -14,6 +14,10 @@ sources:
 related:
   - "[[install-and-claim]]"
   - "[[install-and-claim-technical-choices]]"
+  - "[[claim-choices]]"
+  - "[[database]]"
+  - "[[observatory-server]]"
+  - "[[setup-codes-and-claim]]"
 tags:
   - install
   - sign-in
@@ -45,3 +49,4 @@ Drop the limit of 5 wrong tries in 15 minutes. Keep the cancel of a code after 3
 - The server checks one code at a time, so wrong tries cannot use more than one hash's worth of processor and memory at once.
 - The error code for too many tries goes away with the limit.
 - Step G2 of [[install-and-claim]] brings the spec in line: it must describe the cancel after 30 wrong tries and no other limit.
+- Built on 2026-11-29, in commit `9d9cd73` of step C1 ([[setup-codes-and-claim]]): the error code `too_many_tries` and the fact `wrong_tries_lately` are gone, and only the 30th wrong try's event is flagged. Tests show that 29 wrong tries in a row leave the right code working and the 30th cancels it, that 31 wrong tries at the same moment count exactly 30, and that recent wrong tries of the install stop no try of a new code. The rest of the setup code's choices are proposed in [[claim-choices]].

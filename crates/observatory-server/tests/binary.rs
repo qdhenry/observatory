@@ -16,7 +16,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::fd::OwnedFd;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, JoinHandle};
@@ -258,6 +258,33 @@ impl Drop for Removed {
     }
 }
 
+/// A settings file of `content`, which starts with `[server]`, with the keys that every file
+/// needs beside it, and the password file that its `[database]` names.
+///
+/// Nothing listens at the database's address. These tests need no database: the server connects
+/// only when a request needs it, and none of them sends one. `tests/database/program.rs` runs the
+/// program with a database.
+struct SettingsFile {
+    file: TestFile,
+    _password: TestFile,
+}
+
+impl SettingsFile {
+    fn new(name: &str, content: impl AsRef<str>) -> Self {
+        let password = TestFile::new(&format!("{name}.password"), format!("{}\n", "a".repeat(32)));
+        let content = content.as_ref().replacen("[server]\n", "[server]\npublic_address = \"http://localhost\"\n", 1);
+        let database = format!(
+            "\n[database]\nhost = \"127.0.0.1\"\nport = 9\npassword_file = {:?}\n",
+            password.path().to_str().expect("the test folder's path is text")
+        );
+        Self { file: TestFile::new(name, format!("{content}{database}")), _password: password }
+    }
+
+    fn path(&self) -> &Path {
+        self.file.path()
+    }
+}
+
 /// How long a test waits for something that a working program does in a few milliseconds,
 /// where the fault under test is that it never happens. Shorter than [`LIMIT`], so that
 /// the test of a known fault does not hold the run up for long.
@@ -311,15 +338,6 @@ fn healthz_on(stream: &mut TcpStream) {
         };
         assert_ne!(read, 0, "the server closed the connection before it answered");
         answer.extend_from_slice(buffer.get(..read).unwrap_or_default());
-    }
-}
-
-/// Waits until the server at `address` takes no new connections.
-fn wait_until_refused(address: &str) {
-    let started = Instant::now();
-    while TcpStream::connect(address).is_ok() {
-        assert!(started.elapsed() < LIMIT, "the server still takes new connections");
-        thread::sleep(Duration::from_millis(5));
     }
 }
 
@@ -391,7 +409,8 @@ fn a_wrong_command_line_is_status_2_and_says_what_is_wrong_on_standard_error() {
     assert!(ended.stderr.contains("Usage: observatory-server <COMMAND>"), "{}", ended.stderr);
 }
 
-/// The check of step A3 in the plan: `serve --local` answers `/healthz`.
+/// The check of step A3 in the plan: `serve --local` answers `/healthz`. It has no database, so
+/// `/readyz` says it is not ready, with one warning that says why, and the API is not ready.
 #[test]
 fn serve_local_answers_healthz_and_sigterm_stops_it_with_status_0() {
     let (program, address) = Program::serve_local();
@@ -404,8 +423,12 @@ fn serve_local_answers_healthz_and_sigterm_stops_it_with_status_0() {
     assert_eq!(header(&healthz, "cache-control"), "no-store");
 
     let readyz = get(&address, "/readyz");
-    assert!(readyz.starts_with("HTTP/1.1 200 OK\r\n"), "{readyz}");
-    assert!(readyz.ends_with("\r\n\r\n{\"status\":\"ready\"}"), "{readyz}");
+    assert!(readyz.starts_with("HTTP/1.1 503 Service Unavailable\r\n"), "{readyz}");
+    let readyz_id = header(&readyz, "x-request-id");
+    assert!(
+        readyz.ends_with(&format!("{{\"error\":{{\"code\":\"not_ready\",\"request_id\":\"{readyz_id}\"}}}}")),
+        "{readyz}"
+    );
 
     let unknown = get(&address, "/nope?code=secret");
     assert!(unknown.starts_with("HTTP/1.1 404 Not Found\r\n"), "{unknown}");
@@ -421,7 +444,14 @@ fn serve_local_answers_healthz_and_sigterm_stops_it_with_status_0() {
     assert_eq!(ended.stderr, "", "nothing on standard error");
     assert_eq!(
         ended.messages(),
-        ["request finished", "request finished", "request finished", "shutting down", "stopped"]
+        [
+            "request finished",
+            "the server is not ready",
+            "request finished",
+            "request finished",
+            "shutting down",
+            "stopped"
+        ]
     );
 
     // One line for each request, in order, each with the id that its answer carried.
@@ -437,17 +467,18 @@ fn serve_local_answers_healthz_and_sigterm_stops_it_with_status_0() {
         finished,
         [
             ("/healthz", header(&healthz, "x-request-id"), Some(200)),
-            ("/readyz", header(&readyz, "x-request-id"), Some(200)),
+            ("/readyz", readyz_id, Some(503)),
             ("/nope", unknown_id, Some(404)),
         ]
     );
     assert!(ended.stdout.iter().all(|line| !line.contains("secret")), "the query string is not logged");
-    assert_eq!(text(lines.get(3).unwrap(), "/signal"), "SIGTERM");
+    assert_eq!(text(lines.get(1).unwrap(), "/reason"), "the server runs without a database, as serve --local does");
+    assert_eq!(text(lines.get(4).unwrap(), "/signal"), "SIGTERM");
 }
 
 #[test]
 fn serve_with_a_settings_file_listens_where_the_file_says_and_ctrl_c_stops_it_with_status_0() {
-    let settings = TestFile::new("binary-ctrl-c.toml", "[server]\nlisten = \"127.0.0.1:0\"\n");
+    let settings = SettingsFile::new("binary-ctrl-c.toml", "[server]\nlisten = \"127.0.0.1:0\"\n");
     let program = Program::start(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
     let address = program.listening();
 
@@ -466,7 +497,7 @@ fn serve_with_a_settings_file_listens_where_the_file_says_and_ctrl_c_stops_it_wi
 #[test]
 fn the_log_level_comes_from_the_settings_file() {
     let settings =
-        TestFile::new("binary-debug.toml", "[server]\nlisten = \"127.0.0.1:0\"\n\n[log]\nlevel = \"debug\"\n");
+        SettingsFile::new("binary-debug.toml", "[server]\nlisten = \"127.0.0.1:0\"\n\n[log]\nlevel = \"debug\"\n");
     let program = Program::start(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
 
     // At `debug` the server logs its settings before it listens. At the default level,
@@ -501,7 +532,7 @@ fn a_port_in_use_is_status_1_and_the_sentence_names_the_way_out() {
     );
     assert_eq!(ended.stdout, Vec::<String>::new(), "no log line: the server never listened");
 
-    let settings = TestFile::new("binary-port-in-use.toml", format!("[server]\nlisten = \"{address}\"\n"));
+    let settings = SettingsFile::new("binary-port-in-use.toml", format!("[server]\nlisten = \"{address}\"\n"));
     let ended = run(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
     assert_eq!(ended.status.code(), Some(1));
     assert_eq!(
@@ -532,7 +563,7 @@ fn a_settings_file_that_cannot_be_used_is_status_2_and_the_sentence_names_the_fi
     assert_eq!(
         ended.stderr,
         format!(
-            "error: The settings file {} has a mistake at line 3, column 1: unknown key `prot`, expected `listen`.\n",
+            "error: The settings file {} has a mistake at line 3, column 1: unknown key `prot`, expected `listen` or `public_address`.\n",
             quoted(misspelled.path())
         )
     );
@@ -640,8 +671,10 @@ fn nothing_is_read_from_environment_variables() {
     ];
 
     // The file says `debug`, so the server logs its settings. At `error` it would write nothing.
-    let settings =
-        TestFile::new("binary-environment.toml", "[server]\nlisten = \"127.0.0.1:0\"\n\n[log]\nlevel = \"debug\"\n");
+    let settings = SettingsFile::new(
+        "binary-environment.toml",
+        "[server]\nlisten = \"127.0.0.1:0\"\n\n[log]\nlevel = \"debug\"\n",
+    );
     let with_a_file = [OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()];
     let program = Program::start_in_environment(&with_a_file, &variables);
     let first = program.next_line();
@@ -678,7 +711,7 @@ fn one_request_at_the_level(level: &str) -> Option<Ended> {
         let free = TcpListener::bind("127.0.0.1:0").expect("a free port exists");
         let address = free.local_addr().expect("the listener has an address").to_string();
         drop(free);
-        let settings = TestFile::new(
+        let settings = SettingsFile::new(
             &format!("binary-level-{level}.toml"),
             format!("[server]\nlisten = \"{address}\"\n\n[log]\nlevel = \"{level}\"\n"),
         );
@@ -708,66 +741,6 @@ fn at_the_levels_warn_and_error_a_start_a_request_and_a_stop_write_no_line() {
         assert_eq!(ended.stdout, Vec::<String>::new(), "{level}");
         assert_eq!(ended.stderr, "", "{level}");
     }
-}
-
-/// After the stop signal `/readyz` answers 503. Only a connection that was open before the
-/// signal can ask: the server takes no new ones, and it closes a connection that waits for
-/// its next request. So the connection here has sent half a request to `/readyz`, and sends
-/// the rest after the signal.
-///
-/// As in the test of the 8 seconds, the server must have read the half request before the
-/// signal. If it has not, it closes the connection at once, nothing is proven, and the
-/// test starts again.
-///
-/// The same run proves that more signals during the stop change nothing: the answer comes
-/// after a second SIGTERM and a SIGINT, and the status is still 0.
-#[test]
-fn readyz_answers_not_ready_on_a_connection_that_was_open_when_the_stop_began() {
-    let mut answered = false;
-    for _attempt in 0..10 {
-        let (program, address) = Program::serve_local();
-        let mut open = TcpStream::connect(&address).unwrap();
-        open.set_read_timeout(Some(LIMIT)).unwrap();
-        open.write_all(b"GET /readyz HTTP/1.1\r\nhost: test\r\n").unwrap();
-        let ready = get(&address, "/readyz");
-        assert!(ready.starts_with("HTTP/1.1 200 OK\r\n"), "{ready}");
-
-        program.signal("TERM");
-        wait_until_refused(&address);
-        program.signal("TERM");
-        program.signal("INT");
-
-        // Both fail when the server has closed the connection already. The answer is then empty.
-        drop(open.write_all(b"\r\n"));
-        let mut answer = String::new();
-        drop(open.read_to_string(&mut answer));
-        let ended = program.ended();
-        assert_eq!(ended.status.code(), Some(0), "a clean stop, also after three signals");
-        assert_eq!(ended.stderr, "");
-        if answer.is_empty() {
-            // The server had not read the half request yet. Nothing is proven.
-            assert_eq!(ended.messages(), ["request finished", "shutting down", "stopped"]);
-            continue;
-        }
-
-        assert!(answer.starts_with("HTTP/1.1 503 Service Unavailable\r\n"), "{answer}");
-        let id = header(&answer, "x-request-id");
-        assert!(
-            answer.ends_with(&format!("\r\n\r\n{{\"error\":{{\"code\":\"not_ready\",\"request_id\":\"{id}\"}}}}")),
-            "{answer}"
-        );
-        assert_eq!(header(&answer, "cache-control"), "no-store");
-        assert_eq!(header(&answer, "connection"), "close", "the server closes the connection after this answer");
-        // One `shutting down` line for three signals, and no warning: nothing was cut off.
-        assert_eq!(ended.messages(), ["request finished", "shutting down", "request finished", "stopped"]);
-        let lines = ended.lines();
-        assert_eq!(text(lines.get(1).unwrap(), "/signal"), "SIGTERM");
-        assert_eq!(lines.get(2).unwrap().pointer("/status").and_then(Value::as_u64), Some(503));
-        assert_eq!(text(lines.get(2).unwrap(), "/span/request_id"), id);
-        answered = true;
-        break;
-    }
-    assert!(answered, "in 10 runs the server never read the half request before the signal");
 }
 
 #[test]
@@ -841,8 +814,9 @@ fn the_server_keeps_answering_when_nobody_reads_its_log_lines() {
 
 /// `settings.rs` limits what it reads, so that a wrong path, such as a device, is refused
 /// and not read whole. A named pipe is another wrong path. Opening one waits until
-/// something writes to it, so a server that opened it would wait for ever, before its
-/// first word. The server asks what the path leads to before it opens it.
+/// something writes to it, so a server that opened it the usual way would wait for ever,
+/// before its first word. The server opens the path without waiting, and then refuses the
+/// opened pipe.
 #[test]
 fn a_named_pipe_as_the_settings_file_is_refused() {
     let pipe = test_path("binary-named-pipe.toml");
@@ -878,7 +852,7 @@ fn it_listens_on_an_ipv6_address_from_the_settings_file() {
     if TcpListener::bind("[::1]:0").is_err() {
         return;
     }
-    let settings = TestFile::new("binary-ipv6.toml", "[server]\nlisten = \"[::1]:0\"\n");
+    let settings = SettingsFile::new("binary-ipv6.toml", "[server]\nlisten = \"[::1]:0\"\n");
     let program = Program::start(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
     let address = program.listening();
     assert!(address.starts_with("[::1]:"), "{address}");
@@ -895,7 +869,7 @@ fn it_listens_on_an_ipv6_address_from_the_settings_file() {
 #[test]
 fn an_address_that_this_machine_does_not_have_is_status_1_and_the_sentence_names_the_way_out() {
     // 203.0.113.7 is in a range that is kept for documentation. No machine has it.
-    let settings = TestFile::new("binary-no-such-address.toml", "[server]\nlisten = \"203.0.113.7:8080\"\n");
+    let settings = SettingsFile::new("binary-no-such-address.toml", "[server]\nlisten = \"203.0.113.7:8080\"\n");
     let ended = run(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
     assert_eq!(ended.status.code(), Some(1));
     assert_eq!(
@@ -934,7 +908,7 @@ fn a_port_that_this_user_may_not_open_is_status_1_and_the_sentence_names_the_por
 /// It used to name the port alone, which is wrong when the address is the fault.
 #[test]
 fn an_address_that_the_system_refuses_for_another_reason_is_status_1_and_the_sentence_names_the_address_too() {
-    let settings = TestFile::new("binary-refused-address.toml", "[server]\nlisten = \"[ff02::1]:8080\"\n");
+    let settings = SettingsFile::new("binary-refused-address.toml", "[server]\nlisten = \"[ff02::1]:8080\"\n");
     let ended = run(&[OsStr::new("serve"), OsStr::new("--config"), settings.path().as_os_str()]);
     assert_eq!(ended.status.code(), Some(1));
     let end = format!(

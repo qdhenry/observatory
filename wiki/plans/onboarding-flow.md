@@ -13,6 +13,9 @@ related:
   - "[[install-and-claim]]"
   - "[[database-and-the-gate]]"
   - "[[audit-log]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[host-tool]]"
+  - "[[app-shell]]"
   - "[[install-and-claim-decisions]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
@@ -41,7 +44,7 @@ tags:
 | Screens | S18, S19 and S20 are in the live prototype, and the unified app opens on setup. |
 | Checks | 68 of 68 views pass: every step, light and dark, 1440 and 390 wide. Was 64 of 64 until the unit home view was added on 2026-11-28. |
 | Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
-| Code | No product feature yet. The server starts, answers two health addresses, and has its first database tables, which only its tests use so far. `app/` is still the NSH starter. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Steps A1 to A5 of it are done by 2026-11-29, the last [[audit-log]]. Was "Steps A1 to A4 of it are done by 2026-11-29, the last [[database-and-the-gate]]" until A5 on 2026-11-29, "No product code yet ... Its first step, the licence check in the gate, was done on 2026-11-28" until 2026-11-29, and "None" before that. |
+| Code | Setup's first step on the server: the setup code, the claim ticket and its routes. The host tool `observatory` checks a server and writes an install's files, but cannot start them yet. `app/` has its shell, with placeholder screens. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Steps A1 to A5, B1, B2, C1, C2 and F1 of it are done by 2026-11-29, the last three lines together ([[setup-codes-and-claim]], [[host-tool]], [[app-shell]]). Was "No product feature yet. The server starts, answers two health addresses, and has its first database tables, which only its tests use so far. `app/` is still the NSH starter. ... Steps A1 to A5 of it are done by 2026-11-29, the last [[audit-log]]" until 2026-11-29; was "Steps A1 to A4 of it are done by 2026-11-29, the last [[database-and-the-gate]]" until A5 on 2026-11-29, "No product code yet ... Its first step, the licence check in the gate, was done on 2026-11-28" until 2026-11-29, and "None" before that. |
 
 Decisions: [[setup-and-onboarding-decisions]]. Intent: [[intent-first-release]]. Spec: [[functional-spec]].
 

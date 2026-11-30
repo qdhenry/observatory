@@ -15,8 +15,10 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// `migrations/0002_audit_log.sql`, which adds the three columns `acting_as`, `request_id` and
 /// `way_in` of an audit event, and the right to run the function that a check of an event's
 /// details calls (a check runs a function with the rights of the role that writes the row).
-/// `migrations/0003_triggers_always_on.sql` grants nothing. A migration that adds a table, a column
-/// grant or a right changes this list in the same change, or this test fails.
+/// `migrations/0003_triggers_always_on.sql` grants nothing. `migrations/0004_versions_for_the_server.sql`
+/// lets the application read the column `version` of sqlx's record of the migrations, and nothing
+/// else of it. A migration that adds a table, a column grant or a right changes this list in the
+/// same change, or this test fails.
 /// `PUBLIC` holds nothing: its default rights to connect, to make temporary tables, to use the
 /// schema, to run new functions and to use types are taken away, here and in the databases
 /// `postgres` and `template1`. So no role but the owner may use the two domains or the row type of
@@ -26,7 +28,8 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// neither owns a large object. The table where sqlx keeps the record of the migrations has no
 /// line, because the application has no right to it, and neither have the functions of the
 /// triggers.
-const RIGHTS_OF_THE_APPLICATION: [&str; 54] = [
+const RIGHTS_OF_THE_APPLICATION: [&str; 55] = [
+    "observatory_app column public._sqlx_migrations.version: SELECT",
     "observatory_app column public.account.emergency: INSERT",
     "observatory_app column public.account.id: INSERT",
     "observatory_app column public.account.person_id: INSERT",
@@ -497,10 +500,23 @@ async fn the_application_role_may_only_add_audit_events_and_not_choose_their_id_
 }
 
 #[tokio::test]
-async fn the_application_role_cannot_read_the_record_of_the_migrations() {
+async fn the_application_role_reads_only_the_versions_of_the_record_of_the_migrations() {
     with_database(async |database| {
-        let statement = "SELECT version FROM _sqlx_migrations";
-        assert_no_right(database.app.execute(statement).await, statement);
+        let versions: Vec<i64> = query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version")
+            .fetch_all(&database.app)
+            .await
+            .unwrap();
+        assert_eq!(versions, [1, 2, 3, 4]);
+        for statement in [
+            "SELECT * FROM _sqlx_migrations",
+            "SELECT checksum FROM _sqlx_migrations",
+            "SELECT description FROM _sqlx_migrations",
+            "INSERT INTO _sqlx_migrations (version) VALUES (9999)",
+            "UPDATE _sqlx_migrations SET version = version",
+            "DELETE FROM _sqlx_migrations",
+        ] {
+            assert_no_right(database.app.execute(statement).await, statement);
+        }
     })
     .await;
 }

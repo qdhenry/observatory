@@ -2,17 +2,38 @@
 #
 #     observatory-server serve --config <path to this file>
 #
+# The admin commands read the same file: admin prepare, admin migrate and admin setup-code.
 # The server reads the file once, when it starts. After a change, start the server again.
 # A key that the server does not know is an error, so a misspelled key cannot pass unnoticed.
-# The server reads nothing from environment variables. No secret belongs in this file.
+# The server reads nothing from environment variables. No secret belongs in this file: the
+# password of the database is in a file of its own, which password_file names.
 
 [server]
 # Required. The IP address and the port to listen on.
 # "0.0.0.0" means every address of this machine. That is right inside a container.
 # The server must sit behind the https front. Do not open this port to the internet.
 listen = "0.0.0.0:8080"
+# Required. The address that people open in the browser: https:// and the host name, with a
+# port when it is not 443. Only the local trial on one machine uses http, as "http://localhost".
+# An IP address does not work: passkeys need a host name. The server refuses a request of the API
+# that the browser sent to another address, so this must be the address that people type.
+public_address = "https://observatory.example.com"
 
 [log]
 # Optional. How much the server logs: "error", "warn", "info", "debug" or "trace".
 # Each level also logs what the levels before it log. Without this key the level is "info".
 level = "info"
+
+[database]
+# Required. The host name or the IP address of PostgreSQL: in an install, the name of the
+# database's container. A host name, an IPv4 address, or an IPv6 address in brackets such as
+# "[::1]": no URL, no user name, no password and no port.
+host = "database"
+# Optional. The port of PostgreSQL. Without this key the port is 5432.
+port = 5432
+# Optional. The database of the install. Without this key it is "observatory".
+name = "observatory"
+# Required. The whole path of the file with the password of the database role observatory_app,
+# which the server logs in as. The file holds the password on one line; only root and the
+# server's user may read it. The server reads it once, when it starts.
+password_file = "/run/secrets/observatory_app_password"

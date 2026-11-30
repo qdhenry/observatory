@@ -15,6 +15,10 @@ related:
   - "[[install-and-claim-decisions]]"
   - "[[intent-first-release]]"
   - "[[design-sources]]"
+  - "[[app]]"
+  - "[[app-shell]]"
+  - "[[app-shell-choices]]"
+  - "[[text-spacing-in-nsh]]"
 tags:
   - product
   - design

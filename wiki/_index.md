@@ -3,15 +3,18 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-11-29
-**Total Pages**: 78
+**Total Pages**: 92
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (11)
+## Decisions (14)
 
+- [[claim-choices|Setup codes and the claim: choices made in steps C1 and C2]] — 50 choices in six groups; one is Q's own decision, the rest for Q to review before step D · proposed
+- [[host-tool-choices|Host tool: choices made in steps B1 and B2]] — 49 choices in six groups: the checks, the certificate, the files, the containers, the start · proposed
+- [[app-shell-choices|App shell: choices made in step F1]] — 37 choices in six groups; the fonts are Q's own decision, the rest for Q to review before step D · proposed
 - [[setup-code-wrong-try-limit|Setup code: no limit of wrong tries per 15 minutes]] — Q drops the 15-minute limit, which let one person lock the claim; the cancel after 30 wrong tries stays · accepted
 - [[open-font-licence-for-fonts|Fonts may use the SIL Open Font License]] — For font files only; the app bundles DM Sans and DM Mono · accepted
 - [[audit-log-choices|Audit log: choices made in step A5]] — 40 choices in five groups; four are Q's own decisions, the rest for Q to review with the database's before step D · proposed
@@ -24,8 +27,11 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (6)
+## Work (9)
 
+- [[setup-codes-and-claim|Setup codes and the claim routes]] — Steps C1 and C2 of phase 2: setup codes, the claim ticket, the admin commands, two routes of the API, and `/readyz` with the database · done
+- [[host-tool|The host tool: checks, questions and the install's files]] — Steps B1 and B2 of phase 2: the program `observatory` checks a server and writes an install's files; the start is B3 · done
+- [[app-shell|The app's shell: theme, wording, client, generated types and landing]] — Step F1 of phase 2: `app/` is no longer the starter; it lands on the screen that setup's state names · done
 - [[audit-log|Audit log]] — Step A5 of phase 2: no role can change or remove an audit event, one function records each event, and the details hold no free text · done
 - [[database-and-the-gate|Database and the gate]] — Step A4 of phase 2: twelve tables, two roles, the database's own rules, and a throwaway PostgreSQL 19 for the gate's tests · done
 - [[server-skeleton|Server skeleton]] — Step A3 of phase 2: the server starts, answers two health addresses, shapes its errors and logs, and stops cleanly · done
@@ -40,14 +46,22 @@
 - [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (accepted on 2026-11-28; was draft) · current
 - [[product-facts|Product facts (PRODUCT.md)]] — Pointer to PRODUCT.md, the confirmed product facts · current
 
-## Components (3)
+## Components (5)
 
-- [[observatory-server|observatory-server: the server]] — Command line, settings file, health addresses, error answers, logs, stopping, the database module and the audit module · active
+- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the containers it writes, and the seam for step B3 · active
+- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the proposed setup state, capabilities, and known gaps · active
+- [[observatory-server|observatory-server: the server]] — Command line with the admin commands, settings file, the API's routes and 13 error codes, setup codes and the claim ticket, readiness, logs, stopping, the database and audit modules · active
 - [[database|The database: tables, rights, rules and roles]] — The twelve tables, the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
-- [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs, and how its throwaway PostgreSQL starts and is removed · active
+- [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed · active
 
-## Questions (52)
+## Questions (58)
 
+- [[company-name-before-sign-in|Does a visitor who is not signed in see the company's name?]] · open
+- [[text-spacing-in-nsh|How is WCAG 2.2's text spacing met, when NSH does not re-wrap text whose spacing a person widens?]] · open
+- [[claim-tickets-are-never-removed|Are old claim tickets ever removed, and should their number be limited?]] · open
+- [[docker-variants-the-install-supports|Does the install support rootless Docker, remapped user ids and the snap package of Docker?]] · open
+- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] · open
+- [[dev-server-for-the-app|Where does a committed helper for running the app against a real server live?]] · open
 - [[when-old-audit-events-are-removed|When an audit event's time is up, how is it removed, if no role may delete one?]] · open
 - [[removing-a-person-named-in-the-audit-log|Can a person named in the audit log ever be removed or erased?]] · open
 - [[a-person-acting-in-no-role|May a person act in no role, and which of their events record no role?]] · open
@@ -63,7 +77,7 @@
 - [[licence-texts-in-what-we-ship|Where do the licence texts of our dependencies go in what we ship?]] · answered
 - [[security-advisories-check|Should CI also check dependencies for known security advisories?]] · answered
 - [[nsh-passkey-user-activation|Does a passkey request made through NSH's page host count as the person's own action?]] · answered
-- [[nsh-cli-on-linux-ci|Does the nsh command run on the Linux runners that CI uses?]] · open
+- [[nsh-cli-on-linux-ci|Does the nsh command run on the Linux runners that CI uses?]] · answered
 - [[recovery-kit-and-the-vault-unlock-key|What must the recovery kit hold so that the bundled vault can be recovered?]] · answered
 - [[desk-slide-out-f2-in-spec|Does the spec keep the Desk slide-out (F2) now that the Desk works on the page?]] · answered
 - [[first-release-test-process|Which process do we use to test the first release ourselves?]] · open

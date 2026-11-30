@@ -1,19 +1,15 @@
-import { mount, signal, Text, View } from "nsh";
+// The app's entry. In a browser it is setup; the macOS app shows the notice of phase 2.
+//
+// In the browser the app talks to the origin that served the page: the server serves the app and
+// the API from one address, so the client's origin is "" and every path stays relative.
 
-function App() {
-  const count = signal(0);
-  return (
-    <View class="flex-1 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] items-center justify-center gap-4 bg-background">
-      <Text class="text-3xl font-semibold text-foreground">{count()}</Text>
-      <View
-        onPress={() => count.update((c) => c + 1)}
-        role="button"
-        class="rounded-(--radius) bg-primary px-5 py-3 active:bg-primary/90"
-      >
-        <Text class="text-lg text-primary-foreground">Tap</Text>
-      </View>
-    </View>
-  );
-}
+import { mount, platform } from "nsh";
+import { createClient } from "./api/client";
+import { DesktopNotice } from "./desktop/DesktopNotice";
+import { SetupApp } from "./setup/SetupApp";
+import "./ui/fonts";
+import { restoreAppearance } from "./ui/appearance";
 
-mount(App);
+restoreAppearance();
+
+mount(() => (platform.os === "web" ? <SetupApp client={createClient({ origin: "" })} /> : <DesktopNotice />));

@@ -13,6 +13,8 @@ related:
   - "[[install-and-claim]]"
   - "[[intent-first-release]]"
   - "[[licence-texts-in-what-we-ship]]"
+  - "[[observatory-cli]]"
+  - "[[onboarding-flow]]"
 tags:
   - intent
 ---

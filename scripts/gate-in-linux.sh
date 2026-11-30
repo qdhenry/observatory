@@ -33,7 +33,10 @@ exec docker run --rm \
     set -euo pipefail
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-      ca-certificates curl gcc libc6-dev python3 docker.io >/dev/null
+      ca-certificates curl gcc git libc6-dev python3 docker.io docker-compose-v2 >/dev/null
+    # A self-test of the gate asks git what a test run changed. The folder belongs to the
+    # user of this machine and not to root, so git must be told that it may read it.
+    git config --global --add safe.directory /work
     curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --profile minimal --default-toolchain none
     . "$HOME/.cargo/env"
@@ -47,4 +50,11 @@ exec docker run --rm \
       [ "$(cargo-deny --version 2>/dev/null)" = "cargo-deny $version" ] \
         || cargo install --locked "cargo-deny@$version"
     fi
+    # The gate checks and tests the app with nsh, at the one version app/nsh.json names. The
+    # install script of nsh.dev checks the download against the checksum of its release. It goes
+    # to the volume, once; so does TypeScript 7, which the first nsh check downloads from npm.
+    nsh_version=$(python3 -I -c "import json; print(json.load(open(\"app/nsh.json\"))[\"nsh\"].removeprefix(\"=\"))")
+    export PATH="$HOME/.local/bin:$PATH"
+    [ "$(nsh --version 2>/dev/null | cut -d " " -f 2)" = "$nsh_version" ] \
+      || curl -fsSL https://nsh.dev/install.sh | NSH_VERSION="v$nsh_version" sh
     ./scripts/lint.sh'

@@ -23,6 +23,10 @@ related:
   - "[[database-and-the-gate]]"
   - "[[database-choices]]"
   - "[[database]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[claim-choices]]"
+  - "[[app-shell]]"
+  - "[[app-shell-choices]]"
 tags:
   - server
   - architecture
@@ -79,3 +83,9 @@ Build the server skeleton on these ten choices.
   - Choice 1 says nothing is read from environment variables. The database library, `sqlx`, takes the defaults of its connect options from twelve `PG*` variables, and cannot make options without reading them. The server's `db` module sets every value it can over them; `PGHOSTADDR` and `PGOPTIONS` still count. Today `serve` does not reach that code, so the program reads no variable yet. Once `serve` connects to the database (step C2), it will. See [[database]] and choice 39 of [[database-choices]].
   - Choice 6 says `/readyz` answers 503 "from step A4 when the database cannot be reached". Step A4 did not wire the database into `serve`, so `/readyz` checks no database yet. The check moves to step C2, which gives `serve` its pool.
   - The first consequence above names A4 for the database's key in the settings file. That key moves to step C1.
+- Found in steps C1 and C2 on 2026-11-29 ([[setup-codes-and-claim]]). Recorded as built, for Q to weigh in [[claim-choices]]; the table above is unchanged:
+  - The settings gained `[server] public_address` in step C2, not in D1 as the first consequence says: the claim ticket's cookie and the checks of `Host` and `Origin` need it. `[database]` came in C2 as well, with `host`, `port`, `name` and `password_file`, and is required. So the settings file has seven keys now, not two.
+  - Choice 6: `/readyz` checks the database since step C2, as the correction said. It also requires the program's migrations exactly, and an audit table as migrated. `serve --local` has no database, so its `/readyz` answers 503 `not_ready` from the start, and every route of the API answers `not_ready`. Before step C2, `serve --local` answered 200 at `/readyz`.
+  - Choice 3: seven new error codes, as the first consequence foresaw: `setup_code_malformed` (422), `setup_code_wrong` (403), `setup_code_expired` (410), `already_claimed` (409), `busy` (503), `wrong_host` (421) and `wrong_origin` (403). Each still has exactly one status, in one list, `error::ERRORS` ([[observatory-server]]).
+  - Choice 10: the admin commands use the same exit statuses: 0 done, 2 for a command line, settings file or password file that cannot be used, 1 for anything else.
+  - Choice 5: two new log lines: `the server is not ready` at `WARN`, with its `reason`, and `a request failed on a fault` at `ERROR`.

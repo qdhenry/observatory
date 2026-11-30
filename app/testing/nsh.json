@@ -1,0 +1,14 @@
+{
+  "name": "Observatory tests",
+  "id": "com.example.observatory.tests",
+  "version": "1.0.0",
+  "build": 1,
+  "nsh": "=0.7.2",
+  "appearance": "light",
+  "theme": "../theme.json",
+  "capabilities": {
+    "network": {
+      "hosts": ["observatory.test"]
+    }
+  }
+}

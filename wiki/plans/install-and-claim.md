@@ -17,6 +17,11 @@ sources:
   - scripts/lint.sh
   - .github/workflows/rust.yml
   - app/App.tsx
+  - crates/observatory-server/src/setup.rs
+  - crates/observatory-server/src/http.rs
+  - crates/observatory-cli/src/install.rs
+  - crates/observatory-cli/templates/compose.yaml
+  - app/api/setupState.ts
   - https://nsh.dev/llms.txt
   - https://www.w3.org/TR/webauthn-3/
   - https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
@@ -63,6 +68,20 @@ related:
   - "[[where-the-reset-code-is-stored]]"
   - "[[where-the-passkey-ceremony-state-lives]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[claim-choices]]"
+  - "[[host-tool]]"
+  - "[[host-tool-choices]]"
+  - "[[app-shell]]"
+  - "[[app-shell-choices]]"
+  - "[[observatory-cli]]"
+  - "[[app]]"
+  - "[[company-name-before-sign-in]]"
+  - "[[text-spacing-in-nsh]]"
+  - "[[docker-variants-the-install-supports]]"
+  - "[[server-route-to-the-internet]]"
+  - "[[claim-tickets-are-never-removed]]"
+  - "[[dev-server-for-the-app]]"
 tags:
   - onboarding
   - first-release
@@ -72,7 +91,7 @@ tags:
 
 ## Context
 
-This is the detailed plan for phase 2 of the [[onboarding-flow|onboarding plan]]. It is the first plan that writes product code. Today `crates/observatory-server` prints its name and version, and `app/` is the NSH starter.
+This is the detailed plan for phase 2 of the [[onboarding-flow|onboarding plan]]. It is the first plan that writes product code. When it was written, `crates/observatory-server` printed its name and version, and `app/` was the NSH starter. Since 2026-11-29 the server has setup's first step, `crates/observatory-cli` writes an install's files, and `app/` has its shell (steps A3 to C2 and F1 below).
 
 - **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md), accepted by Q on 2026-11-28. See [[intent-first-release]].
 - **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md): steps 1 and 2 of the flow, screen S18, feature J1 and the passkey part of J5, the records Setup code, Setup step and Local account, and the services "Install and claim" and "Identity". See [[functional-spec]].
@@ -131,6 +150,8 @@ It then starts three containers, waits until they are healthy, and prints the ad
 | server | built here | Serves the web app and the API |
 | database | PostgreSQL 19 | Holds all records |
 
+Found in B2 on 2026-11-29 ([[host-tool]]): the container file has four services, not three. A one-off service, `admin`, runs the server's image for `admin prepare` and `admin migrate`, and holds the superuser's and the owner's passwords, which the running server never gets. It runs only when called (`docker compose run --rm admin ...`), so three containers keep running. Was "three containers" until 2026-11-29.
+
 Files live in `/etc/observatory/` (or the folder given with `--dir`): the settings, the generated container file, and a `secrets/` folder that only root can read. No secret is written into the settings, the container file or an environment variable. No file is named `.env`.
 
 ### Parts in this repository
@@ -152,7 +173,7 @@ Files live in `/etc/observatory/` (or the folder given with `--dir`): the settin
 
 This order means a closed browser between steps 1 and 2 does not lock the install: the code still works until it expires. Two people racing to claim cannot both win, because step 4 locks the code.
 
-Wrong codes are limited to 5 in any 15 minutes for the whole install, and a code is cancelled after 30 wrong tries. Each wrong try is an audit event. After the claim, `observatory setup-code` refuses and names `observatory reset-admin`.
+A code is cancelled after 30 wrong tries. Was "Wrong codes are limited to 5 in any 15 minutes for the whole install, and a code is cancelled after 30 wrong tries" until 2026-11-29, when Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). Each wrong try is an audit event. After the claim, `observatory setup-code` refuses and names `observatory reset-admin`.
 
 ### Sign-in and the emergency rule
 
@@ -185,7 +206,7 @@ Each step's completion is a fact in the database, not in the browser. On load th
 | --- | --- |
 | Open source | Apache-2.0 code. MPL-2.0 dependencies are allowed with a notice (Q's decision). No step needs a person from Bespoke Agentics. No secret is in the repository |
 | Self-serve onboarding | One command. Every failure names its fix in plain words |
-| Self-hosted | Everything runs on the company's server. The one outside call is the automatic certificate, which the install announces before it makes it |
+| Self-hosted | Everything runs on the company's server. The outside calls are the automatic certificate and its renewal, and Docker's download of the images unless they are loaded from a file; the automatic route's notice names all three before anything is written. Was "The one outside call is the automatic certificate, which the install announces before it makes it" until 2026-11-29 ([[host-tool]]) |
 | A person decides | The claim, the account and every reset are audit events with who and when |
 | Every run is explainable | The audit log exists from the first table, and the application cannot change or delete its rows |
 | Plain words | One wording file. Error codes become sentences in the app |
@@ -234,34 +255,80 @@ Estimates are for one developer and are not measured. The total is about 14 work
 
 ### B. Install (about 3 days)
 
-- [ ] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
-- [ ] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
+- [x] **B1. The host tool.** New crate `observatory-cli`. `install` checks first: Docker and its Compose plugin are present and running, ports 80 and 443 are free, the hostname resolves, the folder can be written. Each failed check says what to do. *Check:* unit tests for each check with a faked system.
+  - Done on 2026-11-29: [[host-tool]]. The tool is described in [[observatory-cli]], and its choices are proposed in [[host-tool-choices]]. Built differently in three points:
+    - The hostname is checked when it is given, after the checks of the server and not among them: its check needs the answer. Was "checks first: ... the hostname resolves" until 2026-11-29.
+    - More checks: root, Docker Engine 28.3.3 or newer, not rootless, no remapped user ids, not the snap package, no account with the server's user id 65532, the owners of the folders on the way, no earlier install, the install's Compose project, and Docker's own list of published ports.
+    - `setup-code`, `reset-admin` and `status` exist, and answer "not built yet" with exit status 3 until B3.
+  - How it was built: one agent built B1 and B2 while two others built C and F1, each in a git worktree of its own. A second agent reviewed the step and found 9 defects; the worst was one Compose project shared by every install. All are fixed.
+  - The check. Met: each check runs against a faked machine. On 2026-11-29 the full gate on the merged branch passed on Q's Mac and, through `scripts/gate-in-linux.sh`, in an `ubuntu:24.04` container on Linux for arm64, with the same counts in both: 138 unit tests of the host tool, 3 of the built program and 2 with the real tools. x86-64 is not proven, as for A4.
+- [x] **B2. Files, secrets and certificates.** Write the settings, the container file and the https front's file from templates. Make the database passwords as files only root can read. The three certificate routes of the table above, with the checks on a supplied certificate. *Check:* template output is compared with stored examples; tests cover a certificate that is expired, for another hostname, or does not match its key.
   - Found in A3 on 2026-11-28: the container file must give the server at least 10 seconds to stop (`stop_grace_period`). The server lets open requests finish for 8 seconds, and Docker Desktop killed it after about 3 seconds without that setting.
   - Found in A4 on 2026-11-29: a database password is 32 to 128 characters, each an ASCII letter, a digit, `-`, `.`, `_` or `~` (`db::Password`). Make each in that alphabet, as a file only root can read, and strip the newline at its end when it is read: a newline is refused. Do not set `POSTGRES_DB` in the database's container: the image would make that database for its superuser, and `db::prepare` refuses a database of another owner. Set no `PG*` variable in the server's container: `sqlx` reads them, and `PGHOSTADDR` and `PGOPTIONS` still count ([[database]]).
+  - Done on 2026-11-29: [[host-tool]]. Built differently in five points:
+    - Four services, not three containers: the one-off `admin` holds the superuser's and the owner's passwords (see "What the company runs").
+    - The database passwords belong to the server's user, 65532, with mode 0400, inside `secrets/`, which only root may open. The plan said "files only root can read"; inside the containers the server's user must read its own. Q weighs it as choice 29 of [[host-tool-choices]].
+    - Each install has a Compose project of its own, kept in `install.toml`, the record of the install, which is written last.
+    - The company's own certificate is read and judged in Rust, without OpenSSL. Beyond the plan's three cases it refuses a key of another kind, no server authentication, SHA-1 or MD5, RSA under 2048 bits, and fewer than 7 days left; and it names the issuing authority, with the warning that every device must trust it.
+    - The automatic route's notice names every outside call: the certificate, its renewal, and Docker's download of the images.
+  - The check. Met: the files of each route (automatic, the company's own, local) are compared with stored examples in `crates/observatory-cli/tests/golden/`, and tests cover a certificate that is expired, for another hostname, or does not match its key. Beyond the check, the stored files pass `docker compose config`, `caddy fmt` and `caddy validate` in the pinned image, and the server's own reader reads each written settings file. The gate's result is the one recorded at B1.
+  - Found by the merge and the Linux run on 2026-11-29, and fixed on the branch: a flaky test of the ports, and a conversion of a file mode that clippy refused on Linux and not on macOS ([[host-tool]]).
 - [ ] **B3. Images and start.** `deploy/Dockerfile` builds the server image (the program plus the packaged web app, run as a non-root user with a read-only file system) and the static host tool. `install` can load images from a file with `--images`. It starts the containers, waits for `/readyz`, asks the server for the first setup code, and prints the address and the code in the prototype's wording. `status` says what runs and whether the install is claimed. *Check:* on a developer machine, `observatory install --local --dir <folder>` ends with a reachable setup page.
   - Added on 2026-11-28 by Q's decision ([[dependency-licences-and-advisories]]), about half a day: the build writes one file with the licence text of every dependency and puts it in the image and beside the host tool. *Check:* the file in the image names every crate in `Cargo.lock` that is compiled into the server.
   - Found in A4 on 2026-11-29: the database is made by a one-off `admin` command of the server program. It calls `db::prepare` as PostgreSQL's superuser, logged in to the database `postgres`, then `db::migrate` as the owner. Only that command holds the superuser's and the owner's passwords; `serve` gets the application's alone. Each step is safe to run again. `prepare` takes the rights to `postgres` and `template1` from every role, so it runs on the install's own PostgreSQL only.
+  - Found in B1, B2, C1, C2 and F1 on 2026-11-29 ([[host-tool]], [[setup-codes-and-claim]], [[app-shell]]):
+    - The commands exist: `admin prepare`, `admin migrate` and `admin setup-code` (C1). The host tool's `install::start` is the seam, and documents this order: load the images when `--images` names a file; `docker compose --file <folder>/compose.yaml up --detach --wait`, with `--force-recreate` after `--rewrite-files`, because a rewritten file is a new inode that a running container does not see; `admin prepare`, then `admin migrate`, in the one-off `admin` container (`run --rm admin admin prepare ...`); wait until `/readyz` answers 200; `admin setup-code` in a one-off container of the service `server` (`run --rm --no-deps server admin setup-code --config /etc/observatory/settings.toml`), which prints the code alone; print the address and the code ([[observatory-cli]]).
+    - `admin prepare` connects once and does not retry, so the database must be healthy first. `/readyz` answers 200 only after `migrate`, because it needs exactly the program's migrations.
+    - The server's image needs a health probe, and the health check must allow more than 5 seconds: `/readyz` waits up to 5 seconds for the database.
+    - Keep the passwords and the database together. Today the install refuses volumes of its project that this folder did not make, and a rewrite with `install.toml` present and a password file missing. The start must keep this true, also when it fails half-way and runs again: on a database volume made with other passwords, `admin prepare` cannot log in, and ends with status 1.
+    - Serve the web app from the server, at its root, on the API's own origin: the app's paths are relative and its cookie goes to the page's origin ([[app]]). Package it with `nsh package app --target web`, which ran on Linux in F1. Proposed by the builder of F1, not yet decided: `index.html` never cached, every other file cached as immutable, `.wasm` as `application/wasm`, a content policy with `script-src 'self' 'wasm-unsafe-eval'`, and no path under `/api/` ever answered with the page.
+    - The file of licence texts must cover the fonts (DM Sans and DM Mono, SIL Open Font License, [[open-font-licence-for-fonts]]) and NSH's runtime, as well as the crates.
+    - Fixed on 2026-11-29, before B3: **the local trial answered `wrong_host` at `http://127.0.0.1`.** The front now serves `http://localhost` alone; `http://127.0.0.1`, and `http://[::1]` where the trial is published, send the browser to the same path there, and any other name is still cut off ([[host-tool]], choice 45 of [[host-tool-choices]]). B3 has nothing left to settle here. The note read, until 2026-11-29: "The front serves `http://localhost` and `http://127.0.0.1`, but the settings' `public_address` is `http://localhost`, and the server refuses a request of the API to another address. Serve `localhost` alone, or accept both. Found while the record of B2 was written ([[observatory-cli]])."
+    - Also fixed on 2026-11-29: every route now says, in one sentence, that Docker downloads the Caddy and PostgreSQL images from Docker Hub. Until then only the automatic route's notice said it ([[observatory-cli]]).
+    - The server has no route to the internet in the container file ([[server-route-to-the-internet]]). Rootless Docker, remapped ids and the snap package are refused ([[docker-variants-the-install-supports]]).
 - [ ] **B4. Install test in CI.** A new job on a clean Ubuntu runner builds the files, runs `observatory install --local`, and asserts that `/readyz` answers and the setup page loads. *Check:* this is check 2.1 in its automated form.
 - [ ] **B5. Install on a real server.** Once with the automatic certificate and once with a supplied one. *Check:* check 2.1 by hand. Needs from Q: a Linux server with a public hostname, about 30 minutes.
 
 ### C. Claim (about 1 day)
 
-- [ ] **C1. Setup codes.** Make, hash, expire and cancel codes. The try limits. `admin setup-code` replaces an unused code and refuses once the install is claimed. *Check:* tests for a wrong, expired, used and cancelled code, the 5-in-15-minutes limit and the 30-try cancel.
+- [x] **C1. Setup codes.** Make, hash, expire and cancel codes. The try limits. `admin setup-code` replaces an unused code and refuses once the install is claimed. *Check:* tests for a wrong, expired, used and cancelled code, the 5-in-15-minutes limit and the 30-try cancel.
   - Changed on 2026-11-29 by Q's decision ([[setup-code-wrong-try-limit]]): the limit of 5 wrong tries in 15 minutes is dropped, because it let one person on the network keep the rightful person out. The cancel after 30 wrong tries stays. The sentence "Wrong codes are limited to 5 in any 15 minutes for the whole install" in the Approach above no longer holds.
   - Found in A4 on 2026-11-29: the database gives each code its time and its 24-hour expiry; the server names no time. At most one code is open, and an expired code stays open until it is replaced, so `admin setup-code` cancels the open code with the reason `replaced` before it adds the next. The 30th wrong try and the cancel with `too_many_wrong_tries` go in one `UPDATE`, or a check refuses it; wrong tries rise by one per statement. The install-wide limit of 5 in any 15 minutes has no column: count it from the audit events. The index on `audit_event (action, at)` exists already: step A5 added it, as `audit_event_action_at` (was "add an index on `audit_event (action, at)` in this step's migration" until 2026-11-29). This step adds `[database]` to the settings file (was step A4 in [[server-skeleton-choices]] until 2026-11-29).
   - Found in A5 on 2026-11-29: follow the order that the module `audit` documents, in one transaction: lock the code (`SELECT ... FOR UPDATE`), count the wrong tries of the last 15 minutes with `audit::count_within`, refuse the try at 5 or more, record the wrong try with `audit::record`, raise `wrong_tries`, commit. The next request then waits for the lock, and its count sees the event; a test proves it. Recorded on the pool after the commit instead, the event would come too late for requests that arrive together, and they could pass the limit. Run it at PostgreSQL's default level, READ COMMITTED, as the test does; the module names no level. The event is `Action::SetupCodeWrongTry` from a visitor through the API, on the target `TargetKind::SetupCode`.
-- [ ] **C2. Claim endpoints.** `GET /api/v1/status`, `POST /api/v1/setup/claim`, and the claim ticket. *Check:* tests for each error code; two claims at the same moment end with exactly one account. Together with C1 this is check 2.2.
+  - Done on 2026-11-29: [[setup-codes-and-claim]]. The server is described in [[observatory-server]], and the choices are proposed in [[claim-choices]]. Built differently in four points:
+    - No limit of wrong tries in a period, by Q's decision ([[setup-code-wrong-try-limit]]). The transaction locks the code, checks the hash, records a wrong try and raises `wrong_tries`; it counts nothing with `audit::count_within`. The order of the A5 note above holds without its count.
+    - A server checks one try at a time. A try waits at most 10 seconds for its turn and 5 seconds for the code's lock, then answers `busy`, uncounted. Once it has its turn it runs to its end in a task of its own, so a client that leaves cannot take a checked try out of the count.
+    - Only a stored hash with exactly the program's parameters (Argon2id, 19,456 KiB, 2 passes, 1 lane) is checked.
+    - `admin prepare` and `admin migrate` were built here with `admin setup-code` (see the note at B3).
+  - How it was built: one agent built C1 and C2 while two others built B and F1. A second agent reviewed them by attacking a running server. Its worst finding: a try cancelled by the client was checked but never counted. All findings are fixed.
+  - The check. Met without the limit in a period, which Q dropped: tests for a wrong, an expired, a used and a cancelled code, and for the 30-try cancel, also with 31 tries at the same moment. On 2026-11-29 the full gate on the merged branch passed on Q's Mac and, through `scripts/gate-in-linux.sh`, in an `ubuntu:24.04` container on Linux for arm64, with the same counts in both: 115 unit tests, 152 database tests, 22 `binary`, 29 `http`, 32 `settings`, 9 `serve`, 1 `panic`, 4 `panic_process` and 4 doc tests. x86-64 is not proven, as for A4.
+- [x] **C2. Claim endpoints.** `GET /api/v1/status`, `POST /api/v1/setup/claim`, and the claim ticket. *Check:* tests for each error code; two claims at the same moment end with exactly one account. Together with C1 this is check 2.2.
   - Found in A4 on 2026-11-29: this step gives `serve` its pool (`db::connect`) and makes `/readyz` check the database. Was step A4 in choice 6 of [[server-skeleton-choices]] until 2026-11-29. Every rule has a name, so each error code comes from a name: `organisation_one_per_install` and `setup_code_used_once`, for example, mean the install is claimed. A check of the schema's version from `/readyz` would need a right to read `_sqlx_migrations`, which the application role lacks.
   - Found in A5 on 2026-11-29: `/readyz` can call `audit::table_faults`, which any role may run, and report a change of the audit log's table. The request's id is a header value that `MakeRequestUuid` makes; turn it into a `Uuid` for `audit::Origin::Api`. The rules that migration 2 added break only on a fault of the program, so map their names to `internal`.
+  - Done on 2026-11-29: [[setup-codes-and-claim]]. Built differently in five points:
+    - A fourth migration, not in the plan, lets the application role read the column `version` of `_sqlx_migrations`. `/readyz` and `admin setup-code` refuse a database whose migrations are not exactly the program's. Was "the application role lacks the right" in the A4 note above until 2026-11-29.
+    - `/readyz` also calls `audit::table_faults`, as the A5 note proposed, and is ready only when the audit table is as migrated.
+    - The settings gained `[server] public_address` here, not in D1: the cookie's name and `Secure`, and two new checks, need it. A request of the API must name the public address in `Host` (`wrong_host`, 421), and one that may change something must name it in `Origin` when it has one (`wrong_origin`, 403).
+    - `serve --local` has no database: `/healthz` answers 200, `/readyz` 503, and every route of the API `not_ready`.
+    - A second correct code gives a ticket of its own; the earlier tickets stay valid until they expire, and none is removed ([[claim-tickets-are-never-removed]]).
+  - The check. Met in part. A test of every error code goes through the server's one list, `error::ERRORS` (13 codes). "Two claims at the same moment end with exactly one account" needs the account, which step D1 makes; the check is finished in D1. Here the lock it rests on is proven: a test that plays D1's transaction shows that two claims wait on the lock of the code, and only the first finds it. The gate's result is the one recorded at C1.
 
 ### D. First account, sign-in and the emergency rule (about 3 days)
 
 - [ ] **D1. Create the account with a passkey.** The two passkey endpoints for step 2 and the one transaction described above. *Check:* a test with a software passkey creates the account; when any part fails, nothing is written and the code still works.
   - Found in A4 on 2026-11-29: `passkey.credential` is `jsonb`, so storing the library's passkey needs `sqlx`'s `json` feature or a `::jsonb` cast of text. The account's id is the passkey's user handle, so the server chooses it before the claim writes the account. The MPL-2.0 lines in `deny.toml` for the passkey crates come with this step. Open: [[where-the-passkey-ceremony-state-lives]].
   - Found in A5 on 2026-11-29: record `install.claimed` inside the claim's transaction, with `audit::record(&mut *transaction, ..)`, so the claim and its event are saved together or not at all. A failed transaction takes no more statements, so a claim that fails records its event on the pool after the rollback; the list of actions has no action for a failed claim yet. Decide whether the new person acts as org admin in the claim's event, which the same transaction grants: [[a-person-acting-in-no-role]]. Since A5 `sqlx` has its feature `json`, so `passkey.credential` can be written as JSON.
+  - Found in C1 and C2 on 2026-11-29 ([[setup-codes-and-claim]]):
+    - Find the claim ticket through the claim cookie (`__Host-observatory-claim` on https, `observatory-claim` on http). In the claim's transaction, lock the code through the ticket first (`setup::ticket::lock_the_code_of`), then write the organisation, the person, the account, the passkey and the role, mark the code used, and record `install.claimed`. Two claims at the same moment then wait on that lock, and the second finds no open code. The check "two claims at the same moment end with exactly one account" of C2 is finished here.
+    - A try of the code waits at most 5 seconds for the code's lock. Keep the claim's transaction short, or tries during a claim answer `busy`.
+    - The route of the claim limits its body to 1024 bytes, on that route alone. Each passkey route needs a limit of its own: 1 KiB is too small for a passkey's answer.
+    - The passkey's origin, and the relying party's id, come from `[server] public_address`. The server already refuses a request of the API whose `Host` or `Origin` is another address.
+    - Four rules of the database already map to `already_claimed`, and one to `setup_code_expired`, when a race breaks them (`error::RULES`).
+    - Decide whether the claim removes the code's other tickets: [[claim-tickets-are-never-removed]].
 - [ ] **D2. Sign in and out.** Passkey sign-in, `GET /api/v1/me`, sign-out, session expiry, a limit on wrong tries. *Check:* tests for each, including a session that is ended on the server and then refused.
   - Found in A4 on 2026-11-29: a trigger refuses the use of a session that has ended, at its 7-day expiry or after 12 hours without use, and writes the time of each use itself. The query that uses a session must ask for one that has not ended, with the same two conditions as the trigger, so that it changes no row of an ended session; else the trigger fails it. Decide whether the application's pool logs SQL: `sqlx` logs the text of each statement at the level `debug`. Open: [[where-sign-in-wrong-tries-are-counted]], [[where-the-passkey-ceremony-state-lives]].
   - Found in A5 on 2026-11-29: add the sign-in actions to the one list that makes `audit::Action`. A count of wrong sign-in tries can use `audit::count_within` and the index `audit_event_action_at`, as C1 does. Whether a sign-in names a role is open: [[a-person-acting-in-no-role]].
+  - Found in C1 on 2026-11-29: the setup code has no limit in a period any more ([[setup-code-wrong-try-limit]]), so sign-in needs a wrong-tries limit of its own. Weigh the review's finding against it: a limit for the whole install lets one person lock everyone out. The module `audit` keeps an example of a limit in a period, with `count_within` and the index `audit_event_action_at`. C1's one turn for checks of a hash, and its rule that a checked try runs to its end, apply to any check of a hash here too.
 - [ ] **D3. The emergency rule.** Recovery codes: store hashed, check, use once. With the single sign-on setting on, the emergency account needs passkey and code, and each attempt is a flagged audit event. *Check:* this is check 2.3: with the setting on, the passkey alone is refused, a used code is refused, and the audit log holds one flagged event per attempt.
   - Found in A4 on 2026-11-29: a check binds a recovery code's hash to Argon2id, and a trigger keeps a used code used and writes the time of the use.
   - Found in A5 on 2026-11-29: check "one flagged event per attempt" with `audit::read_after` only once the requests have ended; it is complete only then. `Event::new` flags `account.emergency_sign_in` itself, and the database refuses one that is not flagged (`audit_event_always_flagged_action_is_flagged`). A refused attempt records its event on the pool after its transaction rolled back. Decide whether a failed attempt comes from a person or a visitor: an event of a person needs an id that the server knows.
@@ -272,14 +339,32 @@ Estimates are for one developer and are not measured. The total is about 14 work
 ### E. Resuming (about 0.5 day)
 
 - [ ] **E1. Setup state.** `GET /api/v1/setup` and the landing rules of the table above. *Check:* this is check 2.4 on the server side: one test per row of the table.
+  - Found in C2 and F1 on 2026-11-29 ([[setup-codes-and-claim]], [[app-shell]]):
+    - The app already asks for this route, and proposes its answer in `app/api/setupState.ts`: `claimed`, `claim_ticket`, `signed_in`, `organisation_name` and `next_step`, with ten names of steps. Match it, or correct it and the app together. Then the Rust type takes the one derive line, `python3 -I scripts/check_generated_types.py --write` writes its TypeScript, and the app imports it in place of its own ([[app]]).
+    - Q decides first whether a visitor who is not signed in gets `organisation_name`: [[company-name-before-sign-in]].
+    - Find the browser's ticket with `setup::ticket::find_valid`. Send `cache-control: no-store`, as every route of the API does.
+    - Decide whether reading the state counts as a use of the session, which a trigger records and which keeps a session alive for 12 hours.
+    - Until this step, a real server answers the app `not_found`, and the app shows its problem screen.
 
 ### F. The app (about 3 days)
 
-- [ ] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
+- [x] **F1. Shell.** Theme tokens, the wording file, the API client, the generated types and their gate check, and the routing by setup state. *Check:* `nsh check app` passes; `nsh test app` proves each row of the landing table with a faked server.
   - Decided on 2026-11-29 by Q ([[open-font-licence-for-fonts]]): the app bundles the prototype's fonts, DM Sans and DM Mono, under the SIL Open Font License.
   - Before this step starts, ask Q to accept [[server-skeleton-choices]]: from here on the app depends on the shape of an error answer. Done: Q accepted them on 2026-11-29.
   - Found in A1 on 2026-11-28: leave the `format` feature of `ts-rs` off. It brings a crate under `Apache-2.0 WITH LLVM-exception`, outside the list.
+  - Done on 2026-11-29: [[app-shell]]. The app is described in [[app]], and the choices are proposed in [[app-shell-choices]]. Built differently in five points:
+    - The routing reads `GET /api/v1/setup`, which step E1 builds. Its shape is the app's proposal, in `app/api/setupState.ts`, until E1 matches or corrects it.
+    - The tokens are in `app/theme.json`, which `app/nsh.json` names, not inside `nsh.json` itself.
+    - The fonts are DM Sans 4.004 and DM Mono 1.000, with their licence texts, by Q's decision ([[open-font-licence-for-fonts]]).
+    - The claim calls `getStatus` and `claim` came in at the merge with C1 and C2, ready for F2.
+    - The gate also runs `nsh check app` and `nsh test app`, and needs `nsh` at the version `app/nsh.json` names (`=0.7.2`). `nsh` runs on Linux: [[nsh-cli-on-linux-ci]] is answered.
+  - How it was built: one agent built F1 while two others built B and C. A second agent reviewed it in a real browser and found 13 defects, three of them failures of accessibility; all are fixed. One gap it found cannot be fixed in the app: NSH does not re-wrap text whose spacing a person widens ([[text-spacing-in-nsh]]).
+  - The check. Met. `nsh check app` passes, and `nsh test app` proves each row of the landing table against a faked server. On 2026-11-29 the full gate on the merged branch passed on Q's Mac and, through `scripts/gate-in-linux.sh`, in an `ubuntu:24.04` container on Linux for arm64, with the same counts in both: 93 app tests, and the check of the generated types with its self-test of 25. x86-64 is not proven, as for A4.
 - [ ] **F2. Step 1, the setup code.** *Check:* tests for the right code, a wrong one, an expired one, too many tries and an install already claimed. Each error is announced and takes the focus.
+  - Found in C1, C2 and F1 on 2026-11-29: "too many tries" in the check no longer has an error code of its own, since Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). A code cancelled after 30 wrong tries answers `setup_code_expired`, as an expired code does. Test `busy`, `setup_code_malformed` and `setup_code_wrong` in its place.
+  - The sentence for an expired or cancelled code names its fix: an admin makes a new code on the server with `observatory setup-code`. Edit it in `app/wording.ts`; a test holds each sentence to naming its fix.
+  - F2 needs step E1 to land on step 1 against a real server, or starts from `GET /api/v1/status`, which exists. `claim` in `app/api/claim.ts` sends the code as typed; the server cleans it.
+  - The screen's pieces exist: move the focus with `ui/attention.ts`, say a result in a live region with `StatusLine`, and keep the screen while it retries, as the problem screen does.
 - [ ] **F3. Step 2, your account.** Name, work email, company name, and the passkey by the route chosen in A2. *Check:* tests for success, a cancelled passkey and a browser without passkeys.
 - [ ] **F4. Sign-in.** The passkey, the recovery code when the server asks for it, and the reset code. *Check:* tests for each path.
 - [ ] **F5. What comes after.** The page that says setup continues with the vault, and the desktop notice that points to the browser. *Check:* screenshots of F2 to F5 at 1440 and 390 points wide, in light and dark, compared with screen 18 of the prototype; text size and contrast checked as for the prototype.
@@ -290,6 +375,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
   - Found in A4 on 2026-11-29: a test that captures the server's log lines inside the test process must install one global subscriber. A subscriber for one thread misses lines, because `tracing` decides once for each line in the code whether anyone listens, and asks the thread that reaches it first (`tests/database/support.rs`; was `tests/database/setup.rs` until 2026-11-29, when step A5 moved it so that the audit tests share it).
   - Found in A5 on 2026-11-29: an audit event's details cannot hold free text: only flags, whole numbers, ids and words, and the database refuses anything else. A setup code in small letters without its hyphen still has the form of a word, so the search for the code can cover the audit log too.
 - [ ] **G2. The record.** Component pages for the server, the host tool and the app; an install guide under `wiki/docs/`; a work item per step; the onboarding plan's phase 2 ticked. Bring the spec in line with what was built: the claim ticket and the try limits are accepted choices that the spec does not describe yet. (The company name at step 2 went into the spec on 2026-11-28.)
+  - Found on 2026-11-29: the component pages exist since steps A3, B2 and F1 ([[observatory-server]], [[observatory-cli]], [[app]]), and each step since A1 has its work item. G2 brings them up to date. The spec must also describe the address checks (`wrong_host`, `wrong_origin`), the error code `busy`, and that a second correct code gives a ticket of its own.
 
 ### Order
 
@@ -299,10 +385,10 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 
 - **CI is paused** since 2026-11-28 by Q's decision ([[ci-paused-on-github]]). Until Q turns it on again, every check below that names CI is run on the developer's machine, in an `ubuntu:24.04` container where it needs Linux. This concerns A4, B4, G1 and check 2.1.
   - Found in A4 on 2026-11-29: on Q's Mac, which has Apple silicon, that container is Linux for arm64. An x86-64 container there runs under an emulator, and two older tests of the server program fail under it for reasons of the emulator. So a local run proves Linux, not x86-64, and each of these checks owes one run on GitHub's x86-64 runner after CI returns ([[database-and-the-gate]], [[ci-paused-on-github]]).
-- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]). Since 2026-11-29 the gate checks Docker as its first step, and runs the tests through `scripts/with-test-database.sh` ([[back-end-gate]]). The check of the generated types comes in F1.
-- **The app:** `nsh check app` and `nsh test app` pass.
+- **The gate:** `./scripts/lint.sh` passes with Docker running. It now also runs the licence check, the database tests and the check that the generated types are current. The licence check has run in the gate since 2026-11-28 ([[licence-check-in-the-gate]]). Since 2026-11-29 the gate checks Docker as its first step, and runs the tests through `scripts/with-test-database.sh` ([[back-end-gate]]). The check of the generated types comes in F1. Done in F1 on 2026-11-29: the check of the generated types is a gate step, and the gate also type-checks and tests the app with `nsh`, and checks for Docker's Compose plugin and the Caddy image, which the host tool's tests use ([[back-end-gate]]). On 2026-11-29 the full gate passed on the merged branch of B1, B2, C1, C2 and F1, on Q's Mac and in the Linux container for arm64.
+- **The app:** `nsh check app` and `nsh test app` pass. Since F1 the gate runs both, and both run on Linux ([[nsh-cli-on-linux-ci]]).
 - **Check 2.1:** B4 in CI on every change, and B5 once by hand on a real server.
-- **Check 2.2:** the tests of C1 and C2.
+- **Check 2.2:** the tests of C1 and C2. Since 2026-11-29 they prove that a used or expired code is refused, and that a second claim waits on the lock of the code and finds no open code. The second claim that ends with exactly one account is proven in D1, which makes the account.
 - **Check 2.3:** the tests of D3.
 - **Check 2.4:** the tests of E1 and F1, and the close-and-reopen part of G1.
 - **Secrets:** G1 finds neither the setup code nor a session token in any log.
@@ -312,11 +398,14 @@ A1 and A2 can start at once and in parallel. A3, A4 and A5 run in that order. B 
 | Risk | Effect | Answer |
 | --- | --- | --- |
 | The browser refuses a passkey request made through NSH's page host | Step 2 cannot stay inside the app | A2 found on 2026-11-29 that Chrome and Safari accept it. Firefox is not tried. The fallback is a small page served by the server. [[nsh-passkey-user-activation]] |
-| The `nsh` command may not run on Linux | The app cannot be checked or packaged on the usual CI runners | Find out in F1. The fallback is a macOS runner that hands the packaged web app to the image build. [[nsh-cli-on-linux-ci]] |
+| The `nsh` command may not run on Linux | The app cannot be checked or packaged on the usual CI runners | Find out in F1. The fallback is a macOS runner that hands the packaged web app to the image build. [[nsh-cli-on-linux-ci]]. Answered in F1 on 2026-11-29: `nsh` 0.7.2 checks, tests and packages the app in `ubuntu:24.04`, so no macOS runner is needed. `nsh test --target web`, in a browser, was not tried on Linux |
 | The passkey library may need OpenSSL to build | A static build of everything would be hard | The host tool holds no passkey code, so only the server image needs it |
-| Many company servers cannot be reached from the internet | No automatic certificate | The install checks this first and asks for the company's own certificate |
+| Many company servers cannot be reached from the internet | No automatic certificate | The install checks this first and asks for the company's own certificate. Found in B1 on 2026-11-29: the tool cannot tell from inside whether the server can be reached; it refuses a private name, and warns when the hostname's addresses on this server are private. The start finds out |
 | A certificate from a company's own authority is trusted only on devices that trust that authority | Passkeys fail on other devices | The install guide says so. Research confidence here is medium: no vendor states it outright |
 | This is the first real NSH build, and the prototype was never checked against NSH | Screens may differ from the prototype | F5 compares them at two widths and two themes |
+| NSH does not re-wrap text whose spacing a person widens | WCAG 2.2 success criterion 1.4.12 is not met, against `PRODUCT.md`'s commitment to AA | Found in F1 on 2026-11-29. The app cannot fix it. Q decides how to record it, and what to ask of NSH ([[text-spacing-in-nsh]]) |
+| The gate needs more tools | A machine without `nsh` at one exact version, or without Docker's Compose plugin, fails the gate | Since 2026-11-29. Each missing tool gets a sentence with the command that installs it ([[back-end-gate]]) |
+| Code that talks to the system differs between macOS and Linux | A fault passes the gate on the Mac and fails on Linux | Found at the merge on 2026-11-29: clippy refused a conversion of a file mode on Linux only. Run `./scripts/gate-in-linux.sh` before such a commit ([[host-tool]]) |
 | New crates under the strict lint gate | Steps take longer than estimated | The estimates include documentation for every public item; each step ends with the gate |
 | The gate now needs Docker | The gate fails on a machine without Docker running | Q's decision. The gate says plainly what to start. Since A4 it checks Docker as its first step, and names the fix for each Docker fault ([[back-end-gate]]) |
 | CI is paused | A fault that shows only on GitHub's runner stays hidden, and nothing checks a commit that skipped the local gate | Q's decision ([[ci-paused-on-github]]). The gate runs before every commit. Linux-only checks run in a container. The first runs after CI returns must pass before the first release. Found in A4 on 2026-11-29: on Q's Mac the container is Linux for arm64, so a fault that shows only on x86-64 stays hidden as well |
@@ -329,7 +418,7 @@ Open questions:
 
 - [[nsh-passkey-user-activation]] blocked F3. Answered on 2026-11-29 for Chrome and Safari: the button stays in the page. Firefox is not tried, by Q's decision.
 - [[firefox-in-the-first-release]] is open since 2026-11-29: Q decides later whether the first release supports Firefox. It shapes the browsers that F3, F4 and G1 test.
-- [[nsh-cli-on-linux-ci]] shapes the CI jobs of F1 and B3.
+- [[nsh-cli-on-linux-ci]] shaped the CI jobs of F1 and B3. Answered in F1 on 2026-11-29: yes, `nsh` checks, tests and packages the app on Linux.
 - [[recovery-kit-and-the-vault-unlock-key]] was found during this research. Q answered it on 2026-11-28: the kit holds a copy of the unlock key. It concerns phase 3, not this phase.
 - [[repository-public-date]] decides when the one command can download from a public address.
 - [[github-actions-startup-failure]] blocked every check that needs CI (A4, B4, G1) until Q paused CI on 2026-11-28 ([[ci-paused-on-github]]); those checks now run locally. Since the push of step A1 on 2026-11-28, GitHub starts no workflow run for the repository. The reason, found the same day: the GitHub account's billing (a failed payment or a reached spending limit). Q clears it under "Billing & plans".
@@ -347,5 +436,12 @@ Open questions:
 - [[where-the-reset-code-is-stored]] was found in A4. It blocks D4.
 - [[where-the-passkey-ceremony-state-lives]] was found in A4. It blocks D1, D2 and D4.
 - [[where-sign-in-wrong-tries-are-counted]] was found in A4. It blocks D2.
+- [[claim-choices]], [[host-tool-choices]] and [[app-shell-choices]] are proposed since 2026-11-29, apart from Q's two decisions in them ([[setup-code-wrong-try-limit]], [[open-font-licence-for-fonts]]). Q reviews them with [[database-choices]] and [[audit-log-choices]] before step D starts.
+- [[company-name-before-sign-in]] was found in F1. Q decides it before E1.
+- [[text-spacing-in-nsh]] was found in F1: a known gap against WCAG 2.2 AA that the app cannot close. It concerns F5 and the first release.
+- [[claim-tickets-are-never-removed]] was found in C2. It concerns D1 and E1.
+- [[docker-variants-the-install-supports]] was found in B1: rootless Docker, remapped ids and the snap package are refused. It blocks nothing in phase 2.
+- [[server-route-to-the-internet]] was found in B2: the server has no route out. It concerns the phase that first calls an AI model.
+- [[dev-server-for-the-app]] was found in F1: running the app against a real server needs a proxy on one origin. It concerns F2 to F4.
 
 ## Outcome

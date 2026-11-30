@@ -31,6 +31,8 @@ related:
   - "[[removing-a-person-named-in-the-audit-log]]"
   - "[[a-person-acting-in-no-role]]"
   - "[[spec-q07-roles-fixed-set-organisation-define]]"
+  - "[[claim-choices]]"
+  - "[[setup-codes-and-claim]]"
 tags:
   - database
   - audit

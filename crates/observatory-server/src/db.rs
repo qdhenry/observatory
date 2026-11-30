@@ -1,8 +1,8 @@
 //! The database: its two roles, its preparation, its migrations and the server's connections.
 //!
 //! The server keeps every record in PostgreSQL 19. This module is the only code that logs in to
-//! it. Nothing calls it yet but the tests: the settings file, `serve` and `/readyz` do not know
-//! the database.
+//! it. `observatory-server admin prepare` calls [`prepare`], `admin migrate` calls [`migrate`],
+//! `admin setup-code` calls [`connect`], and `serve` opens its pool with [`connect_lazily`].
 //!
 //! # Two roles
 //!
@@ -39,13 +39,16 @@
 //!
 //! # Passwords
 //!
-//! An install makes one password for each role and keeps each in a file that only root may read.
-//! A [`Password`] holds one, and its `Debug` form hides it. [`prepare`] never sends a password to
-//! PostgreSQL. It sends a SCRAM-SHA-256 verifier made from it, as `psql`'s `\password` does. Before
-//! that, it gives its own session the settings [`QUIET_SETTINGS`], so that no log of PostgreSQL and
-//! no view of what sessions run shows a statement that carries a verifier; sqlx logs no statement
-//! of that session either. So no password is in a statement, in a log, in a migration or in a file
-//! of the repository, and no verifier is in a log.
+//! An install makes one password for each role and keeps each in a file of its own. The file
+//! belongs to the user the server runs as, who alone may read it, and it sits in a folder that
+//! only root may open.
+//! A [`Password`] holds one, and its `Debug` form hides it. [`Password::from_file`] reads one from
+//! its file, and takes away one line break at its end, if it has one. [`prepare`] never sends a
+//! password to PostgreSQL. It sends a SCRAM-SHA-256 verifier made from it, as `psql`'s
+//! `\password` does. Before that, it gives its own session the settings [`QUIET_SETTINGS`], so
+//! that no log of PostgreSQL and no view of what sessions run shows a statement that carries a
+//! verifier; sqlx logs no statement of that session either. So no password is in a statement, in
+//! a log, in a migration or in a file of the repository, and no verifier is in a log.
 //!
 //! What the settings cannot reach:
 //!
@@ -104,17 +107,34 @@ mod scram;
 
 use std::borrow::Cow;
 use std::fmt;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use sqlx::migrate::{MigrateError, Migration, MigrationType, Migrator};
+use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgConnectOptions, PgConnection, PgPool, PgPoolOptions, PgSslMode};
-use sqlx::{AssertSqlSafe, ConnectOptions, Connection, SqlSafeStr};
+use sqlx::{AssertSqlSafe, ConnectOptions, Connection, Postgres, SqlSafeStr};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+use crate::files::{FileFault, read_small};
 
 /// The name of the database that an install keeps its records in.
 pub const INSTALL_DATABASE: &str = "observatory";
 
 /// The database that [`prepare`] must be logged in to. Its advisory lock is held there.
 pub const MAINTENANCE_DATABASE: &str = "postgres";
+
+/// How long a request of the server waits for a connection of its pool, connecting included.
+///
+/// The pool of `serve` connects only when a connection is needed, and tries again while the
+/// database refuses it, as when its container is still starting. After this time the request
+/// gets `not_ready`, and so does `/readyz`: the database cannot be reached.
+pub const ACQUIRE_WAIT: Duration = Duration::from_secs(5);
+
+/// The most bytes of a password file that [`Password::from_file`] reads. A password is 128 bytes
+/// at most, and 130 with a line end (`\r\n`) after it.
+pub const PASSWORD_FILE_BYTES: u64 = 1024;
 
 /// How long [`prepare`] waits for another preparation that holds the lock.
 ///
@@ -171,11 +191,18 @@ pub const QUIET_SETTINGS: [(&str, &str); 19] = [
 /// and its description with `_` for each space. A test holds the folder and this list to each
 /// other. sqlx keeps a checksum of each migration that has run, and [`migrate`] refuses to go on
 /// when a migration that ran has changed since: add a new migration, never change one.
-const MIGRATIONS: [(i64, &str, &str); 3] = [
+const MIGRATIONS: [(i64, &str, &str); 4] = [
     (1, "install and claim", include_str!("../migrations/0001_install_and_claim.sql")),
     (2, "audit log", include_str!("../migrations/0002_audit_log.sql")),
     (3, "triggers always on", include_str!("../migrations/0003_triggers_always_on.sql")),
+    (4, "versions for the server", include_str!("../migrations/0004_versions_for_the_server.sql")),
 ];
+
+/// SQLSTATE of a statement about a table that does not exist.
+const UNDEFINED_TABLE: &str = "42P01";
+
+/// SQLSTATE of a statement that the role has no right to.
+const INSUFFICIENT_PRIVILEGE: &str = "42501";
 
 /// The attributes that [`prepare`] gives each role, every time. They are set again on a role
 /// that exists, so a role that someone changed by hand gets them back.
@@ -271,9 +298,91 @@ impl Password {
         if (Self::SHORTEST..=Self::LONGEST).contains(&text.len()) && text.chars().all(allowed) {
             Ok(Self(text))
         } else {
+            // A text that is refused may still be a secret, as one with a stray character.
+            drop(Zeroizing::new(text));
             Err(PasswordError)
         }
     }
+
+    /// The password in the file at `path`. One line break at the end of the file is taken away,
+    /// when it has one: the host tool writes none, but a person who writes the file often adds
+    /// one. The rest must follow the rules above.
+    ///
+    /// The path must lead to a file, or a link to one. The path is opened first, without
+    /// waiting, and then the opened file is checked (`crate::files`): a folder, a named pipe and
+    /// a socket are refused. At most [`PASSWORD_FILE_BYTES`] are read.
+    ///
+    /// # Errors
+    ///
+    /// Each [`PasswordFileError`] names the file and the fault, and never the content.
+    pub fn from_file(path: &Path) -> Result<Self, PasswordFileError> {
+        let fault = |kind| PasswordFileError { path: path.to_owned(), kind };
+        // Opened first, without waiting, and the opened file checked: see `crate::files`.
+        let bytes = read_small(path, PASSWORD_FILE_BYTES).map_err(|found| {
+            fault(match found {
+                FileFault::Missing => PasswordFileFault::Missing,
+                FileFault::Folder => PasswordFileFault::Folder,
+                FileFault::NotAFile => PasswordFileFault::NotAFile,
+                FileFault::Forbidden => PasswordFileFault::Forbidden,
+                FileFault::TooLarge => PasswordFileFault::NoPassword,
+                FileFault::Unreadable(source) => PasswordFileFault::Unreadable(source),
+            })
+        })?;
+        let text = Zeroizing::new(String::from_utf8(bytes).map_err(|refused| {
+            // The bytes are wiped too when they are no text.
+            refused.into_bytes().zeroize();
+            fault(PasswordFileFault::NoPassword)
+        })?);
+        // One line end is taken away, written as a line break or as a carriage return and one.
+        let password = text.strip_suffix("\r\n").or_else(|| text.strip_suffix('\n')).unwrap_or(&text);
+        Self::new(password.to_owned()).map_err(|_| fault(PasswordFileFault::NoPassword))
+    }
+}
+
+impl Drop for Password {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for Password {}
+
+/// Why [`Password::from_file`] gave no password. The message names the file and the fault, and
+/// never what the file holds. Whoever reads the file adds where its path came from.
+#[derive(Debug, thiserror::Error)]
+#[error("the password file {path:?} {kind}")]
+#[non_exhaustive]
+pub struct PasswordFileError {
+    /// The path of the file.
+    pub path: PathBuf,
+    /// The fault.
+    pub kind: PasswordFileFault,
+}
+
+/// The fault of a [`PasswordFileError`].
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum PasswordFileFault {
+    /// No file has the path.
+    #[error("does not exist")]
+    Missing,
+    /// The path is a folder.
+    #[error("is a folder")]
+    Folder,
+    /// The path leads to a named pipe or a socket.
+    #[error("is a named pipe or a socket, not a file")]
+    NotAFile,
+    /// This user may not read the file.
+    #[error("may not be read by this user")]
+    Forbidden,
+    /// The system could not read the file, for a reason that has no words of its own here.
+    #[error("cannot be read ({0})")]
+    Unreadable(io::Error),
+    /// The file does not hold a password that follows the rules of [`Password`].
+    #[error(
+        "does not hold a password of 32 to 128 characters, each an ASCII letter, a digit, '-', '.', '_' or '~', with at most one line break at its end"
+    )]
+    NoPassword,
 }
 
 impl fmt::Debug for Password {
@@ -389,6 +498,22 @@ impl Login {
         )
     }
 
+    /// The login of the superuser `user` of PostgreSQL, with its password, to
+    /// [`MAINTENANCE_DATABASE`] on `server`, without TLS: what [`prepare`] needs.
+    #[must_use]
+    pub fn superuser(server: &Server, user: &str, password: &Password) -> Self {
+        Self(
+            PgConnectOptions::new_without_pgpass()
+                .host(&server.host)
+                .port(server.port)
+                .username(user)
+                .password(&password.0)
+                .database(MAINTENANCE_DATABASE)
+                .ssl_mode(PgSslMode::Disable)
+                .application_name(crate::NAME),
+        )
+    }
+
     /// A login from options that sqlx made, such as a superuser's from a connection URL.
     ///
     /// sqlx fills what the options leave out from the environment and from a `.pgpass` file.
@@ -446,7 +571,7 @@ impl fmt::Debug for Login {
 #[non_exhaustive]
 pub enum DbError {
     /// The database could not be reached, or refused the login.
-    #[error("cannot log in to the database as {user}: {source}")]
+    #[error("cannot log in to the database as {user}: {}", words_of(.source))]
     Connect {
         /// The user of the login.
         user: String,
@@ -516,7 +641,7 @@ pub enum DbError {
         found: String,
     },
     /// A statement failed.
-    #[error("the database could not {task}: {source}")]
+    #[error("the database could not {task}: {}", words_of(.source))]
     Statement {
         /// What the statement does, such as "make the database".
         task: &'static str,
@@ -524,11 +649,33 @@ pub enum DbError {
         source: sqlx::Error,
     },
     /// The migrations failed. Each migration runs in a transaction, so a failed one left nothing.
-    #[error("the migrations failed: {0}")]
+    #[error("the migrations failed: {}", words_of_migrate(.0))]
     Migrate(#[source] MigrateError),
     /// The system gave no random bytes for the salt of a password verifier.
     #[error("the system gave no random bytes for a password verifier: {0}")]
     Random(getrandom::Error),
+}
+
+/// What sqlx reported, in words for a person: for an error of PostgreSQL, its message alone.
+///
+/// sqlx's own words add PostgreSQL's place in its source code, such as `at line 1371`, which
+/// names a line of a C file of PostgreSQL and helps nobody who reads the sentence.
+pub(crate) fn words_of(error: &sqlx::Error) -> String {
+    match error {
+        sqlx::Error::Database(database) => format!("error returned from database: {}", database.message()),
+        other => other.to_string(),
+    }
+}
+
+/// What the migrations reported, in words for a person, as [`words_of`] gives them.
+fn words_of_migrate(error: &MigrateError) -> String {
+    match error {
+        MigrateError::Execute(source) => format!("while executing migrations: {}", words_of(source)),
+        MigrateError::ExecuteMigration(source, version) => {
+            format!("while executing migration {version}: {}", words_of(source))
+        }
+        other => other.to_string(),
+    }
 }
 
 /// The error of a statement that does `task`.
@@ -903,13 +1050,120 @@ pub async fn connect(app: &Login, connections: u32) -> Result<PgPool, DbError> {
     }
 }
 
+/// How the migrations that ran on a database compare with this program's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Schema {
+    /// Exactly the migrations of this program ran.
+    Current,
+    /// Some migrations of this program have not run, or none: `admin migrate` runs them.
+    Older,
+    /// A migration ran that this program does not know: a newer program migrated the database.
+    Newer,
+}
+
+impl Schema {
+    /// What is wrong, in words for a log line or a sentence, or `None` when nothing is.
+    #[must_use]
+    pub const fn fault(self) -> Option<&'static str> {
+        match self {
+            Self::Current => None,
+            Self::Older => {
+                Some("the database has not had every migration of this program; run observatory-server admin migrate")
+            }
+            Self::Newer => Some(
+                "a newer program migrated the database, so this program is older than the database; run the program that migrated it",
+            ),
+        }
+    }
+}
+
+/// How the migrations that ran on the database of `connection` compare with this program's.
+///
+/// It reads the column `version` of sqlx's record of the migrations, which migration 4 lets the
+/// application read. A database without that record, or one that migration 4 has not reached, so
+/// that the role has no right to read it, is [`Schema::Older`]. It takes a connection that is
+/// open, and not a pool: through a pool, a login that the database refuses for lack of a right
+/// would look like the missing right to read the record.
+///
+/// # Errors
+///
+/// Fails when the statement fails for another reason, as when the connection has broken.
+pub async fn schema(connection: &mut PgConnection) -> Result<Schema, DbError> {
+    let found: Result<Vec<i64>, sqlx::Error> =
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(connection).await;
+    match found {
+        Ok(versions) => Ok(compare_versions(&versions)),
+        Err(error)
+            if error
+                .as_database_error()
+                .and_then(sqlx::error::DatabaseError::code)
+                .is_some_and(|code| code == UNDEFINED_TABLE || code == INSUFFICIENT_PRIVILEGE) =>
+        {
+            Ok(Schema::Older)
+        }
+        Err(source) => Err(DbError::Statement { task: "read which migrations have run", source }),
+    }
+}
+
+/// How the versions `found` of a database compare with the versions of [`MIGRATIONS`].
+fn compare_versions(found: &[i64]) -> Schema {
+    let ours: Vec<i64> = MIGRATIONS.iter().map(|(version, _, _)| *version).collect();
+    if found.iter().any(|version| !ours.contains(version)) {
+        Schema::Newer
+    } else if found == ours.as_slice() {
+        Schema::Current
+    } else {
+        Schema::Older
+    }
+}
+
+/// One connection of the server's pool, waiting at most [`ACQUIRE_WAIT`] for it.
+///
+/// Take the connection with this before the statements of a request, so that a failure to get
+/// one is a [`DbError::Connect`], which the API answers with `not_ready`, and not a failed
+/// statement. Through the pool, a login that the database refuses would look like one.
+///
+/// # Errors
+///
+/// [`DbError::Connect`] when no connection could be had in time: the database cannot be reached,
+/// refused the login, or the pool's check of a new connection failed.
+pub async fn connection(pool: &PgPool) -> Result<PoolConnection<Postgres>, DbError> {
+    pool.acquire().await.map_err(|source| DbError::Connect { user: Role::App.name().to_owned(), source })
+}
+
+/// The pool of the server: at most `connections` connections as the application, made only when
+/// one is needed. A pool of 0 connections is a pool of 1. Call it inside a tokio runtime.
+///
+/// Unlike [`connect`] it never fails, so the server starts while the database cannot be reached
+/// yet, and `/readyz` says so until it can. Each new connection is checked as [`connect`] checks
+/// its first: a login that is not the application role, or an application role that is a
+/// superuser or can act as the owner, is closed again. A request waits at most [`ACQUIRE_WAIT`]
+/// for a connection, while the pool tries again; then it fails with [`sqlx::Error::PoolTimedOut`].
+#[must_use]
+pub fn connect_lazily(app: &Login, connections: u32) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(connections.max(1))
+        .acquire_timeout(ACQUIRE_WAIT)
+        .after_connect(|connection, _| {
+            Box::pin(async move {
+                require_the_application_alone(connection)
+                    .await
+                    .map_err(|error| sqlx::Error::Configuration(Box::new(error)))
+            })
+        })
+        .connect_lazy_with(app.0.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
     use std::fs;
     use std::path::Path;
 
-    use super::{DatabaseName, Login, MIGRATIONS, PREPARE_LOCK, Password, QUIET_SETTINGS, Role, Server};
+    use super::{
+        DatabaseName, Login, MIGRATIONS, PREPARE_LOCK, Password, QUIET_SETTINGS, Role, Schema, Server, compare_versions,
+    };
 
     #[test]
     fn the_roles_have_their_names() {
@@ -999,6 +1253,20 @@ mod tests {
         }
         assert!(counted >= 6, "the migrations have intervals");
         assert_eq!(intervals("now() + interval '7 days' or INTERVAL '1 Hour'"), ["7 days", "1 hour"]);
+    }
+
+    #[test]
+    fn the_versions_of_a_database_are_current_older_or_newer() {
+        assert_eq!(compare_versions(&[1, 2, 3, 4]), Schema::Current);
+        for older in [&[][..], &[1], &[1, 2, 3], &[1, 2, 4]] {
+            assert_eq!(compare_versions(older), Schema::Older, "{older:?}");
+        }
+        for newer in [&[1, 2, 3, 4, 5][..], &[1, 2, 3, 4, 9999], &[5]] {
+            assert_eq!(compare_versions(newer), Schema::Newer, "{newer:?}");
+        }
+        assert_eq!(Schema::Current.fault(), None);
+        assert!(Schema::Older.fault().is_some_and(|fault| fault.contains("admin migrate")));
+        assert!(Schema::Newer.fault().is_some_and(|fault| fault.contains("older than the database")));
     }
 
     #[test]

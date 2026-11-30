@@ -3,6 +3,9 @@
 //!
 //! The routes that must fail, wait or answer in an odd way are made here and put behind the
 //! server's layers with `with_layers`. They are not in the server's own router.
+//!
+//! The server's own router runs here without a database, as `serve --local` runs it. The tests
+//! of the routes with a database are in `tests/database/claim.rs`.
 
 mod calls;
 mod logs;
@@ -15,9 +18,9 @@ use axum::http::header::{CONTENT_TYPE, LOCATION, RETRY_AFTER};
 use axum::http::{HeaderValue, Method, Request, StatusCode};
 use axum::routing::{get as on_get, post};
 use axum::{Json, Router};
-use observatory_server::error::ApiError;
+use observatory_server::error::{ApiError, ERRORS};
 use observatory_server::http::{
-    LOGGED_METHOD_BYTES, LOGGED_PATH_BYTES, REQUEST_TIMEOUT, Readiness, X_REQUEST_ID, router, with_layers,
+    AppState, LOGGED_METHOD_BYTES, LOGGED_PATH_BYTES, REQUEST_TIMEOUT, Readiness, X_REQUEST_ID, router, with_layers,
 };
 use observatory_server::settings::LogLevel;
 use serde_json::Value;
@@ -26,9 +29,19 @@ use tower::ServiceExt;
 use crate::calls::{Answer, assert_error, call, call_at, get, request};
 use crate::logs::{Capture, at};
 
-/// The server's own router, ready.
+/// The server's own router, without a database.
 fn app() -> Router {
-    router(Readiness::new())
+    router(AppState::without_database(Readiness::new()))
+}
+
+/// A `POST` request with a JSON body.
+fn post_json(path: &str, body: &str) -> Request<Body> {
+    Request::builder()
+        .method(Method::POST)
+        .uri(path)
+        .header(CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_owned()))
+        .expect("the request is valid")
 }
 
 /// The keys of a JSON object, in order.
@@ -80,22 +93,71 @@ async fn healthz_says_ok() {
     assert_health(&call(app(), get("/healthz")).await, "ok");
 }
 
+/// `/readyz` says ready only with a database; `tests/database/claim.rs` shows that case.
 #[tokio::test]
-async fn readyz_says_ready() {
-    assert_health(&call(app(), get("/readyz")).await, "ready");
+async fn readyz_without_a_database_is_not_ready_and_one_warning_says_why() {
+    let answer = call(app(), get("/readyz")).await;
+    assert_error(&answer, ApiError::NotReady);
+    assert_eq!(answer.logs.len(), 2);
+    assert_eq!(answer.log(0, "/level"), "WARN");
+    assert_eq!(answer.log(0, "/message"), "the server is not ready");
+    assert_eq!(answer.log(0, "/reason"), "the server runs without a database, as serve --local does");
 }
 
 #[tokio::test]
 async fn readyz_says_not_ready_once_the_stop_has_begun() {
     let readiness = Readiness::new();
-    let app = router(readiness.clone());
+    let app = router(AppState::without_database(readiness.clone()));
     assert!(readiness.is_ready());
     readiness.begin_shutdown();
     assert!(!readiness.is_ready());
-    assert_error(&call(app.clone(), get("/readyz")).await, ApiError::NotReady);
+    let answer = call(app.clone(), get("/readyz")).await;
+    assert_error(&answer, ApiError::NotReady);
+    // Once the stop has begun, nothing else is asked, and only the request's own line is written.
+    assert_eq!(answer.logs.len(), 1);
 
     // `/healthz` says only that the process is up, so it does not change.
     assert_health(&call(app, get("/healthz")).await, "ok");
+}
+
+#[tokio::test]
+async fn the_routes_of_the_api_without_a_database_are_not_ready() {
+    assert_error(&call(app(), get("/api/v1/status")).await, ApiError::NotReady);
+    assert_error(&call(app(), post_json("/api/v1/setup/claim", r#"{"code":"K7QM-4XPA"}"#)).await, ApiError::NotReady);
+}
+
+/// The body of the claim is read before anything else, so these hold with a database too.
+#[tokio::test]
+async fn a_claim_whose_body_cannot_be_read_is_a_bad_request_and_its_body_is_not_logged() {
+    let secret = "K7QM-4XPA";
+    let too_large = format!(r#"{{"code":"{secret}","pad":"{}"}}"#, "x".repeat(2000));
+    for body in [
+        "",
+        "K7QM-4XPA",
+        r#"{"code":"K7QM-4XPA""#,
+        r#"{"code":12345678}"#,
+        r#"{"Code":"K7QM-4XPA"}"#,
+        r#"{"code":"K7QM-4XPA","remember":true}"#,
+        r#"["K7QM-4XPA", "more"]"#,
+        too_large.as_str(),
+    ] {
+        let answer = call_at(LogLevel::Trace, app(), post_json("/api/v1/setup/claim", body)).await;
+        assert_error(&answer, ApiError::BadRequest);
+        let logged = serde_json::to_string(&answer.logs).unwrap();
+        assert!(!logged.contains("K7QM") && !logged.contains("12345678"), "{body}: {logged}");
+        assert!(!answer.body.contains("K7QM"), "{body}: {}", answer.body);
+    }
+    // A body of another type than JSON is refused too, whatever it holds.
+    let as_text = Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/setup/claim")
+        .header(CONTENT_TYPE, "text/plain")
+        .body(Body::from(r#"{"code":"K7QM-4XPA"}"#))
+        .unwrap();
+    assert_error(&call(app(), as_text).await, ApiError::BadRequest);
+    let without_type =
+        Request::builder().method(Method::POST).uri("/api/v1/setup/claim").body(Body::from(r#"{"code":"K"}"#)).unwrap();
+    assert_error(&call(app(), without_type).await, ApiError::BadRequest);
 }
 
 #[tokio::test]
@@ -110,7 +172,19 @@ async fn head_gets_the_headers_of_get_and_no_body() {
 
 #[tokio::test]
 async fn an_unknown_path_is_not_found() {
-    for path in ["/", "/nope", "/healthz/", "/healthz/more", "/HEALTHZ", "/readyz.json", "/api/v1/status"] {
+    for path in [
+        "/",
+        "/nope",
+        "/healthz/",
+        "/healthz/more",
+        "/HEALTHZ",
+        "/readyz.json",
+        "/api",
+        "/api/v1",
+        "/api/v1/status/",
+        "/api/v1/setup",
+        "/api/v2/status",
+    ] {
         assert_error(&call(app(), get(path)).await, ApiError::NotFound);
     }
     // An unknown path is not found whatever the method, so the answer does not tell which paths exist.
@@ -121,12 +195,20 @@ async fn an_unknown_path_is_not_found() {
 
 #[tokio::test]
 async fn a_wrong_method_is_method_not_allowed_and_keeps_the_allow_header() {
-    for path in ["/healthz", "/readyz"] {
+    for path in ["/healthz", "/readyz", "/api/v1/status"] {
         for method in [Method::POST, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
             let answer = call(app(), request(method, path)).await;
             assert_error(&answer, ApiError::MethodNotAllowed);
             assert_eq!(answer.header("allow"), Some("GET,HEAD"));
         }
+    }
+    // The claim takes POST alone. An OPTIONS of another site's page gets no answer that lets it
+    // send the claim: the server knows no CORS.
+    for method in [Method::GET, Method::HEAD, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
+        let answer = call(app(), request(method.clone(), "/api/v1/setup/claim")).await;
+        assert_eq!(answer.status, ApiError::MethodNotAllowed.status(), "{method}");
+        assert_eq!(answer.header("allow"), Some("POST"), "{method}");
+        assert_eq!(answer.header("access-control-allow-origin"), None, "{method}");
     }
 }
 
@@ -178,21 +260,13 @@ async fn a_path_that_only_resembles_a_health_address_is_not_found() {
 async fn a_query_string_does_not_change_which_route_answers() {
     assert_health(&call(app(), get("/healthz?")).await, "ok");
     assert_health(&call(app(), get("/healthz?x=1&next=/readyz")).await, "ok");
-    assert_health(&call(app(), get("/readyz?healthz")).await, "ready");
+    assert_error(&call(app(), get("/readyz?healthz")).await, ApiError::NotReady);
     assert_error(&call(app(), get("/nope?/healthz")).await, ApiError::NotFound);
 }
 
 #[tokio::test]
 async fn every_error_a_handler_returns_gets_its_status_and_the_one_body() {
-    let errors = [
-        ApiError::NotFound,
-        ApiError::MethodNotAllowed,
-        ApiError::BadRequest,
-        ApiError::NotReady,
-        ApiError::Timeout,
-        ApiError::Internal,
-    ];
-    for error in errors {
+    for (error, _, _) in ERRORS {
         assert_error(&call(answering_with(error), get("/test")).await, error);
     }
 }

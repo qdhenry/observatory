@@ -1,0 +1,9 @@
+# What `observatory install` set up. The host tool reads this file; do not change it by hand.
+# The install writes it last, so it is there only when every other file is.
+file_version = 1
+written_by = "observatory 0.1.0"
+# The Compose project of this install: the first part of each container's, network's and volume's name.
+project = "observatory-000000000000"
+address = "http://localhost"
+certificate = "none"
+server_image = "observatory-server:0.1.0"

@@ -12,11 +12,13 @@ workspace = true
 
 # The versions and the features are in `[workspace.dependencies]` in the root Cargo.toml.
 [dependencies]
+argon2 = { workspace = true }
 axum = { workspace = true }
 base64 = { workspace = true }
 clap = { workspace = true }
 getrandom = { workspace = true }
 hmac = { workspace = true }
+libc = { workspace = true }
 serde = { workspace = true }
 sha2 = { workspace = true }
 sqlx = { workspace = true }
@@ -27,6 +29,7 @@ tower = { workspace = true }
 tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+zeroize = { workspace = true }
 
 [dev-dependencies]
 # The tests read the JSON of answers and log lines. The server itself writes JSON through axum.
@@ -34,3 +37,6 @@ serde_json = { workspace = true }
 # `io-util` reads and writes a socket. `test-util` lets a test move the clock, so the test
 # of the 30-second limit does not wait 30 seconds.
 tokio = { workspace = true, features = ["io-util", "test-util"] }
+# The tests write the app's TypeScript types from the types of the API: see `typescript` in
+# src/lib.rs. The program itself never holds it.
+ts-rs = { workspace = true }

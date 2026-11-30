@@ -27,6 +27,7 @@ related:
   - "[[security-advisories-check]]"
   - "[[security-advisories-ci-job]]"
   - "[[ci-paused-on-github]]"
+  - "[[install-and-claim-technical-choices]]"
 tags:
   - licence
   - dependencies

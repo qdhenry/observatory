@@ -120,7 +120,7 @@ Absences that future work must not fabricate:
 - No customers, testimonials, case studies, benchmarks, pricing or press exist.
 - Every name, vendor and number in the prototype is sample data.
 - No logo or other brand asset for Observatory is in the repository.
-- The app in `app/` is still the NSH starter counter. No Observatory screen is built.
+- The app in `app/` has only its setup shell: the theme, the wording, and placeholder screens for setup's steps, whose forms are not built. Was "still the NSH starter counter. No Observatory screen is built" until 2026-11-29.
 
 ## Product Principles
 

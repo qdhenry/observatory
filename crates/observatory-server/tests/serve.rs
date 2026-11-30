@@ -17,7 +17,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::routing::get as on_get;
 use observatory_server::VERSION;
-use observatory_server::http::{Readiness, router, with_layers};
+use observatory_server::http::{AppState, Readiness, with_layers};
 use observatory_server::server::{SHUTDOWN_GRACE, StopSignal, serve};
 use observatory_server::settings::LogLevel;
 use serde_json::Value;
@@ -39,6 +39,12 @@ const LIMIT: Duration = Duration::from_secs(10);
 /// give that same port to the server of another test in this file at that moment. With one
 /// server at a time it cannot.
 static ONE_SERVER_AT_A_TIME: Mutex<()> = Mutex::const_new(());
+
+/// The server's own router, without a database: these tests are about the socket, the stop and
+/// the layers, and the database tests run a server with a database.
+fn router(readiness: Readiness) -> Router {
+    observatory_server::http::router(AppState::without_database(readiness))
+}
 
 /// Waits for `step`, and fails the test if it does not finish within [`LIMIT`].
 async fn within<F: Future>(step: F) -> F::Output {

@@ -58,6 +58,9 @@ related:
   - "[[where-the-passkey-ceremony-state-lives]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
   - "[[audit-log]]"
+  - "[[app-shell]]"
+  - "[[host-tool]]"
+  - "[[setup-codes-and-claim]]"
 tags:
   - database
   - gate

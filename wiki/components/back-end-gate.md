@@ -9,6 +9,7 @@ paths:
   - scripts/with-test-database.py
   - scripts/check_suppressions.py
   - scripts/check_licences.py
+  - scripts/check_generated_types.py
   - scripts/tests/
   - scripts/gate-in-linux.sh
   - .github/workflows/rust.yml
@@ -20,7 +21,13 @@ sources:
   - scripts/with-test-database.sh
   - scripts/with-test-database.py
   - scripts/tests/test_with_test_database.py
+  - scripts/check_generated_types.py
+  - scripts/tests/test_check_generated_types.py
   - scripts/gate-in-linux.sh
+  - .github/workflows/rust.yml
+  - crates/observatory-cli/src/templates.rs
+  - crates/observatory-cli/tests/real_tools.rs
+  - app/nsh.json
   - README.md
   - CLAUDE.md
 related:
@@ -34,6 +41,12 @@ related:
   - "[[install-and-claim-technical-choices]]"
   - "[[ci-paused-on-github]]"
   - "[[install-and-claim]]"
+  - "[[app]]"
+  - "[[app-shell]]"
+  - "[[observatory-cli]]"
+  - "[[host-tool]]"
+  - "[[setup-codes-and-claim]]"
+  - "[[nsh-cli-on-linux-ci]]"
 tags:
   - gate
   - ci
@@ -43,29 +56,37 @@ tags:
 
 ## Purpose
 
-`scripts/lint.sh` is the check that must pass before every commit. CI runs the same file when CI is on; it is paused since 2026-11-28 ([[ci-paused-on-github]]). This page says what the gate runs, in which order, what it needs, and how its database step works.
+`scripts/lint.sh` is the check that must pass before every commit. Since 2026-11-29 it checks the app and the host tool as well as the server. CI runs the same file when CI is on; it is paused since 2026-11-28 ([[ci-paused-on-github]]). This page says what the gate runs, in which order, what it needs, and how its database step works.
 
-The gate gained its licence step in step A1 ([[licence-check-in-the-gate]]), its suppression script in A3 ([[server-skeleton]]), and its database step in A4 ([[database-and-the-gate]]).
+The gate gained its licence step in step A1 ([[licence-check-in-the-gate]]), its suppression script in A3 ([[server-skeleton]]), and its database step in A4 ([[database-and-the-gate]]). On 2026-11-29 it gained four steps: the check of Docker's Compose plugin and the Caddy image, for the host tool's tests (steps B1 and B2, [[host-tool]]), and the check of the generated types, the app's type check and the app's tests (step F1, [[app-shell]]). So it checks the app too, not only the back end; the script's own header now says "The gate" (was "The back-end gate" until 2026-11-29).
 
 ## Responsibilities
 
-The steps, in the order the gate runs them. The first that fails ends the gate. The last line is "The gate passed."
+The steps, in the order the gate runs them. The first that fails ends the gate. The last line is "The gate passed." Thirteen steps since 2026-11-29; was nine until then.
 
 | # | Step | What runs |
 | --- | --- | --- |
 | 1 | Docker is running | `scripts/with-test-database.sh --gate --check`: Docker answers; the PostgreSQL image is downloaded the first time; stopped test databases that killed runs left behind are removed |
-| 2 | Every crate root forbids unsafe code | Each `lib.rs`, `main.rs` and `src/bin/*.rs` has `#![forbid(unsafe_code)]` |
-| 3 | Every crate inherits the workspace lints | Each crate's manifest has `[lints] workspace = true` |
-| 4 | No suppression without a reason, and no `#[allow]` | `scripts/check_suppressions.py`, then its self-test (41 tests) |
-| 5 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests) |
-| 6 | Clippy | All targets and all features, warnings as errors |
-| 7 | Format | `cargo fmt --all -- --check` |
-| 8 | Docs | `cargo doc` with private items and all features, warnings as errors |
-| 9 | Tests | The self-test of the database script (43 tests), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features` |
+| 2 | Docker has what the tests of the host tool need | `docker compose version` answers, else "The gate needs Docker's Compose plugin; install it (the package docker-compose-plugin, or docker-compose-v2 on Ubuntu), then run the gate again." Then the Caddy image that `crates/observatory-cli/src/templates.rs` pins is downloaded, in the open, when it is missing. New on 2026-11-29 |
+| 3 | Every crate root forbids unsafe code | Each `lib.rs`, `main.rs` and `src/bin/*.rs` has `#![forbid(unsafe_code)]` |
+| 4 | Every crate inherits the workspace lints | Each crate's manifest has `[lints] workspace = true` |
+| 5 | No suppression without a reason, and no `#[allow]` | `scripts/check_suppressions.py`, then its self-test (41 tests) |
+| 6 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests) |
+| 7 | Clippy | All targets and all features, warnings as errors |
+| 8 | Format | `cargo fmt --all -- --check` |
+| 9 | Docs | `cargo doc` with private items and all features, warnings as errors |
+| 10 | Generated types are current | `scripts/check_generated_types.py`, then its self-test (25 tests). It fails when `app/api/generated/` differs from what the Rust types give, and names the command that puts it right. New on 2026-11-29 |
+| 11 | The app type-checks | Checks that `nsh --version` is the one version `app/nsh.json` names, else says how to install it; then `nsh check app`. New on 2026-11-29 |
+| 12 | The app's tests pass | `nsh test app`, headless: no browser and no window, so it runs on Linux too. New on 2026-11-29 |
+| 13 | Tests | The self-test of the database script (43 tests), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features`. Since 2026-11-29 this also runs the host tool's tests, two of which hand its stored files to the real Docker Compose and Caddy |
 
 Each `cargo` step uses `--locked`, so it fails when `Cargo.lock` is out of date. The Python scripts run with `python3 -I`.
 
-The gate does not check security advisories, because that needs the network: `cargo-deny --locked --workspace check advisories` runs by hand while CI is paused. The check that the generated TypeScript types are current comes in step F1.
+The gate does not check security advisories, because that needs the network: `cargo-deny --locked --workspace check advisories` runs by hand while CI is paused. The check that the generated TypeScript types are current is step 10 since step F1. Was "comes in step F1" until 2026-11-29.
+
+**Why the Compose plugin and the Caddy image come early.** The host tool's tests in `crates/observatory-cli/tests/real_tools.rs` read each stored container file with `docker compose config`, and each stored Caddyfile with `caddy fmt` and `caddy validate` in the pinned image. The early step fails with a sentence where the test would fail deep in its output, and it downloads the image in the open, not hidden inside a test. It reads the pin from the host tool's source, the one place that holds it.
+
+**The gate's result on 2026-11-29**, on the branch `integrate-b-c-f1`, on Q's Mac and in the Linux container for arm64, with the same counts on both: the server 115 unit, 22 `binary`, 152 `database`, 29 `http`, 1 `panic`, 4 `panic_process`, 9 `serve` and 32 `settings` tests and 4 doc tests; the host tool 138 unit tests, 3 of the built program and 2 with the real tools; the app 93 tests; the generated-types check and its self-test of 25.
 
 ## Interfaces
 
@@ -77,7 +98,7 @@ The gate does not check security advisories, because that needs the network: `ca
 | `./scripts/with-test-database.sh cargo test` | The tests alone, beside a throwaway PostgreSQL 19. Plain `cargo test` has no database, and every database test fails with a sentence that names this script |
 | `./scripts/with-test-database.sh --check` | Checks that Docker answers, removes old stopped test databases, and downloads the image when it is missing |
 | `--gate` before either | Changes only the sentences, so that they say to run the gate again |
-| `./scripts/gate-in-linux.sh` | Runs the steps of the CI workflow in an `ubuntu:24.04` container of this machine's processor type. It is the Linux check while CI is paused. It keeps the toolchain and the Linux build in the Docker volume `observatory-linux-gate`, so a later run is quick; remove the volume to start from nothing. On a processor type other than x86-64 it builds the pinned `cargo-deny` with cargo, because the workflow's install script has a ready-made build for x86-64 only |
+| `./scripts/gate-in-linux.sh` | Runs the steps of the CI workflow in an `ubuntu:24.04` container of this machine's processor type. It is the Linux check while CI is paused. It keeps the toolchain and the Linux build in the Docker volume `observatory-linux-gate`, so a later run is quick; remove the volume to start from nothing. On a processor type other than x86-64 it builds the pinned `cargo-deny` with cargo, because the workflow's install script has a ready-made build for x86-64 only. Since 2026-11-29 it also installs the packages `docker-compose-v2` (for gate step 2) and `git` (the self-test of the types check asks git what a test run changed), marks `/work` as a safe folder for git, and installs `nsh` at the version `app/nsh.json` names, once, into the volume, with `curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v<version> sh`, whose script checks the download against its release's checksum |
 
 ### What the command gets
 
@@ -135,9 +156,13 @@ Give the container Docker's socket (`--volume /var/run/docker.sock:/var/run/dock
 | `cargo-deny` 0.22.2, on the `PATH` | The licence step. Any other version fails |
 | Python 3.11 or newer, as `python3` | The suppression check, the licence check, the self-tests, and the helper of the database script |
 | Docker, running | The database tests. On a Mac, Docker Desktop |
+| Docker's Compose plugin, version 2 or newer | The host tool's tests read its container files with `docker compose config`. Since 2026-11-29 |
+| `nsh` at exactly the version `app/nsh.json` names, now 0.7.2, on the `PATH` | The app's type check and tests. On a Mac, `brew install longbridge/tap/nsh`; on Linux, `curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v0.7.2 sh`. Since 2026-11-29 |
 | bash 3.2 or newer | macOS has 3.2 |
 
-The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and runs the gate. GitHub's runner has Docker running, so the database step needs no step of its own there.
+**What a first run downloads.** On a machine where the gate has never run, it needs the network once: the PostgreSQL image (about 170 MB), the Caddy image that the host tool pins, and TypeScript 7 (about 9 MB), which the first `nsh check` takes from the npm registry into `nsh`'s cache. In the Linux container the first run also downloads the toolchain, the Ubuntu packages and `nsh`, into the volume `observatory-linux-gate`.
+
+The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (since 2026-11-29), and runs the gate. GitHub's runner has Docker running, so the database step needs no step of its own there. CI is paused, so the workflow's new step has not run.
 
 ## Key decisions
 
@@ -145,6 +170,7 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and runs the 
 - [[install-and-claim-technical-choices]]: choice 15, `cargo-deny` in the gate.
 - [[database-choices]]: group 7, the database script. Proposed.
 - [[ci-paused-on-github]]: the gate on the developer's machine is the check while CI is paused.
+- [[app-shell-choices]]: the generated types and their check (choices 17 to 21), and `nsh` pinned to one version (choice 36). Proposed.
 
 ## Known issues
 
@@ -153,4 +179,8 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and runs the 
 - The database script needs `python3` beside bash.
 - Inside a container, the script finds the server only when that container is on Docker's default network.
 - The gate in its present form has never run on GitHub's own runner; CI is paused. The run in an `ubuntu:24.04` container stands in for it.
+- **The Linux check catches what the Mac cannot.** On 2026-11-29 clippy passed on the Mac and failed in the Linux container, in the host tool's helper `mode` (`crates/observatory-cli/src/layout.rs`): the system's number for a file mode is 16 bits on macOS and 32 on Linux, so a conversion was needed on one and useless on the other. The helper now sets the nine permission bits one by one ([[host-tool]]). Run `./scripts/gate-in-linux.sh` before a commit that touches code which talks to the system.
+- The same day the merge showed a flaky test of the host tool, which expected a port to read as free the moment its listener closed while another test took it. It now tries up to eight ports ([[host-tool]]).
+- The gate needs more than a Rust toolchain now: Docker with its Compose plugin, the Caddy image, and `nsh` at one exact version. A machine without `nsh` fails at step 11 with the command that installs it.
+- `nsh test app --target web`, in a browser, is not part of the gate. It needs a Chrome, and has not been tried on Linux.
 - On Q's Mac that container is Linux for arm64, not x86-64 like GitHub's runner. An x86-64 container there runs under an emulator, and two tests of the server program in `tests/binary.rs` fail under it for reasons of the emulator. So x86-64 is proven only by the first run on GitHub's runner after CI returns (found on 2026-11-29, [[database-and-the-gate]]).

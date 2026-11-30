@@ -44,7 +44,7 @@ async fn a_second_run_of_the_migrations_changes_nothing() {
         let owner = database.login(Role::Owner);
         db::migrate(&owner).await.unwrap();
         let first = snapshot(database).await;
-        assert_eq!(first.2, [1, 2, 3]);
+        assert_eq!(first.2, [1, 2, 3, 4]);
         db::migrate(&owner).await.unwrap();
         assert_eq!(snapshot(database).await, first);
         // The migration that makes the one row of `setting` ran once.
