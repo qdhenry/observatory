@@ -5,9 +5,9 @@
 //! | Step | Calls | And sends |
 //! |---|---|---|
 //! | D1, the claim | [`start`], in the claim's transaction | [`SessionCookie::set`], after the commit |
-//! | D2, a sign-in | [`start`] | [`SessionCookie::set`] |
-//! | D2, a route that acts for the person | [`use_live`], on the pool: see "A use" | — |
-//! | D2, a sign-out | [`end`] | [`SessionCookie::clear`] |
+//! | D2, a sign-in | [`end`] of the browser's earlier session, if it sends one, then [`start`], in the sign-in's transaction ([`crate::sign_in`]) | [`SessionCookie::set`], after the commit |
+//! | D2, a route that acts for the person: `GET /api/v1/me` | [`use_live`], on the pool: see "A use" | — |
+//! | D2, a sign-out | [`end`], in the sign-out's transaction | [`SessionCookie::clear`], also when no session was ended |
 //! | D3, the emergency sign-in | [`start`], only after both proofs: the passkey and, while single sign-on works, a recovery code. A session after the passkey alone would defeat the rule | [`SessionCookie::set`] |
 //! | D4, a reset | [`end_all_of`], in the reset's transaction | — |
 //!
@@ -317,6 +317,7 @@ mod tests {
 
     use super::{FIND_LIVE, SessionCookie, Token, USE_LIVE};
     use crate::setup::ticket;
+    use crate::sign_in::SignInCookie;
 
     /// Compiles only for a type that is wiped from memory when it is dropped.
     const fn is_wiped_on_drop<T: zeroize::ZeroizeOnDrop>() {}
@@ -393,12 +394,14 @@ mod tests {
     }
 
     #[test]
-    fn the_session_s_cookie_and_the_claim_s_have_names_of_their_own() {
+    fn the_session_s_cookie_the_claim_s_and_the_sign_in_s_have_names_of_their_own() {
         let names = [
             SessionCookie::SECURE_NAME,
             SessionCookie::PLAIN_NAME,
             ticket::ClaimCookie::SECURE_NAME,
             ticket::ClaimCookie::PLAIN_NAME,
+            SignInCookie::SECURE_NAME,
+            SignInCookie::PLAIN_NAME,
         ];
         for (at, name) in names.iter().enumerate() {
             assert_eq!(names.iter().filter(|other| *other == name).count(), 1, "{at}: {name}");

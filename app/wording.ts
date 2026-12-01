@@ -79,8 +79,8 @@ export const errorSentences = {
   // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
   // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
   // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
-  // `claimed_by_you` promises no sign-in: step D2 builds it, and until then the sign-in screen says
-  // that it is not built.
+  // `claimed_by_you` leads to the sign-in, where the person signs in with the passkey they made
+  // (step D2 of the plan builds the sign-in).
   claim_ticket_expired:
     "This browser holds no proof that the setup code was accepted in the last 30 minutes. Type the setup code again.",
   name_malformed:
@@ -98,7 +98,24 @@ export const errorSentences = {
   passkey_busy:
     "The server is busy with other tries to create the account, and did not create yours. Wait a moment, then press Try again.",
   claimed_by_you:
-    "Your account was created, but this page did not get the server's answer, so you are not signed in. Keep the passkey you just made: the account has no other. Reload the page to see where setup stands.",
+    "Your account was created, but this page did not get the server's answer, so you are not signed in. Sign in with the passkey you just made: the account has no other.",
+  // The codes of the sign-in (step D2 of the plan, crates/observatory-server/src/sign_in.rs). Step F4
+  // builds its screen: one button, which asks the browser for a passkey. The first three are
+  // problems, whose button reads Try again, and trying again can help each: the page asks for new
+  // options first. `sign_in_refused` is every failure of the passkey, so its sentence may not say
+  // which: the server never tells whether a passkey or an account exists. `recovery_code_required`
+  // comes only while single sign-on works, which phase 2 never turns on; step D3 lets the page send
+  // a recovery code, and changes its sentence. `not_signed_in` answers a page that acts for a person
+  // without a session: it leads to the sign-in.
+  sign_in_expired:
+    "The server no longer holds this page's sign-in request. It was used, it ran out after 10 minutes, another tab replaced it, or the server restarted. Press Try again.",
+  sign_in_refused:
+    "The server could not sign you in with that passkey. Press Try again, and choose the passkey you made for this install. If it happens again, ask the person who set up this install.",
+  sign_in_busy: "The server is busy with other sign-ins, and did not sign you in. Wait a moment, then press Try again.",
+  recovery_code_required:
+    "While single sign-on works, this account needs one of its recovery codes as well as the passkey. This version of the server cannot take one yet. Ask whoever runs the server to update it.",
+  not_signed_in:
+    "This page is not signed in, or its sign-in ended after 12 hours without use or 7 days in all. Sign in again.",
 } as const satisfies Record<ErrorCode, string>;
 
 /** The sentence for a code that this version of the app does not know. */

@@ -223,7 +223,7 @@ actions! {
     /// constant below checks every name when the program is compiled.
     ///
     /// These are the actions of phase 2, each with the step that first writes it: the five that
-    /// the plan names, two that step C1 added, and one of step D1. A step adds its own in the one
+    /// the plan names, two that step C1 added, one of step D1 and three of step D2. A step adds its own in the one
     /// list that makes this type: the variant, its name, and the
     /// mark `always_flagged` when every event of it is flagged. An action that is always flagged
     /// goes into the rule `audit_event_always_flagged_action_is_flagged` of a new migration too.
@@ -244,7 +244,10 @@ actions! {
         /// too. It is flagged.
         InstallClaimed => "install.claimed";
         /// `account.emergency_sign_in`: an attempt to sign in with the emergency account while
-        /// single sign-on works, whether or not it succeeded. Always flagged. Step D3.
+        /// single sign-on works, whether or not it succeeded. Always flagged. Step D3. Since step
+        /// D2 it records a passkey of that account that passed, when the sign-in is refused because
+        /// the second proof cannot be given yet: the target is the account, from a visitor, with
+        /// the id `passkey` and the word `reason` (`recovery_code_needed`).
         EmergencySignIn => "account.emergency_sign_in", always_flagged;
         /// `account.reset`: `admin reset-admin` made a one-time code to register a new passkey for
         /// the first org admin. Always flagged (spec decision O19). Step D4.
@@ -264,6 +267,20 @@ actions! {
         /// decision of 2026-11-30. Its target is the claim ticket, and the fact `setup_code` is the
         /// id of the code. It is recorded on the pool after the rollback, and flagged.
         ClaimLost => "install.claim_lost";
+        /// `account.signed_in`: a person signed in with a passkey, the target being the account.
+        /// Step D2. It comes from the person, in no role. Its facts are the ids `passkey` and
+        /// `session`, the id `ended_session` when the browser's earlier session was ended by it,
+        /// and the flag `backed_up` of the passkey's answer. It is not flagged.
+        SignedIn => "account.signed_in";
+        /// `account.sign_in_refused`: a passkey of the account, the target, failed a check of its
+        /// sign-in. Step D2. It comes from a visitor, as nobody was signed in. Its facts are the id
+        /// `passkey` and the word `reason`, the check that failed. It is flagged. At most 10 are
+        /// recorded for one account in any 24 hours (`crate::sign_in`).
+        SignInRefused => "account.sign_in_refused";
+        /// `account.signed_out`: a person ended their session, the fact `session`, by signing out;
+        /// the target is the account. Step D2. It comes from the person, in no role. It is not
+        /// flagged.
+        SignedOut => "account.signed_out";
     }
 }
 
@@ -813,6 +830,11 @@ const READ_AFTER: &str =
 pub const COUNT_WITHIN: &str =
     "SELECT count(*) FROM ONLY audit_event WHERE action = $1 AND at > now() - make_interval(secs => $2)";
 
+/// The statement that [`count_on_within`] sends: [`COUNT_WITHIN`], for one target. The index
+/// `audit_event_action_at` serves it; the events of one action in a period are few.
+pub const COUNT_ON_WITHIN: &str = "SELECT count(*) FROM ONLY audit_event WHERE action = $1 AND target_kind = $2 \
+     AND target_id = $3 AND at > now() - make_interval(secs => $4)";
+
 /// Records `event` in the audit log, and gives back its id. The database gives the event its
 /// time, `now()`, which in a transaction is the time the transaction began.
 ///
@@ -961,6 +983,32 @@ pub async fn count_within<'c>(executor: impl PgExecutor<'c>, action: Action, wit
         .fetch_one(executor)
         .await
         .map_err(|source| DbError::Statement { task: "count the audit events", source })
+}
+
+/// How many events of `action` on the target `target` the audit log holds from the last `within`,
+/// by the database's clock, as [`count_within`] counts. It sends [`COUNT_ON_WITHIN`].
+///
+/// The sign-in of step D2 counts its refused sign-ins of one account with it, inside the
+/// transaction that holds the lock of the account's passkey, so that no two sign-ins count the same
+/// place ([`crate::sign_in`]).
+///
+/// # Errors
+///
+/// Fails when the statement fails, as [`count_within`] does.
+pub async fn count_on_within<'c>(
+    executor: impl PgExecutor<'c>,
+    action: Action,
+    target: Target,
+    within: Duration,
+) -> Result<i64, DbError> {
+    sqlx::query_scalar(COUNT_ON_WITHIN)
+        .bind(action.name())
+        .bind(target.kind().name())
+        .bind(target.id())
+        .bind(within.as_secs_f64())
+        .fetch_one(executor)
+        .await
+        .map_err(|source| DbError::Statement { task: "count the audit events on a target", source })
 }
 
 /// A change of the table `audit_event` that lets events be hidden, added or dropped without an

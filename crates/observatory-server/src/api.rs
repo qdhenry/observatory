@@ -12,6 +12,10 @@
 //! | `GET /api/v1/setup` | None; the cookies of the claim ticket and of the session, when the browser has them | 200 [`SetupState`] |
 //! | `POST /api/v1/setup/account/options` | [`AccountOptionsRequest`], at most [`crate::http::ACCOUNT_OPTIONS_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountOptions`] |
 //! | `POST /api/v1/setup/account` | [`AccountRequest`], at most [`crate::http::ACCOUNT_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountAnswer`], the cookie of the new session, and the claim ticket's cookie cleared |
+//! | `POST /api/v1/sign-in/options` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes | 200 [`SignInOptions`] and the cookie of the sign-in's options |
+//! | `POST /api/v1/sign-in` | [`SignInRequest`], at most [`crate::http::SIGN_IN_BODY`] bytes, and the cookie of the sign-in's options | 200 [`SignInAnswer`], the cookie of the new session, and the cookie of the options cleared |
+//! | `GET /api/v1/me` | None; the cookie of the session | 200 [`Me`] |
+//! | `POST /api/v1/sign-out` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes; the cookie of the session, when the browser has it | 204, and the session's cookie cleared |
 //!
 //! A body with a field that its struct does not have is refused, as a body without a field that
 //! it needs is. `serde` also reads a JSON list of the values in the order of the fields, such as
@@ -23,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use webauthn_rs::prelude::RegisterPublicKeyCredential;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::passkey::CreationOptions;
+use crate::passkey::{Assertion, CreationOptions, RequestOptions};
 
 /// The answer to `GET /api/v1/status`: `{"claimed":false}`.
 ///
@@ -289,6 +293,140 @@ impl AccountAnswer {
     #[must_use]
     pub const fn new(seconds: u32) -> Self {
         Self { session_expires_in_seconds: seconds }
+    }
+}
+
+/// The body of a request that takes no field: `{}`, as `POST /api/v1/sign-in/options` and `POST
+/// /api/v1/sign-out` take it. A field of any name is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct NoFields {}
+
+impl NoFields {
+    /// The body `{}`.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {}
+    }
+}
+
+/// The answer to `POST /api/v1/sign-in/options`: the options of a sign-in with a passkey.
+///
+/// `{"options":{"challenge":"...","timeout":300000,"rpId":"...","allowCredentials":[],"userVerification":"required"},"expires_in_seconds":600}`.
+/// `options` is the `publicKey` member of `navigator.credentials.get`, in the JSON form of Web
+/// Authentication Level 3, so `PublicKeyCredential.parseRequestOptionsFromJSON(options)` reads it;
+/// no member is `null`. The page passes no `mediation`: [`crate::passkey`] says why. The answer
+/// also sets the cookie that ties the options to this browser ([`crate::sign_in`]). They work once,
+/// until `expires_in_seconds` are over; new options replace them.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct SignInOptions {
+    /// The options for `navigator.credentials.get({ publicKey })`, bytes as base64 for URLs.
+    #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
+    pub options: Box<RequestOptions>,
+    /// How many seconds the options work: 600. Ask for new ones when fewer than 300 are left.
+    pub expires_in_seconds: u32,
+}
+
+impl SignInOptions {
+    /// The answer with `options`, which work for `seconds`.
+    #[must_use]
+    pub const fn new(options: Box<RequestOptions>, seconds: u32) -> Self {
+        Self { options, expires_in_seconds: seconds }
+    }
+}
+
+impl fmt::Debug for SignInOptions {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SignInOptions")
+            .field("expires_in_seconds", &self.expires_in_seconds)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The body of `POST /api/v1/sign-in`: `{"credential":{...}}`, the browser's answer.
+///
+/// `credential` is what `PublicKeyCredential.toJSON()` gives for the passkey that
+/// `navigator.credentials.get` used with the options: `id`, `rawId`, `type`,
+/// `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
+/// `response.userHandle` and `clientExtensionResults`, bytes as base64 for URLs. Members that the
+/// server does not use, such as `authenticatorAttachment`, may be there. Its `Debug` form hides it.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct SignInRequest {
+    /// The browser's answer, as `PublicKeyCredential.toJSON()` gives it.
+    #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
+    pub credential: Assertion,
+}
+
+impl SignInRequest {
+    /// The body for the browser's answer `credential`.
+    #[must_use]
+    pub const fn new(credential: Assertion) -> Self {
+        Self { credential }
+    }
+}
+
+impl fmt::Debug for SignInRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SignInRequest(hidden)")
+    }
+}
+
+/// The answer to a sign-in: `{"session_expires_in_seconds":604800}`.
+///
+/// The browser is signed in: the answer sets the cookie of the new session ([`crate::session`]),
+/// and clears the cookie of the sign-in's options. `GET /api/v1/setup` then answers row 4.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct SignInAnswer {
+    /// How many seconds the new session lasts at most: 604800, 7 days, and 12 hours without use.
+    pub session_expires_in_seconds: u32,
+}
+
+impl SignInAnswer {
+    /// The answer for a session that lasts at most `seconds`.
+    #[must_use]
+    pub const fn new(seconds: u32) -> Self {
+        Self { session_expires_in_seconds: seconds }
+    }
+}
+
+/// The answer to `GET /api/v1/me`: who is signed in on this browser.
+///
+/// `{"name":"Ada Byron","email":"ada@northwind.example","organisation_name":"Northwind Freight","roles":["org_admin"]}`.
+/// Only a browser that is signed in gets it, and the request is a use of its session
+/// ([`crate::session::use_live`]); every other browser gets `not_signed_in`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
+#[non_exhaustive]
+pub struct Me {
+    /// The person's name, as step 2 of setup took it.
+    pub name: String,
+    /// The person's work email.
+    pub email: String,
+    /// The company's name.
+    pub organisation_name: String,
+    /// The roles the person holds, in the order of their names, such as `["org_admin"]`.
+    pub roles: Vec<String>,
+}
+
+impl Me {
+    /// The person `name`, with the work email `email`, of the company `organisation_name`, who holds
+    /// the roles `roles`.
+    #[must_use]
+    pub const fn new(name: String, email: String, organisation_name: String, roles: Vec<String>) -> Self {
+        Self { name, email, organisation_name, roles }
     }
 }
 

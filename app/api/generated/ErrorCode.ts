@@ -9,4 +9,4 @@
  * from the names, and a test holds the two to each other. The app needs a sentence for the new
  * code before its own checks pass again.
  */
-export type ErrorCode = "not_found" | "method_not_allowed" | "bad_request" | "not_ready" | "timeout" | "internal" | "setup_code_malformed" | "setup_code_wrong" | "setup_code_expired" | "already_claimed" | "busy" | "wrong_host" | "wrong_origin" | "claim_ticket_expired" | "name_malformed" | "email_malformed" | "organisation_name_malformed" | "passkey_expired" | "passkey_refused" | "passkey_not_discoverable" | "passkey_busy" | "claimed_by_you";
+export type ErrorCode = "not_found" | "method_not_allowed" | "bad_request" | "not_ready" | "timeout" | "internal" | "setup_code_malformed" | "setup_code_wrong" | "setup_code_expired" | "already_claimed" | "busy" | "wrong_host" | "wrong_origin" | "claim_ticket_expired" | "name_malformed" | "email_malformed" | "organisation_name_malformed" | "passkey_expired" | "passkey_refused" | "passkey_not_discoverable" | "passkey_busy" | "claimed_by_you" | "sign_in_expired" | "sign_in_refused" | "sign_in_busy" | "recovery_code_required" | "not_signed_in";
