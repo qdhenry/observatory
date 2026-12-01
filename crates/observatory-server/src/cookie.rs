@@ -1,5 +1,7 @@
-//! What the server's two cookies share: the claim ticket's
-//! ([`crate::setup::ticket::ClaimCookie`]) and the session's ([`crate::session::SessionCookie`]).
+//! What the server's cookies share: the claim ticket's ([`crate::setup::ticket::ClaimCookie`]), the
+//! session's ([`crate::session::SessionCookie`]), and the one of a sign-in's options
+//! ([`crate::sign_in::SignInCookie`]), which has the same attributes and carries no token but a
+//! signed value ([`set_value`], [`find_value`]).
 //!
 //! # The token
 //!
@@ -25,7 +27,7 @@
 //!
 //! # The attributes
 //!
-//! Both cookies have the same attributes. Only their names differ.
+//! Every cookie has the same attributes. Only their names and what they carry differ.
 //!
 //! | Attribute | Value | Why |
 //! |---|---|---|
@@ -138,6 +140,14 @@ pub(crate) fn clear(name: &str, secure: bool) -> HeaderValue {
     header(name, "", 0, secure)
 }
 
+/// The value of the `set-cookie` header that gives the browser the cookie `name` with the text
+/// `value` for `seconds`, with the attributes of [`set`]. `value` must be made of ASCII letters,
+/// digits and `-_.` only, as base64 for URLs is: any other text gives an empty header.
+pub(crate) fn set_value(name: &str, value: &str, seconds: u32, secure: bool) -> HeaderValue {
+    let fits = value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+    if fits { header(name, value, seconds, secure) } else { HeaderValue::from_static("") }
+}
+
 /// The `set-cookie` header of the cookie `name` with `value` for `seconds`.
 fn header(name: &str, value: &str, seconds: u32, secure: bool) -> HeaderValue {
     let secure = if secure { "; Secure" } else { "" };
@@ -151,6 +161,13 @@ fn header(name: &str, value: &str, seconds: u32, secure: bool) -> HeaderValue {
 /// cookie whose value is not ASCII. A byte that is not ASCII in another cookie hides nothing: the
 /// module documentation says why.
 pub(crate) fn find(headers: &HeaderMap, name: &str) -> Option<Secret> {
+    find_value(headers, name, Secret::from_cookie_value)
+}
+
+/// What `read` makes of the first cookie named `name` in the `cookie` headers of a request whose
+/// value it takes. A cookie of this name whose value `read` refuses is passed over, and so is every
+/// cookie whose value is not ASCII, as [`find`] passes them over.
+pub(crate) fn find_value<T>(headers: &HeaderMap, name: &str, read: impl Fn(&str) -> Option<T>) -> Option<T> {
     headers
         .get_all(COOKIE)
         .iter()
@@ -158,7 +175,7 @@ pub(crate) fn find(headers: &HeaderMap, name: &str) -> Option<Secret> {
         .filter_map(|cookie| name_and_value(cookie.trim_ascii()))
         .filter(|(found, _)| *found == name.as_bytes())
         .filter_map(|(_, value)| str::from_utf8(value).ok().filter(|value| value.is_ascii()))
-        .find_map(Secret::from_cookie_value)
+        .find_map(read)
 }
 
 /// The name and the value of one cookie, split at its first `=`.

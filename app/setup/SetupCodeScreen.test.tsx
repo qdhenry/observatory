@@ -665,15 +665,31 @@ describe("the page shown again", () => {
     expect(app.texts()).not.toContain(words.screens.signIn.claimedAlready);
   });
 
-  test("(headless only) the sign-in's note goes at the next landing, when it no longer says how the person came there", async () => {
-    const { app } = await headless(CLAIMED);
+  test("(headless only) the sign-in's note stays while the sign-in stays, and goes once another screen opens", async () => {
+    const { app, fake } = await headless(CLAIMED);
     if (app === null) return;
     await app.type("id:setup-code", `${CODE}\n`);
     await app.waitFor(`text:${words.screens.signIn.claimedAlready}`);
+    // The page shown again lands on the sign-in again: the note still says how the person came there.
+    const asked = app.requests().length;
     await app.setLifecycle("background");
     await app.setLifecycle("active");
-    await app.waitFor(`text:${words.screens.signIn.claimedAlready}`, { state: "gone" });
+    await app.waitUntil(() => app.requests().length > asked);
+    await app.wait(50);
     expect(app.shows("id:screen-sign-in")).toBe(true);
+    expect(app.texts()).toContain(words.screens.signIn.claimedAlready);
+    // Another screen opens, and the sign-in after it is a landing of its own: no note.
+    const claimed = fake.state;
+    fake.state = state();
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitFor("id:screen-setup-code");
+    fake.state = claimed;
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitFor("id:screen-sign-in");
+    await app.wait(50);
+    expect(app.texts()).not.toContain(words.screens.signIn.claimedAlready);
   });
 });
 

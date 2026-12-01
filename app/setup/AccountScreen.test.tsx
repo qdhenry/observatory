@@ -65,6 +65,8 @@ interface Fake {
   seconds: number;
   optionsDelay: number;
   accountDelay: number;
+  /** The server cannot be reached when asked where setup stands. */
+  stateDown: boolean;
   options?: (body: OptionsBody, fake: Fake) => unknown;
   account?: (credential: Record<string, unknown>, fake: Fake) => unknown;
 }
@@ -73,6 +75,7 @@ const refusal = (status: number, code: string) => ({ status, body: { error: { co
 
 /** The server's answers to step 2, as `error::ERRORS` pairs codes and statuses. */
 const STATUS: Readonly<Record<string, number>> = {
+  busy: 503,
   claim_ticket_expired: 403,
   setup_code_expired: 410,
   already_claimed: 409,
@@ -165,6 +168,7 @@ async function openStep2(options: Options = {}) {
     seconds: 600,
     optionsDelay: 0,
     accountDelay: 0,
+    stateDown: false,
     ...options.fake,
   };
   const headless = await isHeadless();
@@ -198,7 +202,7 @@ async function openStep2(options: Options = {}) {
     host: headless && options.realHost !== true ? { handlers } : undefined,
     modules: options.announce ? ({ nsh: { ...HEADLESS_ONLY.nsh, announce: options.announce } } as never) : undefined,
     network: {
-      [`GET ${SETUP_STATE_URL}`]: () => ({ body: fake.state, headers: { "x-request-id": ID } }),
+      [`GET ${SETUP_STATE_URL}`]: () => (fake.stateDown ? { error: "offline" } : { body: fake.state, headers: { "x-request-id": ID } }),
       [`POST ${ACCOUNT_OPTIONS_URL}`]: (request: StubRequest) => {
         const body = JSON.parse(request.body ?? "{}") as OptionsBody;
         fake.asked.push(body);
@@ -473,6 +477,27 @@ describe("the fields the server refuses", () => {
   }
 });
 
+describe("a refused field typed back to the refused text", () => {
+  test("the error stands above the field again, and the press takes the focus there and sends nothing", async () => {
+    const { app, fake } = await openStep2({ fake: { options: refuse("email_malformed") } });
+    await fillIn(app);
+    await settled(app, fake);
+    await app.waitFor("id:account-email-error");
+    // One more character and its undoing: the error goes with the change, and the text is the refused one again.
+    await app.type("id:account-email", "x");
+    await app.waitFor("id:account-email-error", { state: "gone" });
+    await app.keyboard.press("Backspace");
+    expect(app.value("id:account-email")).toBe(EMAIL);
+    await app.press("id:create-passkey");
+    await app.waitFor("id:account-email-error");
+    expect(description(app, "account-email").startsWith(errorSentences.email_malformed)).toBe(true);
+    expect(await focusIsIn(app, "account-email")).toBe(true);
+    expect(app.accessibility("id:create-passkey")).toMatchObject({ name: words.account.send, busy: false });
+    expect(app.texts()).not.toContain(words.account.preparing);
+    expect(fake.asked).toHaveLength(1);
+  });
+});
+
 describe("the options, fetched before the press", () => {
   test("asked for once the three fields pass the app's checks, once the typing settles: not for each key", async () => {
     const { app, fake } = await openStep2();
@@ -684,7 +709,8 @@ describe("what the browser says instead of a passkey", () => {
 });
 
 describe("the server's answers to the claim", () => {
-  for (const code of ["passkey_expired", "passkey_refused", "passkey_not_discoverable", "passkey_busy"]) {
+  // `busy` is any route's answer to a lock it could not get: its sentence says to press Try again, and so does the button.
+  for (const code of ["passkey_expired", "passkey_refused", "passkey_not_discoverable", "passkey_busy", "busy"]) {
     test(`${code}: the problem with Try again, new options at once, and Try again makes the passkey with them`, async () => {
       const { app, fake } = await readyStep2({ fake: { account: inTurn(refuse(code), claim) } });
       await app.press("id:create-passkey");
@@ -859,6 +885,123 @@ describe("back to step 1", () => {
   });
 });
 
+describe("the page shown again", () => {
+  const SKIPPED = "skipped with --target: only a headless run moves the page to the background";
+
+  test("(headless only) the server cannot be reached as the page comes back, or as the computer wakes: step 2 stays as it is, with what was typed", async () => {
+    const { app, fake, headless } = await readyStep2();
+    if (!headless) return console.log(SKIPPED);
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    fake.stateDown = true;
+    let before = asks();
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitUntil(() => asks() > before);
+    await app.wait(100);
+    expect(app.shows("id:screen-account")).toBe(true);
+    expect(app.shows("id:screen-problem")).toBe(false);
+    expect(FIELD_IDS.map((id) => app.value(`id:${id}`))).toEqual([NAME, EMAIL, COMPANY]);
+    before = asks();
+    await app.wake();
+    await app.waitUntil(() => asks() > before);
+    await app.wait(100);
+    expect(app.shows("id:screen-account")).toBe(true);
+    expect(FIELD_IDS.map((id) => app.value(`id:${id}`))).toEqual([NAME, EMAIL, COMPANY]);
+    // The options held are still the server's: the press makes the passkey with them.
+    fake.stateDown = false;
+    await app.press("id:create-passkey");
+    await app.waitFor("id:screen-next-step");
+    expect(fake.claims.map((credential) => credential.challenge)).toEqual(["make#1"]);
+  });
+
+  test("(headless only) step 2 gives way to the problem screen: Try again opens it with what was typed", async () => {
+    const { app, fake, headless } = await readyStep2();
+    if (!headless) return console.log(SKIPPED);
+    // An answer that does not fit together: signed in, with step 2 named as next.
+    fake.state = state({ claimed: true, claim_ticket: false, signed_in: true, next_step: "account" });
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitFor("id:problem-first-steps-missing");
+    fake.state = state();
+    await app.press("id:retry");
+    await app.waitFor("id:screen-account");
+    expect(FIELD_IDS.map((id) => app.value(`id:${id}`))).toEqual([NAME, EMAIL, COMPANY]);
+  });
+
+  test("(headless only) step 2 gives way to the problem screen, and step 1 comes after it: step 1 says why, and that what was typed is kept", async () => {
+    const { app, fake, headless } = await readyStep2();
+    if (!headless) return console.log(SKIPPED);
+    fake.state = state({ claimed: true, claim_ticket: false, signed_in: true, next_step: "account" });
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitFor("id:problem-first-steps-missing");
+    fake.state = state({ claim_ticket: false });
+    await app.press("id:retry");
+    expect(await step1Says(app, errorSentences.claim_ticket_expired, true)).toBe(true);
+    await app.type("id:setup-code", `${CODE}\n`);
+    await app.waitFor("id:screen-account");
+    expect(FIELD_IDS.map((id) => app.value(`id:${id}`))).toEqual([NAME, EMAIL, COMPANY]);
+  });
+
+  test("(headless only) step 1's note stays when the page is shown again: why the person is there, and that what they typed is kept", async () => {
+    const { app, fake, headless } = await openStep2({ fake: { options: inTurn(refuse("setup_code_expired"), giveOptions) } });
+    if (!headless) return console.log(SKIPPED);
+    await fillIn(app);
+    await app.wait(SETTLE_MS + 50);
+    expect(await step1Says(app, errorSentences.setup_code_expired, true)).toBe(true);
+    fake.state = state({ claim_ticket: false });
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    const before = asks();
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitUntil(() => asks() > before);
+    await app.wait(50);
+    expect(await step1Says(app, errorSentences.setup_code_expired, true)).toBe(true);
+    await app.type("id:setup-code", `${CODE}\n`);
+    await app.waitFor("id:screen-account");
+    expect(FIELD_IDS.map((id) => app.value(`id:${id}`))).toEqual([NAME, EMAIL, COMPANY]);
+  });
+
+  test("(headless only) step 2 sends the person back to step 1 while the page is hidden: the note is there when they return", async () => {
+    const { app, fake, headless } = await openStep2({ fake: { options: inTurn(refuse("claim_ticket_expired"), giveOptions) } });
+    if (!headless) return console.log(SKIPPED);
+    await fillIn(app);
+    fake.state = state({ claim_ticket: false });
+    await app.setLifecycle("background");
+    // The typing settles, the options are asked for, and the server's answer sends the person back.
+    await app.wait(SETTLE_MS + 50);
+    await app.waitFor("id:screen-setup-code");
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    const before = asks();
+    await app.setLifecycle("active");
+    await app.waitUntil(() => asks() > before);
+    await app.wait(50);
+    expect(await step1Says(app, errorSentences.claim_ticket_expired, true)).toBe(true);
+  });
+
+  test("(headless only) the sign-in's note stays when the page is shown again: the account exists, and the passkey is its only way in", async () => {
+    const { app, headless } = await readyStep2({
+      fake: {
+        account: (_credential, given) => {
+          given.state = state({ claimed: true, claim_ticket: false });
+          return refusal(409, "claimed_by_you");
+        },
+      },
+    });
+    if (!headless) return console.log(SKIPPED);
+    await app.press("id:create-passkey");
+    await app.waitFor(`text:${words.screens.signIn.createdNotSignedIn}`);
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    const before = asks();
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.waitUntil(() => asks() > before);
+    await app.wait(50);
+    expect(app.shows("id:screen-sign-in")).toBe(true);
+    expect(app.texts()).toContain(words.screens.signIn.createdNotSignedIn);
+  });
+});
+
 describe("what a screen reader hears", () => {
   async function withAnnouncements(fake: Partial<Fake>) {
     const said: string[] = [];
@@ -908,11 +1051,13 @@ describe("what a screen reader hears", () => {
 });
 
 describe("the screen going away", () => {
-  test("(headless only) mid-prompt, as the page comes back and the install is claimed elsewhere: the prompt is closed, and nothing is sent", async () => {
-    const { app, fake, calls, headless } = await readyStep2({ fake: { word: "gate" } });
+  test("(headless only) mid-prompt, as the page comes back and the install is claimed elsewhere: the prompt stays open, nothing is asked, and the claim's answer says what comes next", async () => {
+    const { app, fake, calls, headless, release } = await readyStep2({ fake: { word: "gate", account: refuse("already_claimed") } });
     if (!headless) return console.log("skipped with --target: only a headless run moves the page to the background");
-    // No step resolves while the page host has not answered: none is awaited until the screen,
-    // going, has closed the prompt (`passkey.cancel`, which answers the held call).
+    // No step resolves while the page host has not answered: none is awaited until the test
+    // answers for the page.
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    const before = asks();
     const pressing = app.press("id:create-passkey");
     await realWait(50);
     fake.state = state({ claimed: true, claim_ticket: false });
@@ -920,11 +1065,43 @@ describe("the screen going away", () => {
     await realWait(20);
     const shown = app.setLifecycle("active");
     await realWait(50);
+    expect(app.shows("id:screen-account")).toBe(true);
+    expect(app.accessibility("id:create-passkey")).toMatchObject({ name: words.account.waiting, busy: true });
+    expect(asks()).toBe(before);
+    expect(calls.map((call) => call.name)).toEqual(["passkey.supported", "passkey.create"]);
+    release({ outcome: "created", credential: { id: "fake-1", type: "public-key", challenge: fake.issued[0] } });
     await Promise.all([pressing, hidden, shown]);
     await app.waitFor("id:screen-sign-in");
-    await app.wait(100);
-    expect(calls.map((call) => call.name)).toEqual(["passkey.supported", "passkey.create", "passkey.cancel"]);
-    expect(fake.claims).toEqual([]);
+    await app.waitFor(`text:${words.screens.signIn.claimedFirst}`);
+    expect(fake.claims).toHaveLength(1);
+    // The prompt was never closed by the app.
+    expect(calls.map((call) => call.name)).toEqual(["passkey.supported", "passkey.create"]);
+  });
+
+  test("(headless only) while the server creates the account, as the page comes back: the claim is not ended, and its answer says what comes next", async () => {
+    const { app, fake, headless } = await readyStep2({
+      fake: {
+        // The server has made the account, and its answer, with the session, is still on its way:
+        // asked now, it says the install is claimed and this browser is not signed in.
+        account: (_credential, given) => {
+          given.state = state({ claimed: true, claim_ticket: false });
+          return { body: { session_expires_in_seconds: 604800 }, headers: { "x-request-id": ID }, delay: 400 };
+        },
+      },
+    });
+    if (!headless) return console.log("skipped with --target: only a headless run moves the page to the background");
+    const asks = () => app.requests().filter((request) => request.url === SETUP_STATE_URL).length;
+    const before = asks();
+    await app.press("id:create-passkey");
+    expect(app.accessibility("id:create-passkey")).toMatchObject({ name: words.account.creating, busy: true });
+    await app.setLifecycle("background");
+    await app.setLifecycle("active");
+    await app.wait(50);
+    expect(app.shows("id:screen-account")).toBe(true);
+    expect(asks()).toBe(before);
+    // The claim's answer came: step 2 asks where setup stands, and the sign-in says the account exists.
+    await app.waitFor(`text:${words.screens.signIn.createdNotSignedIn}`);
+    expect(fake.claims).toHaveLength(1);
   });
 
   test("(headless only) while the options are asked for: their answer changes nothing once the screen is gone", async () => {

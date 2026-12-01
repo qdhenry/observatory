@@ -23,7 +23,7 @@ use observatory_server::http::{NO_FIELDS_BODY, SIGN_IN_BODY};
 use observatory_server::passkey::{Assertion, RelyingParty, RequestOptions};
 use observatory_server::session::{self, Token as SessionToken};
 use observatory_server::settings::PublicAddress;
-use observatory_server::sign_in::{RECORDED_REFUSALS, ROOM};
+use observatory_server::sign_in::{LONGEST_SEALED, RECORDED_REFUSALS};
 use sqlx::types::{Json, Uuid};
 use sqlx::{AssertSqlSafe, Connection, PgConnection, query, query_scalar};
 use webauthn_authenticator_rs::WebauthnAuthenticator;
@@ -434,9 +434,12 @@ async fn the_first_org_admin_signs_out_signs_in_again_with_the_passkey_of_the_cl
         assert_eq!(options.status, StatusCode::OK, "{}", options.body);
         assert_eq!(options.header("cache-control"), "no-store");
         let set = options.header("set-cookie");
-        let token = browser.cookie("observatory-sign-in").expect("the options' cookie").to_owned();
-        assert_eq!(token.len(), 43);
-        assert_eq!(set, format!("observatory-sign-in={token}; Max-Age=600; Path=/; HttpOnly; SameSite=Strict"));
+        let sealed = browser.cookie("observatory-sign-in").expect("the options' cookie").to_owned();
+        // The cookie holds the options' state and the server's signature of it, 32 bytes as base64.
+        let (state, signature) = sealed.split_once('.').expect("a state and its signature");
+        assert_eq!(signature.len(), 43);
+        assert!(!state.is_empty() && sealed.len() < LONGEST_SEALED, "{}", sealed.len());
+        assert_eq!(set, format!("observatory-sign-in={sealed}; Max-Age=600; Path=/; HttpOnly; SameSite=Strict"));
         let json: serde_json::Value = serde_json::from_str(&options.body).unwrap();
         assert_eq!(json.get("expires_in_seconds"), Some(&serde_json::json!(600)));
         let read: RequestOptions = serde_json::from_value(json.get("options").cloned().unwrap()).unwrap();
@@ -660,68 +663,99 @@ async fn an_unknown_credential_another_account_s_handle_a_deleted_passkey_or_no_
 }
 
 #[tokio::test]
-async fn an_answer_for_older_another_tab_s_another_browser_s_or_no_options_is_expired_and_a_state_is_used_once() {
+async fn an_answer_without_this_server_s_options_or_for_other_options_is_expired_and_options_work_once_for_a_passkey_that_passes()
+ {
     with_database(async |database| {
         let lines = keep_the_lines_of_this_thread();
         let (mut device, mut browser) = claim(database, LOCAL).await;
         assert_eq!(browser.sign_out().await.status, StatusCode::NO_CONTENT);
         let origin = LOCAL.origin();
+        let name = LOCAL.sign_in_cookie();
 
         // No cookie of options at all.
         let options = browser.options().await;
+        let sealed = browser.cookie(name).unwrap().to_owned();
         let answer = device.answer(&options, &origin);
         let mut stranger = Browser::new(&browser.app, LOCAL);
         stranger.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
-        // A cookie whose state does not exist.
-        stranger.cookies.insert("observatory-sign-in".to_owned(), URL_SAFE_NO_PAD.encode([3_u8; 32]));
-        stranger.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
+        // A cookie that this server never signed: made up, cut short, with one character changed in
+        // its state or in its signature, or the state of other options under this signature.
+        let (state, signature) = sealed.split_once('.').expect("a state and its signature");
+        let changed_at = |at: usize| {
+            let mut changed = sealed.clone().into_bytes();
+            let byte = changed.get_mut(at).expect("the value is that long");
+            *byte = if *byte == b'A' { b'B' } else { b'A' };
+            String::from_utf8(changed).expect("ASCII")
+        };
+        drop(stranger.options().await);
+        let others = stranger.cookie(name).unwrap().to_owned();
+        let others_state = others.split_once('.').expect("a state and its signature").0;
+        let not_signed = [
+            URL_SAFE_NO_PAD.encode([3_u8; 32]),
+            state.to_owned(),
+            sealed.get(1..).expect("more than a character").to_owned(),
+            changed_at(20),
+            changed_at(sealed.len().saturating_sub(2)),
+            format!("{others_state}.{signature}"),
+        ];
+        for value in not_signed {
+            stranger.cookies.insert(name.to_owned(), value.clone());
+            stranger.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
+        }
+        // Another server process, as after a restart, signs with a secret of its own: it does not
+        // take this cookie, before or after it signed options itself.
+        let mut restarted = Browser::new(&app_of(database, false), LOCAL);
+        restarted.cookies.insert(name.to_owned(), sealed.clone());
+        restarted.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
+        drop(restarted.options().await);
+        restarted.cookies.insert(name.to_owned(), sealed.clone());
+        restarted.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
 
         // Another browser with options of its own sends this browser's answer: another challenge.
-        drop(stranger.options().await);
+        stranger.cookies.insert(name.to_owned(), others);
         stranger.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
-        // This browser's options were not touched by it.
+        // This browser's options were not touched by any of it.
         assert_signed_in(&browser.answer_with(&answer).await, LOCAL);
-        // The same answer again, as a replay: its state was used.
+        // The same answer again with the same options, as a replay: they worked once. The passkey
+        // counts, so its counter would refuse the replay: it is never asked, and nothing is recorded.
         let token = browser.cookie("observatory-session").unwrap().to_owned();
         let mut replay = Browser::new(&browser.app, LOCAL);
-        replay.cookies.insert("observatory-sign-in".to_owned(), URL_SAFE_NO_PAD.encode([4_u8; 32]));
+        replay.cookies.insert(name.to_owned(), sealed.clone());
         replay.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
+        assert_eq!(events_of(database, Action::SignInRefused).await.len(), 0);
         // ... and with new options of its own: another challenge.
         drop(replay.options().await);
         replay.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
 
-        // Newer options of the same browser, as another tab asks: the older ones are gone.
+        // Newer options of the same browser, as another tab asks: the cookie holds the newer ones.
         let mut tab = Browser::new(&browser.app, LOCAL);
         let older = tab.options().await;
         let newer = tab.options().await;
         let for_older = device.answer(&older, &origin);
         tab.answer_with(&for_older).await.assert_error(ApiError::SignInExpired);
-        // That try used the newer state up too.
-        let for_newer = device.answer(&newer, &origin);
-        tab.answer_with(&for_newer).await.assert_error(ApiError::SignInExpired);
 
-        // A refused answer uses its state up: a good one for the same options finds none.
-        let options = tab.options().await;
-        let good = device.answer(&options, &origin);
+        // A refused answer uses nothing up: a good one for the same options signs in.
+        let good = device.answer(&newer, &origin);
         let mut bad = good.clone();
         if let Some(last) = bad.response.signature.last_mut() {
             *last ^= 1;
         }
         tab.answer_with(&bad).await.assert_error(ApiError::SignInRefused);
-        tab.answer_with(&good).await.assert_error(ApiError::SignInExpired);
+        assert_signed_in(&tab.answer_with(&good).await, LOCAL);
 
         // An answer signed over a challenge that the server never made.
         let options = tab.options().await;
         let made_up = device.answer_changed(&options, &origin, |options| options.challenge = vec![9; 32]);
         tab.answer_with(&made_up).await.assert_error(ApiError::SignInExpired);
 
-        // Each try with a state names the check; the ones without a state are not logged.
+        // Each try with options of this server names the check; the ones without are not logged.
         assert_eq!(refusal_words(&lines), ["challenge", "challenge", "challenge", "signature", "challenge"]);
-        // One sign-in in all, and its session is the one the browser holds.
-        assert_eq!(events_of(database, Action::SignedIn).await.len(), 1);
+        // Two sign-ins in all, one refusal recorded, and the first session is the one the browser holds.
+        assert_eq!(events_of(database, Action::SignedIn).await.len(), 2);
+        assert_eq!(events_of(database, Action::SignInRefused).await.len(), 1);
         let held = SessionToken::from_cookie_value(&token).unwrap();
         assert!(session::find_live(&database.app, &held).await.unwrap().is_some());
-        assert_eq!(sessions(database).await.len(), 1);
+        assert_eq!(sessions(database).await.len(), 2);
     })
     .await;
 }
@@ -1006,23 +1040,24 @@ async fn the_count_of_recorded_refusals_looks_back_24_hours_to_the_edge_and_coun
 }
 
 #[tokio::test]
-async fn a_flood_of_options_drops_the_oldest_and_the_person_signs_in_right_after() {
+async fn a_flood_of_options_takes_nobody_s_options_away_and_asks_nothing_of_the_database() {
     with_database(async |database| {
         let (mut device, mut browser) = claim(database, LOCAL).await;
         let options = browser.options().await;
         let answer = device.answer(&options, &LOCAL.origin());
-        // As many options as the server keeps, each of a browser without a cookie: none is refused.
+        // More options than the server ever kept in its memory (4096, until 2026-12-01), each of a
+        // browser without a cookie: none is refused, and the server keeps none of them.
+        let events = audit::read_after(&database.app, None, 100).await.unwrap().len();
         let mut flood = Browser::new(&browser.app, LOCAL);
-        for _ in 0..ROOM {
+        for _ in 0..5000 {
             flood.cookies.clear();
             assert_eq!(flood.ask_for_options().await.status, StatusCode::OK);
         }
-        // The person's options were the oldest, and gave way.
-        browser.answer_with(&answer).await.assert_error(ApiError::SignInExpired);
-        // New options, and the person is in.
-        assert_signed_in(&sign_in(&mut device, &mut browser).await, LOCAL);
+        // The person's options, the oldest of all, still work: their state is in the person's cookie.
+        assert_signed_in(&browser.answer_with(&answer).await, LOCAL);
         // The flood asked nothing of the database: no row and no event came of it.
         assert_eq!(events_of(database, Action::SignedIn).await.len(), 1);
+        assert_eq!(audit::read_after(&database.app, None, 100).await.unwrap().len(), events + 1);
     })
     .await;
 }
@@ -1168,7 +1203,12 @@ async fn while_single_sign_on_works_the_passkey_alone_never_signs_the_emergency_
         assert_eq!(facts(event), ["passkey", "reason"]);
         assert_eq!(fact(event, "reason"), Some(Value::Word(Name::new("recovery_code_needed"))));
         // Every try is an event; a passkey that fails is refused as any other.
-        assert_eq!(sign_in(&mut device, &mut browser).await.status, ApiError::RecoveryCodeRequired.status());
+        let options = browser.options().await;
+        let again = device.answer(&options, &LOCAL.origin());
+        browser.answer_with(&again).await.assert_error(ApiError::RecoveryCodeRequired);
+        assert_eq!(events_of(database, Action::EmergencySignIn).await.len(), 2);
+        // The same answer sent again is no new try: its options worked once, and no event comes of it.
+        browser.answer_with(&again).await.assert_error(ApiError::SignInExpired);
         assert_eq!(events_of(database, Action::EmergencySignIn).await.len(), 2);
         let options = browser.options().await;
         let mut forged = device.answer(&options, &LOCAL.origin());
@@ -1268,7 +1308,7 @@ async fn neither_the_log_nor_the_audit_log_holds_a_challenge_credential_signatur
         let lines = keep_the_lines_of_this_thread();
         let (mut device, mut browser) = claim(database, LOCAL).await;
         let options = browser.options().await;
-        let options_token = browser.cookie("observatory-sign-in").unwrap().to_owned();
+        let sealed_options = browser.cookie("observatory-sign-in").unwrap().to_owned();
         let answer = device.answer(&options, &LOCAL.origin());
         let mut forged = answer.clone();
         if let Some(last) = forged.response.signature.last_mut() {
@@ -1287,7 +1327,7 @@ async fn neither_the_log_nor_the_audit_log_holds_a_challenge_credential_signatur
         let digest = SessionToken::from_cookie_value(&session_token).unwrap().digest();
         let secrets = [
             URL_SAFE_NO_PAD.encode(&options.challenge),
-            options_token,
+            sealed_options,
             session_token,
             hex(&digest),
             URL_SAFE_NO_PAD.encode(&device.credential),

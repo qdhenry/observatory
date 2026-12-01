@@ -46,7 +46,7 @@ import { ProblemMessage } from "../ui/ProblemMessage";
 import { plain, Sentence } from "../ui/Sentence";
 import { StatusLine } from "../ui/StatusLine";
 import { TextField, type FieldHandle } from "../ui/TextField";
-import { createAccountFlow, type Leaving } from "./accountFlow";
+import { createAccountFlow, type Leaving, type Phase } from "./accountFlow";
 import { Card, Screen } from "./Screen";
 
 export interface AccountScreenProps {
@@ -63,6 +63,11 @@ export interface AccountScreenProps {
   readonly onClaimed: (reason: Extract<Leaving, { to: "sign-in" }>["reason"]) => Promise<string | null>;
   /** The screen goes, with what was typed in it: empty once the account is made. */
   readonly onGone: (draft: Draft) => void;
+  /**
+   * The form entered a phase. While the browser makes the passkey or the server creates the
+   * account, the app must not take the screen away: its going closes the prompt and ends the claim.
+   */
+  readonly onPhase?: (phase: Phase) => void;
 }
 
 /** How each field asks the device's keyboard and autofill for help. */
@@ -124,6 +129,7 @@ export function AccountScreen(props: AccountScreenProps) {
     createAccount: (credential, signal) => createAccount(props.client, credential, { signal }),
     passkeys: props.passkeys ?? pagePasskeys,
     initial: props.initial,
+    onPhase: (phase) => props.onPhase?.(phase),
     tell,
     leave: (leaving) => {
       switch (leaving.to) {

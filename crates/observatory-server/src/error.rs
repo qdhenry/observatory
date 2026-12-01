@@ -40,9 +40,9 @@
 //! | `passkey_not_discoverable` | 422 | Step 2: the browser says that the new passkey cannot be found without a typed name, so sign-in could never use it |
 //! | `passkey_busy` | 503 | Step 2: the server keeps as many passkey options as it may, a claim is under way, or the claim waited 5 seconds for the lock of the setup code. Nothing was made. Try again in a moment |
 //! | `claimed_by_you` | 409 | Step 2: the install was claimed by a claim of this browser's own claim ticket, within the ticket's 30 minutes, whose answer the browser did not get. The account exists, and the person signs in with the passkey they made. No session is given |
-//! | `sign_in_expired` | 410 | Sign-in: no sign-in options wait for this browser, or the answer is for other options than its newest. They were used, they ran out after 10 minutes, newer options of this browser or many others' took their place, or the server restarted. New options are asked for |
+//! | `sign_in_expired` | 410 | Sign-in: the browser's cookie holds no sign-in options that this server signed and that still work, or the answer is for other options than its newest. A passkey that passed used them, they ran out after 10 minutes, newer options of this browser took their place, or the server restarted. New options are asked for |
 //! | `sign_in_refused` | 403 | Sign-in: the passkey did not sign the person in. One code for every failure after the options were found, so that no answer tells whether a passkey, an account or a user handle exists |
-//! | `sign_in_busy` | 503 | Sign-in: the sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held. Nothing was written. Try again in a moment |
+//! | `sign_in_busy` | 503 | Sign-in: the sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held, or 65536 sign-ins passed in the last 10 minutes. Nothing was written. Try again in a moment |
 //! | `recovery_code_required` | 401 | Sign-in: the passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too (step D3). Until step D3 the server takes none, so this account cannot sign in then |
 //! | `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all |
 //!
@@ -155,8 +155,8 @@ mod code {
         /// The install was claimed with this browser's own claim ticket.
         #[error("the install was claimed with this browser's claim ticket")]
         ClaimedByYou,
-        /// No sign-in options wait for this browser, or the answer is for other options.
-        #[error("no sign-in options wait for this browser")]
+        /// The browser holds no sign-in options that work, or the answer is for other options.
+        #[error("the browser holds no sign-in options that work")]
         SignInExpired,
         /// The passkey did not sign the person in.
         #[error("the passkey did not sign the person in")]

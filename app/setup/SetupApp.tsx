@@ -8,6 +8,20 @@
 // A screen stays while the app asks again. It is built anew, and takes the focus, only when the
 // answer leads to another screen, so a retry or a fresh ask leaves the focus where it was.
 //
+// An ask made because the page is shown again is the app's own, not the person's. So it never
+// costs them their place:
+//
+// - When it fails (the server cannot be reached for a moment), a screen of setup that stands stays
+//   as it is, with what is typed in it. The screen's own requests say what is wrong, when the
+//   person goes on. Only the first ask and a retry show the problem screen.
+// - While step 2 has the browser's prompt open, or waits for the server to create the account, it
+//   is not made, and an answer that comes then is dropped. The screen's going would close the
+//   prompt and end the claim's request; step 2's own answer says what comes next.
+//
+// A note belongs to its screen: step 1's says why the person is there again, the sign-in's how
+// they came to it. It stays while that screen stays, also over a problem screen, and goes only
+// when the server's answer opens another screen.
+//
 // Step 1 asks again too, once the server took the setup code or said the install is claimed
 // already (`ask("code")`): that ask goes first, and a fresh ask that runs meanwhile gives way.
 // Step 2 does the same once the account is made, or the server says the install is claimed.
@@ -17,7 +31,8 @@
 // keeps the three fields in the page's memory, never in its storage or address, until step 2
 // opens again, and for 15 minutes at most (`DRAFT_KEPT_MS`): a company's name and a work email
 // should not wait in a browser that someone else may use next. It drops them at once at the
-// sign-in or any later step.
+// sign-in or any later step. It keeps them the same way when step 2 gives way to the problem
+// screen, so that Try again opens step 2 as it was.
 
 import { cleanup, computed, effect, lifecycle, signal, untracked, wakeCount, type JSX } from "nsh";
 import { isEmptyDraft, type Draft } from "../api/account";
@@ -25,6 +40,7 @@ import type { Client, Outcome } from "../api/client";
 import { landingFor, organisationFor, readSetupState, SETUP_STATE_PATH, type Landing, type SetupState } from "../api/setupState";
 import { errorSentences, words } from "../wording";
 import { AccountScreen, type AccountScreenProps } from "./AccountScreen";
+import type { Phase } from "./accountFlow";
 import { SetupCodeScreen } from "./SetupCodeScreen";
 import { SetupShell } from "./SetupShell";
 import { describeProblem, LoadingScreen, NextStepScreen, ProblemScreen, SignInScreen, type SetupProblem } from "./screens";
@@ -73,6 +89,10 @@ export function SetupApp(props: { readonly client: Client }) {
   /** What step 1 says of why the person is there again: set when step 2 gave way to it. */
   const codeNotice = signal<string | null>(null);
   let running: AbortController | null = null;
+  /** Where step 2's form is, while step 2 is shown: it says so itself (`onPhase`). */
+  let accountPhase: Phase = "editing";
+  /** Step 2 has the browser's prompt open, or waits for the server to create the account. */
+  const accountBusy = () => accountPhase === "prompt" || accountPhase === "creating";
 
   /** What was typed at step 2, while step 1 comes first again: in memory only, for `DRAFT_KEPT_MS`. */
   let draft: { readonly fields: Draft; readonly wall: number; readonly mono: number } | null = null;
@@ -83,9 +103,15 @@ export function SetupApp(props: { readonly client: Client }) {
     draft = null;
   };
   const isStep1 = (shown: View) => shown.kind === "landing" && shown.landing.screen === "setup-code";
-  /** Keeps what step 2 held as it went, if step 1 is what comes now. Any other screen drops it. */
+  /** Step 1's note: why the person is there again, and that what they typed at step 2 is kept, if it is. */
+  const noteStep1 = (sentence: string) => codeNotice.set(draft === null ? sentence : `${sentence} ${words.setupCode.draftKept}`);
+  /**
+   * Keeps what step 2 held as it went, if step 1 or the problem screen is what comes now: step 2
+   * may open again after either. Any other screen drops it.
+   */
   const keepDraft = (fields: Draft) => {
-    if (isEmptyDraft(fields) || !isStep1(untracked(view))) return;
+    const now = untracked(view);
+    if (isEmptyDraft(fields) || !(isStep1(now) || now.kind === "problem")) return;
     dropDraft();
     draft = { fields, wall: Date.now(), mono: performance.now() };
     draftTimer = setTimeout(dropDraft, DRAFT_KEPT_MS);
@@ -107,6 +133,8 @@ export function SetupApp(props: { readonly client: Client }) {
    * apart from step 1's, before which the one that runs gives way.
    */
   const ask = async (why: "start" | "retry" | "return" | "code"): Promise<string | null> => {
+    // Step 2 is mid-passkey: its own answer says what comes next.
+    if (why === "return" && accountBusy()) return null;
     if (running !== null) {
       if (why !== "code") return null;
       running.abort();
@@ -124,18 +152,30 @@ export function SetupApp(props: { readonly client: Client }) {
     running = null;
     trying.set(false);
     if (outcome.kind === "cancelled") return null;
+    if (why === "return") {
+      // The person pressed at step 2 while this ask ran: the answer must not take the screen away.
+      if (accountBusy()) return null;
+      // The ask failed, and a screen of setup stands: it stays, with what is typed in it.
+      if (outcome.kind !== "ok" && before.kind === "landing") return keyOf(before);
+    }
     const next = viewOf(outcome);
     if (why === "retry") status.set(sameProblem(before, next) ? words.problems.same : "");
-    // The sign-in's note says how step 1 or 2 led there; any later answer is a landing of its own.
-    if (why !== "code") {
-      signInNotice.set(null);
-      codeNotice.set(null);
+    // A note goes when another screen opens, and stays over a problem screen: the sign-in's is set
+    // before the ask that leads there, and that ask can fail first.
+    if (next.kind === "landing") {
+      if (next.landing.screen !== "sign-in") signInNotice.set(null);
+      if (!isStep1(next)) {
+        codeNotice.set(null);
+      } else if (keyOf(before) === "account") {
+        // Step 2 gave way to step 1 by the server's word, as when the page comes back after the
+        // claim ticket's 30 minutes: step 1 says why. Step 2's cleanup then hands over what was typed.
+        codeNotice.set(errorSentences.claim_ticket_expired);
+      } else if (before.kind === "problem" && draft !== null && untracked(codeNotice) === null) {
+        // The same, with the problem screen between the two: what was typed is kept already.
+        noteStep1(errorSentences.claim_ticket_expired);
+      }
+      if (next.landing.screen === "sign-in" || next.landing.screen === "next-step") dropDraft();
     }
-    // Step 2 gave way to step 1 by the server's word, as when the page comes back after the claim
-    // ticket's 30 minutes: step 1 says why. Step 2's cleanup then hands over what was typed.
-    if (keyOf(before) === "account" && isStep1(next)) codeNotice.set(errorSentences.claim_ticket_expired);
-    if (!isStep1(next)) codeNotice.set(null);
-    if (next.kind === "landing" && (next.landing.screen === "sign-in" || next.landing.screen === "next-step")) dropDraft();
     view.set(next);
     return keyOf(next);
   };
@@ -172,7 +212,13 @@ export function SetupApp(props: { readonly client: Client }) {
         signInNotice.set(reason === "claimed_by_you" ? words.screens.signIn.createdNotSignedIn : words.screens.signIn.claimedFirst);
         return ask("code");
       },
-      onGone: keepDraft,
+      onGone: (fields) => {
+        accountPhase = "editing";
+        keepDraft(fields);
+      },
+      onPhase: (phase) => {
+        accountPhase = phase;
+      },
     },
   };
 
@@ -220,7 +266,7 @@ interface StepActions {
   readonly onClaimedAlready: () => Promise<string | null>;
   readonly signInNotice: () => string | null;
   readonly codeNotice: () => string | null;
-  readonly account: Pick<AccountScreenProps, "onCreated" | "onSentBack" | "onClaimed" | "onGone"> & {
+  readonly account: Pick<AccountScreenProps, "onCreated" | "onSentBack" | "onClaimed" | "onGone" | "onPhase"> & {
     readonly takeDraft: () => Draft | null;
   };
 }
@@ -266,6 +312,7 @@ function screenFor(
               onSentBack={steps.account.onSentBack}
               onClaimed={steps.account.onClaimed}
               onGone={steps.account.onGone}
+              onPhase={steps.account.onPhase}
             />
           );
         case "sign-in":

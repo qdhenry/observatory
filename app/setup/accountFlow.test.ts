@@ -10,7 +10,7 @@ import type { AccountAnswer } from "../api/generated/AccountAnswer";
 import type { AccountOptions } from "../api/generated/AccountOptions";
 import type { PasskeyOutcome } from "../api/passkeys";
 import { errorSentences, words } from "../wording";
-import { createAccountFlow, type Leaving } from "./accountFlow";
+import { createAccountFlow, namesRetry, PROMPT_LIMIT_MS, type Leaving, type Phase } from "./accountFlow";
 
 const ID = "0b9f6c1e-5d0a-4f43-9d0c-2f3f6f0d7c11";
 const FILLED: Draft = { name: "Ada Byron", email: "ada@northwind.example", organisation: "Northwind Freight" };
@@ -26,13 +26,17 @@ function refusal(code: string): Outcome<never> {
   return { kind: "error", code, status: 403, requestId: ID };
 }
 
-/** A flow whose requests, page host and clocks the test drives. */
-function harness(initial: Draft | null = null) {
+/** Waits on the real clock, for a timer of the flow. */
+const realWait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A flow whose requests, page host and clocks the test drives. `promptLimitMs` shortens the wait for the browser's prompt. */
+function harness(initial: Draft | null = null, promptLimitMs?: number) {
   const asked: { draft: Draft; answer: (outcome: Outcome<AccountOptions>) => void; signal: AbortSignal }[] = [];
   const claims: { credential: Record<string, unknown>; answer: (outcome: Outcome<AccountAnswer>) => void }[] = [];
   const made: { options: Record<string, unknown>; answer: (outcome: PasskeyOutcome) => void }[] = [];
   const told: [FieldName | "button", string][] = [];
   const left: Leaving[] = [];
+  const phases: Phase[] = [];
   let cancels = 0;
   const clock = { wall: 1_000_000, mono: 0 };
   const flow = createAccountFlow({
@@ -48,18 +52,20 @@ function harness(initial: Draft | null = null) {
     leave: (leaving) => void left.push(leaving),
     clock: { wall: () => clock.wall, mono: () => clock.mono },
     settleMs: 5,
+    promptLimitMs,
+    onPhase: (phase) => void phases.push(phase),
   });
   /** Types `draft` into the fields and leaves the last one, as the person does. */
   const type = (draft: Draft) => {
     for (const field of ["name", "email", "organisation"] as const) flow.change(field, draft[field]);
     flow.settle();
   };
-  return { flow, asked, claims, made, told, left, clock, type, cancels: () => cancels };
+  return { flow, asked, claims, made, told, left, phases, clock, type, cancels: () => cancels };
 }
 
 /** A flow holding options "c1" for the filled fields. */
-async function holding() {
-  const given = harness();
+async function holding(promptLimitMs?: number) {
+  const given = harness(null, promptLimitMs);
   given.type(FILLED);
   given.asked[0]!.answer(options("c1"));
   await tick();
@@ -193,6 +199,153 @@ describe("the options the app holds", () => {
   test("fields filled in again after step 1 are asked about at once", () => {
     const { asked } = harness(FILLED);
     expect(asked.map((request) => request.draft)).toEqual([FILLED]);
+  });
+
+  test("a refused field typed back to the refused text shows its sentence again, and the press tells that sentence once and sends nothing", async () => {
+    const { flow, asked, told, type } = harness();
+    type(FILLED);
+    asked[0]!.answer(refusal("email_malformed"));
+    await tick();
+    flow.change("email", `${FILLED.email}x`);
+    expect(flow.errors().email).toBe(null);
+    flow.change("email", FILLED.email);
+    // The press comes before the typing has settled: the press itself puts the error back.
+    flow.press();
+    expect(flow.errors().email).toBe(errorSentences.email_malformed);
+    expect(told).toEqual([["email", errorSentences.email_malformed]]);
+    expect(asked).toHaveLength(1);
+    expect(flow.waiting()).toBe(false);
+    expect(flow.status()).toBe("");
+    // And once the typing has settled, the error stands again without a press.
+    flow.change("email", `${FILLED.email}x`);
+    flow.change("email", FILLED.email);
+    flow.settle();
+    expect(flow.errors().email).toBe(errorSentences.email_malformed);
+    expect(asked).toHaveLength(1);
+  });
+
+  test("a press that waited for options, answered already_claimed: the button is busy no longer, also when the screen stays", async () => {
+    const { flow, asked, left, type } = harness();
+    type(FILLED);
+    flow.press();
+    expect(flow.waiting()).toBe(true);
+    asked[0]!.answer(refusal("already_claimed"));
+    await tick();
+    expect(left).toEqual([{ to: "sign-in", reason: "already_claimed" }]);
+    expect(flow.waiting()).toBe(false);
+    // The server still names step 2: the form says what the server said, and no line stands beside it.
+    flow.stuck("already_claimed");
+    expect(flow.waiting()).toBe(false);
+    expect(flow.status()).toBe("");
+    expect(flow.problem()).toMatchObject({ sentence: errorSentences.already_claimed, retry: false });
+  });
+});
+
+describe("the button's words and the sentence shown", () => {
+  test("a problem takes the line beside the button away: a refresh that fails does not leave \"Press Create a passkey\" beside it", async () => {
+    const { flow, made, asked, clock } = await holding();
+    flow.press();
+    // The options ran short while the prompt was open: new ones are asked for once it is closed.
+    clock.mono += 301_000;
+    made[0]!.answer({ kind: "cancelled" });
+    await tick();
+    expect(flow.status()).toBe(words.account.cancelled);
+    expect(asked).toHaveLength(2);
+    asked[1]!.answer({ kind: "unreachable" });
+    await tick();
+    expect(flow.problem()).toMatchObject({ sentence: words.problems.unreachable, retry: true });
+    expect(flow.status()).toBe("");
+  });
+
+  test("busy says to press Try again, so the button reads Try again; every problem's button agrees with its sentence", async () => {
+    const { flow, made, claims } = await holding();
+    flow.press();
+    made[0]!.answer({ kind: "created", credential: { id: "k" } });
+    await tick();
+    claims[0]!.answer(refusal("busy"));
+    await tick();
+    expect(flow.problem()).toMatchObject({ sentence: errorSentences.busy, retry: true });
+    expect(namesRetry(errorSentences.busy)).toBe(true);
+    expect(namesRetry(errorSentences.wrong_host)).toBe(false);
+    expect(namesRetry(words.account.passkey.failed)).toBe(true);
+    expect(namesRetry(words.account.passkey.security)).toBe(false);
+  });
+
+  test("a field's error, which names Create a passkey, takes the place of an earlier problem whose button read Try again", async () => {
+    const { flow, made, claims, asked, told } = await holding();
+    flow.press();
+    made[0]!.answer({ kind: "created", credential: { id: "k" } });
+    await tick();
+    claims[0]!.answer(refusal("passkey_refused"));
+    await tick();
+    expect(flow.problem()?.retry).toBe(true);
+    asked[1]!.answer(options("c2"));
+    await tick();
+    flow.change("email", "ada@northwind.example.org");
+    flow.settle();
+    asked[2]!.answer(refusal("email_malformed"));
+    await tick();
+    expect(flow.errors().email).toBe(errorSentences.email_malformed);
+    expect(flow.problem()).toBe(null);
+    // Shown while the person types, not told: only the claim's problem was.
+    expect(told).toEqual([["button", errorSentences.passkey_refused]]);
+  });
+});
+
+describe("the browser's prompt", () => {
+  test("the wait for it ends a little past the 300 seconds the options give it", () => {
+    expect(PROMPT_LIMIT_MS).toBe(330_000);
+  });
+
+  test("a prompt that never answers: the flow closes it, takes the fields back, and says that no passkey was made; a passkey that comes later is not sent", async () => {
+    // The stand-in's `cancel` gets no answer either: the flow leaves the phase all the same.
+    const { flow, made, claims, phases, cancels } = await holding(20);
+    flow.press();
+    expect(flow.phase()).toBe("prompt");
+    await realWait(60);
+    expect(cancels()).toBe(1);
+    expect(flow.phase()).toBe("editing");
+    expect(flow.status()).toBe(words.account.noAnswer);
+    expect(flow.problem()).toBe(null);
+    expect(phases).toEqual(["prompt", "editing"]);
+    made[0]!.answer({ kind: "created", credential: { id: "late" } });
+    await tick();
+    expect(claims).toEqual([]);
+    expect(flow.phase()).toBe("editing");
+    // The button works again: the next press asks the browser anew.
+    flow.press();
+    expect(made).toHaveLength(2);
+    expect(flow.phase()).toBe("prompt");
+  });
+
+  test("a prompt that answers in time stops the wait: nothing is closed later, and the line stays", async () => {
+    const { flow, made, cancels } = await holding(20);
+    flow.press();
+    made[0]!.answer({ kind: "cancelled" });
+    await tick();
+    await realWait(60);
+    expect(cancels()).toBe(0);
+    expect(flow.status()).toBe(words.account.cancelled);
+  });
+
+  test("the screen goes mid-prompt: the wait stops with it, and the prompt is closed once", async () => {
+    const { flow, cancels } = await holding(20);
+    flow.press();
+    flow.dispose();
+    await realWait(60);
+    expect(cancels()).toBe(1);
+  });
+
+  test("the flow says each phase as it enters it, in the same turn as the press", async () => {
+    const { flow, made, claims, phases } = await holding();
+    flow.press();
+    expect(phases).toEqual(["prompt"]);
+    made[0]!.answer({ kind: "created", credential: { id: "k" } });
+    await tick();
+    expect(phases).toEqual(["prompt", "creating"]);
+    claims[0]!.answer(refusal("passkey_refused"));
+    await tick();
+    expect(phases).toEqual(["prompt", "creating", "editing"]);
   });
 });
 

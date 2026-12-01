@@ -3,41 +3,52 @@
 //! A sign-in has no typed name, and takes two requests:
 //!
 //! 1. `POST /api/v1/sign-in/options` with the body `{}`. [`options`] makes the options for
-//!    `navigator.credentials.get` ([`crate::passkey`], "Signing in"), keeps their state in the
-//!    server's memory ([`Ceremonies`]) under a new token, and the answer gives the browser that
-//!    token in a cookie of its own ([`SignInCookie`]). It reads nothing from the database.
-//! 2. `POST /api/v1/sign-in` with the browser's answer. [`finish`] takes the state of the cookie's
-//!    token out, checks the answer, and signs the person in, in one transaction.
+//!    `navigator.credentials.get` ([`crate::passkey`], "Signing in"), and the answer gives the
+//!    browser their state in a cookie of its own ([`SignInCookie`]), signed by the server
+//!    ([`Sealer`]). It reads nothing from the database, and the server keeps nothing.
+//! 2. `POST /api/v1/sign-in` with the browser's answer. [`finish`] checks the cookie's signature,
+//!    reads the state from it, checks the answer, and signs the person in, in one transaction.
 //!
 //! `POST /api/v1/sign-out` ends the browser's session ([`sign_out`]), and `GET /api/v1/me` says who
 //! is signed in ([`who_is_signed_in`]), which is a use of the session.
 //!
 //! # The state between the two requests
 //!
-//! - **Where.** In the server's memory, in [`passkey::Ceremonies`], as step D1's options are. A
-//!   restart loses every state, and a second server process would not see them
+//! - **Where.** In the browser, in the cookie `__Host-observatory-sign-in` (`observatory-sign-in`
+//!   on http), `HttpOnly`, `SameSite=Strict`, with the attributes of the session's cookie
+//!   (`crate::cookie`) and `Max-Age` the state's life. The server holds no state of a sign-in that
+//!   has not passed. Q decided so on 2026-12-01: anyone may ask for options, so a store of them in
+//!   the server's memory, which must have a bound, could be emptied by a caller who is not signed
+//!   in and asks in a loop, and nobody could sign in while that lasted
+//!   (`wiki/decisions/sign-in-options-in-a-signed-cookie.md`). Was "in the server's memory, at most
+//!   4096 states, the oldest giving way" until that day. Step D1's options stay in the server's
+//!   memory: only a browser with a claim ticket can ask for them.
+//! - **The signature.** The cookie's value is the state as JSON and its HMAC-SHA-256 under 32
+//!   random bytes that the server makes when it first needs them, and never writes anywhere
+//!   ([`Sealer`]). The state holds the challenge and what the answer must fulfil, so a client that
+//!   could change it could choose its challenge, and replay an answer it once saw, or drop the
+//!   check of the person. The server reads nothing of a cookie before its signature has passed,
+//!   and compares the signature in constant time. The state is no secret: the challenge goes to the
+//!   page in the options anyway.
+//! - **A restart** makes new random bytes, so every cookie signed before it is refused, and a
+//!   second server process would not take the first one's
 //!   (`wiki/questions/where-the-passkey-ceremony-state-lives.md`). The browser then gets
 //!   `sign_in_expired`, asks for new options, and the person presses again.
-//! - **The key.** The SHA-256 digest of a token of 32 random bytes, made new for each set of
-//!   options and sent in the cookie `__Host-observatory-sign-in` (`observatory-sign-in` on http),
-//!   `HttpOnly`, `SameSite=Strict`, with the attributes of the session's cookie (`crate::cookie`)
-//!   and `Max-Age` the state's life. A sign-in has no claim ticket, and no other secret that the
-//!   browser holds before it is signed in. So the options belong to the browser that asked for
-//!   them: another browser, without that cookie, reaches only its own options, and an answer that
-//!   leaks without the cookie signs nobody in. A new token for each set, and not one cookie for
-//!   good, so that a token that leaks names nothing for long.
-//! - **One a browser.** New options of the same browser drop the state that its cookie named, so a
-//!   browser holds at most one, and an answer made for its older options is refused (`challenge`).
+//! - **One a browser.** New options replace the cookie, so a browser holds one state, and an answer
+//!   made for its older options is refused (`challenge`).
 //! - **How long.** [`passkey::LIFETIME`], 600 seconds: the browser's 300 for the person and as long
 //!   again, as for step D1. The page holds the options from the moment the sign-in screen shows,
 //!   because the press must call the browser at once, and asks for new ones when fewer than
-//!   [`passkey::TIMEOUT`] are left. The cookie's `Max-Age` is the same.
-//! - **Used once.** [`finish`] takes the state out before it checks anything, so a second answer to
-//!   the same options finds none, also when the first failed.
-//! - **How many.** At most [`ROOM`], about a few hundred bytes each: a megabyte or two at most.
-//!   When the room is full, new options drop the oldest state, never refuse:
-//!   [`passkey::Ceremonies::keep_dropping_the_oldest`] says why. A refusal would let one caller who
-//!   asks [`ROOM`] times in ten minutes keep everybody out.
+//!   [`passkey::TIMEOUT`] are left. The end is inside the signed value, counted on the server's
+//!   own clock that never goes back; the cookie's `Max-Age` is the same.
+//! - **Used once, when the passkey passes.** The one thing the server remembers is the challenge
+//!   of each answer whose passkey passed every check, until its options end ([`Sealer::use_once`]):
+//!   a second answer to the same options is then `sign_in_expired`, so one answer never starts two
+//!   sessions, nor writes two events. Only a person who holds a passkey of the install can add to
+//!   that memory, one entry of 48 bytes for each sign-in, at most [`USED_ROOM`]; when it is full, a
+//!   sign-in answers `sign_in_busy`. An answer that is refused uses nothing up: a caller may try
+//!   the same options again, which gains nothing, as each try is a signature that the stored
+//!   passkey does not take. Was "used once, also when the first answer failed" until 2026-12-01.
 //!
 //! # A sign-in, in order
 //!
@@ -46,21 +57,26 @@
 //! | 1 | `Host` or `Origin` is not the public address | `wrong_host` or `wrong_origin` | — |
 //! | 2 | The body is not `{"credential":{…}}` of an assertion, or is over [`crate::http::SIGN_IN_BODY`] | `bad_request`; the state is not used | — |
 //! | 3 | The server has no database | `not_ready` | — |
-//! | 4 | No cookie of a sign-in's options, or no state for it: none made, used, run out, dropped for newer, or lost at a restart | `sign_in_expired` | — |
+//! | 4 | No cookie of a sign-in's options, or one that this server did not sign, as after a restart; one that ran out; or one whose answer passed already | `sign_in_expired` | — |
 //! | 5 | The client data cannot be read, is no sign-in's, is for another challenge, names a frame, or the answer names no account ([`passkey::RelyingParty::identify`]) | `sign_in_expired` for another challenge, `sign_in_refused` for the rest | A log line |
 //! | 6 | No passkey has the credential id under the account of the user handle: an unknown credential, a deleted passkey, or a user handle that is not its account's | `sign_in_refused` | A log line |
 //! | 7 | The passkey fails a check of section 7.2 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most [`RECORDED_REFUSALS`] for one account in [`RECORDED_REFUSALS_WITHIN`] |
 //! | 8 | The proofs are not all given (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
-//! | 9 | The transaction waited [`LOCK_WAIT`] for a lock | `sign_in_busy`; nothing is written | — |
+//! | 9 | The transaction waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full ([`USED_ROOM`]) | `sign_in_busy`; nothing is written | — |
 //! | 10 | Otherwise | 200 `{"session_expires_in_seconds":604800}`, the session's cookie set and the options' cleared | The event `account.signed_in` |
 //!
 //! Steps 6 to 10 run in one transaction at READ COMMITTED that waits at most [`LOCK_WAIT`] for a
 //! lock: find the passkey by its credential id and its account, and lock its row (`FOR UPDATE`);
-//! check the answer against it; then, for a refusal, count and record its event; for a sign-in,
-//! write the passkey's new counter and flag BS, end the browser's earlier session, start the new
-//! one ([`session::start`]), and record `account.signed_in`; commit. The lock of the passkey's row
+//! check that no answer to these options passed already, and the answer against the passkey; then,
+//! for a refusal, count and record its event; for an answer that passed, remember its challenge
+//! ([`Sealer::use_once`]), and, once every proof is given, write the passkey's new counter and flag
+//! BS, end the browser's earlier session, start the new one ([`session::start`]), and record
+//! `account.signed_in`; commit. The lock of the passkey's row
 //! orders every sign-in with one passkey: the second reads the counter that the first wrote, so the
-//! stored counter never goes back, and no two refusals take the same place in the count. Once the
+//! stored counter never goes back, and no two refusals of one passkey take the same place in the
+//! count. The count is of the account, and an account has one passkey in phase 2. The step that
+//! first gives an account a second passkey must order the count by the account: two refusals at
+//! once, one for each passkey, could else both read 9 and record an 11th. Once the
 //! transaction has begun, the sign-in runs to its end in a task of its own, also when the browser
 //! goes away, as step D1's claim does. The caller sets the session's cookie after the commit.
 //!
@@ -101,11 +117,13 @@
 //! (`wiki/decisions/setup-code-wrong-try-limit.md`). What is limited instead is what a caller who
 //! is not signed in can make the server hold, do and write:
 //!
-//! - **Starts** ([`options`]): no statement; a challenge and a token from the random source; one
-//!   state for 600 seconds; at most [`ROOM`] states in all, the oldest giving way.
-//! - **Answers** ([`finish`]): each needs a state, and uses it up, so each costs at most one check
-//!   of a signature and one transaction of a few statements. An answer without a state is refused
-//!   before anything is read but its body.
+//! - **Starts** ([`options`]): no statement; a challenge from the random source and one HMAC;
+//!   nothing is kept.
+//! - **Answers** ([`finish`]): each needs a cookie that this server signed, which costs one HMAC to
+//!   check; then at most one check of a passkey's signature and one transaction of a few
+//!   statements. An answer without such a cookie is refused before anything is read but its body.
+//!   A flood of requests is the front's or the network's to stop, as for every route; none of them
+//!   can take another person's options away.
 //! - **The audit log**, which no role may ever shorten. A refused passkey of an account that the
 //!   server knows (row 7) is a flagged event, for a person must see that someone holds the account's
 //!   credential id and presents a proof that fails; but at most [`RECORDED_REFUSALS`] of one account
@@ -132,7 +150,11 @@
 //! [`sign_out`] removes the session of the browser's cookie with [`session::end`], whether or not it
 //! had ended, and records `account.signed_out` when it removed one, in one transaction. The answer
 //! is 204 with the session's cookie cleared, also when the browser had no session, or one that was
-//! gone already. A page of another site cannot make the browser sign out: the route takes `POST`
+//! gone already. So a sign-out that a browser sends at the same moment as a sign-in, from another
+//! tab, can clear the cookie of the session that the sign-in just started, when its answer comes
+//! last: that session then lives on the server with no browser that knows it, until it ends after
+//! 12 hours without use. The server cannot tell which answer the browser handles last, and the
+//! person, who asked to sign out, is signed out. A page of another site cannot make the browser sign out: the route takes `POST`
 //! alone, the address check of [`crate::http::router`] refuses an `Origin` that is not the public
 //! address, and the browser does not send the cookie, `SameSite=Strict`, with a request that
 //! another site starts.
@@ -144,18 +166,24 @@
 //! reads the person's name, work email, company and roles. A browser without a live session gets
 //! nothing, and the route answers `not_signed_in`.
 
+use std::collections::HashMap;
 use std::fmt;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use axum::http::{HeaderMap, HeaderValue};
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hmac::{Hmac, KeyInit, Mac};
+use sha2::Sha256;
 use sqlx::postgres::PgPool;
 use sqlx::types::{Json, JsonValue, Uuid};
 use sqlx::{Connection, PgConnection, Postgres, Transaction};
-use zeroize::ZeroizeOnDrop;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::api::Me;
 use crate::audit::{self, Action, Caller, Details, Event, Name, Origin, Target, TargetKind, Value};
-use crate::cookie::{self, Secret};
+use crate::cookie;
 use crate::db::{self, DbError};
 use crate::error::ApiError;
 use crate::passkey::{
@@ -164,9 +192,15 @@ use crate::passkey::{
 use crate::session;
 use crate::setup::{LOCK_WAIT, failed, wait_for_locks_at_most};
 
-/// The most states of sign-in options that wait at once, for all browsers together. A person needs
-/// one; each takes a few hundred bytes.
-pub const ROOM: usize = 4096;
+/// The most answers that passed whose challenges the server remembers at once.
+///
+/// [`Sealer::use_once`] keeps one for each sign-in of the last [`passkey::LIFETIME`], 48 bytes
+/// each, so 3 megabytes at most. Only a person who holds a passkey of the install can add one.
+pub const USED_ROOM: usize = 65_536;
+
+/// The most characters of the cookie of a sign-in's options that the server reads. A value that
+/// [`Sealer::seal`] writes has about 700; a longer one is not this server's.
+pub const LONGEST_SEALED: usize = 2048;
 
 /// How many refused sign-ins of one account the audit log records in any
 /// [`RECORDED_REFUSALS_WITHIN`]. The module documentation says why there is a bound.
@@ -184,55 +218,193 @@ const REASON: Name = Name::new("reason");
 /// The reason of an emergency sign-in that the passkey alone cannot make.
 const RECOVERY_CODE_NEEDED: Name = Name::new("recovery_code_needed");
 
-/// The secret that ties a sign-in's options to the browser that asked for them.
-///
-/// Its `Debug` form hides it, and its 32 bytes are wiped from memory when it is dropped;
-/// `crate::cookie` says what that does not cover. It has no `==`: compare two tokens by their
-/// digests.
-#[derive(Clone)]
-pub struct Token(Secret);
+/// The secret that signs the states of the sign-ins' options: 32 random bytes, wiped from memory
+/// when dropped. It is never written anywhere.
+struct Signing([u8; 32]);
 
-impl Token {
-    /// A new token from the operating system's random source.
+impl Signing {
+    /// New bytes from the operating system's random source.
+    fn make() -> Result<Self, getrandom::Error> {
+        let mut bytes = [0_u8; 32];
+        getrandom::fill(&mut bytes)?;
+        Ok(Self(bytes))
+    }
+
+    /// The HMAC-SHA-256 of `message` under the secret, ready to give its tag or to check one.
+    fn mac(&self, message: &[u8]) -> Option<Hmac<Sha256>> {
+        // HMAC takes a secret of any length, so this is always `Some`.
+        let mut mac = Hmac::<Sha256>::new_from_slice(&self.0).ok()?;
+        mac.update(message);
+        Some(mac)
+    }
+}
+
+impl Drop for Signing {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for Signing {}
+
+/// What a [`Sealer`] shares between its clones.
+struct Sealing {
+    /// The secret, made when the first options are sealed.
+    signing: OnceLock<Signing>,
+    /// The moment this sealer was made: the ends of the options are counted from it, on a clock
+    /// that never goes back.
+    born: Instant,
+    /// The digests of the challenges whose answers passed, each until its options end.
+    used: Mutex<HashMap<[u8; 32], Instant>>,
+    /// The most entries of `used`.
+    room: usize,
+}
+
+/// Signs the state of a sign-in's options for the browser's cookie, and checks it on its return.
+///
+/// It also remembers which options were answered by a passkey that passed. The module
+/// documentation, "The state between the two requests", says why. A clone shares the secret and
+/// the memory. The server makes one, when it starts.
+#[derive(Clone)]
+pub struct Sealer(Arc<Sealing>);
+
+/// The options of a cookie that [`Sealer::open`] took: their state, and when they end.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct Opened {
+    /// The state that checks the answer.
+    pub state: SignIn,
+    /// The moment the options end.
+    pub until: Instant,
+}
+
+/// Why [`Sealer::use_once`] did not take the options.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum NotUsed {
+    /// An answer to the same options passed already.
+    #[error("an answer to these options passed already")]
+    Already,
+    /// The memory of answers that passed holds as many as it may.
+    #[error("the memory of answers that passed is full")]
+    Full,
+}
+
+impl Default for Sealer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sealer {
+    /// A sealer that remembers at most [`USED_ROOM`] answers that passed.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_room(USED_ROOM)
+    }
+
+    /// A sealer that remembers at most `room` answers that passed.
+    #[must_use]
+    pub fn with_room(room: usize) -> Self {
+        Self(Arc::new(Sealing {
+            signing: OnceLock::new(),
+            born: Instant::now(),
+            used: Mutex::new(HashMap::new()),
+            room,
+        }))
+    }
+
+    /// The secret, made at its first use.
+    fn signing(&self) -> Result<&Signing, getrandom::Error> {
+        if let Some(signing) = self.0.signing.get() {
+            return Ok(signing);
+        }
+        let made = Signing::make()?;
+        // When two requests make one at once, the first to arrive is kept, and the other is wiped.
+        Ok(self.0.signing.get_or_init(|| made))
+    }
+
+    /// The cookie's value for `state`, which works for `life` from now: the state and its end as
+    /// JSON, and the HMAC of that under the secret, each as base64 for URLs, with a `.` between.
     ///
     /// # Errors
     ///
-    /// Fails when the system gives no random bytes.
-    pub fn make() -> Result<Self, getrandom::Error> {
-        Secret::make().map(Self)
+    /// [`Fault::Random`] when the system gives no random bytes for the secret, and
+    /// [`Fault::Options`] when the state cannot be written, which its types do not allow.
+    pub fn seal(&self, state: &SignIn, life: Duration) -> Result<String, Fault> {
+        let signing = self.signing().map_err(Fault::Random)?;
+        let until = self.0.born.elapsed().saturating_add(life).as_millis();
+        let written = state.written().ok_or(Fault::Options(NoOptions))?;
+        let sealed = serde_json::json!({ "until": u64::try_from(until).unwrap_or(u64::MAX), "sign_in": written });
+        let message = sealed.to_string().into_bytes();
+        let tag = signing.mac(&message).ok_or(Fault::Options(NoOptions))?.finalize().into_bytes();
+        Ok(format!("{}.{}", URL_SAFE_NO_PAD.encode(&message), URL_SAFE_NO_PAD.encode(tag)))
     }
 
-    /// The token as the cookie holds it: base64 for URLs, without padding.
+    /// The options of the cookie's value `value`: `None` unless this sealer signed it, it has not
+    /// run out, and no answer to it passed already. Nothing of the value is read before its
+    /// signature has passed, but its two parts as base64.
     #[must_use]
-    pub fn cookie_value(&self) -> String {
-        self.0.cookie_value()
+    pub fn open(&self, value: &str) -> Option<Opened> {
+        if value.len() > LONGEST_SEALED {
+            return None;
+        }
+        let (message, tag) = value.split_once('.')?;
+        let message = URL_SAFE_NO_PAD.decode(message).ok()?;
+        let tag = URL_SAFE_NO_PAD.decode(tag).ok()?;
+        // No secret yet means that this server sealed nothing yet.
+        self.0.signing.get()?.mac(&message)?.verify_slice(&tag).ok()?;
+        let sealed: JsonValue = serde_json::from_slice(&message).ok()?;
+        let until = self.0.born.checked_add(Duration::from_millis(sealed.get("until")?.as_u64()?))?;
+        if until <= Instant::now() {
+            return None;
+        }
+        let state = SignIn::read(sealed.get("sign_in")?)?;
+        if self.is_used(&state.challenge_digest()) {
+            return None;
+        }
+        Some(Opened { state, until })
     }
 
-    /// The token of a cookie's value, when the value has the form that [`Token::cookie_value`]
-    /// writes.
+    /// Whether an answer to the options of the challenge with the digest `challenge` passed already.
     #[must_use]
-    pub fn from_cookie_value(value: &str) -> Option<Self> {
-        Secret::from_cookie_value(value).map(Self)
+    pub fn is_used(&self, challenge: &[u8; 32]) -> bool {
+        let used = self.0.used.lock().unwrap_or_else(PoisonError::into_inner);
+        used.get(challenge).is_some_and(|until| *until > Instant::now())
     }
 
-    /// The SHA-256 digest of the token's bytes: the key of its state in [`Ceremonies`].
-    #[must_use]
-    pub fn digest(&self) -> [u8; 32] {
-        self.0.digest()
+    /// Remembers until `until` that an answer to the options of the challenge with the digest
+    /// `challenge` passed, and drops what it remembered of options that have ended.
+    ///
+    /// # Errors
+    ///
+    /// [`NotUsed::Already`] when one passed already, and [`NotUsed::Full`] when the memory holds
+    /// as many as it may; it then remembers nothing new.
+    pub fn use_once(&self, challenge: [u8; 32], until: Instant) -> Result<(), NotUsed> {
+        let now = Instant::now();
+        let mut used = self.0.used.lock().unwrap_or_else(PoisonError::into_inner);
+        used.retain(|_, ends| *ends > now);
+        let taken = if used.contains_key(&challenge) {
+            Err(NotUsed::Already)
+        } else if used.len() >= self.0.room {
+            Err(NotUsed::Full)
+        } else {
+            used.insert(challenge, until);
+            Ok(())
+        };
+        drop(used);
+        taken
     }
 }
 
-/// The bytes are wiped by the secret of `crate::cookie` that holds them, when it is dropped.
-impl ZeroizeOnDrop for Token {}
-
-impl fmt::Debug for Token {
+impl fmt::Debug for Sealer {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("Token(hidden)")
+        formatter.debug_struct("Sealer").field("room", &self.0.room).finish_non_exhaustive()
     }
 }
 
-/// The cookie that carries the token of a sign-in's options. The module documentation gives its
-/// attributes.
+/// The cookie that carries the signed state of a sign-in's options. The module documentation gives
+/// its attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SignInCookie {
     secure: bool,
@@ -257,10 +429,11 @@ impl SignInCookie {
         if self.secure { Self::SECURE_NAME } else { Self::PLAIN_NAME }
     }
 
-    /// The value of the `set-cookie` header that gives the browser `token` for `seconds`.
+    /// The value of the `set-cookie` header that gives the browser `sealed`, as [`Sealer::seal`]
+    /// wrote it, for `seconds`.
     #[must_use]
-    pub fn set(self, token: &Token, seconds: u32) -> HeaderValue {
-        cookie::set(self.name(), &token.0, seconds, self.secure)
+    pub fn set(self, sealed: &str, seconds: u32) -> HeaderValue {
+        cookie::set_value(self.name(), sealed, seconds, self.secure)
     }
 
     /// The value of the `set-cookie` header that makes the browser drop the cookie.
@@ -269,30 +442,22 @@ impl SignInCookie {
         cookie::clear(self.name(), self.secure)
     }
 
-    /// The token of the first cookie of this name in the `cookie` headers of a request that has
-    /// the form of a token, read as [`session::SessionCookie::token_in`] reads its own.
+    /// The value of the first cookie of this name in the `cookie` headers of a request that is not
+    /// longer than [`LONGEST_SEALED`], read as [`session::SessionCookie::token_in`] reads its own.
+    /// [`Sealer::open`] says whether it is this server's.
     #[must_use]
-    pub fn token_in(self, headers: &HeaderMap) -> Option<Token> {
-        cookie::find(headers, self.name()).map(Token)
+    pub fn value_in(self, headers: &HeaderMap) -> Option<String> {
+        cookie::find_value(headers, self.name(), |value| (value.len() <= LONGEST_SEALED).then(|| value.to_owned()))
     }
-}
-
-/// The states of the sign-ins' options, under the digests of their tokens. A clone shares them.
-pub type Ceremonies = passkey::Ceremonies<SignIn>;
-
-/// An empty store of states for the sign-in, with room for [`ROOM`]. The server makes one, when it
-/// starts.
-#[must_use]
-pub fn ceremonies() -> Ceremonies {
-    passkey::Ceremonies::new(ROOM)
 }
 
 /// Why a sign-in was refused. The module documentation says when each comes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 #[non_exhaustive]
 pub enum Refusal {
-    /// No options wait for the browser: no cookie, or no state for its token.
-    #[error("no sign-in options wait for this browser")]
+    /// The browser holds no options that work: no cookie, one that this server did not sign, one
+    /// that ran out, or one whose answer passed already.
+    #[error("the browser holds no sign-in options that work")]
     Expired,
     /// The passkey's answer failed a check.
     #[error("the passkey's answer was refused: {refused}")]
@@ -307,8 +472,8 @@ pub enum Refusal {
     /// `every_proof`.
     #[error("the account needs a recovery code beside its passkey")]
     RecoveryCodeNeeded,
-    /// The sign-in waited [`LOCK_WAIT`] for a lock.
-    #[error("the sign-in waited too long for a lock")]
+    /// The sign-in waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full.
+    #[error("the sign-in waited too long for a lock, or too many sign-ins passed at once")]
     Busy,
 }
 
@@ -335,7 +500,7 @@ pub enum Fault {
     /// The passkey library could not make the options.
     #[error(transparent)]
     Options(#[from] NoOptions),
-    /// The system gave no random bytes for the token.
+    /// The system gave no random bytes for the secret that signs the options.
     #[error("the system gave no random bytes: {0}")]
     Random(getrandom::Error),
     /// The stored passkey is of a form that this program does not write.
@@ -395,8 +560,8 @@ pub struct Offered {
     pub options: Box<RequestOptions>,
     /// How many seconds they work: [`passkey::LIFETIME`].
     pub seconds: u32,
-    /// The token of their state, for the cookie.
-    pub token: Token,
+    /// Their signed state, for the cookie.
+    pub sealed: String,
 }
 
 impl fmt::Debug for Offered {
@@ -405,24 +570,18 @@ impl fmt::Debug for Offered {
     }
 }
 
-/// Makes the options of a sign-in, and keeps their state in `ceremonies` under a new token, in
-/// place of the state of the browser's `earlier` token. It sends no statement.
+/// Makes the options of a sign-in, and signs their state with `sealer` for the browser's cookie.
+/// It sends no statement, and keeps nothing.
 ///
 /// # Errors
 ///
 /// [`Fault::Options`] when the library fails, and [`Fault::Random`] when the system gives no random
 /// bytes.
-pub fn options(party: &RelyingParty, ceremonies: &Ceremonies, earlier: Option<&Token>) -> Result<Offered, Fault> {
+pub fn options(party: &RelyingParty, sealer: &Sealer) -> Result<Offered, Fault> {
     let (options, state) = party.start_sign_in()?;
-    let token = Token::make().map_err(Fault::Random)?;
-    if let Some(earlier) = earlier {
-        drop(ceremonies.take(&earlier.digest()));
-    }
-    let now = Instant::now();
-    let until = now.checked_add(passkey::LIFETIME).unwrap_or(now);
-    ceremonies.keep_dropping_the_oldest(token.digest(), state, until);
+    let signed = sealer.seal(&state, passkey::LIFETIME)?;
     let seconds = u32::try_from(passkey::LIFETIME.as_secs()).unwrap_or(u32::MAX);
-    Ok(Offered { options, seconds, token })
+    Ok(Offered { options, seconds, sealed: signed })
 }
 
 /// A sign-in that is done: the session it started, and whose it is.
@@ -435,38 +594,39 @@ pub struct SignedIn {
     pub person: Uuid,
 }
 
-/// What the browser sends with its answer, in its cookies: the token of its sign-in's options, and
-/// the token of its earlier session, when it has one.
+/// What the browser sends with its answer, in its cookies: the signed state of its sign-in's
+/// options, and the token of its earlier session, when it has one.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct Cookies {
-    /// The token of the options ([`SignInCookie`]).
-    pub options: Token,
+    /// The signed state of the options ([`SignInCookie`]).
+    pub options: String,
     /// The token of the browser's session ([`session::SessionCookie`]), which a sign-in ends.
     pub session: Option<session::Token>,
 }
 
 impl Cookies {
-    /// The cookies with the options' token `options` and the session's token `session`.
+    /// The cookies with the options' signed state `options` and the session's token `session`.
     #[must_use]
-    pub const fn new(options: Token, session: Option<session::Token>) -> Self {
+    pub const fn new(options: String, session: Option<session::Token>) -> Self {
         Self { options, session }
     }
 }
 
-/// What a sign-in needs in its task: the answer and its state, the account and the credential id
-/// that the answer names, the browser's earlier session, and the request's id.
+/// What a sign-in needs in its task: the answer and its state, when its options end, the account
+/// and the credential id that the answer names, the browser's earlier session, and the request's id.
 struct Attempt {
     answer: Box<Assertion>,
     state: SignIn,
+    until: Instant,
     account: Uuid,
     credential_id: Vec<u8>,
     earlier_session: Option<session::Token>,
     request_id: Uuid,
 }
 
-/// Checks the browser's answer `answer` against the options of its cookies' token, and signs the
-/// person in, in the request `request_id`. The session of the cookies, if any, is ended.
+/// Checks the browser's answer `answer` against the options of its cookies, which `sealer` signed,
+/// and signs the person in, in the request `request_id`. The session of the cookies, if any, is ended.
 ///
 /// The module documentation gives the order, and what each refusal leaves behind.
 ///
@@ -478,32 +638,40 @@ struct Attempt {
 pub async fn finish(
     pool: &PgPool,
     party: &RelyingParty,
-    ceremonies: &Ceremonies,
+    sealer: &Sealer,
     cookies: Cookies,
     answer: Box<Assertion>,
     request_id: Uuid,
 ) -> Result<SignedIn, SignInError> {
     let Cookies { options, session: earlier_session } = cookies;
-    let Some(state) = ceremonies.take(&options.digest()) else {
+    let Some(Opened { state, until }) = sealer.open(&options) else {
         return Err(Refusal::Expired.into());
     };
     let (account, credential_id) = match party.identify(&answer, &state) {
         Ok((account, credential_id)) => (account, credential_id.to_vec()),
         Err(refused) => return Err(Refusal::Passkey { refused, recorded: false }.into()),
     };
-    let attempt = Attempt { answer, state, account, credential_id, earlier_session, request_id };
-    let (pool, party) = (pool.clone(), party.clone());
+    let attempt = Attempt { answer, state, until, account, credential_id, earlier_session, request_id };
+    let checks = Checks { party: party.clone(), sealer: sealer.clone() };
+    let pool = pool.clone();
     // From here on the sign-in is the task's. Dropping its handle, as a request that goes away or
     // runs out of time does, leaves the task running to its end.
-    let task = tokio::spawn(async move { sign_in_to_the_end(&pool, &party, attempt).await });
+    let task = tokio::spawn(async move { sign_in_to_the_end(&pool, &checks, attempt).await });
     task.await.map_err(|_| Fault::Task)?
 }
 
+/// What checks a sign-in's answer: the relying party, and the sealer that knows which options were
+/// answered already.
+struct Checks {
+    party: RelyingParty,
+    sealer: Sealer,
+}
+
 /// The work of [`finish`] in its task: a connection of the pool, and the transaction on it.
-async fn sign_in_to_the_end(pool: &PgPool, party: &RelyingParty, attempt: Attempt) -> Result<SignedIn, SignInError> {
+async fn sign_in_to_the_end(pool: &PgPool, checks: &Checks, attempt: Attempt) -> Result<SignedIn, SignInError> {
     let mut connection = db::connection(pool).await?;
     let mut transaction = connection.begin().await.map_err(failed("begin a sign-in's transaction"))?;
-    let ended = Box::pin(sign_in_in(&mut transaction, party, attempt)).await;
+    let ended = Box::pin(sign_in_in(&mut transaction, checks, attempt)).await;
     end_the_sign_in(transaction, ended).await
 }
 
@@ -558,15 +726,16 @@ type FoundRow = (Uuid, JsonValue, Uuid, bool, bool);
 /// nothing.
 async fn sign_in_in(
     transaction: &mut PgConnection,
-    party: &RelyingParty,
+    checks: &Checks,
     attempt: Attempt,
 ) -> Result<Result<SignedIn, Refusal>, SignInError> {
-    let Attempt { answer, state, account, credential_id, earlier_session, request_id } = attempt;
+    let Attempt { answer, state, until, account, credential_id, earlier_session, request_id } = attempt;
     wait_for_locks_at_most(transaction, LOCK_WAIT).await?;
     let Some(found) = find_and_lock(transaction, account, &credential_id).await? else {
         return Ok(Err(Refusal::Passkey { refused: SignInRefused::Unknown, recorded: false }));
     };
-    let checked = Box::pin(check_every_proof(transaction, party, &found, &answer, state, request_id)).await?;
+    let given = Given { answer: &answer, state, until, request_id };
+    let checked = Box::pin(check_every_proof(transaction, checks, &found, given)).await?;
     let (stored, proven) = match checked {
         Ok(checked) => checked,
         Err(refusal) => return Ok(Err(refusal)),
@@ -575,25 +744,48 @@ async fn sign_in_in(
     Box::pin(signing_in).await.map(Ok)
 }
 
-/// Checks the answer `answer` against the passkey `found` and the state `state`, and then every
-/// other proof ([`every_proof`]). A refusal records its event, and gives the refusal; once every
-/// proof has passed, it gives the stored passkey and what the answer proved.
+/// What the browser gave for one sign-in: its answer, the state of its options and their end, in
+/// the request `request_id`.
+struct Given<'a> {
+    answer: &'a Assertion,
+    state: SignIn,
+    until: Instant,
+    request_id: Uuid,
+}
+
+/// Checks the answer of `given` against the passkey `found` and the state of its options, and then
+/// every other proof ([`every_proof`]). A refusal records its event, and gives the refusal; once
+/// every proof has passed, it gives the stored passkey and what the answer proved.
+///
+/// The options work once for a passkey that passes. Under the lock of the passkey's row, an answer
+/// to options that another answer used meanwhile is `sign_in_expired` before the passkey is
+/// checked: checked first, a replay of a passkey that counts would fail the counter, and record a
+/// refusal that nobody made. An answer that passes is remembered before anything else comes of it,
+/// so it can neither start two sessions nor record two emergency sign-ins.
 async fn check_every_proof(
     transaction: &mut PgConnection,
-    party: &RelyingParty,
+    checks: &Checks,
     found: &Found,
-    answer: &Assertion,
-    state: SignIn,
-    request_id: Uuid,
+    given: Given<'_>,
 ) -> Result<Result<(StoredPasskey, Proven), Refusal>, SignInError> {
+    let Given { answer, state, until, request_id } = given;
+    let challenge = state.challenge_digest();
+    if checks.sealer.is_used(&challenge) {
+        return Ok(Err(Refusal::Expired));
+    }
     let stored = StoredPasskey::read(&found.credential).map_err(Fault::from)?;
-    let proven = match party.finish_sign_in(answer, state, &stored) {
+    let proven = match checks.party.finish_sign_in(answer, state, &stored) {
         Ok(proven) => proven,
         Err(refused) => {
             let recorded = record_a_refusal(transaction, found, refused, request_id).await?;
             return Ok(Err(Refusal::Passkey { refused, recorded }));
         }
     };
+    match checks.sealer.use_once(challenge, until) {
+        Ok(()) => {}
+        Err(NotUsed::Already) => return Ok(Err(Refusal::Expired)),
+        Err(NotUsed::Full) => return Ok(Err(Refusal::Busy)),
+    }
     if every_proof(found) == Proofs::RecoveryCodeNeeded {
         record_an_emergency_sign_in(transaction, found, request_id).await?;
         return Ok(Err(Refusal::RecoveryCodeNeeded));
@@ -818,9 +1010,133 @@ pub async fn who_is_signed_in(pool: &PgPool, token: &session::Token) -> Result<O
 mod tests {
     use std::collections::HashSet;
 
-    use super::{Refusal, SignInCookie, Token, reason};
+    use std::time::{Duration, Instant};
+
+    use base64::Engine;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+
+    use super::{LONGEST_SEALED, NotUsed, Refusal, Sealer, SignInCookie, reason};
     use crate::error::ApiError;
-    use crate::passkey::SignInRefused;
+    use crate::passkey::{self, RelyingParty, SignIn, SignInRefused};
+    use crate::settings::PublicAddress;
+
+    /// Compiles only for a type that is wiped from memory when it is dropped.
+    const fn is_wiped_on_drop<T: zeroize::ZeroizeOnDrop>() {}
+
+    /// `value` with the character at `at` changed to another letter of base64.
+    fn changed_at(value: &str, at: usize) -> String {
+        let mut bytes = value.as_bytes().to_vec();
+        let byte = bytes.get_mut(at).expect("the value is that long");
+        *byte = if *byte == b'A' { b'B' } else { b'A' };
+        String::from_utf8(bytes).expect("the value is ASCII")
+    }
+
+    /// The state of new options of a sign-in at `http://localhost`.
+    fn new_state() -> SignIn {
+        let address = PublicAddress::parse("http://localhost").unwrap();
+        RelyingParty::for_address(&address).unwrap().start_sign_in().unwrap().1
+    }
+
+    #[test]
+    fn a_sealed_state_opens_with_its_challenge_and_its_end_and_only_for_the_server_that_signed_it() {
+        is_wiped_on_drop::<super::Signing>();
+        let sealer = Sealer::new();
+        // Before this server sealed anything it has no secret, and takes no value.
+        assert!(sealer.open("e30.AAAA").is_none());
+        let state = new_state();
+        let before = Instant::now();
+        let value = sealer.seal(&state, passkey::LIFETIME).unwrap();
+        assert!(value.len().saturating_mul(2) < LONGEST_SEALED, "{}", value.len());
+        assert!(value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')));
+        let opened = sealer.open(&value).expect("this sealer signed it");
+        assert_eq!(opened.state.challenge_digest(), state.challenge_digest());
+        let life = opened.until.duration_since(before);
+        assert!(
+            life.saturating_add(Duration::from_secs(1)) > passkey::LIFETIME && life <= passkey::LIFETIME,
+            "{life:?}"
+        );
+        // A clone shares the secret; another server, as after a restart, has another.
+        let (twin, sent) = (sealer.clone(), value.clone());
+        let opened_elsewhere = std::thread::spawn(move || twin.open(&sent).is_some()).join().unwrap();
+        assert!(opened_elsewhere);
+        let other = Sealer::new();
+        drop(other.seal(&new_state(), passkey::LIFETIME).unwrap());
+        assert!(other.open(&value).is_none());
+        assert_eq!(format!("{sealer:?}"), "Sealer { room: 65536, .. }");
+    }
+
+    #[test]
+    fn a_value_that_was_changed_cut_made_up_or_is_too_long_does_not_open() {
+        let sealer = Sealer::new();
+        let value = sealer.seal(&new_state(), passkey::LIFETIME).unwrap();
+        let (message, tag) = value.split_once('.').unwrap();
+        // Every character of the state and of the signature counts.
+        let places =
+            [0, 20, message.len().saturating_sub(1), message.len().saturating_add(1), value.len().saturating_sub(2)];
+        for at in places {
+            assert!(sealer.open(&changed_at(&value, at)).is_none(), "{at}");
+        }
+        // A state with a later end under the old signature.
+        let json: serde_json::Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(message).unwrap()).unwrap();
+        let mut later = json;
+        later.as_object_mut().unwrap().insert("until".to_owned(), serde_json::json!(u64::MAX));
+        let forged = format!("{}.{tag}", URL_SAFE_NO_PAD.encode(later.to_string()));
+        assert!(sealer.open(&forged).is_none());
+        // The parts alone, swapped, empty, or signed by a server of the caller's own.
+        let own = Sealer::new().seal(&new_state(), passkey::LIFETIME).unwrap();
+        let own_tag = own.split_once('.').unwrap().1;
+        let cases = [
+            String::new(),
+            ".".to_owned(),
+            message.to_owned(),
+            format!("{message}."),
+            format!(".{tag}"),
+            format!("{tag}.{message}"),
+            format!("{message}.{own_tag}"),
+            format!("{message}.{}", tag.get(1..).unwrap()),
+            format!("{value}{}", "A".repeat(LONGEST_SEALED)),
+        ];
+        for case in cases {
+            assert!(sealer.open(&case).is_none(), "{case}");
+        }
+        assert!(sealer.open(&value).is_some());
+    }
+
+    #[test]
+    fn options_that_ran_out_do_not_open() {
+        let sealer = Sealer::new();
+        let value = sealer.seal(&new_state(), Duration::ZERO).unwrap();
+        assert!(sealer.open(&value).is_none());
+        let short = sealer.seal(&new_state(), Duration::from_millis(30)).unwrap();
+        assert!(sealer.open(&short).is_some());
+        std::thread::sleep(Duration::from_millis(40));
+        assert!(sealer.open(&short).is_none());
+    }
+
+    #[test]
+    fn options_whose_answer_passed_work_no_more_and_the_memory_has_a_bound_that_empties_itself() {
+        let sealer = Sealer::with_room(2);
+        let state = new_state();
+        let value = sealer.seal(&state, passkey::LIFETIME).unwrap();
+        let opened = sealer.open(&value).unwrap();
+        let challenge = state.challenge_digest();
+        assert!(!sealer.is_used(&challenge));
+        assert_eq!(sealer.use_once(challenge, opened.until), Ok(()));
+        assert!(sealer.is_used(&challenge));
+        assert_eq!(sealer.use_once(challenge, opened.until), Err(NotUsed::Already));
+        assert!(sealer.open(&value).is_none());
+        // Other options are not touched by it.
+        let other = sealer.seal(&new_state(), passkey::LIFETIME).unwrap();
+        assert!(sealer.open(&other).is_some());
+        // The memory is full at its bound, and takes more once the options it holds have ended.
+        let now = Instant::now();
+        assert_eq!(sealer.use_once([1; 32], now + Duration::from_millis(30)), Ok(()));
+        assert_eq!(sealer.use_once([2; 32], now + passkey::LIFETIME), Err(NotUsed::Full));
+        assert!(!sealer.is_used(&[2; 32]));
+        std::thread::sleep(Duration::from_millis(40));
+        assert!(!sealer.is_used(&[1; 32]));
+        assert_eq!(sealer.use_once([2; 32], now + passkey::LIFETIME), Ok(()));
+    }
 
     #[test]
     fn every_refusal_s_word_is_a_name_of_the_audit_log() {
@@ -844,19 +1160,26 @@ mod tests {
     }
 
     #[test]
-    fn the_cookie_of_the_options_has_its_attributes_and_hides_its_token() {
-        let token = Token::make().unwrap();
-        let value = token.cookie_value();
-        assert_eq!(value.len(), 43);
-        assert_eq!(Token::from_cookie_value(&value).map(|read| read.digest()), Some(token.digest()));
-        assert_eq!(format!("{token:?}"), "Token(hidden)");
+    fn the_cookie_of_the_options_has_its_attributes_and_takes_a_sealed_value_alone() {
+        let value = Sealer::new().seal(&new_state(), passkey::LIFETIME).unwrap();
         assert_eq!(
-            SignInCookie::new(true).set(&token, 600).to_str().unwrap(),
+            SignInCookie::new(true).set(&value, 600).to_str().unwrap(),
             format!("__Host-observatory-sign-in={value}; Max-Age=600; Path=/; HttpOnly; SameSite=Strict; Secure")
         );
         assert_eq!(
             SignInCookie::new(false).clear().to_str().unwrap(),
             "observatory-sign-in=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"
         );
+        // A value that could end the cookie early, or add an attribute, is never written.
+        assert_eq!(SignInCookie::new(false).set("a; Max-Age=9", 600).to_str().unwrap(), "");
+        // The cookie is read whole from a request, among others, unless it is too long.
+        let mut headers = axum::http::HeaderMap::new();
+        let all = format!("other=1; observatory-sign-in={value}; observatory-session=x");
+        headers.insert(axum::http::header::COOKIE, all.parse().unwrap());
+        assert_eq!(SignInCookie::new(false).value_in(&headers), Some(value));
+        assert_eq!(SignInCookie::new(true).value_in(&headers), None);
+        let long = format!("observatory-sign-in={}", "A".repeat(LONGEST_SEALED + 1));
+        headers.insert(axum::http::header::COOKIE, long.parse().unwrap());
+        assert_eq!(SignInCookie::new(false).value_in(&headers), None);
     }
 }

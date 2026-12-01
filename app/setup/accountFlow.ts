@@ -29,6 +29,17 @@
 //   and the fields are read-only: the options in use stay the server's.
 // - The server takes the options out before it checks a passkey, so after its answer they are
 //   used up, whatever it said: new ones are fetched at once.
+// - A field the server refused keeps its sentence with the refused text. Typed back to that text,
+//   the field shows the sentence again, and a press tells it: the text is not sent a second time.
+//
+// The browser's prompt has an end of its own. The page waits for it without a time limit
+// (app/api/passkeys.ts), so a browser that never answers would leave the button at "Waiting…" for
+// good. The flow waits `PROMPT_LIMIT_MS`, a little past the 300 seconds the options give the
+// prompt, then closes the prompt and takes the fields back, whether or not the page answers that.
+//
+// The button's words agree with the sentence shown. It reads "Try again" only under a problem
+// whose sentence says to press Try again (`namesRetry`), so wording.ts decides both. A field's
+// error names the form's button, so it takes the place of a problem shown before it.
 //
 // What the person is told. The app tells (moves the focus, or announces where the focus already
 // is: `tell`) only in answer to the person's own act: a press, the browser's prompt, the server's
@@ -54,6 +65,13 @@ import { describeProblem } from "./problems";
 /** How long the typing must rest before the app asks for options for what is typed. */
 export const SETTLE_MS = 400;
 
+/**
+ * How long the flow waits for the browser's answer to a passkey: 30 seconds past the 300 that the
+ * options give the browser's prompt (`NEW_OPTIONS_BEFORE_SECONDS`). A browser that keeps its own
+ * limit has answered by then.
+ */
+export const PROMPT_LIMIT_MS = 330_000;
+
 /** Where step 2 can no longer help, and where the app goes instead. */
 export type Leaving =
   | { readonly to: "created" }
@@ -66,6 +84,7 @@ export type Leaving =
 export interface FormProblem {
   readonly sentence: string;
   readonly answer?: { readonly requestId: string | null };
+  /** Whether the sentence says to press Try again: the button then reads so. */
   readonly retry: boolean;
   /** What it came from. A problem of the options' request goes once options come. */
   readonly source: "options" | "passkey" | "account" | "browser";
@@ -88,6 +107,10 @@ export interface FlowDeps {
   readonly clock?: { readonly wall: () => number; readonly mono: () => number };
   /** How long the typing must rest; `SETTLE_MS` unless a test gives another. */
   readonly settleMs?: number;
+  /** How long the browser's prompt may take; `PROMPT_LIMIT_MS` unless a test gives another. */
+  readonly promptLimitMs?: number;
+  /** Told each phase as the flow enters it, in the same turn: the app must not ask where setup stands mid-passkey. */
+  readonly onPhase?: (phase: Phase) => void;
 }
 
 /** Options for the fields `draft`, as they came. */
@@ -105,7 +128,7 @@ type Slot =
   | { readonly kind: "none" }
   | { readonly kind: "asking"; readonly draft: Draft }
   | Held
-  | { readonly kind: "refused"; readonly draft: Draft; readonly field: FieldName }
+  | { readonly kind: "refused"; readonly draft: Draft; readonly field: FieldName; readonly sentence: string }
   | { readonly kind: "failed"; readonly draft: Draft }
   | { readonly kind: "spent" };
 
@@ -128,26 +151,30 @@ const MISSING: Readonly<Record<FieldName, string>> = {
   organisation: words.account.organisationMissing,
 };
 
-/** The error codes after which the same request may succeed: the server or the way to it was the trouble, or the passkey. */
-const RETRY_HELPS = new Set([
-  "not_ready",
-  "internal",
-  "timeout",
-  "passkey_busy",
-  "passkey_expired",
-  "passkey_refused",
-  "passkey_not_discoverable",
-]);
+const PRESS_RETRY = new RegExp(`\\b[Pp]ress ${words.problems.retry}\\b`);
 
-function retryHelps(problem: Problem): boolean {
-  return problem.kind !== "error" || RETRY_HELPS.has(problem.code);
+/**
+ * Whether a sentence says to press Try again. The button reads "Try again" under such a sentence
+ * and under no other, so the two cannot disagree; wording.test.ts holds which sentences say so.
+ */
+export function namesRetry(sentence: string): boolean {
+  return PRESS_RETRY.test(sentence);
+}
+
+/** The problem for an answer of the server, or for none, that is not about a field. */
+function requestProblem(outcome: Problem, source: "options" | "account"): FormProblem {
+  const described = describeProblem(outcome);
+  return { ...described, retry: namesRetry(described.sentence), source };
 }
 
 /** The sentence for what the browser said instead of a passkey, and whether trying again can help. */
 function browserProblem(kind: Exclude<PasskeyFailure, "cancelled" | "aborted">): FormProblem {
-  const retry = kind === "exists" || kind === "unsuitable" || kind === "failed";
-  return { sentence: words.account.passkey[kind], retry, source: "browser" };
+  const sentence = words.account.passkey[kind];
+  return { sentence, retry: namesRetry(sentence), source: "browser" };
 }
+
+/** What the flow gets when the browser's prompt gave no answer within `PROMPT_LIMIT_MS`. */
+const SILENT = { kind: "silent" } as const;
 
 const NO_ERRORS: Readonly<Record<FieldName, string | null>> = { name: null, email: null, organisation: null };
 
@@ -169,11 +196,33 @@ export function createAccountFlow(deps: FlowDeps) {
   let asking: AbortController | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let promptTimer: ReturnType<typeof setTimeout> | null = null;
   let gone = false;
   /** Ends the claim's request when the screen goes. */
   const work = new AbortController();
 
   const setError = (field: FieldName, sentence: string | null) => errors.set({ ...untracked(errors), [field]: sentence });
+
+  const setPhase = (next: Phase) => {
+    phase.set(next);
+    deps.onPhase?.(next);
+  };
+
+  /** Shows a problem. The line beside the button says what to do next, and no longer holds: it goes. */
+  const showProblem = (shown: FormProblem) => {
+    problem.set(shown);
+    status.set("");
+  };
+
+  /**
+   * Shows what the server said of a field. Its sentence names the form's button, so a problem
+   * shown before, whose button may read Try again, gives way: the field comes first now.
+   */
+  const showRefusal = (field: FieldName, sentence: string) => {
+    setError(field, sentence);
+    if (!untracked(unsupported)) problem.set(null);
+    status.set("");
+  };
 
   const remainingMs = (held: Held) =>
     held.seconds * 1000 - Math.max(clock.wall() - held.wall, clock.mono() - held.mono);
@@ -189,6 +238,21 @@ export function createAccountFlow(deps: FlowDeps) {
     if (refreshTimer !== null) clearTimeout(refreshTimer);
     refreshTimer = null;
   };
+
+  const stopPromptTimer = () => {
+    if (promptTimer !== null) clearTimeout(promptTimer);
+    promptTimer = null;
+  };
+
+  /** Resolves once the browser's prompt has taken `PROMPT_LIMIT_MS`, unless the timer is stopped first. */
+  const silence = () =>
+    new Promise<typeof SILENT>((resolve) => {
+      stopPromptTimer();
+      promptTimer = setTimeout(() => {
+        promptTimer = null;
+        resolve(SILENT);
+      }, deps.promptLimitMs ?? PROMPT_LIMIT_MS);
+    });
 
   /** Fetches new options before the held ones come within 300 seconds of their end. */
   const scheduleRefresh = (held: Held) => {
@@ -211,8 +275,13 @@ export function createAccountFlow(deps: FlowDeps) {
     if (lightCheck(draft).length > 0) return;
     if (slot.kind !== "none" && slot.kind !== "spent" && sameDraft(slot.draft, draft)) {
       if (slot.kind === "held" && fresh(slot)) return;
-      // The server judged these fields, or could not be asked: a change or a press asks again.
-      if (slot.kind === "refused" || slot.kind === "failed") return;
+      // The server judged these fields: typed back to the refused text, the field says so again.
+      if (slot.kind === "refused") {
+        if (untracked(errors)[slot.field] === null) showRefusal(slot.field, slot.sentence);
+        return;
+      }
+      // The server could not be asked: a change or a press asks again.
+      if (slot.kind === "failed") return;
     }
     void ask(draft);
   };
@@ -263,17 +332,16 @@ export function createAccountFlow(deps: FlowDeps) {
       return pump();
     }
     waiting.set(false);
-    if (told) status.set("");
     const refusal = fieldErrorOf(outcome);
     if (refusal !== null) {
-      slot = { kind: "refused", draft, field: refusal.field };
-      setError(refusal.field, refusal.sentence);
+      slot = { kind: "refused", draft, field: refusal.field, sentence: refusal.sentence };
+      showRefusal(refusal.field, refusal.sentence);
       if (told) deps.tell(refusal.field, refusal.sentence);
       return;
     }
     slot = { kind: "failed", draft };
-    const shown: FormProblem = { ...describeProblem(outcome), retry: retryHelps(outcome), source: "options" };
-    problem.set(shown);
+    const shown = requestProblem(outcome, "options");
+    showProblem(shown);
     if (told) deps.tell("button", shown.sentence);
   };
 
@@ -295,10 +363,14 @@ export function createAccountFlow(deps: FlowDeps) {
     }
   };
 
-  /** Empties the fields, so that the page lets go of what was typed before the screen goes. */
+  /**
+   * Empties the fields, so that the page lets go of what was typed before the screen goes. A press
+   * that waited for options waits no longer: the button is not left busy if the screen stays.
+   */
   const letGo = () => {
     stopSettling();
     stopRefresh();
+    waiting.set(false);
     fields.set(EMPTY_DRAFT);
   };
 
@@ -353,7 +425,7 @@ export function createAccountFlow(deps: FlowDeps) {
     }
     if (untracked(unsupported)) {
       const shown = untracked(problem) ?? browserProblem("unsupported");
-      problem.set(shown);
+      showProblem(shown);
       return deps.tell("button", shown.sentence);
     }
     const missing = lightCheck(draft);
@@ -364,7 +436,9 @@ export function createAccountFlow(deps: FlowDeps) {
       return deps.tell(missing[0]!, MISSING[missing[0]!]);
     }
     if (slot.kind === "refused" && sameDraft(slot.draft, draft)) {
-      return deps.tell(slot.field, untracked(errors)[slot.field] ?? MISSING[slot.field]);
+      // The error went when the field changed. The text is the refused one again: nothing is sent.
+      showRefusal(slot.field, slot.sentence);
+      return deps.tell(slot.field, slot.sentence);
     }
     // No options for these fields yet, or not fresh: ask now. This press cannot make the passkey
     // once they come, as a press that waits is no longer the person's in the browser's eyes.
@@ -380,14 +454,18 @@ export function createAccountFlow(deps: FlowDeps) {
     slot = { kind: "spent" };
     stopRefresh();
     stopSettling();
-    phase.set("prompt");
+    setPhase("prompt");
     waiting.set(false);
     problem.set(null);
     status.set(words.account.makingPasskey);
-    const made = await making;
+    const made = await Promise.race([making, silence()]);
+    stopPromptTimer();
     if (gone) return;
     if (made.kind !== "created") {
-      phase.set("editing");
+      // The prompt may still be open. The flow does not wait for the page's answer to this: a
+      // passkey that comes later is not sent.
+      if (made.kind === "silent") deps.passkeys.cancel();
+      setPhase("editing");
       // No request was sent: the server still holds these options, unless their time is short.
       if (fresh(held)) {
         slot = held;
@@ -395,23 +473,24 @@ export function createAccountFlow(deps: FlowDeps) {
       } else {
         slot = { kind: "none" };
       }
-      if (made.kind === "cancelled" || made.kind === "aborted") {
+      if (made.kind === "silent") {
+        status.set(words.account.noAnswer);
+      } else if (made.kind === "cancelled" || made.kind === "aborted") {
         status.set(words.account.cancelled);
       } else {
-        status.set("");
         const shown = browserProblem(made.kind);
         if (made.kind === "unsupported") unsupported.set(true);
-        problem.set(shown);
+        showProblem(shown);
         deps.tell("button", shown.sentence);
       }
       return pump();
     }
-    phase.set("creating");
+    setPhase("creating");
     status.set(words.account.creatingAccount);
     const answer = await deps.createAccount(made.credential, work.signal);
     if (gone || answer.kind === "cancelled") return;
     if (answer.kind === "ok") {
-      phase.set("done");
+      setPhase("done");
       status.set("");
       letGo();
       deps.leave({ to: "created" });
@@ -419,16 +498,16 @@ export function createAccountFlow(deps: FlowDeps) {
     }
     // The server took the options out before it checked the passkey: they are used up.
     slot = { kind: "none" };
-    phase.set("editing");
+    setPhase("editing");
     status.set("");
     if (leaveFor(answer)) return;
     const refusal = fieldErrorOf(answer);
     if (refusal !== null) {
-      setError(refusal.field, refusal.sentence);
+      showRefusal(refusal.field, refusal.sentence);
       deps.tell(refusal.field, refusal.sentence);
     } else {
-      const shown: FormProblem = { ...describeProblem(answer), retry: retryHelps(answer), source: "account" };
-      problem.set(shown);
+      const shown = requestProblem(answer, "account");
+      showProblem(shown);
       deps.tell("button", shown.sentence);
     }
     // New options at once, for the next press: after an answer that was lost, they also learn
@@ -440,7 +519,7 @@ export function createAccountFlow(deps: FlowDeps) {
   void deps.passkeys.supported().then((yes) => {
     if (gone || yes) return;
     unsupported.set(true);
-    if (untracked(problem) === null) problem.set(browserProblem("unsupported"));
+    if (untracked(problem) === null) showProblem(browserProblem("unsupported"));
   });
 
   // Fields filled in again after step 1 are asked about at once.
@@ -455,6 +534,7 @@ export function createAccountFlow(deps: FlowDeps) {
     gone = true;
     stopSettling();
     stopRefresh();
+    stopPromptTimer();
     asking?.abort();
     asking = null;
     work.abort();
@@ -470,10 +550,11 @@ export function createAccountFlow(deps: FlowDeps) {
    */
   const stuck = (code: "claimed_by_you" | "already_claimed") => {
     if (gone) return;
-    phase.set("editing");
-    status.set("");
-    const shown: FormProblem = { sentence: errorSentences[code], retry: false, source: "account" };
-    problem.set(shown);
+    setPhase("editing");
+    waiting.set(false);
+    const sentence = errorSentences[code];
+    const shown: FormProblem = { sentence, retry: namesRetry(sentence), source: "account" };
+    showProblem(shown);
     deps.tell("button", shown.sentence);
   };
 

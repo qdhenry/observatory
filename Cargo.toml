@@ -84,7 +84,12 @@ ts-rs              = { version = "12.0.1", default-features = false, features = 
 # program. `attestation` stays off: it serves only the attested registrations, which are not used.
 # `conditional-ui` (step D2) holds the sign-in with no typed name: the discoverable start, the
 # reading of the user handle, and the finish against one stored passkey. It brings no crate.
-webauthn-rs        = { version = "0.6.2", default-features = false, features = ["conditional-ui"] }
+# `danger-allow-state-serialisation` lets the state of a sign-in's options be written as JSON: the
+# sign-in keeps it in the browser's cookie, under a signature of the server's own key, and holds
+# none in memory (`crates/observatory-server/src/sign_in.rs`, Q's decision of 2026-12-01). The
+# danger in its name is a state that a client may change; the signature refuses one. It brings no
+# crate either. The state of a new passkey (step D1) is never written out.
+webauthn-rs        = { version = "0.6.2", default-features = false, features = ["conditional-ui", "danger-allow-state-serialisation"] }
 # The JSON shapes of WebAuthn that `webauthn-rs` uses and does not re-export, such as the
 # requirement of a discoverable credential. It is one of the four crates above, at the same version.
 webauthn-rs-proto  = { version = "0.6.2", default-features = false }

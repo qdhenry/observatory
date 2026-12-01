@@ -10,6 +10,8 @@
 //!
 //! A sign-in takes two requests too, with `navigator.credentials.get`: see "Signing in" below.
 //! Step D2 signs a person in this way ([`crate::sign_in`]).
+//! Its state does not wait in [`Ceremonies`]: the browser carries it in a cookie, under a signature of
+//! the server's own making ([`SignIn`]).
 //!
 //! # The relying party
 //!
@@ -133,6 +135,9 @@ use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use sha2::{Digest, Sha256};
 use sqlx::postgres::PgExecutor;
 use sqlx::types::{JsonValue, Uuid};
 use webauthn_rs::DEFAULT_AUTHENTICATOR_TIMEOUT;
@@ -481,10 +486,51 @@ impl fmt::Debug for NewPasskey {
 /// The state of the options of one sign-in: the library's, and the challenge, which
 /// [`RelyingParty::identify`] compares before anything is looked up.
 ///
-/// It is kept on the server, in [`Ceremonies`], and never sent. Its `Debug` form hides it.
+/// The server keeps none between the two requests: [`crate::sign_in`] writes it as JSON
+/// ([`SignIn::written`]) into the browser's cookie, under a signature of the server's own key, and
+/// reads it back ([`SignIn::read`]) only once that signature has passed. The signature is what
+/// makes this safe: a state that a client could change would let it choose the challenge, or drop
+/// the check of the person. Its `Debug` form hides it.
 pub struct SignIn {
     state: Box<DiscoverableAuthentication>,
     challenge: Vec<u8>,
+}
+
+/// The mark of the form that [`SignIn::written`] writes. [`SignIn::read`] refuses any other.
+const SIGN_IN_FORM: i64 = 1;
+
+impl SignIn {
+    /// The state as JSON: the mark [`SIGN_IN_FORM`], the challenge as base64 for URLs, and the
+    /// library's own form of its state. `None` when the library's form cannot be written, which
+    /// its types do not allow.
+    #[must_use]
+    pub fn written(&self) -> Option<JsonValue> {
+        let state = serde_json::to_value(&*self.state).ok()?;
+        Some(serde_json::json!({
+            "form": SIGN_IN_FORM,
+            "challenge": URL_SAFE_NO_PAD.encode(&self.challenge),
+            "state": state,
+        }))
+    }
+
+    /// The state that [`SignIn::written`] wrote as `written`; `None` for any other JSON. The caller
+    /// has checked that this server wrote it: see the type's documentation.
+    #[must_use]
+    pub fn read(written: &JsonValue) -> Option<Self> {
+        if written.get("form").and_then(JsonValue::as_i64) != Some(SIGN_IN_FORM) {
+            return None;
+        }
+        let challenge = URL_SAFE_NO_PAD.decode(written.get("challenge")?.as_str()?).ok()?;
+        let state: DiscoverableAuthentication = serde_json::from_value(written.get("state")?.clone()).ok()?;
+        Some(Self { state: Box::new(state), challenge })
+    }
+
+    /// The SHA-256 digest of the challenge: the name of these options among the ones whose answer
+    /// passed already ([`crate::sign_in::Sealer`]).
+    #[must_use]
+    pub fn challenge_digest(&self) -> [u8; 32] {
+        Sha256::digest(&self.challenge).into()
+    }
 }
 
 impl fmt::Debug for SignIn {
@@ -788,9 +834,9 @@ const fn refused(error: &WebauthnError) -> Refused {
 /// The key of a state in [`Ceremonies`]: the SHA-256 digest of the token that the browser holds.
 ///
 /// Step D1 gives the claim ticket's ([`crate::setup::ticket::Token::digest`]). So a state belongs
-/// to one ticket, and a browser can reach only the state of its own. The sign-in of step D2 gives
-/// the token of a cookie of its own ([`crate::sign_in::Token::digest`]), made new for each set of
-/// options.
+/// to one ticket, and a browser can reach only the state of its own. The sign-in of step D2 keeps
+/// no state here: anyone may ask for its options, so a store with a bound could be filled or
+/// emptied by a caller who is not signed in ([`crate::sign_in`]).
 pub type Key = [u8; 32];
 
 /// The states of the ceremonies under way, in the server's memory: each waits from the first request
@@ -802,9 +848,8 @@ pub type Key = [u8; 32];
 ///   same options finds nothing, also when the first failed.
 /// - A state is kept until the moment its caller gives, at most: step D1 gives the end of the claim
 ///   ticket. An expired state is never given back, and is dropped at the next [`Ceremonies::keep`].
-/// - At most `room` states that have not expired wait at once, so the memory that they take has a
-///   bound. [`Ceremonies::keep`] then refuses a new state for another key with [`Full`];
-///   [`Ceremonies::keep_dropping_the_oldest`] drops the state whose time ends first instead.
+/// - At most `room` states that have not expired wait at once. A new state for another key is then
+///   refused with [`Full`], so the memory that they take has a bound.
 ///
 /// The states are lost when the server stops, and a second server process would not see them; the
 /// question `wiki/questions/where-the-passkey-ceremony-state-lives.md` weighs both. A clone shares
@@ -851,32 +896,6 @@ impl<S> Ceremonies<S> {
         drop(states);
         drop(replaced);
         if full { Err(Full) } else { Ok(()) }
-    }
-
-    /// Keeps `state` for `key` until `until`, in place of the state that `key` had, and drops every
-    /// state that has expired. When `room` states that have not expired wait already for other
-    /// keys, the one whose time ends first is dropped to make room: no new state is ever refused.
-    ///
-    /// The sign-in of step D2 keeps its states so. Anyone may ask for its options, so a store that
-    /// refused new states when full would let one caller keep everybody from signing in by asking
-    /// `room` times within a state's life. Here a caller who asks faster than the others finish
-    /// drops their states instead, and must keep asking `room` times in the seconds that a person
-    /// takes to press and to use the passkey: a flood, which the front of the server or the network
-    /// has to stop.
-    pub fn keep_dropping_the_oldest(&self, key: Key, state: S, until: Instant) {
-        let now = Instant::now();
-        let mut states = self.states.lock().unwrap_or_else(PoisonError::into_inner);
-        states.retain(|_, waiting| waiting.until > now);
-        let oldest = if !states.contains_key(&key) && states.len() >= self.room {
-            states.iter().min_by_key(|(_, waiting)| waiting.until).map(|(oldest, _)| *oldest)
-        } else {
-            None
-        };
-        let dropped = oldest.and_then(|oldest| states.remove(&oldest));
-        let replaced = states.insert(key, Waiting { state, until });
-        // The states that gave way are dropped after the lock is given back.
-        drop(states);
-        drop((dropped, replaced));
     }
 
     /// Drops every state, as step D1 does once the install is claimed: the states of other tickets
@@ -1262,28 +1281,6 @@ mod tests {
         let other = party_of("https://observatory.example.com");
         let (_, other_state) = other.start_sign_in().unwrap();
         assert_eq!(other.finish_sign_in(&second, other_state, &stored).err(), Some(SignInRefused::RelyingParty));
-    }
-
-    #[test]
-    fn a_store_that_gives_way_drops_the_oldest_state_and_never_refuses() {
-        let store = Ceremonies::new(2);
-        let now = Instant::now();
-        store.keep_dropping_the_oldest([1; 32], 1, now + LATER);
-        store.keep_dropping_the_oldest([2; 32], 2, now + LATER + Duration::from_secs(1));
-        // A key that waits already takes its own place, and drops nobody.
-        store.keep_dropping_the_oldest([2; 32], 22, now + LATER + Duration::from_secs(2));
-        assert_eq!(store.len(), 2);
-        // A third key drops the state whose time ends first.
-        store.keep_dropping_the_oldest([3; 32], 3, now + LATER + Duration::from_secs(3));
-        assert_eq!(store.len(), 2);
-        assert_eq!(store.take(&[1; 32]), None);
-        assert_eq!(store.take(&[2; 32]), Some(22));
-        assert_eq!(store.take(&[3; 32]), Some(3));
-        // An expired state gives way before any that still counts.
-        store.keep_dropping_the_oldest([4; 32], 4, now);
-        store.keep_dropping_the_oldest([5; 32], 5, now + LATER);
-        store.keep_dropping_the_oldest([6; 32], 6, now + LATER);
-        assert_eq!((store.take(&[5; 32]), store.take(&[6; 32])), (Some(5), Some(6)));
     }
 
     #[test]

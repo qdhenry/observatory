@@ -231,8 +231,8 @@ struct Database {
     passkeys: RelyingParty,
     /// The states of the passkey options of step 2, until the browser's answer.
     accounts: account::Ceremonies,
-    /// The states of the sign-ins' options, until the browser's answer.
-    sign_ins: crate::sign_in::Ceremonies,
+    /// What signs the states of the sign-ins' options, and knows which were answered already.
+    sign_ins: crate::sign_in::Sealer,
 }
 
 impl AppState {
@@ -252,7 +252,7 @@ impl AppState {
             checks: Checks::new(),
             passkeys,
             accounts: account::ceremonies(),
-            sign_ins: crate::sign_in::ceremonies(),
+            sign_ins: crate::sign_in::Sealer::new(),
         };
         Ok(Self { readiness, database: Some(database), web_app: None })
     }

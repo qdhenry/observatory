@@ -12,7 +12,7 @@
 //! | `GET /api/v1/setup` | None; the cookies of the claim ticket and of the session, when the browser has them | 200 [`SetupState`] |
 //! | `POST /api/v1/setup/account/options` | [`AccountOptionsRequest`], at most [`crate::http::ACCOUNT_OPTIONS_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountOptions`] |
 //! | `POST /api/v1/setup/account` | [`AccountRequest`], at most [`crate::http::ACCOUNT_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountAnswer`], the cookie of the new session, and the claim ticket's cookie cleared |
-//! | `POST /api/v1/sign-in/options` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes | 200 [`SignInOptions`] and the cookie of the sign-in's options |
+//! | `POST /api/v1/sign-in/options` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes | 200 [`SignInOptions`] and the cookie of the sign-in's options, which holds their state under the server's signature |
 //! | `POST /api/v1/sign-in` | [`SignInRequest`], at most [`crate::http::SIGN_IN_BODY`] bytes, and the cookie of the sign-in's options | 200 [`SignInAnswer`], the cookie of the new session, and the cookie of the options cleared |
 //! | `GET /api/v1/me` | None; the cookie of the session | 200 [`Me`] |
 //! | `POST /api/v1/sign-out` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes; the cookie of the session, when the browser has it | 204, and the session's cookie cleared |
@@ -318,8 +318,9 @@ impl NoFields {
 /// `options` is the `publicKey` member of `navigator.credentials.get`, in the JSON form of Web
 /// Authentication Level 3, so `PublicKeyCredential.parseRequestOptionsFromJSON(options)` reads it;
 /// no member is `null`. The page passes no `mediation`: [`crate::passkey`] says why. The answer
-/// also sets the cookie that ties the options to this browser ([`crate::sign_in`]). They work once,
-/// until `expires_in_seconds` are over; new options replace them.
+/// also sets the cookie that carries the options' state, signed by the server ([`crate::sign_in`]):
+/// the answer to them must come with it. They work until `expires_in_seconds` are over, and once
+/// for a passkey that passes; new options replace the cookie.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]

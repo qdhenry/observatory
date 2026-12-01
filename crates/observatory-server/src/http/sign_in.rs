@@ -14,21 +14,19 @@ use crate::error::ApiError;
 use crate::session::SessionCookie;
 use crate::sign_in::{self, Cookies, Refusal, SignInCookie, SignInError};
 
-/// `POST /api/v1/sign-in/options`: the options of a sign-in, and the cookie that ties them to this
-/// browser. The options of the browser's earlier cookie, if any, are dropped.
+/// `POST /api/v1/sign-in/options`: the options of a sign-in, and the cookie that carries their
+/// signed state. It takes the place of the browser's earlier cookie, if any.
 pub(super) async fn options(
     State(state): State<AppState>,
-    headers: HeaderMap,
     JsonBody(NoFields {}): JsonBody<NoFields>,
 ) -> Result<impl IntoResponse, ApiError> {
     let database = state.database()?;
     let cookie = sign_in_cookie(database);
-    let earlier = cookie.token_in(&headers);
-    let offered = sign_in::options(&database.passkeys, &database.sign_ins, earlier.as_ref()).map_err(|fault| {
+    let offered = sign_in::options(&database.passkeys, &database.sign_ins).map_err(|fault| {
         log_fault("make the options of a sign-in", &fault);
         fault.api_error()
     })?;
-    let set = cookie.set(&offered.token, offered.seconds);
+    let set = cookie.set(&offered.sealed, offered.seconds);
     Ok(([(SET_COOKIE, set), (CACHE_CONTROL, NO_STORE)], Json(SignInOptions::new(offered.options, offered.seconds))))
 }
 
@@ -43,9 +41,9 @@ pub(super) async fn sign_in(
 ) -> Result<impl IntoResponse, ApiError> {
     let database = state.database()?;
     let cookie = sign_in_cookie(database);
-    let token = cookie.token_in(&headers).ok_or(ApiError::SignInExpired)?;
+    let sealed = cookie.value_in(&headers).ok_or(ApiError::SignInExpired)?;
     let sessions = session_cookie(database);
-    let cookies = Cookies::new(token, sessions.token_in(&headers));
+    let cookies = Cookies::new(sealed, sessions.token_in(&headers));
     let answer = Box::new(request.credential);
     let finishing =
         sign_in::finish(&database.pool, &database.passkeys, &database.sign_ins, cookies, answer, request_id);

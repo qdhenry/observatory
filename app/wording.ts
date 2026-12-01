@@ -66,7 +66,10 @@ export const errorSentences = {
   // Until step D4 the server cannot reset the first org admin's passkey, so the sentence names no command.
   already_claimed:
     "The first org admin's account exists already, so a setup code is no longer needed. Sign in if that account is yours. If it is not, or its passkey is lost, ask the person who set up this install.",
-  busy: "The server is busy checking other setup codes, and did not check yours. Wait a moment, then press Try again.",
+  // `busy` comes at step 1, while other setup codes are checked, and can come at any later step
+  // that waits for the same lock: the sentence fits each. Was "The server is busy checking other
+  // setup codes, and did not check yours. …" until step F3, where it named the wrong thing.
+  busy: "The server is busy with other requests, and did not finish yours. Wait a moment, then press Try again.",
   wrong_host:
     "This page was opened at another address than the server's. Open the address the server was set up with, then go on there.",
   wrong_origin:
@@ -76,6 +79,8 @@ export const errorSentences = {
   // passkey and creates the account. The three codes of the fields are each about one field, and
   // name that button. The four codes of the passkey are not about a field: the form shows each as
   // a problem, whose button reads Try again, as step 1's does, and trying again can help each.
+  // Step 2's button reads Try again under every sentence that says to press Try again, and under
+  // no other (`namesRetry` in setup/accountFlow.ts): `busy` there too, which any route can answer.
   // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
   // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
   // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
@@ -113,7 +118,7 @@ export const errorSentences = {
   // a recovery code, and changes its sentence. `not_signed_in` answers a page that acts for a person
   // without a session: it leads to the sign-in.
   sign_in_expired:
-    "The server no longer holds this page's sign-in request. It was used, it ran out after 10 minutes, another tab replaced it, or the server restarted. Press Try again.",
+    "The server no longer takes this page's sign-in request. It was used, it ran out after 10 minutes, another tab replaced it, or the server restarted. Press Try again.",
   sign_in_refused:
     "The server could not sign you in with that passkey. Press Try again, and choose the passkey you made for this install. If it happens again, ask the person who set up this install.",
   sign_in_busy: "The server is busy with other sign-ins, and did not sign you in. Wait a moment, then press Try again.",
@@ -266,6 +271,12 @@ export const words = {
     /** The browser's prompt was closed or ran out of time (`NotAllowedError`). Not a problem: the person chose so. */
     cancelled:
       "No passkey was made: the prompt was closed or ran out of time. Nothing is lost. Press Create a passkey when you are ready.",
+    /**
+     * The browser gave no answer at all, 30 seconds past the 300 that the prompt may take
+     * (`PROMPT_LIMIT_MS` in setup/accountFlow.ts): the app closed the prompt, and takes the fields back.
+     */
+    noAnswer:
+      "No passkey was made: your browser gave no answer for more than 5 minutes. Nothing is lost. Press Create a passkey to start again.",
     /** A field the app can tell is not filled in, after the press. Each names the button. */
     nameMissing: "Type your name, then press Create a passkey.",
     emailMissing: "Type your work email, such as name@example.com, then press Create a passkey.",

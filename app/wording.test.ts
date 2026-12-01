@@ -47,6 +47,7 @@ const FAILURES: [string, string][] = [
   ["step 2 without a work email", words.account.emailMissing],
   ["step 2 without the company's name", words.account.organisationMissing],
   ["a prompt closed or run out of time", words.account.cancelled],
+  ["a prompt the browser never answered", words.account.noAnswer],
   ["a browser that cannot make passkeys here", words.account.passkey.unsupported],
   ["a device that holds the passkey already", words.account.passkey.exists],
   ["a passkey refused at this address", words.account.passkey.security],
@@ -224,6 +225,10 @@ describe("the other words", () => {
     }
     // A closed prompt is no problem: the button keeps its words, and the sentence names them.
     expect(words.account.cancelled).toContain(`Press ${words.account.send}`);
+    // The same for a prompt the browser never answered: the app closed it, and the form is as it was.
+    expect(words.account.noAnswer).toContain(`Press ${words.account.send}`);
+    expect(words.account.noAnswer).toContain("No passkey was made");
+    expect(words.account.noAnswer).not.toContain(words.problems.retry);
     // The account exists, but the app's sign-in is step F4: the note says to keep the passkey, and promises no sign-in.
     for (const sentence of [words.screens.signIn.createdNotSignedIn, words.account.passkeyNote]) {
       expect([sentence, /\bsigns? (you )?in\b/i.test(sentence)]).toEqual([sentence, false]);
