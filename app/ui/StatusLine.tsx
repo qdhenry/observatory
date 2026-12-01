@@ -5,9 +5,12 @@
 // a moment later. Each later change is read too. An empty line takes no room.
 //
 // `boxed` shows the words as a note in a box: what a screen says about how the person came to it,
-// as the sign-in does after a setup code was sent to an install that is claimed already.
+// as the sign-in does after a setup code was sent to an install that is claimed already, and step
+// 1 does after step 2 sent the person back. A note's command, between backticks in wording.ts, is
+// shown in the monospaced font (ui/Sentence.tsx).
 
 import { effect, signal, Text, View } from "nsh";
+import { Sentence } from "./Sentence";
 
 export function StatusLine(props: { readonly text: string; readonly testID?: string; readonly boxed?: boolean }) {
   const shown = signal("");
@@ -21,9 +24,7 @@ export function StatusLine(props: { readonly text: string; readonly testID?: str
         {(text) =>
           props.boxed ? (
             <View class="rounded-(--radius-note) border border-primary bg-accent px-4 py-3">
-              <Text web={{ element: "p" }} class="text-[15px] leading-normal text-foreground">
-                {text()}
-              </Text>
+              <Sentence text={text()} class="text-[15px] leading-normal text-foreground" />
             </View>
           ) : (
             <Text class="text-[15px] leading-normal text-subtle">{text()}</Text>

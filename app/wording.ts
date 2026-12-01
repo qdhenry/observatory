@@ -89,8 +89,12 @@ export const errorSentences = {
     "Your work email cannot be used: it needs the form name@example.com, with no spaces. Check what you typed or pasted, then press Create a passkey.",
   organisation_name_malformed:
     "The company's name cannot be used: it needs 1 to 200 characters, on one line. Pasted text can hide characters that a name may not have. Type the company's name by hand, then press Create a passkey.",
+  // Step 2 asks for a new passkey request as soon as the server says this, and uses a request only
+  // while more than 5 of its 10 minutes are left, so the server lost it: it restarted, or newer
+  // requests replaced it. Was "… It was used up, it ran out after 10 minutes, or the server
+  // restarted. Press Try again, and this page asks for a new one." until step F3.
   passkey_expired:
-    "The server no longer holds this page's passkey request. It was used up, it ran out after 10 minutes, or the server restarted. Press Try again, and this page asks for a new one.",
+    "The server no longer holds this page's passkey request, as after a restart. This page has asked for a new one. Press Try again.",
   passkey_refused:
     "The passkey that this browser made did not pass the server's checks. Press Try again. If it happens again, choose another device for the passkey, such as your phone, or use another browser.",
   passkey_not_discoverable:
@@ -147,6 +151,17 @@ export const words = {
       /** Said when a setup code was sent to an install that is claimed already: the app came here instead. */
       claimedAlready:
         "The setup code is no longer needed: the first org admin's account exists already. Sign in if that account is yours. If it is not, or its passkey is lost, ask the person who set up this install.",
+      /** Said when step 2 heard `already_claimed`: another page made the first account before this one. */
+      claimedFirst:
+        "The first org admin's account was created from another page before this one, so yours was not made. Sign in if that account is yours. If it is not, ask the person who set up this install.",
+      /**
+       * Said when step 2 made the account, but this browser is not signed in: the server answered
+       * `claimed_by_you` (the answer to the claim was lost), or the browser did not keep the
+       * session. Until steps D2 and F4 build the sign-in, the screen below it says that it is not
+       * built, so this promises no sign-in.
+       */
+      createdNotSignedIn:
+        "Your account was created, but this browser is not signed in. Keep the passkey you just made: it is the account's only way in.",
     },
     vault: {
       title: "Next: where Observatory keeps keys and passwords",
@@ -192,6 +207,11 @@ export const words = {
      */
     notKept:
       "The server accepted the code, but this browser did not keep the proof of it. Check that this browser allows cookies for this address, then type the code again and press Continue.",
+    /**
+     * Added to the note of step 1 when step 2 sent the person back with fields typed: the app
+     * keeps them in the page's memory for this long, and fills them in again at step 2.
+     */
+    draftKept: "What you typed at step 2 stays on this page for 15 minutes.",
   },
 
   /**
@@ -199,12 +219,57 @@ export const words = {
    * name, and one button. The sentences for the server's answers are in `errorSentences`.
    */
   account: {
+    /** Above the fields: NSH has no "required" state, so the form says it in words. */
+    allNeeded: "All three fields are needed.",
+    nameLabel: "Your name",
+    emailLabel: "Work email",
+    /** Under the email's label: the browser shows the passkey under this address. */
+    emailHint: "Your passkey is saved under this address.",
+    organisationLabel: "Company name",
     /**
      * The button, as step 2 of the prototype names it (docs/prototype/Setup.dc.html): it makes the
-     * passkey and creates the account. After a problem that is not about a field it reads
+     * passkey and creates the account. After a problem that trying again can help it reads
      * `words.problems.retry`.
      */
     send: "Create a passkey",
+    /** Beside the button, as the prototype has it, without its promise of a sign-in, which step D2 builds. */
+    passkeyNote: "No password: your device keeps the passkey, and your fingerprint, face or PIN unlocks it.",
+    /** The prototype's boxed note at the end of the form. */
+    emergencyNote:
+      "Once single sign-on works, use this account only when sign-in breaks. It then needs this passkey and a code from the recovery kit. Each use is flagged in the audit log.",
+    /** The button while the browser makes the passkey, and while the server creates the account. */
+    waiting: "Waiting…",
+    creating: "Creating…",
+    /** The line beside the button, which a screen reader reads by itself. */
+    preparing: "Getting the passkey ready…",
+    ready: "The passkey can be made now. Press Create a passkey.",
+    makingPasskey: "Waiting for your browser to make the passkey…",
+    creatingAccount: "Creating your account…",
+    /** The browser's prompt was closed or ran out of time (`NotAllowedError`). Not a problem: the person chose so. */
+    cancelled:
+      "No passkey was made: the prompt was closed or ran out of time. Nothing is lost. Press Create a passkey when you are ready.",
+    /** A field the app can tell is not filled in, after the press. Each names the button. */
+    nameMissing: "Type your name, then press Create a passkey.",
+    emailMissing: "Type your work email, such as name@example.com, then press Create a passkey.",
+    organisationMissing: "Type the company's name, then press Create a passkey.",
+    /** What the browser said instead of a passkey (app/web/host.js). */
+    passkey: {
+      unsupported:
+        "This browser cannot make passkeys here. Open the server's address in a recent Chrome or Safari, on this device or another.",
+      exists:
+        "The device you chose says it holds this passkey already. Press Try again, and choose another device, such as your phone.",
+      security:
+        "This browser refused to make a passkey at this address. Open the address the server was set up with, and create the passkey there.",
+      unsuitable:
+        "The device you chose cannot keep this kind of passkey. Press Try again, and choose another device, such as your phone.",
+      failed: "This browser could not make the passkey. Press Try again. If it happens again, use another browser or device.",
+    },
+    /**
+     * Step 1's note when the options came with 300 seconds or fewer: the claim ticket, or its setup
+     * code, ends too soon for the browser's prompt (`NEW_OPTIONS_BEFORE_SECONDS`).
+     */
+    ending:
+      "The proof that the setup code was accepted ends in less than 5 minutes: too soon to make a passkey. Type the setup code again. If this comes back, run `observatory setup-code` on the server for a new code.",
   },
 
   /** What a screen shows when its request to the server did not succeed. */

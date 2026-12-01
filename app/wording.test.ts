@@ -19,8 +19,11 @@ const JARGON = /\b(api|http|endpoint|status code|error code|json|exception|null|
 /** Other words for a thing that has its one word (see the top of wording.ts). */
 const OTHER_WORDS = /\b(Observatory server|the backend|the system|reply|retry|identifier|reference)\b/i;
 
-/** The first words of a sentence that tells the person what to do. */
-const ACTION = /^(Press|Reload|Wait|Check|Open|Ask|Note|Search|Sign in|Run|Type)\b/;
+/**
+ * The first words of a sentence that tells the person what to do. "Keep" since step F3: the one
+ * thing to do once an account exists that this browser is not signed in to is to keep its passkey.
+ */
+const ACTION = /^(Press|Reload|Wait|Check|Open|Ask|Note|Search|Sign in|Run|Type|Keep)\b/;
 
 function sentences(text: string): string[] {
   return text.split(/(?<=\.)\s+/);
@@ -40,6 +43,18 @@ const FAILURES: [string, string][] = [
   ["a wrong setup code sent again unchanged", words.setupCode.unchanged],
   ["a claim ticket the browser did not keep", words.setupCode.notKept],
   ["a setup code sent to an install claimed already", words.screens.signIn.claimedAlready],
+  ["step 2 without a name", words.account.nameMissing],
+  ["step 2 without a work email", words.account.emailMissing],
+  ["step 2 without the company's name", words.account.organisationMissing],
+  ["a prompt closed or run out of time", words.account.cancelled],
+  ["a browser that cannot make passkeys here", words.account.passkey.unsupported],
+  ["a device that holds the passkey already", words.account.passkey.exists],
+  ["a passkey refused at this address", words.account.passkey.security],
+  ["a device that cannot keep the passkey", words.account.passkey.unsuitable],
+  ["a passkey the browser could not make", words.account.passkey.failed],
+  ["options that end too soon", words.account.ending],
+  ["step 2 found the install claimed by another page", words.screens.signIn.claimedFirst],
+  ["an account made that this browser is not signed in to", words.screens.signIn.createdNotSignedIn],
 ];
 
 describe("error codes", () => {
@@ -102,6 +117,12 @@ describe("the other words", () => {
       words.problems.searchLog,
       words.problems.same,
       words.setupCode.hint,
+      words.setupCode.draftKept,
+      words.account.allNeeded,
+      words.account.emailHint,
+      words.account.passkeyNote,
+      words.account.emergencyNote,
+      words.account.ready,
       ...Object.values(words.screens).flatMap((entry) => (typeof entry === "string" ? [entry] : [entry.line])),
     ];
     for (const text of lines) {
@@ -112,10 +133,27 @@ describe("the other words", () => {
   });
 
   test("the words of the setup code's form are short and plain, and what it says while it waits ends in an ellipsis", () => {
-    for (const label of [words.setupCode.label, words.setupCode.send, words.account.send, words.problems.retry]) {
+    for (const label of [
+      words.setupCode.label,
+      words.setupCode.send,
+      words.account.send,
+      words.account.nameLabel,
+      words.account.emailLabel,
+      words.account.organisationLabel,
+      words.problems.retry,
+    ]) {
       expect([label, /^[A-Z][a-z]+( [a-z]+){0,2}$/.test(label)]).toEqual([label, true]);
     }
-    for (const waiting of [words.setupCode.sending, words.setupCode.checking, words.loading]) {
+    for (const waiting of [
+      words.setupCode.sending,
+      words.setupCode.checking,
+      words.loading,
+      words.account.waiting,
+      words.account.creating,
+      words.account.preparing,
+      words.account.makingPasskey,
+      words.account.creatingAccount,
+    ]) {
       expect([waiting, /^[A-Z][^.]*…$/.test(waiting)]).toEqual([waiting, true]);
     }
     // The sentences about the code name the form's button, Continue; a problem's names Try again.
@@ -152,8 +190,39 @@ describe("the other words", () => {
     expect(errorSentences.claimed_by_you).toContain("Reload the page");
   });
 
+  test("step 2's own words: a missing field names the button, a problem of the browser Try again where it can help, and nothing promises a sign-in", () => {
+    for (const sentence of [words.account.nameMissing, words.account.emailMissing, words.account.organisationMissing]) {
+      expect(sentence).toContain(`then press ${words.account.send}.`);
+    }
+    const pressRetry = new RegExp(`\\bPress ${words.problems.retry}\\b`);
+    for (const sentence of [words.account.passkey.exists, words.account.passkey.unsuitable, words.account.passkey.failed]) {
+      expect([sentence, pressRetry.test(sentence)]).toEqual([sentence, true]);
+    }
+    // Trying again cannot help a browser without passkeys, a wrong address, or a ticket that ends.
+    for (const sentence of [words.account.passkey.unsupported, words.account.passkey.security, words.account.ending]) {
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // A closed prompt is no problem: the button keeps its words, and the sentence names them.
+    expect(words.account.cancelled).toContain(`Press ${words.account.send}`);
+    // The account exists, but sign-in is step D2: the note says to keep the passkey, and promises no sign-in.
+    for (const sentence of [words.screens.signIn.createdNotSignedIn, words.account.passkeyNote]) {
+      expect([sentence, /\bsigns? (you )?in\b/i.test(sentence)]).toEqual([sentence, false]);
+    }
+    expect(words.screens.signIn.createdNotSignedIn).toContain("Keep the passkey you just made");
+    // What step 1 says once step 2 sent the person back: the time matches the app's (SetupApp.tsx).
+    expect(words.setupCode.draftKept).toContain("15 minutes");
+    expect(words.account.ending).toContain("less than 5 minutes");
+  });
+
   test("a command to type stands between backticks, which come in pairs, and nowhere else", () => {
-    const all = [...Object.values(errorSentences), ...FAILURES.map(([, text]) => text), words.screens.setupCode.line, words.setupCode.hint];
+    const all = [
+      ...Object.values(errorSentences),
+      ...FAILURES.map(([, text]) => text),
+      words.screens.setupCode.line,
+      words.setupCode.hint,
+      words.account.emergencyNote,
+      words.account.passkeyNote,
+    ];
     for (const text of all) expect([text, (text.match(/`/g) ?? []).length % 2]).toEqual([text, 0]);
     for (const text of all.filter((sentence) => sentence.includes("`"))) {
       for (const command of text.match(/`[^`]*`/g) ?? []) expect(command).toMatch(/^`observatory [a-z-]+`$/);

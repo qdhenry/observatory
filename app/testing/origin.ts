@@ -17,3 +17,9 @@ export const STATUS_URL = `${TEST_ORIGIN}/api/v1/status`;
 
 /** The address that tries a setup code. */
 export const CLAIM_URL = `${TEST_ORIGIN}/api/v1/setup/claim`;
+
+/** The address that answers the options of a passkey for step 2's fields. */
+export const ACCOUNT_OPTIONS_URL = `${TEST_ORIGIN}/api/v1/setup/account/options`;
+
+/** The address that takes the new passkey and claims the install. */
+export const ACCOUNT_URL = `${TEST_ORIGIN}/api/v1/setup/account`;

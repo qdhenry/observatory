@@ -1,5 +1,5 @@
 // A labelled text field: its label above it, the error when there is one, a hint, and the field.
-// Steps F2 to F4 build their forms from it.
+// Steps F2 to F4 build their forms from it: step 1 has one field, step 2 three.
 //
 // For a screen reader the field's name is its label, and its description is the error and then
 // the hint, which it reads after the name (`accessibilityDescribedBy`, ARIA's `aria-describedby`
@@ -41,6 +41,11 @@ export interface FieldHandle {
    * its name, that it is invalid, and its error.
    */
   focusAndSelect(): void;
+  /**
+   * Moves the keyboard focus into the field, its caret at the end, and selects nothing: what a
+   * person does when the return key takes them on to the next field of a form (step 2).
+   */
+  focus(): void;
   /** Whether the field has the keyboard focus now. */
   hasFocus(): boolean;
 }
@@ -54,6 +59,8 @@ interface TextFieldProps {
   readonly onChange: (value: string) => void;
   /** The return key: the field keeps the focus. */
   readonly onSubmit: () => void;
+  /** The field lost the keyboard focus. */
+  readonly onBlur?: () => void;
   /** Receives what a screen can do with the field. */
   readonly onHandle?: (handle: FieldHandle) => void;
   readonly testID: string;
@@ -87,6 +94,13 @@ export function TextField(props: TextFieldProps) {
         input.setSelection(0, props.value.length);
       }, 0);
     },
+    focus: () => {
+      setTimeout(() => {
+        if (input === undefined) return;
+        input.focus();
+        input.setSelection(props.value.length, props.value.length);
+      }, 0);
+    },
     hasFocus: () => focused,
   });
 
@@ -117,7 +131,10 @@ export function TextField(props: TextFieldProps) {
         onSubmit={() => props.onSubmit()}
         submitBehavior="submit"
         onFocus={() => (focused = true)}
-        onBlur={() => (focused = false)}
+        onBlur={() => {
+          focused = false;
+          props.onBlur?.();
+        }}
         readonly={props.readonly ?? false}
         masked={props.masked ?? false}
         maxLength={props.maxLength}

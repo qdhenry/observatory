@@ -59,6 +59,12 @@ interface SetupCodeScreenProps {
   readonly onCodeAccepted: () => Promise<string | null>;
   /** The install is claimed already: the app asks the server where setup stands, and goes there. */
   readonly onClaimedAlready: () => Promise<string | null>;
+  /**
+   * Why the person is here again, after step 2: the proof of the setup code is gone or ends too
+   * soon (step F3). Shown boxed under the line; the heading takes the focus, and a screen reader
+   * then reads the note by itself.
+   */
+  readonly notice?: string | null;
 }
 
 /** A problem that is not about the code: its sentence, its answer if one came, and whether trying again can help. */
@@ -180,6 +186,9 @@ export function SetupCodeScreen(props: SetupCodeScreenProps) {
 
   return (
     <Screen title={title} line={line} testID="screen-setup-code">
+      {/* Only with a note, so step 1 keeps its spacing without one. The line appears empty and
+          takes its words a moment later (StatusLine), so a screen reader reads them. */}
+      <If when={props.notice}>{(notice) => <StatusLine text={notice()} boxed testID="setup-code-notice" />}</If>
       <View class="w-full max-w-[560px]">
         <Card>
           <TextField
