@@ -500,7 +500,7 @@ pub struct SignIn {
 const SIGN_IN_FORM: i64 = 1;
 
 impl SignIn {
-    /// The state as JSON: the mark [`SIGN_IN_FORM`], the challenge as base64 for URLs, and the
+    /// The state as JSON: the mark `form`, 1, the challenge as base64 for URLs, and the
     /// library's own form of its state. `None` when the library's form cannot be written, which
     /// its types do not allow.
     #[must_use]

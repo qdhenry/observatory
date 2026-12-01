@@ -288,6 +288,9 @@ pub enum NotUsed {
     /// The memory of answers that passed holds as many as it may.
     #[error("the memory of answers that passed is full")]
     Full,
+    /// The options have ended, so nothing would remember that they were used.
+    #[error("the options have ended")]
+    Ended,
 }
 
 impl Default for Sealer {
@@ -373,18 +376,33 @@ impl Sealer {
         used.get(challenge).is_some_and(|until| *until > Instant::now())
     }
 
+    /// Whether the options of the challenge with the digest `challenge`, which end at `until`,
+    /// work no more: they have ended, or an answer to them passed already. One reading of the
+    /// clock decides both, so no moment lies between the end of the options and the end of the
+    /// memory of their use.
+    #[must_use]
+    pub fn is_spent(&self, challenge: &[u8; 32], until: Instant) -> bool {
+        let now = Instant::now();
+        let used = self.0.used.lock().unwrap_or_else(PoisonError::into_inner);
+        until <= now || used.get(challenge).is_some_and(|ends| *ends > now)
+    }
+
     /// Remembers until `until` that an answer to the options of the challenge with the digest
     /// `challenge` passed, and drops what it remembered of options that have ended.
     ///
     /// # Errors
     ///
-    /// [`NotUsed::Already`] when one passed already, and [`NotUsed::Full`] when the memory holds
-    /// as many as it may; it then remembers nothing new.
+    /// [`NotUsed::Already`] when one passed already, [`NotUsed::Full`] when the memory holds as
+    /// many as it may, and [`NotUsed::Ended`] when `until` has come: the memory of a challenge ends
+    /// with its options, so an answer that waited past their end, as for a lock, must not pass
+    /// then. It remembers nothing new in each case.
     pub fn use_once(&self, challenge: [u8; 32], until: Instant) -> Result<(), NotUsed> {
         let now = Instant::now();
         let mut used = self.0.used.lock().unwrap_or_else(PoisonError::into_inner);
         used.retain(|_, ends| *ends > now);
-        let taken = if used.contains_key(&challenge) {
+        let taken = if until <= now {
+            Err(NotUsed::Ended)
+        } else if used.contains_key(&challenge) {
             Err(NotUsed::Already)
         } else if used.len() >= self.0.room {
             Err(NotUsed::Full)
@@ -758,8 +776,8 @@ struct Given<'a> {
 /// every proof has passed, it gives the stored passkey and what the answer proved.
 ///
 /// The options work once for a passkey that passes. Under the lock of the passkey's row, an answer
-/// to options that another answer used meanwhile is `sign_in_expired` before the passkey is
-/// checked: checked first, a replay of a passkey that counts would fail the counter, and record a
+/// to options that another answer used meanwhile, or that ended while it waited, is
+/// `sign_in_expired` before the passkey is checked: checked first, a replay of a passkey that counts would fail the counter, and record a
 /// refusal that nobody made. An answer that passes is remembered before anything else comes of it,
 /// so it can neither start two sessions nor record two emergency sign-ins.
 async fn check_every_proof(
@@ -770,7 +788,8 @@ async fn check_every_proof(
 ) -> Result<Result<(StoredPasskey, Proven), Refusal>, SignInError> {
     let Given { answer, state, until, request_id } = given;
     let challenge = state.challenge_digest();
-    if checks.sealer.is_used(&challenge) {
+    // The options may have ended while this sign-in waited for a connection or for the lock.
+    if checks.sealer.is_spent(&challenge, until) {
         return Ok(Err(Refusal::Expired));
     }
     let stored = StoredPasskey::read(&found.credential).map_err(Fault::from)?;
@@ -783,7 +802,7 @@ async fn check_every_proof(
     };
     match checks.sealer.use_once(challenge, until) {
         Ok(()) => {}
-        Err(NotUsed::Already) => return Ok(Err(Refusal::Expired)),
+        Err(NotUsed::Already | NotUsed::Ended) => return Ok(Err(Refusal::Expired)),
         Err(NotUsed::Full) => return Ok(Err(Refusal::Busy)),
     }
     if every_proof(found) == Proofs::RecoveryCodeNeeded {
@@ -1136,6 +1155,15 @@ mod tests {
         std::thread::sleep(Duration::from_millis(40));
         assert!(!sealer.is_used(&[1; 32]));
         assert_eq!(sealer.use_once([2; 32], now + passkey::LIFETIME), Ok(()));
+        // Options that ended while their answer waited, as for a lock, work no more: the memory of
+        // their use ended with them, so a second answer could else pass after the first.
+        let ended = Instant::now();
+        assert!(sealer.is_spent(&[1; 32], ended));
+        assert!(sealer.is_spent(&[3; 32], ended));
+        assert_eq!(sealer.use_once([1; 32], ended), Err(NotUsed::Ended));
+        assert_eq!(sealer.use_once([3; 32], ended), Err(NotUsed::Ended));
+        assert!(!sealer.is_spent(&[3; 32], ended + passkey::LIFETIME));
+        assert!(sealer.is_spent(&[2; 32], ended + passkey::LIFETIME));
     }
 
     #[test]

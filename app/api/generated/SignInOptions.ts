@@ -7,8 +7,9 @@
  * `options` is the `publicKey` member of `navigator.credentials.get`, in the JSON form of Web
  * Authentication Level 3, so `PublicKeyCredential.parseRequestOptionsFromJSON(options)` reads it;
  * no member is `null`. The page passes no `mediation`: [`crate::passkey`] says why. The answer
- * also sets the cookie that ties the options to this browser ([`crate::sign_in`]). They work once,
- * until `expires_in_seconds` are over; new options replace them.
+ * also sets the cookie that carries the options' state, signed by the server ([`crate::sign_in`]):
+ * the answer to them must come with it. They work until `expires_in_seconds` are over, and once
+ * for a passkey that passes; new options replace the cookie.
  */
 export type SignInOptions = { 
 /**
