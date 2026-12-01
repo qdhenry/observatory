@@ -17,6 +17,7 @@ related:
   - "[[first-account-choices]]"
   - "[[database]]"
   - "[[observatory-server]]"
+  - "[[account-screen]]"
 tags:
   - database
   - setup

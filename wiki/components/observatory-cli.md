@@ -50,6 +50,7 @@ related:
   - "[[server-image-pinned-by-the-host-tool]]"
   - "[[install-proven-on-x86-64]]"
   - "[[local-trial-cookies-shared-across-ports]]"
+  - "[[request-limit-at-the-front]]"
 tags:
   - install
   - host-tool

@@ -52,6 +52,9 @@ related:
   - "[[app]]"
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
+  - "[[sign-in-choices]]"
+  - "[[account-screen-choices]]"
+  - "[[sign-in-options-in-a-signed-cookie]]"
 tags:
   - install
   - sign-in

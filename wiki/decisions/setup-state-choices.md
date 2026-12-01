@@ -42,6 +42,8 @@ related:
   - "[[reading-the-setup-state-is-no-use-of-the-session]]"
   - "[[local-trial-cookies-shared-across-ports]]"
   - "[[images-and-start]]"
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
 tags:
   - server
   - app

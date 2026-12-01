@@ -72,6 +72,7 @@ related:
   - "[[local-trial-cookies-shared-across-ports]]"
   - "[[back-end-gate]]"
   - "[[ci-paused-on-github]]"
+  - "[[sign-in-and-out]]"
 tags:
   - server
   - app

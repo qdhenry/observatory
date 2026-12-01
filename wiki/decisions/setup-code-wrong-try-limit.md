@@ -20,6 +20,10 @@ related:
   - "[[database]]"
   - "[[observatory-server]]"
   - "[[setup-codes-and-claim]]"
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
+  - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[request-limit-at-the-front]]"
 tags:
   - install
   - sign-in

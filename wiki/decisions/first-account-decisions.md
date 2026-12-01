@@ -27,6 +27,10 @@ related:
   - "[[audit-log-choices]]"
   - "[[install-and-claim-decisions]]"
   - "[[first-admin-after-the-claim]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
+  - "[[sign-in-choices]]"
+  - "[[account-screen-choices]]"
 tags:
   - server
   - passkeys

@@ -6,7 +6,7 @@ status: answered
 priority: P1
 owner:
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - https://nsh.dev/llms.txt
   - https://www.w3.org/TR/webauthn-3/
@@ -17,6 +17,8 @@ related:
   - "[[install-and-claim-technical-choices]]"
   - "[[firefox-in-the-first-release]]"
   - "[[app]]"
+  - "[[account-screen]]"
+  - "[[account-screen-choices]]"
 tags:
   - nsh
   - passkeys
@@ -64,3 +66,4 @@ Not tried:
 
 An automated Chrome with a software passkey gave the same result as Q's Chrome before Q's run.
 
+Built on this answer on 2026-12-01, in step F3 ([[account-screen]]): `app/web/host.js` is the page host script, `app/nsh.json` grants its three names, and step 2's press calls it with nothing awaited before it. The app fetches the passkey's options before the press for that reason. The check of the built screen in a real browser is recorded in [[account-screen]].

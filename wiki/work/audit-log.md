@@ -51,6 +51,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
   - "[[setup-codes-and-claim]]"
+  - "[[sign-in-and-out]]"
+  - "[[refusals-counted-once-an-account-has-two-passkeys]]"
 tags:
   - database
   - audit

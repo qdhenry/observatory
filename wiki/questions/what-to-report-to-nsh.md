@@ -21,6 +21,8 @@ related:
   - "[[text-spacing-in-nsh]]"
   - "[[licences-of-the-nsh-runtime]]"
   - "[[nsh-passkey-user-activation]]"
+  - "[[account-screen]]"
+  - "[[account-screen-choices]]"
 tags:
   - app
   - nsh

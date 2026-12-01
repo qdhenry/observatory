@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-01
 sources:
   - crates/observatory-server/src/session.rs
   - crates/observatory-server/src/setup/state.rs
@@ -17,6 +17,8 @@ related:
   - "[[observatory-server]]"
   - "[[database]]"
   - "[[app]]"
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
 tags:
   - sessions
   - sign-in
@@ -31,7 +33,7 @@ So a person is signed out 12 hours after their last real action, even with the p
 
 ## Why it matters
 
-The plan left it open at step E1 of [[install-and-claim]], and E1 chose without Q. It is choice 9 of [[setup-state-choices]], proposed. Step D2 builds the routes that do use a session, so the rule should be settled before them.
+The plan left it open at step E1 of [[install-and-claim]], and E1 chose without Q. It is choice 9 of [[setup-state-choices]], proposed. Step D2 builds the routes that do use a session, so the rule should be settled before them. Not settled before them: step D2 was built on 2026-12-01 ([[sign-in-and-out]]). `GET /api/v1/me` is the first route that uses a session, and reading the setup state still is none. The app does not call `GET /api/v1/me` yet, so today nothing a page does by itself keeps a session alive.
 
 The reason in the code: the app asks this route by itself, when its page loads, when its tab is shown again and when the computer wakes. As a use, it would keep a session alive for its full 7 days in a tab that nobody touches.
 

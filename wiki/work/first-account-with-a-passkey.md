@@ -83,6 +83,8 @@ related:
   - "[[nsh-passkey-user-activation]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
 tags:
   - server
   - setup

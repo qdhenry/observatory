@@ -37,6 +37,8 @@ related:
   - "[[setup-code-wrong-try-limit]]"
   - "[[what-to-report-to-nsh]]"
   - "[[text-spacing-in-nsh]]"
+  - "[[account-screen]]"
+  - "[[account-screen-choices]]"
 tags:
   - app
   - setup

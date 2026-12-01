@@ -6,12 +6,13 @@ status: open
 priority: P2
 owner:
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - https://docs.rs/webauthn-rs/0.6.2/webauthn_rs/
   - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/src/setup/account.rs
+  - crates/observatory-server/src/sign_in.rs
 related:
   - "[[install-and-claim]]"
   - "[[database]]"
@@ -21,6 +22,9 @@ related:
   - "[[where-sign-in-wrong-tries-are-counted]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
+  - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
 tags:
   - database
   - passkeys
@@ -50,7 +54,19 @@ Each place has a cost:
 
 ## Answer
 
-Not answered yet. Step D1 built a proposed answer on 2026-11-30 ([[first-account-with-a-passkey]]): in the server's memory. It is choice 24 of [[first-account-choices]], **proposed, not yet accepted by Q**. The question is answered once Q accepts that choice; if Q changes it, the steps that use it change first. The status was `answered` for part of 2026-11-30, and is `open` again, as for the other questions that rest on a proposed choice.
+Answered in part. The status stays `open`, because two of the three steps still rest on no accepted answer.
+
+| Step | Where the state is kept | Standing |
+| --- | --- | --- |
+| D2, the sign-in | In the browser, in a cookie that the server signs | **Answered by Q on 2026-12-01** ([[sign-in-options-in-a-signed-cookie]]) |
+| D1, the passkey of step 2 | In the server's memory | Proposed: choice 24 of [[first-account-choices]], not yet accepted by Q |
+| D4, the new passkey after a reset | Not decided | Open. Only a person with a reset code can ask for those options, as only a browser with a claim ticket can ask for D1's |
+
+**The sign-in (step D2), since 2026-12-01.** The server keeps no state of a sign-in that has not passed. The state travels in the cookie `__Host-observatory-sign-in` (`observatory-sign-in` on http), as JSON with an HMAC-SHA-256 under 32 random bytes that the server makes at its first use and never writes. A restart makes new bytes, so older cookies are refused, and a second server process would not take the first one's. Options work once for a passkey that passes: the server remembers the digests of such challenges, at most 65,536, until the options end. The first build of D2 kept the state in memory, at most 4096 states, the oldest giving way; a review found that a flood of requests for options then kept everyone from signing in, and Q chose the cookie of four options ([[sign-in-and-out]]). Of the three places in the table above, this is the third, with its cost met another way: the key is a secret, but it is in no file, because it lives only as long as the server's process.
+
+Step D1's options stay in the server's memory. The flood does not reach them: only a browser with a claim ticket can ask for them.
+
+**Step D1.** Step D1 built a proposed answer on 2026-11-30 ([[first-account-with-a-passkey]]): in the server's memory. It is choice 24 of [[first-account-choices]], **proposed, not yet accepted by Q**. The question is answered once Q accepts that choice; if Q changes it, the steps that use it change first. The status was `answered` for part of 2026-11-30, and is `open` again, as for the other questions that rest on a proposed choice.
 
 How it works (`passkey::Ceremonies` in `src/passkey.rs`, and `setup::account::Ceremonies`):
 
@@ -69,4 +85,4 @@ Its limits:
 | A second server process would not see the states of the first | Observatory runs one server process per install. Running two, for load or for an upgrade without a pause, needs a table or a shared store first |
 | The memory has a bound, not a fairness rule | 32 browsers with tickets of the open code can fill it; a 33rd gets `passkey_busy` until a state ends |
 
-For D2 and D4: `passkey::Ceremonies` is generic over its state, and can be used with a key of their own (the plan's notes at D2 and D4).
+For D4: `passkey::Ceremonies` is generic over its state, and can be used with a key of its own (the plan's note at D4). Was "For D2 and D4" until 2026-12-01: D2 does not use it. `Ceremonies::keep_dropping_the_oldest`, which D2's first build added, is gone since 2026-12-01.

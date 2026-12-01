@@ -37,6 +37,7 @@ related:
   - "[[setup-codes-and-claim]]"
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
+  - "[[sign-in-choices]]"
 tags:
   - database
   - audit

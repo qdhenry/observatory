@@ -45,6 +45,11 @@ related:
   - "[[install-host-name-after-the-claim]]"
   - "[[first-admin-after-the-claim]]"
   - "[[invisible-characters-in-names-and-emails]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
+  - "[[sign-in-choices]]"
+  - "[[account-screen-choices]]"
+  - "[[sign-in-options-in-a-signed-cookie]]"
 tags:
   - server
   - passkeys

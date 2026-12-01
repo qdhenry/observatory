@@ -8,8 +8,11 @@ paths:
   - Cargo.toml
 owner: Q
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
+  - crates/observatory-server/src/sign_in.rs
+  - crates/observatory-server/src/http/sign_in.rs
+  - crates/observatory-server/tests/database/sign_in.rs
   - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/setup/state.rs
@@ -43,6 +46,14 @@ sources:
   - crates/observatory-server/src/cli/admin.rs
   - crates/observatory-server/src/files.rs
 related:
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
+  - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[account-screen]]"
+  - "[[request-limit-at-the-front]]"
+  - "[[refusals-counted-once-an-account-has-two-passkeys]]"
+  - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[a-person-acting-in-no-role]]"
   - "[[first-admin-after-the-claim]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
@@ -82,6 +93,7 @@ related:
   - "[[claim-tickets-are-never-removed]]"
   - "[[server-route-to-the-internet]]"
   - "[[dev-server-for-the-app]]"
+  - "[[account-screen-choices]]"
 tags:
   - server
   - rust
@@ -92,7 +104,7 @@ tags:
 
 The server is the program a company runs. It serves the web app and the API, applies the rules for claiming and signing in, and keeps the audit log and the database code. In an install it runs in a container, behind the https front. Was "It will serve the web app" until 2026-11-29.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]).
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]). Step D2 added signing in with that passkey and out again, the route that says who is signed in, and the module `sign_in` ([[sign-in-and-out]]).
 
 ## Responsibilities
 
@@ -108,7 +120,8 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Tell a browser where setup stands, through the API (step E1).
 - Make the first org admin's account with a passkey, and claim the install with it, through the API, in the module `setup::account` (step D1).
 - Check a new passkey against Web Authentication for the install's address, and keep the state between a passkey's two requests, in the module `passkey` (step D1).
-- Start, find, use and end sessions, in the module `session` (step E1). Since step D1 the claim starts a session; no other route calls it but the setup state's, which only reads. Was "No route calls it yet but the setup state's, which only reads" until 2026-11-30.
+- Sign a person in with a passkey and out again, and say who is signed in, through the API, in the module `sign_in` (step D2). It also bounds what a caller who is not signed in can make the server hold, do and write.
+- Start, find, use and end sessions, in the module `session` (step E1). Since step D1 the claim starts a session. Since step D2 a sign-in starts one and ends the browser's earlier one, a sign-out ends one, and `GET /api/v1/me` uses one. Was "Since step D1 the claim starts a session; no other route calls it but the setup state's, which only reads" until 2026-12-01, and "No route calls it yet but the setup state's, which only reads" until 2026-11-30.
 - Serve the packaged web app at its root, from the setting `web_app` (step B3).
 - Make and migrate the database, and make a setup code, through its admin commands.
 - Ask the running server whether it is ready and whether it is claimed, through `healthcheck` and `status` (step B3).
@@ -187,12 +200,16 @@ The settings file and a password file are opened first, without waiting, and the
 | `GET /api/v1/setup` | 200 with where setup stands for this browser: see "Where setup stands". Since step E1 |
 | `POST /api/v1/setup/account/options` | Takes `{"name":"…","email":"…","organisation_name":"…"}` and the claim ticket's cookie. Answers 200 `{"options":{…},"expires_in_seconds":…}`, the options of a new passkey. Else an error answer: see "The first account and its passkey". Since step D1 |
 | `POST /api/v1/setup/account` | Takes `{"credential":{…}}`, the browser's new passkey, and the claim ticket's cookie. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the claim ticket's: the install is claimed. Else an error answer. Since step D1 |
+| `POST /api/v1/sign-in/options` | Takes `{}`. Answers 200 `{"options":{…},"expires_in_seconds":600}`, the options of a sign-in, and sets the cookie that carries their signed state: see "Signing in and out". Since step D2 |
+| `POST /api/v1/sign-in` | Takes `{"credential":{…}}`, the browser's answer, and the options' cookie. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the options'. Else an error answer. Since step D2 |
+| `GET /api/v1/me` | 200 `{"name":"…","email":"…","organisation_name":"…","roles":["org_admin"]}` for a signed-in browser, as a use of its session; `not_signed_in` for any other. Since step D2 |
+| `POST /api/v1/sign-out` | Takes `{}`. Answers 204 and clears the session's cookie; the browser's session is ended, if it had one. Since step D2 |
 | Any other path, with `web_app` set | A file of the web app, or an error answer: see "The web app". Since step B3 |
 | Anything else | An error answer |
 
-The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Since step D1 also `AccountOptionsRequest`, `AccountOptions`, `AccountRequest` and `AccountAnswer`; `options` and `credential` are the passkey library's types, which the TypeScript types give as `Record<string, unknown>`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
+The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Since step D1 also `AccountOptionsRequest`, `AccountOptions`, `AccountRequest` and `AccountAnswer`; `options` and `credential` are the passkey library's types, which the TypeScript types give as `Record<string, unknown>`. Since step D2 also `NoFields` (the body `{}`), `SignInOptions`, `SignInRequest`, `SignInAnswer` and `Me`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
 
-A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
+A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Since step D2: 64 bytes for the body `{}` of the sign-in's options and of the sign-out (`NO_FIELDS_BODY`), and 16 KiB for a sign-in's answer (`SIGN_IN_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
 
 Every answer of the routes of the API, and every error answer, carries `cache-control: no-store`. Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
 
@@ -246,8 +263,13 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 | `passkey_not_discoverable` | 422 | The browser says the new passkey cannot be found without a typed name. Since step D1 |
 | `passkey_busy` | 503 | A claim is under way, 32 states of options wait already, or the claim waited 5 seconds for the code's lock. Nothing was made. Since step D1 |
 | `claimed_by_you` | 409 | The install was claimed with this browser's own ticket, within its 30 minutes: the browser lost the answer. Since step D1, by Q's decision ([[first-account-decisions]]) |
+| `sign_in_expired` | 410 | The browser's cookie holds no sign-in options that this server signed and that still work, or the answer is for other options than its newest: a passkey that passed used them, they ran out after 10 minutes, newer options replaced them, or the server restarted. Since step D2 |
+| `sign_in_refused` | 403 | The passkey did not sign the person in. One code for every failure after the options were found, so that no answer tells whether a passkey, an account or a user handle exists. Since step D2 |
+| `sign_in_busy` | 503 | The sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held, or 65,536 sign-ins passed in the last 10 minutes. Nothing was written. Since step D2 |
+| `recovery_code_required` | 401 | The passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too. Until step D3 the server takes none, so this account cannot sign in then. Since step D2 |
+| `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all. Since step D2 |
 
-Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 22 codes (was 13 until 2026-11-30).
+Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 27 codes since step D2 (was 22 until 2026-12-01, and 13 until 2026-11-30).
 
 **A new code is one line in `ApiError` and one sentence in `app/wording.ts`.** The app's type check fails until the sentence is there ([[app]]). A new type of a request or an answer takes the one derive line that `typescript` in `src/lib.rs` shows, and `python3 -I scripts/check_generated_types.py --write` then writes its TypeScript type. Each field's doc on such a type is one line, which `ts-rs` copies into the TypeScript.
 
@@ -416,7 +438,83 @@ Every other refusal records no event; a refused passkey is a log line. A browser
 
 **The stored passkey** is `{"form":1,"relying_party_id":"…","library":"webauthn-rs 0.6","passkey":{…}}` in `passkey.credential` ([[database]]). `passkey::relying_party_ids` reads the relying parties back, for `serve` and `/readyz`.
 
-**For later steps.** Steps D2 and D4 can use `RelyingParty` and `passkey::Ceremonies`, with a key of their own.
+**For later steps.** Step D4 can use `RelyingParty` and `passkey::Ceremonies`, with a key of its own. Was "Steps D2 and D4" until 2026-12-01: step D2 uses `RelyingParty`, but keeps its state in a signed cookie, not in `Ceremonies`.
+
+### Signing in and out
+
+The modules `sign_in` and `passkey` (`src/sign_in.rs`, `src/passkey.rs` under "Signing in", `src/http/sign_in.rs`, since step D2, [[sign-in-and-out]]). Their choices are proposed in [[sign-in-choices]]; Q's decision of 2026-12-01 is a fact in them ([[sign-in-options-in-a-signed-cookie]]). **Read the module documentation of `src/sign_in.rs` before you change a sign-in.**
+
+A sign-in has no typed name, and takes two requests. The first gets the options for `navigator.credentials.get`. The browser offers the passkeys it holds for the install, and the person picks one. The second sends the browser's answer, which names the account by the passkey's user handle.
+
+**`POST /api/v1/sign-in/options`** takes the body `{}`. It reads nothing from the database, and the server keeps nothing: the cost is a challenge from the random source and one HMAC. It is answered before the claim too.
+
+| The options ask for | Value |
+| --- | --- |
+| `allowCredentials` | Empty: the browser offers every passkey it holds, and a visitor learns no credential id |
+| User verification | Required |
+| The relying party | The host of `public_address` |
+| Time for the person | 300 seconds |
+| Extensions | None |
+| `mediation` | Not sent: the app signs in from a button press, so the page calls `navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) })` with no `mediation` |
+
+**The state between the two requests** lives in the browser, by Q's decision of 2026-12-01, and never in the server's memory.
+
+| Part | Value |
+| --- | --- |
+| The cookie | `__Host-observatory-sign-in` on https, `observatory-sign-in` on http; `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`, `Secure` on https; `Max-Age=600` |
+| Its value | The state as JSON and its HMAC-SHA-256, in letters, digits and `-_.` only; about 700 characters |
+| The key | 32 random bytes that the server makes when it first needs them, and never writes anywhere (`sign_in::Sealer`). It is wiped when dropped |
+| Reading | Nothing is read before the signature has passed. The signature is compared in constant time. At most 2048 characters are read (`LONGEST_SEALED`) |
+| Its end | 600 seconds (`passkey::LIFETIME`), inside the signed value, on a clock of the server that never goes back |
+| A restart | A new key: every older cookie is `sign_in_expired`. A second server process would not take the first one's ([[where-the-passkey-ceremony-state-lives]]) |
+| One a browser | New options replace the cookie; an answer for the older ones is `sign_in_expired` |
+| Used once | For a passkey that passes. The server remembers the digest of that challenge until its options end: 48 bytes each, at most 65,536 (`USED_ROOM`), about 3 megabytes. A refused answer uses nothing up |
+
+Was "in the server's memory, at most 4096 states, the oldest giving way" in the first build, until 2026-12-01: a flood of requests for options then pushed real people's options out. The page holds options from the moment the sign-in screen shows, and asks for new ones when fewer than 300 seconds are left.
+
+**`POST /api/v1/sign-in`**, in this order:
+
+| # | When | The answer | Recorded |
+| --- | --- | --- | --- |
+| 1 | `Host` or `Origin` is not the public address | `wrong_host` or `wrong_origin` | — |
+| 2 | The body is not `{"credential":{…}}` of an assertion, or is over 16 KiB | `bad_request`; the state is not used | — |
+| 3 | The server has no database | `not_ready` | — |
+| 4 | No cookie of a sign-in's options; one that this server did not sign, as after a restart; one that ran out, also while the sign-in waited for a connection or a lock; or one whose answer passed already | `sign_in_expired` | — |
+| 5 | The client data cannot be read, is no sign-in's, is for another challenge, names a frame, or the answer names no account | `sign_in_expired` for another challenge, `sign_in_refused` for the rest | A log line |
+| 6 | No passkey has the credential id under the account of the user handle | `sign_in_refused` | A log line |
+| 7 | The passkey fails a check of section 7.2 of Web Authentication Level 3 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most 10 for one account in 24 hours |
+| 8 | The proofs are not all given (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
+| 9 | The transaction waited 5 seconds for a lock, or the memory of answers that passed is full | `sign_in_busy`; nothing is written | — |
+| 10 | Otherwise | 200 `{"session_expires_in_seconds":604800}`; the session's cookie is set and the options' cleared | The event `account.signed_in` |
+
+`credential` is what `PublicKeyCredential.toJSON()` gives for the passkey that answered: `id`, `rawId`, `type`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`, `response.userHandle` and `clientExtensionResults`. Members the server does not use, such as `authenticatorAttachment`, may be there.
+
+**The transaction.** Rows 6 to 10 run in one transaction at READ COMMITTED that waits at most 5 seconds for a lock: find the passkey by its credential id and its account, and lock its row (`FOR UPDATE`); check that no answer to these options passed already, and the answer against the passkey; then, for a refusal, count and record its event; for an answer that passed, remember its challenge and, once every proof is given, write the passkey's new counter and flag BS, end the browser's earlier session, start the new one, and record `account.signed_in`; commit. The lock of the passkey's row orders every sign-in with one passkey, so the stored counter never goes back. Once the transaction has begun, the sign-in runs to its end in a task of its own, also when the browser goes away. The session's cookie is set after the commit.
+
+**The checks of the answer.** The documentation of `src/passkey.rs` maps each of the 25 steps of section 7.2 to the library or to the module. `RelyingParty::identify` runs before the database is asked anything: the client data is UTF-8 JSON without a byte order mark, of the type `webauthn.get`, for the options' challenge, with no `crossOrigin: true` and no `topOrigin`, and the user handle is the 16 bytes of an account's id. The library checks the origin, the relying party, that the person was present and verified, the signature, the backup flags (BE must be as stored; BS may change) and the signature counter (when the answer's or the stored one is not 0, the answer's must be greater). A refusal is one word of `passkey::SignInRefused`, never a fault. A stored passkey whose `form` this program does not write is a fault, `internal`.
+
+**One code for every failure of the passkey.** Rows 5 to 7 answer `sign_in_refused` whatever failed. The one other answer, `sign_in_expired` for another challenge, comes from the browser's own state, before the database is asked anything. The time of an answer can tell more, about a millisecond; to use that, a caller must hold a credential id and an account's id, which the server never shows.
+
+**The browser's earlier session.** A sign-in ends the session whose cookie the browser sends, in the same transaction, whoever's it was; the event names it (`ended_session`).
+
+**The emergency rule.** `every_proof` is the one place that decides whether every proof of a sign-in has passed, once the passkey has. Today the passkey is every proof, except for the account with the emergency mark while the setting `single_sign_on_works` is on: that sign-in is refused with `recovery_code_required`, and records `account.emergency_sign_in` in its own transaction. The counter is not written then. Step D3 builds the recovery code there. Phase 2 has no way to turn the setting on but the tests.
+
+**No limit on wrong tries; bounds instead.** No count refuses a sign-in: a passkey cannot be guessed, and such a limit would let a stranger keep the only org admin out ([[setup-code-wrong-try-limit]]). What a caller who is not signed in can cause is bounded: a request for options keeps nothing; an answer needs a cookie that this server signed, then costs at most one check of a signature and one transaction of a few statements; and the audit log takes at most 10 refusals for one account in any 24 hours (`RECORDED_REFUSALS`, `RECORDED_REFUSALS_WITHIN`), counted with `audit::count_on_within` under the lock of the passkey's row. Beyond that, and for a refusal that names no known account, a refusal is a log line only. The count is of the account, and an account has one passkey in phase 2 ([[refusals-counted-once-an-account-has-two-passkeys]]). Proposed ([[where-sign-in-wrong-tries-are-counted]]). A flood of requests is the front's or the network's to stop ([[request-limit-at-the-front]]).
+
+**The events of a sign-in and a sign-out.**
+
+| Event | Who, and to what | Facts | Flagged |
+| --- | --- | --- | --- |
+| `account.signed_in` | The person, through the API, in no role; the account | The ids `passkey`, `session`, and `ended_session` when one was ended; the flag `backed_up` | No |
+| `account.sign_in_refused` | A visitor; the account | The id `passkey`; the word `reason` | Yes |
+| `account.emergency_sign_in` | A visitor; the account | The id `passkey`; the word `reason`, `recovery_code_needed` | Always |
+| `account.signed_out` | The person, in no role; the account | The id `session` | No |
+
+No event holds a challenge, a credential, a signature, a token or a typed value.
+
+**`POST /api/v1/sign-out`** takes the body `{}`. It removes the session of the browser's cookie with `session::end`, whether or not it had ended, and records `account.signed_out` when it removed one, in one transaction. The answer is 204 with the session's cookie cleared, also when the browser had no session. A page of another site cannot make the browser sign out: the route takes `POST` alone, the address check refuses another `Origin`, and the browser does not send the cookie, `SameSite=Strict`, with a request that another site starts.
+
+**`GET /api/v1/me`** uses the session (`session::use_live`, on a connection of the pool, as a statement of its own), so the session lasts 12 more hours, never beyond its 7 days. Then it reads the person's name, work email, company and roles, the roles in the order of their names. A browser without a live session gets `not_signed_in`.
 
 ### Sessions
 
@@ -440,17 +538,17 @@ The module `session` (`src/session.rs`, since step E1, [[setup-state]]). Its cho
 | Step | Calls | And sends |
 | --- | --- | --- |
 | D1, the claim | `start`, in the claim's transaction | `SessionCookie::set`, after the commit |
-| D2, a sign-in | `start` | `SessionCookie::set` |
-| D2, a route that acts for the person | `use_live`, on the pool | — |
-| D2, a sign-out | `end` | `SessionCookie::clear` |
+| D2, a sign-in | `end` of the browser's earlier session, if it sends one, then `start`, in the sign-in's transaction. Was `start` alone until 2026-12-01 | `SessionCookie::set`, after the commit |
+| D2, a route that acts for the person: `GET /api/v1/me` | `use_live`, on the pool | — |
+| D2, a sign-out | `end`, in the sign-out's transaction | `SessionCookie::clear`, also when no session was ended |
 | D3, the emergency sign-in | `start`, only after both proofs: the passkey and, while single sign-on works, a recovery code | `SessionCookie::set` |
 | D4, a reset | `end_all_of`, in the reset's transaction | — |
 
-**A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. Since step D1 the claim calls `start` in its transaction, and sends `SessionCookie::set` after the commit; no other route calls them yet. Was "No route calls them yet" until 2026-11-30.
+**A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. Since step D1 the claim calls `start` in its transaction, and sends `SessionCookie::set` after the commit; no other route called them until step D2. Since step D2 the sign-in, the sign-out and `GET /api/v1/me` call them, as the table says. Was "no other route calls them yet" until 2026-12-01, and "No route calls them yet" until 2026-11-30.
 
 ### Cookies
 
-The private module `cookie` (`src/cookie.rs`, since step E1) holds what the claim ticket's and the session's cookies share: the 32-byte secret and its digest, `set`, `clear` and `find`, and the attributes; only the names differ.
+The private module `cookie` (`src/cookie.rs`, since step E1) holds what the claim ticket's and the session's cookies share: the 32-byte secret and its digest, `set`, `clear` and `find`, and the attributes; only the names differ. Since step D2 the cookie of a sign-in's options (`sign_in::SignInCookie`) shares the attributes too. It carries no token but a signed value, through `set_value`, which takes ASCII letters, digits and `-_.` alone, and `find_value`.
 
 `find` reads the bytes of each `cookie` header, not its text. A browser sends every cookie of the host in one header, also those that other servers set, and one of them may hold a byte that is not ASCII. So each part between two `;` is read on its own: its ASCII white space trimmed, its name compared byte for byte, its value used only when it is ASCII. Until 2026-11-29 the header was read as text, so one such byte in any cookie hid the claim ticket (since step C2) and, in E1's first build, the session too; the review found it ([[setup-state]]). On https only the names with the `__Host-` prefix count.
 
@@ -473,6 +571,7 @@ One JSON object per line on standard output.
 - `/readyz` writes `the server is not ready` at the level `WARN`, with the field `reason`, each time it is not ready, except after a stop has begun. Since step C2.
 - A new passkey that fails a check writes `a new passkey was refused` at the level `WARN`, with the field `reason`: one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `algorithm`, `attestation`, `not_discoverable`, `malformed`, `taken` or `other`). It holds nothing the browser sent. Since step D1.
 - No line of the passkey library or its crypto crate is written, at any level: every target that starts with `webauthn` or `crypto_glue` is turned off (`logging::SILENT_TARGETS`). At `debug` and `trace` the library writes the challenge, its state and the browser's whole answer, and its warnings quote parts of an answer. Since step D1.
+- A sign-in whose passkey's answer is refused writes `a sign-in was refused` at the level `WARN`, with the fields `reason`, one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `backup`, `signature`, `counter`, `user_handle`, `unknown`, `malformed` or `other`), and `recorded`, whether the audit log took an event. It holds nothing the browser sent. Since step D2.
 - An event of a lost race that cannot be recorded writes `a request failed on a fault`, with the task `record a lost claim`; the answer is the same. Since step D1.
 - The server logs the path only. It never logs a query string, a header or a body, because later steps send setup codes and tokens in those places.
 - One thread writes all the log lines. A reader of the logs that stops reading holds a request up for at most 20 milliseconds, once. After that, lines wait in a queue of 1 MiB, and lines that do not fit are dropped. Nothing is said about a dropped line.
@@ -511,7 +610,7 @@ Make an event with `Event::new(action, origin)`, then add `.on(target)`, `.flag(
 
 | Type | Phase 2 holds | A later step adds |
 | --- | --- | --- |
-| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.emergency_sign_in` (D3, always flagged), `account.reset` (D4, always flagged), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
+| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.signed_in`, `account.sign_in_refused` and `account.signed_out` (D2, since 2026-12-01), `account.emergency_sign_in` (D3, always flagged; since step D2 it records a passkey of the emergency account that passed while its second proof cannot be given), `account.reset` (D4, always flagged), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
 | `PersonRole` | `org_admin` | A role here and in the database's type `person_role`, in one change |
 | `TargetKind` | The nine tables whose rows have a `uuid` id | A kind for each new such table. A test holds the two lists to each other |
 
@@ -528,11 +627,12 @@ The rule "no secret in the audit log" still rests on review: `String::leak` make
 | `record(executor, &event)` | Writes the event, and gives back its `EventId`. The database gives its time: in a transaction, the time the transaction began. A failure names the database's rule. A failure inside a transaction aborts that transaction, on purpose: no savepoint lets the act go on without its event |
 | `read_after(executor, after, at_most)` | The events after the id `after`, or from the first, in the order of their ids: at most `at_most`, each a `Recorded` or an `Unreadable` with its id and why. An event written before migration 2, or of a form this program does not write, is unreadable, and the read goes on |
 | `count_within(executor, action, within)` | How many events of `action` are after `now() - within`, by the database's clock. Its statement, `COUNT_WITHIN`, uses the index `audit_event_action_at` |
+| `count_on_within(executor, action, target, within)` | `count_within` for one target. Its statement, `COUNT_ON_WITHIN`, uses the same index. The sign-in counts the refusals of one account with it. Since step D2 |
 | `table_faults(executor)` | The changes of the table, since migration 2, that let events be hidden, added or dropped without an error: `RowSecurity`, `Rule`, `ChildTable`, `Unlogged`, `Triggers`, `Function`. Empty when the table is as migrated. Any role may run it, so `/readyz` can (step C2) |
 
 The reads and the count read `ONLY audit_event`, without the rows of a child table. None of the functions writes a log line, and the statements that sqlx logs hold no value of an event.
 
-**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in. Since step D1 the one such event of the claim is `install.claim_lost`, for a lost race; a refused passkey records none (Q's decision of 2026-11-30, [[first-account-decisions]]).
+**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Built in D2 on 2026-12-01: the sign-in counts the recorded refusals of one account with `count_on_within`, under the lock of the passkey's row, and records the refusal in that transaction; the count bounds what is written, and refuses no sign-in. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in. Since step D1 the one such event of the claim is `install.claim_lost`, for a lost race; a refused passkey records none (Q's decision of 2026-11-30, [[first-account-decisions]]).
 
 **The order of the events.** An id is taken when an event is written, not when its transaction commits, and a rolled-back transaction leaves a gap. So `read_after` gives every event once only to a reader that reads after every writer has ended: the tests, and the checks of step D3. A reader of a live log needs a lock that writers take, or a mark of what is visible; phase 2 builds neither.
 
@@ -540,7 +640,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
 - Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files.
-- Since step D1: `webauthn-rs` 0.6.2 and `webauthn-rs-proto` 0.6.2 (passkeys), with no feature and no OpenSSL. They bring `webauthn-rs-core`, `webauthn-attestation-ca` and `crypto-glue`; all five are under MPL-2.0 ([[deploy]]). `webauthn-authenticator-rs` 0.6.2, with its feature `softpasskey`, for the tests only.
+- Since step D1: `webauthn-rs` 0.6.2 and `webauthn-rs-proto` 0.6.2 (passkeys), with no OpenSSL. Since step D2 `webauthn-rs` has two features, and neither brings a crate: `conditional-ui`, for the sign-in with no typed name, and `danger-allow-state-serialisation`, which lets the state of a sign-in's options be written as JSON for the signed cookie. The danger in its name is a state that a client may change; the signature refuses one. `attestation` stays off. Was "with no feature" until 2026-12-01. They bring `webauthn-rs-core`, `webauthn-attestation-ca` and `crypto-glue`; all five are under MPL-2.0 ([[deploy]]). `webauthn-authenticator-rs` 0.6.2, with its feature `softpasskey`, for the tests only.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects since step C2.
 - The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
 - The packaged web app and the image, both built by `deploy/Dockerfile` ([[deploy]]), since step B3.
@@ -558,6 +658,8 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - [[images-and-start-choices]]: the choices of step B3: serving the web app, the probes, the image. Proposed, for review before step D.
 - [[first-account-choices]]: the 56 choices of step D1: the passkey, the state between the requests, the claim's transaction. Proposed, for review before phase 2 ends, apart from Q's three decisions of 2026-11-30 ([[first-account-decisions]]).
 - [[setup-code-screen-choices]]: choices 10 and 11 give the server's reading of a typed code since 2026-11-30. Proposed.
+- [[sign-in-options-in-a-signed-cookie]]: Q's decision of 2026-12-01: the state of a sign-in's options lives in a signed cookie, never in the server's memory.
+- [[sign-in-choices]]: the 52 choices of step D2: the routes, the options, the checks, the transaction, the bounds, the events and the codes. Proposed, for review before phase 2 ends, apart from Q's decision.
 
 ## Known issues
 
@@ -574,7 +676,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - The program needs to be allowed at least 16 open files, and says so when it is not.
 - Since step A4, `sqlx` turns on the `log` feature of `tracing`. Each log line then also builds a record on the stack of the function that writes it, and a large function can pass the gate's limit of 4 KiB for a stack frame. The fix is to write the line from a small function of its own, as `http.rs` and `server.rs` do.
 - Fixed on 2026-11-29 by step C2: the database is wired in, and `/readyz` checks it. Was "The database is not wired in: `/readyz` says ready without a database (steps C1 and C2)".
-- The pool logs the text of each SQL statement at the level `debug`, as `sqlx` does. The text holds no value. Step D2 decides whether that stays. Was "Once the pool is wired in, it logs ..." until 2026-11-29.
+- The pool logs the text of each SQL statement at the level `debug`, as `sqlx` does. The text holds no value. Step D2 decides whether that stays. Not decided in D2, on 2026-12-01: nothing changed, and it is still open. Was "Once the pool is wired in, it logs ..." until 2026-11-29.
 - Fixed on 2026-11-29 by steps C1 and C2: the audit module is called by the setup code and the claim ticket. Was "The audit module is not wired in: nothing calls it yet but the tests".
 - `serve --local` has no database, so no route of the API works there: each answers `not_ready`. To try the API on one machine, run `serve --config` with a settings file and a database.
 - Claim tickets are never removed, and whoever holds the code can make as many as they like, each with an audit event ([[claim-tickets-are-never-removed]]).
@@ -586,11 +688,15 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - No server of phase 2 can say that setup is finished: `next_step` is `null` once the install is claimed ([[how-a-server-says-setup-is-finished]]).
 - Reading the setup state is no use of the session, so a person is signed out 12 hours after their last real action, even with the page open ([[reading-the-setup-state-is-no-use-of-the-session]]).
 - On the local trial, every other server on `localhost` receives Observatory's cookies and can overwrite them ([[local-trial-cookies-shared-across-ports]]).
-- Fixed in part on 2026-11-30 by step D1: the claim creates a session. No route signs a person in again yet; step D2 does ([[first-admin-after-the-claim]]). The known issue read, until 2026-11-30: "No route creates a session yet; steps D1 and D2 do."
-- The states of passkey options live in the server's memory: a restart loses them, and a second server process would not see them ([[where-the-passkey-ceremony-state-lives]]).
+- Fixed on 2026-12-01 by step D2: a person signs in again, and out, through the API ([[sign-in-and-out]]). The app's sign-in screen is step F4. Until 2026-12-01 this read: "Fixed in part on 2026-11-30 by step D1: the claim creates a session. No route signs a person in again yet; step D2 does ([[first-admin-after-the-claim]])." The known issue read, until 2026-11-30: "No route creates a session yet; steps D1 and D2 do."
+- The states of step 2's passkey options live in the server's memory: a restart loses them, and a second server process would not see them ([[where-the-passkey-ceremony-state-lives]]). Since step D2 a sign-in's state is in a signed cookie instead; a restart ends those too, as the key is new, and a second server process would not take the first one's cookies.
+- A sign-out that a browser sends at the same moment as a sign-in, from another tab, can clear the cookie of the session that the sign-in just started, when its answer comes last. That session then lives on the server with no browser that knows it, until it ends after 12 hours without use. Found by a review on 2026-12-01, and stated in `src/sign_in.rs`.
+- The count of recorded refusals is of the account, but ordered by the lock of the passkey's row: right while an account has one passkey ([[refusals-counted-once-an-account-has-two-passkeys]]).
+- The emergency account cannot sign in while `single_sign_on_works` is on, until step D3 builds the recovery code. Phase 2 turns the setting on only in tests.
+- The https front has no rate limit. A flood of requests is the front's or the network's to stop ([[request-limit-at-the-front]]).
 - The install's host name cannot change after the claim: `serve` refuses to start ([[install-host-name-after-the-claim]]).
 - Names take zero-width characters and direction marks, and nothing is normalised ([[invisible-characters-in-names-and-emails]]).
-- No passkey of a real device has been sent to the routes of step 2 yet: the tests use a software passkey, and the end-to-end run a virtual one.
+- No passkey of a real device has been sent to the routes of step 2 yet, nor to the sign-in's: the tests use a software passkey, and the end-to-end run a virtual one.
 - Fixed on 2026-11-30: the doc comment of `Action::InstallClaimed` in `src/audit.rs` lists the facts `backup_eligible` and `backed_up` too. The known issue read, until 2026-11-30: "The doc comment of `Action::InstallClaimed` in `src/audit.rs` leaves out the facts `backup_eligible` and `backed_up`, which the claim records; `src/setup/account.rs` has the full list. Found on 2026-11-30, not fixed, because the record changes no code."
 - The page's cache relies on each file's etag and time; a reproducible build with fixed file times would serve an old page.
 - Fixed on 2026-11-29: the comment of the probe's `ANSWER_LIMIT` says that it limits the whole answer, from the end of the request to the answer's last byte, as the code and the module's documentation do. The known issue read, until 2026-11-29: "The comment of the probe's `ANSWER_LIMIT` says "each part of the answer"; the code applies it to the whole answer, as the module's documentation says. Found on 2026-11-29, not fixed, because the record changes no code." The same day, the documentation of `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs` was wrapped by hand to the file's width: one line of it was 161 characters, and `cargo fmt` does not wrap comments.

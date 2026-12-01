@@ -6,12 +6,13 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/src/setup/account.rs
+  - crates/observatory-server/src/sign_in.rs
 related:
   - "[[install-and-claim]]"
   - "[[audit-log]]"
@@ -23,6 +24,8 @@ related:
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
   - "[[first-account-decisions]]"
+  - "[[sign-in-and-out]]"
+  - "[[sign-in-choices]]"
 tags:
   - audit
   - roles
@@ -45,9 +48,11 @@ Later steps choose the role of each event they write:
   - Built in D1 on 2026-11-30, as a proposed choice: in no role. The person acted by the proof of the setup code, and the role is what the act gave them; the event's fact `role` names it (`org_admin`). Choice 44 of [[first-account-choices]], [[first-account-with-a-passkey]].
   - The event of a lost race, `install.claim_lost` (Q's decision of 2026-11-30, [[first-account-decisions]]), comes from a visitor, who never acts in a role.
 - D2 and D3, sign-in: does a sign-in name a role, before the person has done anything in one?
+  - Built in D2 on 2026-12-01, as a proposed choice: in no role. `account.signed_in` and `account.signed_out` come from the person, through the API, in no role. Choice 41 of [[sign-in-choices]], [[sign-in-and-out]].
+  - A refused sign-in (`account.sign_in_refused`), and the emergency account's passkey that passed without its second proof (`account.emergency_sign_in`), come from a visitor, who never acts in a role: nobody was signed in. Choice 42. This also proposes an answer to the D3 note of the plan, whether a failed attempt comes from a person or a visitor.
 
 If the answer is that a person always acts in a role, a new rule can require it for new events, added NOT VALID so that the events already written are left alone. The roles themselves are [[spec-q07-roles-fixed-set-organisation-define]].
 
 ## Answer
 
-Not answered. For D1 only, the build of 2026-11-30 proposes: the claim's event records the new person in no role (see above). The question stays open for D2 and D3, and for Q's word on D1.
+Not answered. The builds propose, and Q has accepted none of it yet: for D1 (2026-11-30), the claim's event records the new person in no role; for D2 (2026-12-01), a sign-in and a sign-out record the person in no role, and a refused sign-in comes from a visitor (see above). The question stays open for D3's successful emergency sign-in, and for Q's word on D1 and D2. Was "For D1 only … The question stays open for D2 and D3, and for Q's word on D1" until 2026-12-01.

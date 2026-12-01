@@ -73,6 +73,7 @@ related:
   - "[[licences-of-the-nsh-runtime]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[account-screen]]"
 tags:
   - app
   - setup

@@ -34,6 +34,8 @@ related:
   - "[[images-and-start]]"
   - "[[setup-state]]"
   - "[[install-proven-on-x86-64]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
 tags:
   - ci
   - github

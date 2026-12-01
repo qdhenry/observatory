@@ -121,7 +121,7 @@ Absences that future work must not fabricate:
 - No customers, testimonials, case studies, benchmarks, pricing or press exist.
 - Every name, vendor and number in the prototype is sample data.
 - No logo or other brand asset for Observatory is in the repository.
-- The app in `app/` has its setup shell (the theme, the wording) and one form: step 1, where a person types the setup code. The other screens of setup, step 2's account and passkey among them, are placeholders whose forms are not built. Was "has only its setup shell: the theme, the wording, and placeholder screens for setup's steps, whose forms are not built" until 2026-11-30, and "still the NSH starter counter. No Observatory screen is built" until 2026-11-29.
+- The app in `app/` has its setup shell (the theme, the wording) and two forms: step 1, where a person types the setup code, and step 2, where the first person gives their name, work email and the company's name and makes a passkey. The sign-in and the screens after it are placeholders whose forms are not built. Was "and one form: step 1, where a person types the setup code. The other screens of setup, step 2's account and passkey among them, are placeholders whose forms are not built" until 2026-12-01. Was "has only its setup shell: the theme, the wording, and placeholder screens for setup's steps, whose forms are not built" until 2026-11-30, and "still the NSH starter counter. No Observatory screen is built" until 2026-11-29.
 
 ## Product Principles
 

@@ -22,6 +22,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[database-and-the-gate]]"
   - "[[github-actions-startup-failure]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
 tags:
   - install
   - build

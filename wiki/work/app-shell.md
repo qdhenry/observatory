@@ -61,6 +61,7 @@ related:
   - "[[onboarding-flow]]"
   - "[[images-and-start]]"
   - "[[setup-state]]"
+  - "[[account-screen]]"
 tags:
   - app
   - nsh

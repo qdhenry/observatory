@@ -15,7 +15,7 @@ paths:
   - .github/workflows/rust.yml
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - scripts/tests/test_check_licence_texts.py
   - scripts/tests/test_html_to_text.py
@@ -58,6 +58,8 @@ related:
   - "[[host-tool]]"
   - "[[setup-codes-and-claim]]"
   - "[[nsh-cli-on-linux-ci]]"
+  - "[[sign-in-and-out]]"
+  - "[[account-screen]]"
 tags:
   - gate
   - ci
@@ -109,6 +111,8 @@ The gate does not check security advisories, because that needs the network: `ca
 **The gate's result after steps D1 and F2, on 2026-11-30**, on the branch `integrate-d1-f2`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, as the coordinator relayed it: 665 cargo tests, 13 in the step of the generated types, 179 app tests and 237 self-tests of the scripts. The cargo tests include 27 new database tests of the first account (`tests/database/account.rs`), and the step of the generated types has 13 (was 9). The run after the four small fixes of the same day is recorded in [[first-account-with-a-passkey]]. x86-64 is not proven ([[install-proven-on-x86-64]]).
 
 **The gate's result after the four small fixes, on 2026-11-30**, on the branch `integrate-d1-f2`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, as the coordinator relayed it: 665 cargo tests, 13 in the step of the generated types, 179 app tests and 239 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 23 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 16 of `fetch_image.py`, 5 of the shell scripts, 25 of the generated types' check, 44 of the database script). The licence texts' check has one test more, as its test of `deploy/about.toml` is split in two ([[deploy]]); the database script one more, for a Docker that cannot tell its time. By the coordinator's report, the builder ran the database script's self-test 25 times under load and in pairs; the old timing tests failed 5 of 5 under the same load. x86-64 is not proven.
+
+**The gate's result after steps D2 and F3, on 2026-12-01**, on the branch `sign-in-and-account-screen` at commit `369fdac`, before the signed-cookie change, on Q's Mac, as the coordinator relayed it: 285 app tests, and cargo tests of 173, 5, 3, 180, 24, 220, 29, 1, 4, 9, 33, 14, 1 and 3. The counts of the generated types' step and of the scripts' self-tests were not relayed. The gate on the later commit `8f4f9a5`, on the Mac and on Linux, is recorded in [[sign-in-and-out]] and [[account-screen]].
 
 ## Interfaces
 

@@ -12,6 +12,8 @@ sources:
 related:
   - "[[install-and-claim]]"
   - "[[nsh-passkey-user-activation]]"
+  - "[[account-screen]]"
+  - "[[account-screen-choices]]"
 tags:
   - browsers
   - passkeys

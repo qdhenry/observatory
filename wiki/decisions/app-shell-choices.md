@@ -42,6 +42,7 @@ related:
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
   - "[[how-a-server-says-setup-is-finished]]"
+  - "[[account-screen-choices]]"
 tags:
   - app
   - nsh
