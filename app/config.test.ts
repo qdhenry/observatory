@@ -1,25 +1,41 @@
 // What the app is built with: its two nsh.json files and its fonts.
 
 import { describe, expect, test } from "nsh/test";
+import { PASSKEY_FUNCTIONS } from "./api/passkeys";
 import shipped from "./nsh.json";
 import testing from "./testing/nsh.json";
+import noHost from "./testing/no-host/nsh.json";
 import theme from "./theme.json";
 import { FAMILIES } from "./ui/fonts";
 
 describe("nsh.json", () => {
-  test("the app that ships reaches no host but the page's own, and asks for no other capability", () => {
+  test("the app that ships reaches no host but the page's own, and may call only the page's three passkey functions", () => {
     // In a browser the page's own origin needs no grant, and the macOS app's standard menu (About,
     // Hide, Quit, Cmd+Q) is the host's: tried in a real window on 2026-11-29, it quits without
     // `"application": true`, which only the app's own calls to menus and quitting would need.
-    expect(shipped.capabilities).toEqual({ network: { hosts: [] } });
+    // Since step F3 the app calls the page host script (app/web/host.js) by three exact names: no
+    // prefix, so no other name the page might answer can be reached. An app with `capabilities`
+    // may do only what it lists, so the grant changes nothing else.
+    expect(shipped.capabilities).toEqual({ network: { hosts: [] }, host: [...PASSKEY_FUNCTIONS] });
+    expect(PASSKEY_FUNCTIONS).toEqual(["passkey.supported", "passkey.create", "passkey.cancel"]);
+    expect(shipped.web).toEqual({ host: "./web/host.js" });
   });
 
   test("only the test entries reach observatory.test, and they are built as the app is", () => {
     // app/testing/nsh.json is the nsh.json of the entries in app/testing/, which only tests open.
-    expect(testing.capabilities).toEqual({ network: { hosts: ["observatory.test"] } });
-    expect(testing.appearance).toBe(shipped.appearance);
-    expect(testing.nsh).toBe(shipped.nsh);
+    // In a browser they call the stand-in for the page host script, which touches no real
+    // passkey; the entry in no-host/ has no page host at all. (A headless run gives every app the
+    // page host of app/nsh.json instead: see testing/fakePasskeys.js.)
+    expect(testing.capabilities).toEqual({ network: { hosts: ["observatory.test"] }, host: [...PASSKEY_FUNCTIONS] });
+    expect(testing.web).toEqual({ host: "./fakePasskeys.js" });
+    expect(noHost.capabilities).toEqual(testing.capabilities);
+    expect("web" in noHost).toBe(false);
+    for (const entry of [testing, noHost]) {
+      expect(entry.appearance).toBe(shipped.appearance);
+      expect(entry.nsh).toBe(shipped.nsh);
+    }
     expect(testing.theme).toBe(`../${shipped.theme}`);
+    expect(noHost.theme).toBe(`../../${shipped.theme}`);
   });
 
   test("the version of nsh is one exact version, which the gate checks before it runs nsh", () => {

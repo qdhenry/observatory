@@ -1,0 +1,15 @@
+{
+  "name": "Observatory tests, no page host",
+  "id": "com.example.observatory.tests.no-host",
+  "version": "1.0.0",
+  "build": 1,
+  "nsh": "=0.7.2",
+  "appearance": "light",
+  "theme": "../../theme.json",
+  "capabilities": {
+    "network": {
+      "hosts": ["observatory.test"]
+    },
+    "host": ["passkey.supported", "passkey.create", "passkey.cancel"]
+  }
+}

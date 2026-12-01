@@ -9,6 +9,10 @@
   "capabilities": {
     "network": {
       "hosts": []
-    }
+    },
+    "host": ["passkey.supported", "passkey.create", "passkey.cancel"]
+  },
+  "web": {
+    "host": "./web/host.js"
   }
 }
