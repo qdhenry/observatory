@@ -940,6 +940,55 @@ async fn the_statement_of_the_count_uses_the_index_on_the_action_and_the_time() 
 }
 
 #[tokio::test]
+async fn the_count_on_one_target_uses_the_same_index_and_counts_that_target_alone() {
+    with_database(async |database| {
+        let app = &database.app;
+        let (one, other) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let refused = |account| {
+            Event::new(Action::SignInRefused, Origin::Api { request_id: request(1), caller: Caller::Visitor })
+                .on(Target::new(TargetKind::Account, account))
+                .flag()
+        };
+        for account in [one, one, other] {
+            audit::record(app, &refused(account)).await.unwrap();
+        }
+        // An event of another action, or of another kind of target with the same id, is not counted.
+        let on_the_code =
+            Event::new(Action::SetupCodeWrongTry, Origin::Command).on(Target::new(TargetKind::SetupCode, one));
+        audit::record(app, &on_the_code).await.unwrap();
+        let count = |account| {
+            audit::count_on_within(
+                app,
+                Action::SignInRefused,
+                Target::new(TargetKind::Account, account),
+                Duration::from_hours(24),
+            )
+        };
+        assert_eq!((count(one).await.unwrap(), count(other).await.unwrap()), (2, 1));
+        let window = Duration::from_secs(0);
+        let none = audit::count_on_within(app, Action::SignInRefused, Target::new(TargetKind::Account, one), window);
+        assert_eq!(none.await.unwrap(), 0);
+
+        let mut transaction = database.app.begin().await.unwrap();
+        transaction.execute("SET LOCAL enable_seqscan = off").await.unwrap();
+        let plan: Vec<String> = query_scalar(AssertSqlSafe(format!("EXPLAIN {}", audit::COUNT_ON_WITHIN)))
+            .bind(Action::SignInRefused.name())
+            .bind(TargetKind::Account.name())
+            .bind(one)
+            .bind(86_400.0_f64)
+            .fetch_all(&mut *transaction)
+            .await
+            .unwrap();
+        let plan = plan.join("\n");
+        let condition =
+            "Index Cond: ((action = 'account.sign_in_refused'::text) AND (at > (now() - '24:00:00'::interval)))";
+        assert!(plan.contains("audit_event_action_at") && plan.contains(condition), "{plan}");
+        transaction.rollback().await.unwrap();
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn the_reads_and_the_count_leave_out_the_rows_of_a_child_table_and_the_check_finds_it() {
     with_database(async |database| {
         let app = &database.app;

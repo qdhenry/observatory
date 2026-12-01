@@ -127,7 +127,7 @@ describe("the other words", () => {
     expect(words.setupCode.notKept).toContain(`type the code again and press ${words.setupCode.send}`);
   });
 
-  test("the sentences of step 2 name its button, or Try again where trying again can help, and promise no sign-in", () => {
+  test("the sentences of step 2 name its button, or Try again where trying again can help, and a lost answer leads to the sign-in", () => {
     const fields = [errorSentences.name_malformed, errorSentences.email_malformed, errorSentences.organisation_name_malformed];
     const passkey = [
       errorSentences.passkey_expired,
@@ -147,9 +147,27 @@ describe("the other words", () => {
     // A claim ticket lasts 30 minutes from the setup code, which is typed again after them.
     expect(errorSentences.claim_ticket_expired).toContain("in the last 30 minutes");
     expect(errorSentences.claim_ticket_expired).toContain("Type the setup code again.");
-    // Sign-in is step D2, which is not built: the sentence for an answer that was lost promises none.
-    expect(errorSentences.claimed_by_you).not.toMatch(/\bsign in\b/i);
-    expect(errorSentences.claimed_by_you).toContain("Reload the page");
+    // Since step D2 the person whose answer was lost signs in with the passkey they made.
+    expect(errorSentences.claimed_by_you).toContain("Sign in with the passkey you just made");
+  });
+
+  test("the sentences of the sign-in name Try again where trying again can help, and never say whether a passkey exists", () => {
+    const pressRetry = new RegExp(`\\b[Pp]ress ${words.problems.retry}\\b`);
+    // The page asks for new options before it tries again, so trying again can help each of these.
+    for (const sentence of [errorSentences.sign_in_expired, errorSentences.sign_in_refused, errorSentences.sign_in_busy]) {
+      expect([sentence, pressRetry.test(sentence)]).toEqual([sentence, true]);
+    }
+    // A second press cannot give a recovery code, nor a session that ended.
+    for (const sentence of [errorSentences.recovery_code_required, errorSentences.not_signed_in]) {
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // One code stands for every failure of the passkey: its sentence names none of them.
+    expect(errorSentences.sign_in_refused).not.toMatch(/\b(unknown|deleted|exists?|not found|no such|signature|counter)\b/i);
+    // Options last 10 minutes (`LIFETIME` in crates/observatory-server/src/passkey.rs), a session
+    // 12 hours without use and 7 days in all (crates/observatory-server/src/session.rs).
+    expect(errorSentences.sign_in_expired).toContain("10 minutes");
+    expect(errorSentences.not_signed_in).toContain("12 hours without use or 7 days in all");
+    expect(errorSentences.not_signed_in).toContain("Sign in again.");
   });
 
   test("a command to type stands between backticks, which come in pairs, and nowhere else", () => {

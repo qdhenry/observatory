@@ -81,8 +81,10 @@ ts-rs              = { version = "12.0.1", default-features = false, features = 
 # MPL-2.0, with its four MPL-2.0 crates (`webauthn-rs-core`, `webauthn-rs-proto`,
 # `webauthn-attestation-ca`, `crypto-glue`), each an exception in deny.toml. Version 0.6 checks
 # signatures with the RustCrypto crates and needs no OpenSSL, so the server stays one static
-# program. No feature: `attestation` serves only the attested registrations, which are not used.
-webauthn-rs        = { version = "0.6.2", default-features = false }
+# program. `attestation` stays off: it serves only the attested registrations, which are not used.
+# `conditional-ui` (step D2) holds the sign-in with no typed name: the discoverable start, the
+# reading of the user handle, and the finish against one stored passkey. It brings no crate.
+webauthn-rs        = { version = "0.6.2", default-features = false, features = ["conditional-ui"] }
 # The JSON shapes of WebAuthn that `webauthn-rs` uses and does not re-export, such as the
 # requirement of a discoverable credential. It is one of the four crates above, at the same version.
 webauthn-rs-proto  = { version = "0.6.2", default-features = false }

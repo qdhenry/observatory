@@ -40,6 +40,11 @@
 //! | `passkey_not_discoverable` | 422 | Step 2: the browser says that the new passkey cannot be found without a typed name, so sign-in could never use it |
 //! | `passkey_busy` | 503 | Step 2: the server keeps as many passkey options as it may, a claim is under way, or the claim waited 5 seconds for the lock of the setup code. Nothing was made. Try again in a moment |
 //! | `claimed_by_you` | 409 | Step 2: the install was claimed by a claim of this browser's own claim ticket, within the ticket's 30 minutes, whose answer the browser did not get. The account exists, and the person signs in with the passkey they made. No session is given |
+//! | `sign_in_expired` | 410 | Sign-in: no sign-in options wait for this browser, or the answer is for other options than its newest. They were used, they ran out after 10 minutes, newer options of this browser or many others' took their place, or the server restarted. New options are asked for |
+//! | `sign_in_refused` | 403 | Sign-in: the passkey did not sign the person in. One code for every failure after the options were found, so that no answer tells whether a passkey, an account or a user handle exists |
+//! | `sign_in_busy` | 503 | Sign-in: the sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held. Nothing was written. Try again in a moment |
+//! | `recovery_code_required` | 401 | Sign-in: the passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too (step D3). Until step D3 the server takes none, so this account cannot sign in then |
+//! | `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all |
 //!
 //! # Faults of the database
 //!
@@ -60,7 +65,7 @@ pub use code::ApiError;
 /// the TypeScript type that the tests derive from it, and nothing else.
 mod code {
     // The derive of `ts-rs` writes the type in one function that builds a value for each variant at
-    // once, as an array that it joins. With 21 variants that function is larger than the gate's 4 KiB
+    // once, as an array that it joins. With more than 20 variants that function is larger than the gate's 4 KiB
     // (`large_stack_frames`). It is compiled only for the tests, which write the app's types, and runs
     // once there; the program never holds it. The derived code is outside this crate's reach, and lint
     // levels on the enum do not reach the impl that the derive adds beside it, so the expectation sits
@@ -150,6 +155,21 @@ mod code {
         /// The install was claimed with this browser's own claim ticket.
         #[error("the install was claimed with this browser's claim ticket")]
         ClaimedByYou,
+        /// No sign-in options wait for this browser, or the answer is for other options.
+        #[error("no sign-in options wait for this browser")]
+        SignInExpired,
+        /// The passkey did not sign the person in.
+        #[error("the passkey did not sign the person in")]
+        SignInRefused,
+        /// The sign-in waited too long for the lock of the passkey, so it made nothing.
+        #[error("the server is busy with other sign-ins")]
+        SignInBusy,
+        /// The emergency account needs a recovery code beside its passkey while single sign-on works.
+        #[error("the account needs a recovery code beside its passkey")]
+        RecoveryCodeRequired,
+        /// The browser is not signed in.
+        #[error("the browser is not signed in")]
+        NotSignedIn,
     }
 }
 
@@ -163,7 +183,7 @@ mod code {
 /// purpose: the tests hold the two to each other, so a code or a status changed in one place alone
 /// fails them. A test also holds the list to the variants as `ts-rs` reads them, so a variant that
 /// is missing here fails too.
-pub const ERRORS: [(ApiError, &str, u16); 22] = [
+pub const ERRORS: [(ApiError, &str, u16); 27] = [
     (ApiError::NotFound, "not_found", 404),
     (ApiError::MethodNotAllowed, "method_not_allowed", 405),
     (ApiError::BadRequest, "bad_request", 400),
@@ -186,6 +206,11 @@ pub const ERRORS: [(ApiError, &str, u16); 22] = [
     (ApiError::PasskeyNotDiscoverable, "passkey_not_discoverable", 422),
     (ApiError::PasskeyBusy, "passkey_busy", 503),
     (ApiError::ClaimedByYou, "claimed_by_you", 409),
+    (ApiError::SignInExpired, "sign_in_expired", 410),
+    (ApiError::SignInRefused, "sign_in_refused", 403),
+    (ApiError::SignInBusy, "sign_in_busy", 503),
+    (ApiError::RecoveryCodeRequired, "recovery_code_required", 401),
+    (ApiError::NotSignedIn, "not_signed_in", 401),
 ];
 
 /// The rules of the database whose names say what is wrong with a request, and the error of each.
@@ -215,6 +240,8 @@ const UNAVAILABLE: [&str; 6] = ["08", "53", "57P", "40001", "40P01", "42P01"];
 /// SQLSTATE of a statement that waited for a lock longer than its `lock_timeout`. The try of a
 /// setup code ([`crate::setup`]) and the claim of step 2 ([`crate::setup::account`]) set one, and
 /// each waits only for the lock of the setup code, so it means that this lock was held too long.
+/// A sign-in ([`crate::sign_in`]) sets one too, and waits for the locks of the passkey and of the
+/// browser's earlier session: it answers `sign_in_busy` in place of `busy`.
 const LOCK_NOT_AVAILABLE: &str = "55P03";
 
 impl ApiError {
@@ -243,6 +270,11 @@ impl ApiError {
             Self::PasskeyNotDiscoverable => ("passkey_not_discoverable", StatusCode::UNPROCESSABLE_ENTITY),
             Self::PasskeyBusy => ("passkey_busy", StatusCode::SERVICE_UNAVAILABLE),
             Self::ClaimedByYou => ("claimed_by_you", StatusCode::CONFLICT),
+            Self::SignInExpired => ("sign_in_expired", StatusCode::GONE),
+            Self::SignInRefused => ("sign_in_refused", StatusCode::FORBIDDEN),
+            Self::SignInBusy => ("sign_in_busy", StatusCode::SERVICE_UNAVAILABLE),
+            Self::RecoveryCodeRequired => ("recovery_code_required", StatusCode::UNAUTHORIZED),
+            Self::NotSignedIn => ("not_signed_in", StatusCode::UNAUTHORIZED),
         }
     }
 

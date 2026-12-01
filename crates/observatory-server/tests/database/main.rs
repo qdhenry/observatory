@@ -1,8 +1,8 @@
 //! The database tests: the twelve tables of the first migration, the audit log of the second,
 //! the triggers that the third makes fire always, the rights of the two roles, the steps that
 //! prepare the database and run the migrations, the setup code and its ticket (`claim`), the first
-//! account made with a passkey (`account`), and where setup stands with the sessions that it reads
-//! (`resume`).
+//! account made with a passkey (`account`), where setup stands with the sessions that it reads
+//! (`resume`), and signing in and out with that passkey (`sign_in`).
 //!
 //! They need a PostgreSQL server. Run them with `./scripts/with-test-database.sh cargo test`,
 //! which starts a throwaway PostgreSQL 19 and sets the one variable they read
@@ -22,6 +22,7 @@ mod program;
 mod resume;
 mod rights;
 mod setup;
+mod sign_in;
 mod support;
 mod tables;
 mod triggers;

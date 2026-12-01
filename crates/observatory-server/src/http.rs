@@ -11,6 +11,10 @@
 //! | `GET /api/v1/setup` | 200 [`crate::api::SetupState`]: where setup stands, for the browser that asks, by its cookies. See [`crate::setup::state`]. |
 //! | `POST /api/v1/setup/account/options` | 200 [`crate::api::AccountOptions`], the options of a new passkey, for a browser with a valid claim ticket and the fields of a [`crate::api::AccountOptionsRequest`]. See [`crate::setup::account`]. |
 //! | `POST /api/v1/setup/account` | 200 [`crate::api::AccountAnswer`], the cookie of a new session and the claim ticket's cookie cleared, for the new passkey of a [`crate::api::AccountRequest`]: the install is claimed. See [`crate::setup::account`]. |
+//! | `POST /api/v1/sign-in/options` | 200 [`crate::api::SignInOptions`] and the cookie of the options, for the body [`crate::api::NoFields`]. See [`crate::sign_in`]. |
+//! | `POST /api/v1/sign-in` | 200 [`crate::api::SignInAnswer`], the cookie of a new session and the options' cookie cleared, for the passkey's answer of a [`crate::api::SignInRequest`]. See [`crate::sign_in`]. |
+//! | `GET /api/v1/me` | 200 [`crate::api::Me`]: who is signed in on this browser, as a use of its session. `not_signed_in` for any other browser. See [`crate::sign_in`]. |
+//! | `POST /api/v1/sign-out` | 204 and the session's cookie cleared, for the body [`crate::api::NoFields`]: the browser's session is ended, if it had one. See [`crate::sign_in`]. |
 //!
 //! Every other request gets an error answer, unless the settings name the folder of the web app
 //! (`[server] web_app`): then a `GET` or a `HEAD` of any other path outside `/api/` gets a file of
@@ -20,8 +24,9 @@
 //!
 //! A request body is JSON, of the type `application/json`, and each route that takes one sets its
 //! own limit: [`LARGEST_BODY`] for the setup code, [`ACCOUNT_OPTIONS_BODY`] for the fields of step
-//! 2, [`ACCOUNT_BODY`] for a new passkey. Any other body is `bad_request`, and the reason is not
-//! logged: it can quote the body.
+//! 2, [`ACCOUNT_BODY`] for a new passkey, [`NO_FIELDS_BODY`] for the empty bodies of the sign-in's
+//! options and of the sign-out, [`SIGN_IN_BODY`] for a sign-in's answer. Any other body is
+//! `bad_request`, and the reason is not logged: it can quote the body.
 //!
 //! The routes of the API need the database. A server without one, as `serve --local` runs,
 //! answers them with `not_ready`.
@@ -79,6 +84,7 @@
 //! `tests/serve.rs` sends one request of each kind and holds the library to this table.
 
 mod setup;
+mod sign_in;
 pub mod site;
 
 use std::any::Any;
@@ -138,6 +144,17 @@ pub const ACCOUNT_OPTIONS_BODY: usize = 8 * 1024;
 /// attestation of a TPM with its chain of certificates, all as base64: under 16 KiB. The limit is
 /// twice that, and keeps the work of reading a body far below a millisecond.
 pub const ACCOUNT_BODY: usize = 32 * 1024;
+
+/// The most bytes of the body `{}` of `POST /api/v1/sign-in/options` and `POST /api/v1/sign-out`,
+/// white space included.
+pub const NO_FIELDS_BODY: usize = 64;
+
+/// The most bytes of the body of `POST /api/v1/sign-in`, the passkey's answer.
+///
+/// Its largest form has a credential id of 1023 bytes twice over, a signature of a 4096-bit RSA
+/// key, a user handle of 64 bytes and the client data of a long address, all as base64: under 6
+/// KiB. The limit leaves room for extension outputs that the browser adds unasked.
+pub const SIGN_IN_BODY: usize = 16 * 1024;
 
 /// The `cache-control` value of every answer of the routes and of every error answer: nothing
 /// may keep a copy.
@@ -214,6 +231,8 @@ struct Database {
     passkeys: RelyingParty,
     /// The states of the passkey options of step 2, until the browser's answer.
     accounts: account::Ceremonies,
+    /// The states of the sign-ins' options, until the browser's answer.
+    sign_ins: crate::sign_in::Ceremonies,
 }
 
 impl AppState {
@@ -226,8 +245,15 @@ impl AppState {
     pub fn new(readiness: Readiness, pool: PgPool, address: PublicAddress) -> Result<Self, NoRelyingParty> {
         let cookie = ClaimCookie::new(address.is_https());
         let passkeys = RelyingParty::for_address(&address)?;
-        let database =
-            Database { pool, address, cookie, checks: Checks::new(), passkeys, accounts: account::ceremonies() };
+        let database = Database {
+            pool,
+            address,
+            cookie,
+            checks: Checks::new(),
+            passkeys,
+            accounts: account::ceremonies(),
+            sign_ins: crate::sign_in::ceremonies(),
+        };
         Ok(Self { readiness, database: Some(database), web_app: None })
     }
 
@@ -284,6 +310,13 @@ pub fn router(state: AppState) -> Router {
 /// The routes of the API, each with the body limit of its own, behind the check of the address. A
 /// function of its own to keep the frame of [`router`] small.
 fn api_routes(state: &AppState) -> Router<AppState> {
+    setup_routes().merge(sign_in_routes()).route_layer(middleware::from_fn_with_state(state.clone(), check_the_address))
+}
+
+/// The routes of setup: whether the install is claimed, the setup code, where setup stands, and
+/// the first account. A function of its own, as the routes of the sign-in are, to keep each frame
+/// below the gate's limit.
+fn setup_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/status", get(setup::status))
         .route("/api/v1/setup/claim", post(setup::claim).layer(DefaultBodyLimit::max(LARGEST_BODY)))
@@ -293,7 +326,15 @@ fn api_routes(state: &AppState) -> Router<AppState> {
             post(setup::account_options).layer(DefaultBodyLimit::max(ACCOUNT_OPTIONS_BODY)),
         )
         .route("/api/v1/setup/account", post(setup::account).layer(DefaultBodyLimit::max(ACCOUNT_BODY)))
-        .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address))
+}
+
+/// The routes of signing in and out, and of who is signed in.
+fn sign_in_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/sign-in/options", post(sign_in::options).layer(DefaultBodyLimit::max(NO_FIELDS_BODY)))
+        .route("/api/v1/sign-in", post(sign_in::sign_in).layer(DefaultBodyLimit::max(SIGN_IN_BODY)))
+        .route("/api/v1/me", get(sign_in::me))
+        .route("/api/v1/sign-out", post(sign_in::sign_out).layer(DefaultBodyLimit::max(NO_FIELDS_BODY)))
 }
 
 /// Refuses a request of the API that was not sent to the install's public address, as

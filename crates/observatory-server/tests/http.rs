@@ -125,6 +125,12 @@ async fn the_routes_of_the_api_without_a_database_are_not_ready() {
     assert_error(&call(app(), get("/api/v1/status")).await, ApiError::NotReady);
     assert_error(&call(app(), post_json("/api/v1/setup/claim", r#"{"code":"K7QM-4XPA"}"#)).await, ApiError::NotReady);
     assert_error(&call(app(), get("/api/v1/setup")).await, ApiError::NotReady);
+    // The routes of the sign-in (step D2), each with a body that it can read.
+    let answer = r#"{"credential":{"id":"AQID","rawId":"AQID","type":"public-key","response":{"authenticatorData":"AA","clientDataJSON":"e30","signature":"AA"}}}"#;
+    for (path, body) in [("/api/v1/sign-in/options", "{}"), ("/api/v1/sign-in", answer), ("/api/v1/sign-out", "{}")] {
+        assert_error(&call(app(), post_json(path, body)).await, ApiError::NotReady);
+    }
+    assert_error(&call(app(), get("/api/v1/me")).await, ApiError::NotReady);
 }
 
 /// The body of the claim is read before anything else, so these hold with a database too.
@@ -197,7 +203,7 @@ async fn an_unknown_path_is_not_found() {
 
 #[tokio::test]
 async fn a_wrong_method_is_method_not_allowed_and_keeps_the_allow_header() {
-    for path in ["/healthz", "/readyz", "/api/v1/status", "/api/v1/setup"] {
+    for path in ["/healthz", "/readyz", "/api/v1/status", "/api/v1/setup", "/api/v1/me"] {
         for method in [Method::POST, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
             let answer = call(app(), request(method, path)).await;
             assert_error(&answer, ApiError::MethodNotAllowed);
@@ -211,6 +217,15 @@ async fn a_wrong_method_is_method_not_allowed_and_keeps_the_allow_header() {
         assert_eq!(answer.status, ApiError::MethodNotAllowed.status(), "{method}");
         assert_eq!(answer.header("allow"), Some("POST"), "{method}");
         assert_eq!(answer.header("access-control-allow-origin"), None, "{method}");
+    }
+    // The sign-in and the sign-out take POST alone: a link or an image of another site's page, which
+    // the browser sends as a GET, signs nobody out.
+    for path in ["/api/v1/sign-in/options", "/api/v1/sign-in", "/api/v1/sign-out"] {
+        for method in [Method::GET, Method::HEAD, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
+            let answer = call(app(), request(method.clone(), path)).await;
+            assert_eq!(answer.status, ApiError::MethodNotAllowed.status(), "{method} {path}");
+            assert_eq!(answer.header("allow"), Some("POST"), "{method} {path}");
+        }
     }
 }
 
