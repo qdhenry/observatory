@@ -79,8 +79,9 @@ export const errorSentences = {
   // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
   // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
   // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
-  // `claimed_by_you` leads to the sign-in, where the person signs in with the passkey they made
-  // (step D2 of the plan builds the sign-in).
+  // `claimed_by_you` promises no sign-in yet. The server signs a person in since step D2, but the
+  // app's sign-in screen is step F4, and until then that screen says that it is not built. F4
+  // changes this sentence to say: sign in with the passkey you just made.
   claim_ticket_expired:
     "This browser holds no proof that the setup code was accepted in the last 30 minutes. Type the setup code again.",
   name_malformed:
@@ -102,7 +103,7 @@ export const errorSentences = {
   passkey_busy:
     "The server is busy with other tries to create the account, and did not create yours. Wait a moment, then press Try again.",
   claimed_by_you:
-    "Your account was created, but this page did not get the server's answer, so you are not signed in. Sign in with the passkey you just made: the account has no other.",
+    "Your account was created, but this page did not get the server's answer, so you are not signed in. Keep the passkey you just made: the account has no other. Reload the page to see where setup stands.",
   // The codes of the sign-in (step D2 of the plan, crates/observatory-server/src/sign_in.rs). Step F4
   // builds its screen: one button, which asks the browser for a passkey. The first three are
   // problems, whose button reads Try again, and trying again can help each: the page asks for new
@@ -174,8 +175,8 @@ export const words = {
       /**
        * Said when step 2 made the account, but this browser is not signed in: the server answered
        * `claimed_by_you` (the answer to the claim was lost), or the browser did not keep the
-       * session. Until steps D2 and F4 build the sign-in, the screen below it says that it is not
-       * built, so this promises no sign-in.
+       * session. The server signs a person in since step D2, but until step F4 builds the app's
+       * sign-in the screen below it says that it is not built, so this promises no sign-in.
        */
       createdNotSignedIn:
         "Your account was created, but this browser is not signed in. Keep the passkey you just made: it is the account's only way in.",
@@ -249,7 +250,7 @@ export const words = {
      * `words.problems.retry`.
      */
     send: "Create a passkey",
-    /** Beside the button, as the prototype has it, without its promise of a sign-in, which step D2 builds. */
+    /** Beside the button, as the prototype has it, without its promise of a sign-in, whose screen step F4 builds. */
     passkeyNote: "No password: your device keeps the passkey, and your fingerprint, face or PIN unlocks it.",
     /** The prototype's boxed note at the end of the form. */
     emergencyNote:

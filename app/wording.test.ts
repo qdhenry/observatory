@@ -165,7 +165,7 @@ describe("the other words", () => {
     expect(words.setupCode.notKept).toContain(`type the code again and press ${words.setupCode.send}`);
   });
 
-  test("the sentences of step 2 name its button, or Try again where trying again can help, and a lost answer leads to the sign-in", () => {
+  test("the sentences of step 2 name its button, or Try again where trying again can help, and promise no sign-in", () => {
     const fields = [errorSentences.name_malformed, errorSentences.email_malformed, errorSentences.organisation_name_malformed];
     const passkey = [
       errorSentences.passkey_expired,
@@ -185,8 +185,10 @@ describe("the other words", () => {
     // A claim ticket lasts 30 minutes from the setup code, which is typed again after them.
     expect(errorSentences.claim_ticket_expired).toContain("in the last 30 minutes");
     expect(errorSentences.claim_ticket_expired).toContain("Type the setup code again.");
-    // Since step D2 the person whose answer was lost signs in with the passkey they made.
-    expect(errorSentences.claimed_by_you).toContain("Sign in with the passkey you just made");
+    // The server signs a person in since step D2, but the app's sign-in screen is step F4, which
+    // is not built: the sentence for an answer that was lost promises no sign-in until then.
+    expect(errorSentences.claimed_by_you).not.toMatch(/\bsign in\b/i);
+    expect(errorSentences.claimed_by_you).toContain("Reload the page");
   });
 
   test("the sentences of the sign-in name Try again where trying again can help, and never say whether a passkey exists", () => {
@@ -222,7 +224,7 @@ describe("the other words", () => {
     }
     // A closed prompt is no problem: the button keeps its words, and the sentence names them.
     expect(words.account.cancelled).toContain(`Press ${words.account.send}`);
-    // The account exists, but sign-in is step D2: the note says to keep the passkey, and promises no sign-in.
+    // The account exists, but the app's sign-in is step F4: the note says to keep the passkey, and promises no sign-in.
     for (const sentence of [words.screens.signIn.createdNotSignedIn, words.account.passkeyNote]) {
       expect([sentence, /\bsigns? (you )?in\b/i.test(sentence)]).toEqual([sentence, false]);
     }

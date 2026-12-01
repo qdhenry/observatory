@@ -251,18 +251,45 @@ fn assert_signed_in(answer: &Answer, site: Site) {
 
 /// The first org admin: a claim through the routes at `site`, with a software passkey that keeps its
 /// key. Gives the passkey, and the browser that claimed, which the claim signed in.
+///
+/// Its three parts are functions of their own, the two that send requests boxed, so that each
+/// frame stays below the gate's limit.
 async fn claim(database: &TestDatabase, site: Site) -> (Device, Browser) {
     let app = app_of(database, site.secure);
-    let code = new_code(&database.app).await;
     let mut browser = Browser::new(&app, site);
+    let options = Box::pin(account_options(database, &mut browser)).await;
+    let (soft, credential, body) = make_a_passkey(&options, site);
+    let account = Box::pin(create_the_account(database, &mut browser, body)).await;
+    (Device { soft, credential, account }, browser)
+}
+
+/// Types a new setup code on `browser` and sends step 2's fields. Gives the body of the answer,
+/// which holds the options of a passkey.
+async fn account_options(database: &TestDatabase, browser: &mut Browser) -> String {
+    let code = new_code(&database.app).await;
     let typed = serde_json::json!({ "code": code.reveal() }).to_string();
     let answer = browser.send(Method::POST, "/api/v1/setup/claim", Some(typed)).await;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
     let fields = serde_json::json!({ "name": "Ada Byron", "email": "ada@northwind.example", "organisation_name": "Northwind Freight" });
     let answer = browser.send(Method::POST, "/api/v1/setup/account/options", Some(fields.to_string())).await;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-    let json: serde_json::Value = serde_json::from_str(&answer.body).expect("the answer is JSON");
-    let mut options: PublicKeyCredentialCreationOptions =
+    answer.body
+}
+
+/// Sends the new passkey in `body` from `browser`, which claims the install. Gives the id of the
+/// account that the claim made.
+async fn create_the_account(database: &TestDatabase, browser: &mut Browser, body: String) -> Uuid {
+    let answer = browser.send(Method::POST, "/api/v1/setup/account", Some(body)).await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+    query_scalar("SELECT id FROM account").fetch_one(&database.app).await.expect("the account")
+}
+
+/// Makes a software passkey for the options in `answer`, the body of the answer to `POST
+/// /api/v1/setup/account/options`, at `site`. Gives the passkey, its credential id, and the body
+/// that `POST /api/v1/setup/account` takes.
+fn make_a_passkey(answer: &str, site: Site) -> (SoftPasskey, Vec<u8>, String) {
+    let json: serde_json::Value = serde_json::from_str(answer).expect("the answer is JSON");
+    let mut options: Box<PublicKeyCredentialCreationOptions> =
         serde_json::from_value(json.get("options").cloned().expect("options")).expect("the options are read");
     // The software passkey keeps no discoverable credential: see the module documentation.
     if let Some(selection) = options.authenticator_selection.as_mut() {
@@ -270,14 +297,10 @@ async fn claim(database: &TestDatabase, site: Site) -> (Device, Browser) {
     }
     let mut soft = SoftPasskey::new(true);
     let made = soft
-        .do_registration(site.origin(), CreationChallengeResponse { public_key: options })
+        .do_registration(site.origin(), CreationChallengeResponse { public_key: *options })
         .expect("the software passkey makes a passkey");
     let body = serde_json::json!({ "credential": made }).to_string();
-    let answer = browser.send(Method::POST, "/api/v1/setup/account", Some(body)).await;
-    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-    let account: Uuid = query_scalar("SELECT id FROM account").fetch_one(&database.app).await.expect("the account");
-    let credential = made.raw_id.as_slice().to_vec();
-    (Device { soft, credential, account }, browser)
+    (soft, made.raw_id.as_slice().to_vec(), body)
 }
 
 /// Another account of the install, without the emergency mark, with a passkey of its own that the

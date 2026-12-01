@@ -50,7 +50,7 @@
 //! | 5 | The client data cannot be read, is no sign-in's, is for another challenge, names a frame, or the answer names no account ([`passkey::RelyingParty::identify`]) | `sign_in_expired` for another challenge, `sign_in_refused` for the rest | A log line |
 //! | 6 | No passkey has the credential id under the account of the user handle: an unknown credential, a deleted passkey, or a user handle that is not its account's | `sign_in_refused` | A log line |
 //! | 7 | The passkey fails a check of section 7.2 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most [`RECORDED_REFUSALS`] for one account in [`RECORDED_REFUSALS_WITHIN`] |
-//! | 8 | The proofs are not all given ([`every_proof`]) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
+//! | 8 | The proofs are not all given (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
 //! | 9 | The transaction waited [`LOCK_WAIT`] for a lock | `sign_in_busy`; nothing is written | — |
 //! | 10 | Otherwise | 200 `{"session_expires_in_seconds":604800}`, the session's cookie set and the options' cleared | The event `account.signed_in` |
 //!
@@ -81,7 +81,7 @@
 //!
 //! # The emergency rule (step D3)
 //!
-//! [`every_proof`] is the one place that decides whether every proof of a sign-in has passed, once
+//! `every_proof` is the one place that decides whether every proof of a sign-in has passed, once
 //! the passkey has. Today the passkey is every proof, but for the account with the emergency mark
 //! while the setting `single_sign_on_works` is on: the plan's emergency rule asks a recovery code
 //! of it too, and a flagged event for every attempt. Step D3 builds the recovery code. Until then
@@ -304,7 +304,7 @@ pub enum Refusal {
         recorded: bool,
     },
     /// The passkey passed, and the account needs a proof beside it that cannot be given:
-    /// [`every_proof`].
+    /// `every_proof`.
     #[error("the account needs a recovery code beside its passkey")]
     RecoveryCodeNeeded,
     /// The sign-in waited [`LOCK_WAIT`] for a lock.
