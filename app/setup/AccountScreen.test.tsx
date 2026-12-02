@@ -23,7 +23,7 @@ import { describe, expect, open, test, type App, type StubRequest } from "nsh/te
 import type { SetupState } from "../api/setupState";
 import { fakeFunctions } from "../testing/fakePasskeys.js";
 import { HEADLESS_ONLY } from "../testing/headless";
-import { ACCOUNT_OPTIONS_URL, ACCOUNT_URL, CLAIM_URL, SETUP_STATE_URL } from "../testing/origin";
+import { ACCOUNT_OPTIONS_URL, ACCOUNT_URL, CLAIM_URL, ME_URL, SETUP_STATE_URL, SIGN_IN_OPTIONS_URL, SIGN_IN_URL } from "../testing/origin";
 import { plain } from "../ui/Sentence";
 import { errorSentences, unknownErrorSentence, words } from "../wording";
 import { SETTLE_MS } from "./accountFlow";
@@ -60,6 +60,8 @@ interface Fake {
   readonly issued: string[];
   /** The credentials it was sent. */
   readonly claims: Record<string, unknown>[];
+  /** The passkeys' answers that the sign-in sent it (step F4), each of which signs the browser in. */
+  readonly signIns: Record<string, unknown>[];
   /** The stand-in's word for the next options (fakePasskeys.js). */
   word: string;
   seconds: number;
@@ -164,6 +166,7 @@ async function openStep2(options: Options = {}) {
     asked: [],
     issued: [],
     claims: [],
+    signIns: [],
     word: "make",
     seconds: 600,
     optionsDelay: 0,
@@ -217,6 +220,21 @@ async function openStep2(options: Options = {}) {
         fake.state = state();
         return { body: { ticket_expires_in_seconds: 1800 }, headers: { "x-request-id": ID, "set-cookie": TICKET_COOKIE } };
       },
+      // What the screens after step 2 ask: the sign-in holds options from the moment it shows, and
+      // the vault's page asks who is signed in (step F4).
+      [`POST ${SIGN_IN_OPTIONS_URL}`]: () => ({
+        body: { options: { challenge: "make#sign-in", rpId: "observatory.test" }, expires_in_seconds: 600 },
+        headers: { "x-request-id": ID },
+      }),
+      [`POST ${SIGN_IN_URL}`]: (request: StubRequest) => {
+        fake.signIns.push((JSON.parse(request.body ?? "{}") as { credential: Record<string, unknown> }).credential);
+        fake.state = state({ claimed: true, claim_ticket: false, signed_in: true, organisation_name: COMPANY });
+        return { body: { session_expires_in_seconds: 604800 }, headers: { "x-request-id": ID } };
+      },
+      [`GET ${ME_URL}`]: () =>
+        fake.state.signed_in
+          ? { body: { name: NAME, email: EMAIL, organisation_name: COMPANY, roles: ["org_admin"] }, headers: { "x-request-id": ID } }
+          : refusal(401, "not_signed_in"),
     } as never,
   });
   await app.waitFor("id:screen-account");
@@ -643,10 +661,12 @@ describe("the press", () => {
     expect(creates[0]!.requestsBefore).toBe(before);
     expect((creates[0]!.data as { options: { challenge: string } }).options.challenge).toBe(fake.issued[0]);
     expect(Object.keys(creates[0]!.data as object)).toEqual(["options"]);
-    // The claim is the request that follows the call.
+    // The claim is the request that follows the call; the vault's page then asks who is signed in.
+    await app.waitFor("id:signed-in-as");
     expect(app.requests().slice(before).map((request) => `${request.method} ${request.url}`)).toEqual([
       `POST ${ACCOUNT_URL}`,
       `GET ${SETUP_STATE_URL}`,
+      `GET ${ME_URL}`,
     ]);
   });
 
@@ -789,8 +809,8 @@ describe("the server's answers to the claim", () => {
     expect(fake.claims).toHaveLength(1);
   });
 
-  test("claimed_by_you: the sign-in, which says the account was created and the passkey is its only way in", async () => {
-    const { app } = await readyStep2({
+  test("claimed_by_you: the sign-in, which says the account was created, and signs in with the passkey just made", async () => {
+    const { app, fake } = await readyStep2({
       fake: {
         account: (_credential, given) => {
           given.state = state({ claimed: true, claim_ticket: false });
@@ -800,7 +820,14 @@ describe("the server's answers to the claim", () => {
     });
     await app.press("id:create-passkey");
     await app.waitFor(`text:${words.screens.signIn.createdNotSignedIn}`);
-    expect(app.texts()).toContain(words.screens.notBuilt);
+    expect(words.screens.signIn.createdNotSignedIn).toContain("Sign in with the passkey you just made");
+    // The sign-in under the note is built since step F4: the press signs the person in.
+    await app.waitUntil(() => app.requests().some((request) => request.url === SIGN_IN_OPTIONS_URL));
+    await app.wait(20);
+    await app.press("id:sign-in");
+    await app.waitFor("id:screen-next-step");
+    expect(fake.signIns.map((credential) => credential.challenge)).toEqual(["make#sign-in"]);
+    expect(app.texts()).toContain(words.signedIn.as(NAME, EMAIL));
   });
 
   test("the account was made but the browser kept no session: the sign-in says the account exists", async () => {
@@ -1074,8 +1101,8 @@ describe("the screen going away", () => {
     await app.waitFor("id:screen-sign-in");
     await app.waitFor(`text:${words.screens.signIn.claimedFirst}`);
     expect(fake.claims).toHaveLength(1);
-    // The prompt was never closed by the app.
-    expect(calls.map((call) => call.name)).toEqual(["passkey.supported", "passkey.create"]);
+    // The prompt was never closed by the app, and one passkey was asked of the page.
+    expect(calls.map((call) => call.name).filter((name) => name !== "passkey.supported")).toEqual(["passkey.create"]);
   });
 
   test("(headless only) while the server creates the account, as the page comes back: the claim is not ended, and its answer says what comes next", async () => {
@@ -1129,8 +1156,12 @@ describe("what is kept", () => {
     for (const request of app.requests()) {
       for (const typed of [NAME, EMAIL, COMPANY, encodeURIComponent(EMAIL), "fake-1"]) expect(request.url.includes(typed)).toBe(false);
     }
-    // The company's name is in the bar, as the server says for a signed-in browser; the rest is nowhere.
-    for (const text of app.texts()) for (const typed of [NAME, EMAIL]) expect(text.includes(typed)).toBe(false);
+    // The company's name is in the bar, as the server says for a signed-in browser, and the name
+    // and the email in the line that says who is signed in, as the server says; the rest is nowhere.
+    await app.waitFor("id:signed-in-as");
+    const signedInAs = words.signedIn.as(NAME, EMAIL);
+    expect(app.texts()).toContain(signedInAs);
+    for (const text of app.texts().filter((shown) => shown !== signedInAs)) for (const typed of [NAME, EMAIL]) expect(text.includes(typed)).toBe(false);
     // The fields went with the request for options, and the passkey with the claim, each once.
     expect(app.requests().filter((request) => request.body?.includes(EMAIL))).toHaveLength(1);
     expect(app.requests().filter((request) => request.body?.includes("fake-1"))).toHaveLength(1);

@@ -10,6 +10,6 @@
     "network": {
       "hosts": ["observatory.test"]
     },
-    "host": ["passkey.supported", "passkey.create", "passkey.cancel"]
+    "host": ["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]
   }
 }

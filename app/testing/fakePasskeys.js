@@ -1,5 +1,5 @@
 // A stand-in for the page host script (app/web/host.js), which never touches a real authenticator.
-// It answers the same three names with the same words. The app's tests play it in both kinds of
+// It answers the same four names with the same words. The app's tests play it in both kinds of
 // run, as NSH 0.7.2 gives a test app its page host in each:
 //
 // - In a browser (`nsh test app --target web`) each app gets the `web.host` of its own nsh.json:
@@ -13,15 +13,16 @@
 //
 // | Word     | Answer                                                                          |
 // |----------|---------------------------------------------------------------------------------|
-// | make     | `created`, with a credential that names the challenge and how many calls came    |
-// | once     | `cancelled` the first time, `created` after: a person who closed the prompt once |
+// | make     | `created` (`signed` for `passkey.get`), with a credential that names the challenge and how many calls came |
+// | once     | `cancelled` the first time, then as `make`: a person who closed the prompt once  |
 // | junk     | an answer of no known shape, which the app reads as a failure                    |
 // | throw    | a thrown error, which the app reads as a failure                                 |
 // | any word of app/web/host.js's outcomes | that outcome                                   |
 //
 // The credential it makes is `{"id":"fake-<n>","type":"public-key","challenge":"<challenge>","call":<n>}`:
 // the faked server reads the challenge back, to see which options the passkey was made with, and
-// `call` says how many passkeys were asked of this page.
+// `call` says how many passkeys were asked of this page. `passkey.get` answers the same credential
+// under the word `signed`, and counts its calls together with those of `passkey.create`.
 //
 // It answers at once. A prompt held open cannot be played here: a step of nsh/test waits until the
 // app is quiet, which it is not while a call of the page is unanswered. The headless tests that
@@ -32,19 +33,20 @@ function wordOf(options) {
   return { challenge, word: challenge.split("#")[0] };
 }
 
-/** The stand-in's three functions, by name, with a state of their own. */
+/** The stand-in's four functions, by name, with a state of their own. */
 export function fakeFunctions() {
   let calls = 0;
 
-  const create = (args) => {
+  /** One request of the page: `done` is the word of its success, `created` or `signed`. */
+  const answer = (done) => (args) => {
     calls += 1;
     const { challenge, word } = wordOf(args?.options);
+    const made = { outcome: done, credential: { id: `fake-${calls}`, type: "public-key", challenge, call: calls } };
     switch (word) {
       case "once":
-        if (calls === 1) return { outcome: "cancelled" };
-        return { outcome: "created", credential: { id: `fake-${calls}`, type: "public-key", challenge, call: calls } };
+        return calls === 1 ? { outcome: "cancelled" } : made;
       case "make":
-        return { outcome: "created", credential: { id: `fake-${calls}`, type: "public-key", challenge, call: calls } };
+        return made;
       case "junk":
         return { made: true };
       case "throw":
@@ -56,7 +58,8 @@ export function fakeFunctions() {
 
   return {
     "passkey.supported": () => ({ supported: true }),
-    "passkey.create": create,
+    "passkey.create": answer("created"),
+    "passkey.get": answer("signed"),
     // Every passkey is answered at once, so none is under way to stop.
     "passkey.cancel": () => ({ cancelled: false }),
   };

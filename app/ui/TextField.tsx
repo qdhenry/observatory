@@ -66,6 +66,8 @@ interface TextFieldProps {
   readonly testID: string;
   /** The field holds a code: in the monospaced font, larger and spaced, so that each letter is easy to tell apart. */
   readonly code?: boolean;
+  /** With `code`: the code is longer than a setup code, as a recovery code's 19 characters are, and the field is wider for it. */
+  readonly long?: boolean;
   /** The text can be read and selected but not changed, as while what it holds is being sent. */
   readonly readonly?: boolean;
   /** The text is hidden, as a password's. */
@@ -149,7 +151,11 @@ export function TextField(props: TextFieldProps) {
         class={
           "min-h-11 w-full rounded-(--radius) border-2 bg-card px-3.5 text-heading " +
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
-          (props.code ? "min-h-[52px] max-w-[300px] font-mono text-[20px] tracking-[0.08em]" : "text-[15px]")
+          (!props.code
+            ? "text-[15px]"
+            : props.long
+              ? "min-h-[52px] max-w-[340px] font-mono text-[18px] tracking-[0.04em]"
+              : "min-h-[52px] max-w-[300px] font-mono text-[20px] tracking-[0.08em]")
         }
         classList={{ "border-input": !invalid(), "border-danger-border": invalid() }}
       />

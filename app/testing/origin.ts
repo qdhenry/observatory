@@ -23,3 +23,13 @@ export const ACCOUNT_OPTIONS_URL = `${TEST_ORIGIN}/api/v1/setup/account/options`
 
 /** The address that takes the new passkey and claims the install. */
 export const ACCOUNT_URL = `${TEST_ORIGIN}/api/v1/setup/account`;
+
+/** The addresses of the sign-in: its options, the passkey's answer, who is signed in, and the sign-out. */
+export const SIGN_IN_OPTIONS_URL = `${TEST_ORIGIN}/api/v1/sign-in/options`;
+export const SIGN_IN_URL = `${TEST_ORIGIN}/api/v1/sign-in`;
+export const ME_URL = `${TEST_ORIGIN}/api/v1/me`;
+export const SIGN_OUT_URL = `${TEST_ORIGIN}/api/v1/sign-out`;
+
+/** The addresses of the reset: the check of the code, and the new passkey. */
+export const RESET_OPTIONS_URL = `${TEST_ORIGIN}/api/v1/reset/options`;
+export const RESET_URL = `${TEST_ORIGIN}/api/v1/reset`;

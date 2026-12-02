@@ -16,11 +16,17 @@
 //   person goes on. Only the first ask and a retry show the problem screen.
 // - While step 2 has the browser's prompt open, or waits for the server to create the account, it
 //   is not made, and an answer that comes then is dropped. The screen's going would close the
-//   prompt and end the claim's request; step 2's own answer says what comes next.
+//   prompt and end the claim's request; step 2's own answer says what comes next. The same holds
+//   for the sign-in and the reset (step F4), while a prompt is open or a request of the person's
+//   runs: each says so itself (`onBusy`).
 //
 // A note belongs to its screen: step 1's says why the person is there again, the sign-in's how
-// they came to it. It stays while that screen stays, also over a problem screen, and goes only
+// they came to it (an install claimed already, an account made without a session, a session that
+// ended, a sign-out). It stays while that screen stays, also over a problem screen, and goes only
 // when the server's answer opens another screen.
+//
+// The sign-in asks again once the server signed the person in, and the page of a signed-in person
+// once the session is ended or the server says there is none (`ask("code")`, as step 1 does).
 //
 // Step 1 asks again too, once the server took the setup code or said the install is claimed
 // already (`ask("code")`): that ask goes first, and a fresh ask that runs meanwhile gives way.
@@ -43,7 +49,9 @@ import { AccountScreen, type AccountScreenProps } from "./AccountScreen";
 import type { Phase } from "./accountFlow";
 import { SetupCodeScreen } from "./SetupCodeScreen";
 import { SetupShell } from "./SetupShell";
-import { describeProblem, LoadingScreen, NextStepScreen, ProblemScreen, SignInScreen, type SetupProblem } from "./screens";
+import { describeProblem, LoadingScreen, NextStepScreen, ProblemScreen, type SetupProblem } from "./screens";
+import type { SignedInProps } from "./SignedIn";
+import { SignInScreen } from "./SignInScreen";
 
 /** How long the app keeps what was typed at step 2 while step 1 comes first again. */
 export const DRAFT_KEPT_MS = 15 * 60 * 1000;
@@ -93,6 +101,10 @@ export function SetupApp(props: { readonly client: Client }) {
   let accountPhase: Phase = "editing";
   /** Step 2 has the browser's prompt open, or waits for the server to create the account. */
   const accountBusy = () => accountPhase === "prompt" || accountPhase === "creating";
+  /** The sign-in or the reset has the browser's prompt open, or a request of the person's runs: it says so itself (`onBusy`). */
+  let signInBusy = false;
+  /** A screen is in the middle of what the person started: an ask of the app's own must not take it away. */
+  const busy = () => accountBusy() || signInBusy;
 
   /** What was typed at step 2, while step 1 comes first again: in memory only, for `DRAFT_KEPT_MS`. */
   let draft: { readonly fields: Draft; readonly wall: number; readonly mono: number } | null = null;
@@ -133,8 +145,8 @@ export function SetupApp(props: { readonly client: Client }) {
    * apart from step 1's, before which the one that runs gives way.
    */
   const ask = async (why: "start" | "retry" | "return" | "code"): Promise<string | null> => {
-    // Step 2 is mid-passkey: its own answer says what comes next.
-    if (why === "return" && accountBusy()) return null;
+    // Step 2, the sign-in or the reset is mid-passkey or mid-request: its own answer says what comes next.
+    if (why === "return" && busy()) return null;
     if (running !== null) {
       if (why !== "code") return null;
       running.abort();
@@ -153,8 +165,8 @@ export function SetupApp(props: { readonly client: Client }) {
     trying.set(false);
     if (outcome.kind === "cancelled") return null;
     if (why === "return") {
-      // The person pressed at step 2 while this ask ran: the answer must not take the screen away.
-      if (accountBusy()) return null;
+      // The person pressed while this ask ran: the answer must not take the screen away.
+      if (busy()) return null;
       // The ask failed, and a screen of setup stands: it stays, with what is typed in it.
       if (outcome.kind !== "ok" && before.kind === "landing") return keyOf(before);
     }
@@ -200,6 +212,23 @@ export function SetupApp(props: { readonly client: Client }) {
     },
     signInNotice: () => signInNotice(),
     codeNotice: () => codeNotice(),
+    signIn: {
+      onSignedIn: () => ask("code"),
+      onBusy: (now) => {
+        signInBusy = now;
+      },
+    },
+    signedIn: {
+      onSignedOut: () => {
+        signInNotice.set(words.screens.signIn.signedOut);
+        return ask("code");
+      },
+      // The session ended: the sign-in says so, with the sentence of the server's answer.
+      onNotSignedIn: () => {
+        signInNotice.set(errorSentences.not_signed_in);
+        return ask("code");
+      },
+    },
     account: {
       takeDraft,
       // The sign-in's note is for the browser that the server does not take as signed in: the vault ignores it.
@@ -266,6 +295,8 @@ interface StepActions {
   readonly onClaimedAlready: () => Promise<string | null>;
   readonly signInNotice: () => string | null;
   readonly codeNotice: () => string | null;
+  readonly signIn: { readonly onSignedIn: () => Promise<string | null>; readonly onBusy: (busy: boolean) => void };
+  readonly signedIn: Pick<SignedInProps, "onSignedOut" | "onNotSignedIn">;
   readonly account: Pick<AccountScreenProps, "onCreated" | "onSentBack" | "onClaimed" | "onGone" | "onPhase"> & {
     readonly takeDraft: () => Draft | null;
   };
@@ -316,9 +347,23 @@ function screenFor(
             />
           );
         case "sign-in":
-          return <SignInScreen notice={steps.signInNotice()} />;
+          return (
+            <SignInScreen
+              client={steps.client}
+              notice={steps.signInNotice()}
+              onSignedIn={steps.signIn.onSignedIn}
+              onBusy={steps.signIn.onBusy}
+            />
+          );
         case "next-step":
-          return <NextStepScreen step={view.landing.step} />;
+          return (
+            <NextStepScreen
+              step={view.landing.step}
+              client={steps.client}
+              onSignedOut={steps.signedIn.onSignedOut}
+              onNotSignedIn={steps.signedIn.onNotSignedIn}
+            />
+          );
       }
   }
 }

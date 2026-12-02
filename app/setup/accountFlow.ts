@@ -60,17 +60,15 @@ import type { AccountAnswer } from "../api/generated/AccountAnswer";
 import type { AccountOptions } from "../api/generated/AccountOptions";
 import type { PasskeyFailure, PasskeyOutcome, Passkeys } from "../api/passkeys";
 import { errorSentences, words } from "../wording";
+import { freshForMs, isFresh, namesRetry, pageClock, PROMPT_LIMIT_MS, promptLimit, type Clock } from "./holding";
 import { describeProblem } from "./problems";
+
+// The sign-in and the reset (step F4) hold options and limit the prompt by the same rules, which
+// are in holding.ts since then; these two names are still reached through this module.
+export { namesRetry, PROMPT_LIMIT_MS } from "./holding";
 
 /** How long the typing must rest before the app asks for options for what is typed. */
 export const SETTLE_MS = 400;
-
-/**
- * How long the flow waits for the browser's answer to a passkey: 30 seconds past the 300 that the
- * options give the browser's prompt (`NEW_OPTIONS_BEFORE_SECONDS`). A browser that keeps its own
- * limit has answered by then.
- */
-export const PROMPT_LIMIT_MS = 330_000;
 
 /** Where step 2 can no longer help, and where the app goes instead. */
 export type Leaving =
@@ -104,7 +102,7 @@ export interface FlowDeps {
   /** Step 2 can no longer help: the screen hands over to the app. */
   readonly leave: (leaving: Leaving) => void;
   /** The clocks, in milliseconds; tests give their own. */
-  readonly clock?: { readonly wall: () => number; readonly mono: () => number };
+  readonly clock?: Clock;
   /** How long the typing must rest; `SETTLE_MS` unless a test gives another. */
   readonly settleMs?: number;
   /** How long the browser's prompt may take; `PROMPT_LIMIT_MS` unless a test gives another. */
@@ -151,16 +149,6 @@ const MISSING: Readonly<Record<FieldName, string>> = {
   organisation: words.account.organisationMissing,
 };
 
-const PRESS_RETRY = new RegExp(`\\b[Pp]ress ${words.problems.retry}\\b`);
-
-/**
- * Whether a sentence says to press Try again. The button reads "Try again" under such a sentence
- * and under no other, so the two cannot disagree; wording.test.ts holds which sentences say so.
- */
-export function namesRetry(sentence: string): boolean {
-  return PRESS_RETRY.test(sentence);
-}
-
 /** The problem for an answer of the server, or for none, that is not about a field. */
 function requestProblem(outcome: Problem, source: "options" | "account"): FormProblem {
   const described = describeProblem(outcome);
@@ -173,15 +161,12 @@ function browserProblem(kind: Exclude<PasskeyFailure, "cancelled" | "aborted">):
   return { sentence, retry: namesRetry(sentence), source: "browser" };
 }
 
-/** What the flow gets when the browser's prompt gave no answer within `PROMPT_LIMIT_MS`. */
-const SILENT = { kind: "silent" } as const;
-
 const NO_ERRORS: Readonly<Record<FieldName, string | null>> = { name: null, email: null, organisation: null };
 
 export type AccountFlow = ReturnType<typeof createAccountFlow>;
 
 export function createAccountFlow(deps: FlowDeps) {
-  const clock = deps.clock ?? { wall: () => Date.now(), mono: () => performance.now() };
+  const clock = deps.clock ?? pageClock;
   const fields = signal<Draft>(deps.initial ?? EMPTY_DRAFT);
   const errors = signal<Readonly<Record<FieldName, string | null>>>(NO_ERRORS);
   const problem = signal<FormProblem | null>(null);
@@ -196,7 +181,8 @@ export function createAccountFlow(deps: FlowDeps) {
   let asking: AbortController | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-  let promptTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The limit of the browser's prompt: `PROMPT_LIMIT_MS` unless a test gives another. */
+  const prompt = promptLimit(deps.promptLimitMs ?? PROMPT_LIMIT_MS);
   let gone = false;
   /** Ends the claim's request when the screen goes. */
   const work = new AbortController();
@@ -224,10 +210,7 @@ export function createAccountFlow(deps: FlowDeps) {
     status.set("");
   };
 
-  const remainingMs = (held: Held) =>
-    held.seconds * 1000 - Math.max(clock.wall() - held.wall, clock.mono() - held.mono);
-
-  const fresh = (held: Held) => remainingMs(held) > NEW_OPTIONS_BEFORE_SECONDS * 1000;
+  const fresh = (held: Held) => isFresh(held, clock);
 
   const stopSettling = () => {
     if (settleTimer !== null) clearTimeout(settleTimer);
@@ -239,21 +222,6 @@ export function createAccountFlow(deps: FlowDeps) {
     refreshTimer = null;
   };
 
-  const stopPromptTimer = () => {
-    if (promptTimer !== null) clearTimeout(promptTimer);
-    promptTimer = null;
-  };
-
-  /** Resolves once the browser's prompt has taken `PROMPT_LIMIT_MS`, unless the timer is stopped first. */
-  const silence = () =>
-    new Promise<typeof SILENT>((resolve) => {
-      stopPromptTimer();
-      promptTimer = setTimeout(() => {
-        promptTimer = null;
-        resolve(SILENT);
-      }, deps.promptLimitMs ?? PROMPT_LIMIT_MS);
-    });
-
   /** Fetches new options before the held ones come within 300 seconds of their end. */
   const scheduleRefresh = (held: Held) => {
     stopRefresh();
@@ -263,7 +231,7 @@ export function createAccountFlow(deps: FlowDeps) {
         if (slot === held) slot = { kind: "none" };
         pump();
       },
-      Math.max(0, remainingMs(held) - NEW_OPTIONS_BEFORE_SECONDS * 1000) + 1,
+      freshForMs(held, clock),
     );
   };
 
@@ -458,8 +426,8 @@ export function createAccountFlow(deps: FlowDeps) {
     waiting.set(false);
     problem.set(null);
     status.set(words.account.makingPasskey);
-    const made = await Promise.race([making, silence()]);
-    stopPromptTimer();
+    const made = await Promise.race([making, prompt.silence()]);
+    prompt.stop();
     if (gone) return;
     if (made.kind !== "created") {
       // The prompt may still be open. The flow does not wait for the page's answer to this: a
@@ -534,7 +502,7 @@ export function createAccountFlow(deps: FlowDeps) {
     gone = true;
     stopSettling();
     stopRefresh();
-    stopPromptTimer();
+    prompt.stop();
     asking?.abort();
     asking = null;
     work.abort();

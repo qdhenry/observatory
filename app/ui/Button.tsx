@@ -24,8 +24,8 @@ interface ButtonProps {
   /** Receives the button's node, for a screen that moves the focus to it. */
   readonly onRef?: (node: ViewRef) => void;
   /**
-   * What a screen reader reads after the button's name. The form of step 1 gives it the problem
-   * the button answers, so that the focus coming to the button reads the problem too.
+   * What a screen reader reads after the button's name. A form gives it the problem the button
+   * answers, so that the focus coming to the button reads the problem too.
    */
   readonly hint?: string;
 }
@@ -57,6 +57,7 @@ export function SecondaryButton(props: ButtonProps) {
       ref={props.onRef}
       onPress={props.onPress}
       busy={props.busy ?? false}
+      accessibilityHint={props.hint ?? null}
       testID={props.testID}
       class={`${SHAPE} ${QUIET} ${props.class ?? ""}`}
     >
