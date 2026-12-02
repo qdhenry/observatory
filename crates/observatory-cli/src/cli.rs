@@ -20,8 +20,9 @@
 //! `--images` names a file of images that `docker load` reads, as `deploy/build.sh` writes it.
 //! Without it, Docker must have the server's image already.
 //!
-//! `status` and `setup-code` need the running install ([`crate::running`]). `reset-admin` is not
-//! built yet (step D4 of the plan): it says so in one sentence, with exit status 3.
+//! `status` and `setup-code` need the running install ([`crate::running`]). `reset-admin` needs
+//! its database, and not its server, so that it also works for an install whose server does not
+//! start because its host name changed.
 //!
 //! # Exit status
 //!
@@ -30,7 +31,6 @@
 //! | 0 | Done. Also after `--help` and `--version` |
 //! | 1 | A check failed, or a fact that an option led to (a hostname without an address, a certificate that is refused, a name for which no automatic certificate exists), or the system failed: one sentence says what to do |
 //! | 2 | The command line is wrong, an option's value has the wrong form, or a question cannot be asked because the input is not a terminal |
-//! | 3 | The command needs a part that is not built yet: `reset-admin` |
 //!
 //! Every failure is one sentence on standard error, after `error: `. For a wrong command line
 //! the sentence is clap's, followed by the usage.
@@ -61,8 +61,6 @@ pub enum Status {
     Failed,
     /// The command line, an option's value, or a question that cannot be asked. Exit status 2.
     Usage,
-    /// The command needs a part that is not built yet. Exit status 3.
-    NotBuilt,
 }
 
 impl Status {
@@ -72,7 +70,6 @@ impl Status {
         match self {
             Self::Failed => 1,
             Self::Usage => 2,
-            Self::NotBuilt => 3,
         }
     }
 }
@@ -99,12 +96,6 @@ impl Failure {
     pub fn usage(sentence: impl Into<String>) -> Self {
         Self { status: Status::Usage, sentence: sentence.into() }
     }
-
-    /// A part that the command needs is not built yet.
-    #[must_use]
-    pub fn not_built(sentence: impl Into<String>) -> Self {
-        Self { status: Status::NotBuilt, sentence: sentence.into() }
-    }
 }
 
 /// Installs Observatory on this server, and looks after it.
@@ -123,7 +114,7 @@ enum Command {
     Install(InstallArgs),
     /// Print a new setup code, which claims the install in the browser. The code it replaces no longer works.
     SetupCode(FolderArg),
-    /// Print a one-time code with which the first org admin registers a new passkey. Not built yet.
+    /// Print a one-time reset code, with which the first org admin makes a new passkey in the browser. Using it removes that admin's earlier passkeys and sessions. The code it replaces no longer works.
     ResetAdmin(FolderArg),
     /// Say what runs, and whether the install is claimed.
     Status(FolderArg),
@@ -289,9 +280,9 @@ where
         Command::SetupCode(FolderArg { dir }) => {
             absolute(&dir).and_then(|dir| running::setup_code(system, terminal, &dir))
         }
-        Command::ResetAdmin(_) => Err(Failure::not_built(
-            "This version of observatory cannot reset the first org admin yet; that comes with a later version, and until then the first org admin keeps the passkey made at the claim.",
-        )),
+        Command::ResetAdmin(FolderArg { dir }) => {
+            absolute(&dir).and_then(|dir| running::reset_admin(system, terminal, &dir))
+        }
         Command::Status(FolderArg { dir }) => absolute(&dir).and_then(|dir| running::status(system, terminal, &dir)),
     };
     match outcome {

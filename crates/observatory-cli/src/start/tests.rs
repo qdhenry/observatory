@@ -259,7 +259,7 @@ fn an_install_that_is_claimed_already_is_started_and_gets_no_new_code() {
     assert_eq!(install(&system, &mut terminal, &trial(folder.path())), Ok(()));
     assert_eq!(
         terminal.lines().last().unwrap(),
-        "The install is claimed already, so it needs no setup code: its first org admin's account exists, and that admin's passkey is the only way in."
+        "The install is claimed already, so it needs no setup code: its first org admin's account exists, and observatory reset-admin makes a code for a new passkey if that admin has lost theirs."
     );
     // Step D2 builds the sign-in, so no line sends a person to one yet.
     assert!(terminal.lines().iter().all(|line| !line.contains("sign in")), "{:?}", terminal.lines());

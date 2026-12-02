@@ -19,8 +19,10 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// `migrations/0004_versions_for_the_server.sql` lets the application read the column `version`
 /// of sqlx's record of the migrations, and nothing else of it.
 /// `migrations/0005_session_use_moves_forward.sql` replaces the trigger function `session_use`,
-/// which keeps its rights, and grants nothing. A migration that adds a table, a column grant or a
-/// right changes this list in the same change, or this test fails.
+/// which keeps its rights, and grants nothing. `migrations/0006_reset_code.sql` adds the table
+/// `reset_code` of step D4: the application reads it, adds a code with its account and its hash,
+/// and changes its wrong tries, its cancel reason and the mark of its use. A migration that adds a
+/// table, a column grant or a right changes this list in the same change, or this test fails.
 /// `PUBLIC` holds nothing: its default rights to connect, to make temporary tables, to use the
 /// schema, to run new functions and to use types are taken away, here and in the databases
 /// `postgres` and `template1`. So no role but the owner may use the two domains or the row type of
@@ -30,7 +32,7 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// neither owns a large object. The table where sqlx keeps the record of the migrations has no
 /// line, because the application has no right to it, and neither have the functions of the
 /// triggers.
-const RIGHTS_OF_THE_APPLICATION: [&str; 55] = [
+const RIGHTS_OF_THE_APPLICATION: [&str; 61] = [
     "observatory_app column public._sqlx_migrations.version: SELECT",
     "observatory_app column public.account.emergency: INSERT",
     "observatory_app column public.account.id: INSERT",
@@ -57,6 +59,11 @@ const RIGHTS_OF_THE_APPLICATION: [&str; 55] = [
     "observatory_app column public.recovery_code.account_id: INSERT",
     "observatory_app column public.recovery_code.code_hash: INSERT",
     "observatory_app column public.recovery_code.used_at: UPDATE",
+    "observatory_app column public.reset_code.account_id: INSERT",
+    "observatory_app column public.reset_code.cancelled_because: UPDATE",
+    "observatory_app column public.reset_code.code_hash: INSERT",
+    "observatory_app column public.reset_code.used_at: UPDATE",
+    "observatory_app column public.reset_code.wrong_tries: UPDATE",
     "observatory_app column public.role_grant.granted_by: INSERT",
     "observatory_app column public.role_grant.person_id: INSERT",
     "observatory_app column public.role_grant.role: INSERT",
@@ -80,6 +87,7 @@ const RIGHTS_OF_THE_APPLICATION: [&str; 55] = [
     "observatory_app table public.passkey: DELETE, SELECT",
     "observatory_app table public.person: SELECT",
     "observatory_app table public.recovery_code: SELECT",
+    "observatory_app table public.reset_code: SELECT",
     "observatory_app table public.role_grant: SELECT",
     "observatory_app table public.session: DELETE, SELECT",
     "observatory_app table public.setting: SELECT",
@@ -88,8 +96,8 @@ const RIGHTS_OF_THE_APPLICATION: [&str; 55] = [
     "observatory_app this database: CONNECT",
 ];
 
-/// The twelve tables of the first migration.
-const TABLES: [&str; 12] = [
+/// The twelve tables of the first migration, and `reset_code` of the sixth.
+const TABLES: [&str; 13] = [
     "account",
     "audit_event",
     "claim_ticket",
@@ -97,6 +105,7 @@ const TABLES: [&str; 12] = [
     "passkey",
     "person",
     "recovery_code",
+    "reset_code",
     "role_grant",
     "session",
     "setting",
@@ -122,7 +131,7 @@ async fn the_application_role_has_exactly_the_rights_the_list_names() {
         let mut superuser = database.as_superuser().await;
         assert_eq!(rights(&mut superuser).await, expected());
 
-        // The list above names a right on each of the twelve tables, and no schema has another
+        // The list above names a right on each of the thirteen tables, and no schema has another
         // table but the one where sqlx keeps the record of the migrations.
         let tables: Vec<String> = query_scalar(
             "SELECT tablename::text FROM pg_tables
@@ -310,6 +319,7 @@ async fn every_object_belongs_to_the_owner() {
             "setup_code_change",
             "session_use",
             "recovery_code_use",
+            "reset_code_change",
             "audit_event_refuse_change",
             "audit_event_details_have_their_form",
         ] {
@@ -386,6 +396,8 @@ async fn the_application_role_cannot_change_the_schema() {
             "ALTER ROLE observatory_app CREATEROLE",
             "CREATE DATABASE extra",
             "SELECT setup_code_change()",
+            "DROP TRIGGER reset_code_change ON reset_code",
+            "SELECT reset_code_change()",
         ] {
             assert_no_right(database.app.execute(statement).await, statement);
         }
@@ -429,6 +441,11 @@ async fn the_application_role_cannot_change_or_remove_what_it_must_keep() {
             "UPDATE session SET account_id = gen_random_uuid()",
             "UPDATE recovery_code SET code_hash = 'x'",
             "UPDATE recovery_code SET made_at = now()",
+            "UPDATE reset_code SET code_hash = 'x'",
+            "UPDATE reset_code SET account_id = gen_random_uuid()",
+            "UPDATE reset_code SET expires_at = now()",
+            "UPDATE reset_code SET made_at = now()",
+            "UPDATE reset_code SET cancelled_at = now()",
             "UPDATE setup_step SET state = 'done'",
             "UPDATE setup_step SET changed_at = now()",
             "UPDATE setting SET one_row = true",
@@ -440,6 +457,7 @@ async fn the_application_role_cannot_change_or_remove_what_it_must_keep() {
             "DELETE FROM setup_code",
             "DELETE FROM claim_ticket",
             "DELETE FROM recovery_code",
+            "DELETE FROM reset_code",
             "DELETE FROM setup_step",
             "DELETE FROM setting",
             // A row lock needs the right to change the row. The claim locks the setup code, which
@@ -508,7 +526,7 @@ async fn the_application_role_reads_only_the_versions_of_the_record_of_the_migra
             .fetch_all(&database.app)
             .await
             .unwrap();
-        assert_eq!(versions, [1, 2, 3, 4, 5]);
+        assert_eq!(versions, [1, 2, 3, 4, 5, 6]);
         for statement in [
             "SELECT * FROM _sqlx_migrations",
             "SELECT checksum FROM _sqlx_migrations",

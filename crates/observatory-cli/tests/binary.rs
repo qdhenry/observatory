@@ -3,7 +3,7 @@
 //!
 //! Cargo builds the program before this file and gives its path in `CARGO_BIN_EXE_observatory`.
 //! No test here reaches a check of the machine or the real Docker: each command is refused by
-//! the command line, is not built yet, finds no install, or meets a stand-in for `docker`. The
+//! the command line, finds no install, or meets a stand-in for `docker`. The
 //! checks and the start are tested with a fake machine inside the crate.
 
 use std::fs;
@@ -44,19 +44,8 @@ fn the_version_and_the_help_are_answers_with_status_0_on_standard_output() {
 }
 
 #[test]
-fn reset_admin_says_that_it_is_not_built_with_status_3() {
-    let output = run(&["reset-admin"]);
-    assert_eq!(output.status.code(), Some(3));
-    assert_eq!(
-        stderr(&output),
-        "error: This version of observatory cannot reset the first org admin yet; that comes with a later version, and until then the first org admin keeps the passkey made at the claim.\n"
-    );
-    assert_eq!(stdout(&output), "");
-}
-
-#[test]
-fn status_and_setup_code_need_an_install_in_the_folder_with_status_1() {
-    for command in ["status", "setup-code"] {
+fn status_setup_code_and_reset_admin_need_an_install_in_the_folder_with_status_1() {
+    for command in ["status", "setup-code", "reset-admin"] {
         let output = run(&[command, "--dir", "/srv/no-observatory-here"]);
         assert_eq!(output.status.code(), Some(1), "{command}");
         assert_eq!(

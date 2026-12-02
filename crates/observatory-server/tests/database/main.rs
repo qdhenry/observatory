@@ -1,8 +1,10 @@
-//! The database tests: the twelve tables of the first migration, the audit log of the second,
+//! The database tests: the twelve tables of the first migration and the reset code's of the
+//! sixth, the audit log of the second,
 //! the triggers that the third makes fire always, the rights of the two roles, the steps that
 //! prepare the database and run the migrations, the setup code and its ticket (`claim`), the first
 //! account made with a passkey (`account`), where setup stands with the sessions that it reads
-//! (`resume`), and signing in and out with that passkey (`sign_in`).
+//! (`resume`), signing in and out with that passkey (`sign_in`), and the reset of the first org
+//! admin with a code made on the server (`reset`, a part of `sign_in`, whose browser and passkey it uses).
 //!
 //! They need a PostgreSQL server. Run them with `./scripts/with-test-database.sh cargo test`,
 //! which starts a throwaway PostgreSQL 19 and sets the one variable they read

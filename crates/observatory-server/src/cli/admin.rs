@@ -1,4 +1,4 @@
-//! The admin commands: `prepare`, `migrate` and `setup-code`. The documentation of the parent
+//! The admin commands: `prepare`, `migrate`, `setup-code` and `reset-admin`. The documentation of the parent
 //! module lists them, who each logs in as, and their exit statuses.
 
 use std::future::Future;
@@ -15,6 +15,7 @@ use zeroize::Zeroizing;
 
 use crate::db::{self, DbError, Login, Role, Schema};
 use crate::on_one_line;
+use crate::reset::{self, MakeError};
 use crate::settings::{DatabaseSettings, Settings};
 use crate::setup::{self, Fault, ReplaceError};
 
@@ -27,6 +28,9 @@ pub(super) enum Admin {
     Migrate(MigrateArgs),
     /// Make a new setup code, cancel the open one, and print the new one. Refused once the install is claimed.
     SetupCode(SettingsArgs),
+    /// Make a one-time code with which the first org admin registers a new passkey, cancel the open one, and print the new one. Refused until the install is claimed.
+    #[command(name = "reset-admin")]
+    Reset(SettingsArgs),
 }
 
 /// The settings file, which every admin command reads.
@@ -73,6 +77,7 @@ pub(super) fn run(command: &Admin) -> ExitCode {
         Admin::Prepare(arguments) => prepare(arguments),
         Admin::Migrate(arguments) => migrate(arguments),
         Admin::SetupCode(arguments) => setup_code(arguments),
+        Admin::Reset(arguments) => reset_admin(arguments),
     }
 }
 
@@ -180,7 +185,7 @@ fn setup_code(arguments: &SettingsArgs) -> ExitCode {
             }
             Made::Refused(ReplaceError::AlreadyClaimed) => (
                 FAILURE,
-                "The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (observatory reset-admin).".to_owned(),
+                CLAIMED.to_owned(),
             ),
             Made::Refused(fault) => (
                 FAILURE,
@@ -210,6 +215,75 @@ enum Made {
     Schema(Schema),
     /// The replacement was refused, or failed.
     Refused(ReplaceError),
+}
+
+/// What `admin setup-code` says once the install is claimed.
+const CLAIMED: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists. If that admin has lost the passkey, run observatory reset-admin for a code that makes a new one.";
+
+/// What `admin reset-admin` says until the install is claimed.
+const NOT_CLAIMED: &str = "The install is not claimed yet, so it has no first org admin to reset; claim it in the browser with the setup code, and run observatory setup-code for a new one.";
+
+/// `admin reset-admin`: a new reset code for the first org admin's account, printed once on
+/// standard output. It changes no passkey and no session: the code does, when it is used.
+fn reset_admin(arguments: &SettingsArgs) -> ExitCode {
+    end((|| {
+        let database = database_of(&arguments.config)?;
+        let login = app_login(&database, &arguments.config).map_err(|sentence| (USAGE, sentence))?;
+        let made = on_a_runtime(async {
+            let pool = db::connect(&login, 1).await.map_err(NoReset::Failed)?;
+            let schema = match db::connection(&pool).await {
+                Ok(mut connection) => db::schema(&mut connection).await,
+                Err(error) => Err(error),
+            };
+            let made = match schema {
+                Ok(Schema::Current) => reset::make_code(&pool).await.map_err(NoReset::Refused),
+                Ok(schema) => Err(NoReset::Schema(schema)),
+                Err(error) => Err(NoReset::Failed(error)),
+            };
+            pool.close().await;
+            made
+        })?;
+        let code = made.map_err(|error| match error {
+            NoReset::Schema(Schema::Newer) => (
+                FAILURE,
+                "This program is older than the database, which a newer program migrated; run admin reset-admin of that newer program.".to_owned(),
+            ),
+            NoReset::Schema(_) => (
+                FAILURE,
+                "The database has not had every migration of this program; run observatory-server admin migrate first, then run this command again.".to_owned(),
+            ),
+            NoReset::Failed(error) | NoReset::Refused(MakeError::Fault(reset::Fault::Database(error))) => {
+                (FAILURE, explain(&error, &database, &arguments.config))
+            }
+            NoReset::Refused(MakeError::NotClaimed) => (FAILURE, NOT_CLAIMED.to_owned()),
+            NoReset::Refused(fault) => (
+                FAILURE,
+                format!("No reset code was made ({}); run the command again.", on_one_line(&fault.to_string())),
+            ),
+        })?;
+        // The code is saved by now. When it cannot be printed, nobody knows it, and a new run
+        // replaces it. The text of the code is wiped once it is printed.
+        let shown = Zeroizing::new(code.reveal());
+        writeln!(io::stdout().lock(), "{}", shown.as_str()).map_err(|error| {
+            (
+                FAILURE,
+                format!(
+                    "The new reset code could not be written to standard output ({}); run the command again for another one.",
+                    on_one_line(&error.to_string())
+                ),
+            )
+        })
+    })())
+}
+
+/// Why `admin reset-admin` made no code.
+enum NoReset {
+    /// The pool could not be opened, or the versions could not be read.
+    Failed(DbError),
+    /// The database's migrations are not this program's.
+    Schema(Schema),
+    /// The install is not claimed, or the command failed.
+    Refused(MakeError),
 }
 
 /// The sentence for a step of the database that failed: what failed, in the words of the

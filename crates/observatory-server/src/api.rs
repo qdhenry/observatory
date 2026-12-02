@@ -16,10 +16,14 @@
 //! | `POST /api/v1/sign-in` | [`SignInRequest`], with a recovery code when the account needs one, at most [`crate::http::SIGN_IN_BODY`] bytes, and the cookie of the sign-in's options | 200 [`SignInAnswer`], the cookie of the new session, and the cookie of the options cleared |
 //! | `GET /api/v1/me` | None; the cookie of the session | 200 [`Me`] |
 //! | `POST /api/v1/sign-out` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes; the cookie of the session, when the browser has it | 204, and the session's cookie cleared |
+//! | `POST /api/v1/reset/options` | [`reset::ResetOptionsRequest`], at most [`crate::http::RESET_OPTIONS_BODY`] bytes | 200 [`AccountOptions`], the options of the new passkey; no cookie |
+//! | `POST /api/v1/reset` | [`reset::ResetRequest`], at most [`crate::http::RESET_BODY`] bytes | 200 [`NoFields`]: the account is reset. No session and no cookie: the person signs in with the new passkey |
 //!
 //! A body with a field that its struct does not have is refused, as a body without a field that
 //! it needs is. `serde` also reads a JSON list of the values in the order of the fields, such as
 //! `["K7QM-4XPA"]`; the app sends an object, and the list says nothing more.
+
+pub mod reset;
 
 use std::fmt;
 

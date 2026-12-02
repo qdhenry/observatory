@@ -15,6 +15,8 @@
 //! | `POST /api/v1/sign-in` | 200 [`crate::api::SignInAnswer`], the cookie of a new session and the options' cookie cleared, for the passkey's answer of a [`crate::api::SignInRequest`]. See [`crate::sign_in`]. |
 //! | `GET /api/v1/me` | 200 [`crate::api::Me`]: who is signed in on this browser, as a use of its session. `not_signed_in` for any other browser. See [`crate::sign_in`]. |
 //! | `POST /api/v1/sign-out` | 204 and the session's cookie cleared, for the body [`crate::api::NoFields`]: the browser's session is ended, if it had one. See [`crate::sign_in`]. |
+//! | `POST /api/v1/reset/options` | 200 [`crate::api::AccountOptions`], the options of a new passkey, for the reset code of a [`crate::api::reset::ResetOptionsRequest`]. See [`crate::reset`]. |
+//! | `POST /api/v1/reset` | 200 [`crate::api::NoFields`], for the reset code and the new passkey of a [`crate::api::reset::ResetRequest`]: the account's earlier passkeys and sessions are gone. No session and no cookie. See [`crate::reset`]. |
 //!
 //! Every other request gets an error answer, unless the settings name the folder of the web app
 //! (`[server] web_app`): then a `GET` or a `HEAD` of any other path outside `/api/` gets a file of
@@ -25,7 +27,8 @@
 //! A request body is JSON, of the type `application/json`, and each route that takes one sets its
 //! own limit: [`LARGEST_BODY`] for the setup code, [`ACCOUNT_OPTIONS_BODY`] for the fields of step
 //! 2, [`ACCOUNT_BODY`] for a new passkey, [`NO_FIELDS_BODY`] for the empty bodies of the sign-in's
-//! options and of the sign-out, [`SIGN_IN_BODY`] for a sign-in's answer. Any other body is
+//! options and of the sign-out, [`SIGN_IN_BODY`] for a sign-in's answer, [`RESET_OPTIONS_BODY`] for a
+//! reset code and [`RESET_BODY`] for a reset code with its new passkey. Any other body is
 //! `bad_request`, and the reason is not logged: it can quote the body.
 //!
 //! The routes of the API need the database. A server without one, as `serve --local` runs,
@@ -49,7 +52,9 @@
 //! - Its audit log's table is as migrated: [`crate::audit::table_faults`] finds nothing. A
 //!   database that was not migrated fails this too, as its table is missing.
 //! - Every stored passkey was made for the host of `public_address`
-//!   ([`crate::passkey::relying_party_ids`]): the reason names both hosts.
+//!   ([`crate::passkey::relying_party_ids`]): the reason names both hosts. The passkeys of an account
+//!   with an open reset code are left out, so that a reset can give an install whose host name
+//!   changed a passkey for its new host ([`crate::reset`]).
 //!
 //! # Request id
 //!
@@ -83,6 +88,7 @@
 //!
 //! `tests/serve.rs` sends one request of each kind and holds the library to this table.
 
+mod reset;
 mod setup;
 mod sign_in;
 pub mod site;
@@ -155,6 +161,14 @@ pub const NO_FIELDS_BODY: usize = 64;
 /// key, a user handle of 64 bytes and the client data of a long address, all as base64: under 6
 /// KiB. The limit leaves room for extension outputs that the browser adds unasked.
 pub const SIGN_IN_BODY: usize = 16 * 1024;
+
+/// The most bytes of the body of `POST /api/v1/reset/options`: a reset code and its JSON, some 20
+/// bytes, as [`LARGEST_BODY`] is for a setup code.
+pub const RESET_OPTIONS_BODY: usize = LARGEST_BODY;
+
+/// The most bytes of the body of `POST /api/v1/reset`: a reset code and a new passkey. The limit
+/// of [`ACCOUNT_BODY`] is twice a passkey's largest form, so the code's some 20 bytes fit in it.
+pub const RESET_BODY: usize = ACCOUNT_BODY;
 
 /// The `cache-control` value of every answer of the routes and of every error answer: nothing
 /// may keep a copy.
@@ -233,6 +247,8 @@ struct Database {
     accounts: account::Ceremonies,
     /// What signs the states of the sign-ins' options, and knows which were answered already.
     sign_ins: crate::sign_in::Sealer,
+    /// The turns and the state of the resets of the first org admin.
+    resets: crate::reset::Resets,
 }
 
 impl AppState {
@@ -253,6 +269,7 @@ impl AppState {
             passkeys,
             accounts: account::ceremonies(),
             sign_ins: crate::sign_in::Sealer::new(),
+            resets: crate::reset::Resets::new(),
         };
         Ok(Self { readiness, database: Some(database), web_app: None })
     }
@@ -310,7 +327,10 @@ pub fn router(state: AppState) -> Router {
 /// The routes of the API, each with the body limit of its own, behind the check of the address. A
 /// function of its own to keep the frame of [`router`] small.
 fn api_routes(state: &AppState) -> Router<AppState> {
-    setup_routes().merge(sign_in_routes()).route_layer(middleware::from_fn_with_state(state.clone(), check_the_address))
+    setup_routes()
+        .merge(sign_in_routes())
+        .merge(reset_routes())
+        .route_layer(middleware::from_fn_with_state(state.clone(), check_the_address))
 }
 
 /// The routes of setup: whether the install is claimed, the setup code, where setup stands, and
@@ -335,6 +355,13 @@ fn sign_in_routes() -> Router<AppState> {
         .route("/api/v1/sign-in", post(sign_in::sign_in).layer(DefaultBodyLimit::max(SIGN_IN_BODY)))
         .route("/api/v1/me", get(sign_in::me))
         .route("/api/v1/sign-out", post(sign_in::sign_out).layer(DefaultBodyLimit::max(NO_FIELDS_BODY)))
+}
+
+/// The two routes of a reset of the first org admin.
+fn reset_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/reset/options", post(reset::options).layer(DefaultBodyLimit::max(RESET_OPTIONS_BODY)))
+        .route("/api/v1/reset", post(reset::reset).layer(DefaultBodyLimit::max(RESET_BODY)))
 }
 
 /// Refuses a request of the API that was not sent to the install's public address, as
@@ -490,7 +517,7 @@ async fn passkeys_fit(database: &Database, connection: &mut sqlx::PgConnection) 
         Ok(ids) if ids.iter().all(|id| id == database.passkeys.id()) => Ok(()),
         Ok(ids) => {
             let reason = format!(
-                "the install's passkeys were made for {}, and the public address's host is {}; set the public address back to that host",
+                "the install's passkeys were made for {}, and the public address's host is {}; set the public address back to that host, or run observatory reset-admin for a new passkey at this host",
                 ids.join(", "),
                 database.passkeys.id()
             );

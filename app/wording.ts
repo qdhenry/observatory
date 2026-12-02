@@ -133,6 +133,16 @@ export const errorSentences = {
     "The server did not take that recovery code. It may be mistyped, or it was used before: each code works once. Type another code of the recovery kit, then sign in again with the passkey.",
   not_signed_in:
     "This page is not signed in, or its sign-in ended after 12 hours without use or 7 days in all. Sign in again.",
+  // The codes of the reset of the first org admin (step D4 of the plan): a reset code, which
+  // `observatory reset-admin` prints on the server, makes a new passkey in place of the lost one.
+  // The three are about the code that was typed. They name no button: step F4 builds the form.
+  // The passkey's own failures in a reset are the four codes of step 2's passkey.
+  reset_code_malformed:
+    "That is not a reset code. A reset code has 8 letters and digits, such as ABCD-1234. Check what you typed or pasted.",
+  reset_code_wrong:
+    "This reset code is wrong. Check it against the newest code that `observatory reset-admin` printed on the server.",
+  reset_code_expired:
+    "No reset code works now. There is none, or the last one was used, is older than 24 hours, or had 30 wrong tries. Run `observatory reset-admin` on the server for a new code, or ask whoever runs the server. Then type the new code here.",
 } as const satisfies Record<ErrorCode, string>;
 
 /** The sentence for a code that this version of the app does not know. */

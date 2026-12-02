@@ -1694,3 +1694,6 @@ async fn a_new_set_ends_the_codes_left_of_the_old_one_and_a_code_is_one_account_
     })
     .await;
 }
+/// The reset of the first org admin (step D4), which uses this module's browser and passkey.
+#[path = "reset.rs"]
+mod reset;

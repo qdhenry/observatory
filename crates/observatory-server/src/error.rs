@@ -46,6 +46,13 @@
 //! | `recovery_code_required` | 401 | Sign-in: the passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too, and the request had none (step D3). The page asks for new options, and the person uses the passkey again, with a code. Was "Until step D3 the server takes none, so this account cannot sign in then" until step D3 |
 //! | `recovery_code_wrong` | 403 | Sign-in: the passkey passed, the account needs a recovery code, and the one of the request is wrong, was used already or replaced, or has not the form of a code. One code for all of them, so that no answer tells which. Nothing counts these tries ([`crate::recovery`]) |
 //! | `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all |
+//! | `reset_code_malformed` | 422 | A reset: what was typed has not the form of a reset code, which is a setup code's: 8 letters and digits. It is no wrong try |
+//! | `reset_code_wrong` | 403 | A reset: the reset code is not the open one. It is a wrong try, and the 30th cancels the code |
+//! | `reset_code_expired` | 410 | A reset: no reset code is open, or the open one has expired: none was made, it was used, it expired after 24 hours, or it was cancelled after 30 wrong tries. A new one is made on the server. A code that was replaced is a wrong code, as the code that replaced it is open |
+//!
+//! The two routes of a reset (`crate::reset`) answer the four codes of a passkey too, `passkey_expired`,
+//! `passkey_refused`, `passkey_not_discoverable` and `passkey_busy`, where step 2 reads "claim
+//! ticket" and "claim" as "reset code" and "reset"; and `not_found` while the install is not claimed.
 //!
 //! # Faults of the database
 //!
@@ -174,6 +181,15 @@ mod code {
         /// The browser is not signed in.
         #[error("the browser is not signed in")]
         NotSignedIn,
+        /// What was typed has not the form of a reset code.
+        #[error("what was typed has not the form of a reset code")]
+        ResetCodeMalformed,
+        /// The reset code is not the open one.
+        #[error("the reset code is wrong")]
+        ResetCodeWrong,
+        /// No reset code is open, or the open one has expired.
+        #[error("no reset code is open, or it has expired")]
+        ResetCodeExpired,
     }
 }
 
@@ -187,7 +203,7 @@ mod code {
 /// purpose: the tests hold the two to each other, so a code or a status changed in one place alone
 /// fails them. A test also holds the list to the variants as `ts-rs` reads them, so a variant that
 /// is missing here fails too.
-pub const ERRORS: [(ApiError, &str, u16); 28] = [
+pub const ERRORS: [(ApiError, &str, u16); 31] = [
     (ApiError::NotFound, "not_found", 404),
     (ApiError::MethodNotAllowed, "method_not_allowed", 405),
     (ApiError::BadRequest, "bad_request", 400),
@@ -216,6 +232,9 @@ pub const ERRORS: [(ApiError, &str, u16); 28] = [
     (ApiError::RecoveryCodeRequired, "recovery_code_required", 401),
     (ApiError::RecoveryCodeWrong, "recovery_code_wrong", 403),
     (ApiError::NotSignedIn, "not_signed_in", 401),
+    (ApiError::ResetCodeMalformed, "reset_code_malformed", 422),
+    (ApiError::ResetCodeWrong, "reset_code_wrong", 403),
+    (ApiError::ResetCodeExpired, "reset_code_expired", 410),
 ];
 
 /// The rules of the database whose names say what is wrong with a request, and the error of each.
@@ -281,6 +300,9 @@ impl ApiError {
             Self::RecoveryCodeRequired => ("recovery_code_required", StatusCode::UNAUTHORIZED),
             Self::RecoveryCodeWrong => ("recovery_code_wrong", StatusCode::FORBIDDEN),
             Self::NotSignedIn => ("not_signed_in", StatusCode::UNAUTHORIZED),
+            Self::ResetCodeMalformed => ("reset_code_malformed", StatusCode::UNPROCESSABLE_ENTITY),
+            Self::ResetCodeWrong => ("reset_code_wrong", StatusCode::FORBIDDEN),
+            Self::ResetCodeExpired => ("reset_code_expired", StatusCode::GONE),
         }
     }
 

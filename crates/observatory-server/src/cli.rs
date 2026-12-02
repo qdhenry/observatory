@@ -23,16 +23,19 @@
 //! Each does its work on the database of the settings file and ends. An install runs them on the
 //! server, inside the server's container, in this order: `prepare`, `migrate`, then `setup-code`
 //! for the first code. Each may run again: `prepare` and `migrate` then change nothing they did
-//! before, and `setup-code` replaces the open code.
+//! before, and `setup-code` replaces the open code. `reset-admin` runs later, when the first org
+//! admin has lost the passkey: it makes a reset code, and replaces the open one ([`crate::reset`]).
 //!
 //! | Command | Logs in as | Needs |
 //! |---|---|---|
 //! | `prepare` | PostgreSQL's superuser, `postgres` unless `--superuser` names another, in the database `postgres` | The superuser's and the owner's password files on the command line, and the application's from the settings. It sets the passwords of both roles |
 //! | `migrate` | The owner role, `observatory_owner` | The owner's password file on the command line |
 //! | `setup-code` | The application role, `observatory_app`, as `serve` does | The settings alone. It prints the new code on standard output, and nothing else: the code once, as `XXXX-XXXX` and a line break |
+//! | `reset-admin` | The application role, as `setup-code` does | The settings alone, and the database: the server need not run. It prints the new reset code as `setup-code` prints its code |
 //!
 //! `setup-code` refuses once the install is claimed, with a sentence that names
-//! `observatory reset-admin`. It refuses too when the database's migrations are not exactly this
+//! `observatory reset-admin`; `reset-admin` refuses until the install is claimed, with a sentence
+//! that names `observatory setup-code`. Each refuses too when the database's migrations are not exactly this
 //! program's: when some have not run, its sentence says to run `admin migrate` first, and when a
 //! newer program migrated the database, it says that this program is the older one. The superuser's and the owner's passwords are in no setting, so
 //! `serve` never holds them. No admin command writes a log line.
@@ -52,12 +55,12 @@
 //! |---|---|
 //! | 0 | The server stopped after SIGTERM or Ctrl-C, or an admin command did its work. Also after `--help` and `--version`. |
 //! | 2 | The command line is wrong, or the settings file or a password file cannot be used. |
-//! | 1 | Anything else, for example the port is in use, the system gives the server too few files or threads to start, the database cannot be reached, the install is claimed and `setup-code` refuses, the database's migrations are not this program's, or a probe finds the server not ready or not answering. |
+//! | 1 | Anything else, for example the port is in use, the system gives the server too few files or threads to start, the database cannot be reached, the install is claimed and `setup-code` refuses, the install is not claimed and `reset-admin` refuses, the database's migrations are not this program's, or a probe finds the server not ready or not answering. |
 //!
 //! Every failure is one sentence on standard error, after `error: `, that says what to do.
 //! For a wrong command line the sentence is clap's, followed by the usage. Standard output
 //! carries only the log lines, the texts of `--help` and `--version`, the code that
-//! `admin setup-code` prints, and the one line of a probe.
+//! `admin setup-code` or `admin reset-admin` prints, and the one line of a probe.
 //!
 //! # What the start needs from the system
 //!
@@ -272,7 +275,7 @@ impl Source<'_> {
                 self.set_the_address("an https address with a host name that browsers take as it is")
             ),
             ServeError::OtherRelyingParty { address, ids } => format!(
-                "The install's passkeys were made for {ids}, and the public address is {address}; a passkey works for its own host alone, so {}. A port may change.",
+                "The install's passkeys were made for {ids}, and the public address is {address}; a passkey works for its own host alone, so {}. A port may change. To keep the new host, run observatory reset-admin, start the server again within the 24 hours of its code, and make a new passkey with the code at the new address.",
                 self.set_the_address(&format!("an address with the host {ids}"))
             ),
         }
@@ -572,6 +575,7 @@ mod tests {
     fn the_admin_commands_take_the_settings_file_and_the_password_files_they_need() {
         for arguments in [
             &["setup-code", "--config", "s.toml"][..],
+            &["reset-admin", "--config", "s.toml"],
             &["migrate", "--config", "s.toml", "--owner-password-file", "/o"],
             &["prepare", "--config", "s.toml", "--owner-password-file", "/o", "--superuser-password-file", "/s"],
             &[
@@ -595,7 +599,9 @@ mod tests {
             (&["setup-code", "--config", "s.toml", "--owner-password-file", "/o"], ErrorKind::UnknownArgument),
             (&["migrate", "--config", "s.toml"], ErrorKind::MissingRequiredArgument),
             (&["prepare", "--config", "s.toml", "--owner-password-file", "/o"], ErrorKind::MissingRequiredArgument),
-            (&["reset-admin", "--config", "s.toml"], ErrorKind::InvalidSubcommand),
+            (&["reset-admin"], ErrorKind::MissingRequiredArgument),
+            (&["reset-admin", "--config", "s.toml", "--owner-password-file", "/o"], ErrorKind::UnknownArgument),
+            (&["reset", "--config", "s.toml"], ErrorKind::InvalidSubcommand),
             (&["setup-code", "--local"], ErrorKind::UnknownArgument),
         ] {
             assert_eq!(admin(arguments).map(drop), Err(kind), "{arguments:?}");
@@ -762,7 +768,7 @@ mod tests {
         };
         assert_eq!(
             file.explain(&other),
-            "The install's passkeys were made for observatory.example.com, and the public address is https://new.example.com; a passkey works for its own host alone, so set public_address in the settings file \"s.toml\" to an address with the host observatory.example.com. A port may change."
+            "The install's passkeys were made for observatory.example.com, and the public address is https://new.example.com; a passkey works for its own host alone, so set public_address in the settings file \"s.toml\" to an address with the host observatory.example.com. A port may change. To keep the new host, run observatory reset-admin, start the server again within the 24 hours of its code, and make a new passkey with the code at the new address."
         );
     }
 

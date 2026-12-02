@@ -9,7 +9,7 @@
 //! Docker's answers are chosen by the call: `info`, `compose`, `ps` (the running containers),
 //! `ps --all` (the containers of a project) and `volume` (the volumes of a project).
 //!
-//! The calls of the start, and of `status` and `setup-code`, are answered by rules: a call that
+//! The calls of the start, and of `status`, `setup-code` and `reset-admin`, are answered by rules: a call that
 //! holds every word of a rule, as whole arguments, gets the rule's answer, the newest rule first.
 //! [`FakeSystem::new`] has a rule for each, so that the start succeeds: the server's image is
 //! there, every step of Compose succeeds, the install is not claimed, and the setup code is
@@ -49,6 +49,9 @@ pub(crate) const ENGINE: &str =
 /// The setup code that the fake server's `admin setup-code` prints.
 pub(crate) const CODE: &str = "7KQ4-M9TX";
 
+/// The reset code that the fake server's `admin reset-admin` prints.
+pub(crate) const RESET_CODE: &str = "R3SE-TC0D";
+
 /// What the fake `docker compose ps` gives: the three services, running, the server and the
 /// database healthy.
 pub(crate) const ALL_RUNNING: &str = "database\trunning\thealthy\nfront\trunning\t\nserver\trunning\thealthy\n";
@@ -67,6 +70,7 @@ fn start_rules() -> Vec<(Vec<String>, Result<Ran, RunError>)> {
         rule(&["compose", "run", "migrate"], Ok(Ran::success(""))),
         rule(&["compose", "exec", "status"], Ok(Ran::success("not claimed\n"))),
         rule(&["compose", "exec", "setup-code"], Ok(Ran::success(&format!("{CODE}\n")))),
+        rule(&["compose", "run", "reset-admin"], Ok(Ran::success(&format!("{RESET_CODE}\n")))),
         rule(&["compose", "ps"], Ok(Ran::success(ALL_RUNNING))),
     ]
 }

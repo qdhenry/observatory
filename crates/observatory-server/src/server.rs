@@ -173,11 +173,15 @@ async fn with_database(readiness: &Readiness, login: &Login, settings: &Settings
 /// Whether the stored passkeys, if there are any, were made for the host of `address`.
 ///
 /// `serve` checks it at its start. A database that does not answer within [`RELYING_PARTY_WAIT`]
-/// passes: `/readyz` compares the two once it answers.
+/// passes: `/readyz` compares the two once it answers. The passkeys of an account that has an open
+/// reset code are left out, as [`passkey::relying_party_ids`] says: so an install whose host name
+/// changed starts once `admin reset-admin` has run, and the reset gives it a passkey of the new
+/// host ([`crate::reset`]).
 ///
 /// # Errors
 ///
-/// [`ServeError::OtherRelyingParty`] when a stored passkey was made for another host.
+/// [`ServeError::OtherRelyingParty`] when a stored passkey was made for another host, and its
+/// account has no open reset code.
 pub async fn passkeys_fit(pool: &sqlx::PgPool, address: &PublicAddress) -> Result<(), ServeError> {
     let stored = tokio::time::timeout(RELYING_PARTY_WAIT, stored_relying_parties(pool)).await;
     if let Ok(Some(ids)) = stored
