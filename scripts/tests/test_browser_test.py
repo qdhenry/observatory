@@ -5,8 +5,11 @@ The browser test itself needs an install and a browser, and is no part of the ga
 is. It proves, without Docker and without a browser, what the test rests on: the forms of each
 secret that it searches for, that the search finds a value and never prints it, how it finds a
 browser and what it says when there is none, the DevTools protocol on two pipes against a made-up
+browser, how a page waits for its requests and reads their answers against a stand-in for the
 browser, and how it reads the accessibility tree, cookies, Docker's files of a container and the
-host tool's lines. It also holds the names that the test looks for against app/wording.ts.
+host tool's lines. It also holds each name that the test looks for against the key of `words` in
+app/wording.ts that the screen takes it from, and that no script hands a code to a program as an
+argument.
 
     python3 -I scripts/tests/test_browser_test.py              run every test
     python3 -I scripts/tests/test_browser_test.py -k search    run the tests with that word
@@ -34,6 +37,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import tarfile
@@ -71,6 +75,7 @@ while True:
     for raw in messages:
         asked = json.loads(raw)
         if asked["method"] == "Test.end":
+            os.write(2, b"first line\n\n[1:2:ERROR:page.cc] the reset code K7QM-4XPA and the cookie " + b"t" * 43 + b"\nlast line\n")
             raise SystemExit(0)
         if asked["method"] == "Test.silent":
             continue
@@ -282,17 +287,13 @@ class ProtocolTest(unittest.TestCase):
         fake = Path(self.folder.name, "fake_browser.py")
         fake.write_text(FAKE_BROWSER)
         # The same shell line as for a real browser gives the made-up one its files 3 and 4.
-        self.browser = browser_test.Browser(
-            ["sh", "-c", browser_test.WITH_PIPES, sys.executable, "-I", str(fake)], Path(self.folder.name, "messages.txt")
-        )
+        self.browser = browser_test.Browser(["sh", "-c", browser_test.WITH_PIPES, sys.executable, "-I", str(fake)])
         self.addCleanup(self.end)
 
     def end(self) -> None:
         self.browser.process.kill()
         self.browser.process.wait()
-        for stream in (self.browser.process.stdin, self.browser.process.stdout, self.browser.errors):
-            if stream is not None:
-                stream.close()
+        self.browser.close()
 
     def test_a_command_gets_its_answer_also_when_the_answer_comes_in_two_parts(self) -> None:
         self.assertEqual(self.browser.call("Browser.getVersion"), {"product": "Made-up/1.0"})
@@ -315,14 +316,192 @@ class ProtocolTest(unittest.TestCase):
         self.assertIn("No.such", str(raised.exception))
 
     def test_no_answer_in_time_fails_with_one_sentence(self) -> None:
-        with self.assertRaises(browser_test.Failed) as raised:
+        with self.assertRaises(browser_test.BrowserFailed) as raised:
             self.browser.call("Test.silent", timeout=0.3)
         self.assertIn("gave no answer to Test.silent", str(raised.exception))
 
     def test_a_browser_that_ends_fails_with_one_sentence(self) -> None:
-        with self.assertRaises(browser_test.Failed) as raised:
+        with self.assertRaises(browser_test.BrowserFailed) as raised:
             self.browser.call("Test.end", timeout=10)
-        self.assertIn("the browser ended before the test did", str(raised.exception))
+        self.assertEqual(str(raised.exception), "the browser ended before the test did.")
+
+    def test_the_messages_of_a_browser_that_ended_are_still_there_and_are_shown_masked(self) -> None:
+        with self.assertRaises(browser_test.BrowserFailed):
+            self.browser.call("Test.end", timeout=10)
+        self.browser.process.wait()
+        secrets = browser_test.Secrets()
+        secrets.cookie("observatory-session", "t" * 43)
+        shown = self.browser.last_messages(secrets.mask)
+        self.assertEqual(
+            shown,
+            "\n  The browser's own last messages:\n    first line\n"
+            "    [1:2:ERROR:page.cc] the reset code XXXX-XXXX and the cookie …\n    last line",
+        )
+        self.assertEqual(self.browser.last_messages(secrets.mask, lines=1), "\n  The browser's own last messages:\n    last line")
+
+    def test_the_file_of_the_messages_is_removed_when_the_browser_is_closed_and_not_before(self) -> None:
+        file = Path(self.browser.errors.name)
+        self.assertTrue(file.is_file())
+        self.browser.process.kill()
+        self.browser.process.wait()
+        self.assertTrue(file.is_file())
+        self.browser.close()
+        self.assertFalse(file.exists())
+
+    def test_a_browser_that_wrote_nothing_says_so(self) -> None:
+        self.assertEqual(self.browser.last_messages(str), "\n  The browser wrote no message of its own.")
+
+
+class StandIn:
+    """A stand-in for the browser, for a page: it answers the commands that a page sends, and hands
+    the page one event of `later` at each rest, as a browser's events come while a test waits."""
+
+    def __init__(self) -> None:
+        self.listeners: dict = {}
+        self.calls: list[str] = []
+        self.bodies: dict[str, str] = {}
+        self.nodes: list[dict] = []
+        self.later: list[tuple[str, dict]] = []
+
+    def call(self, method: str, params: dict | None = None, session: str | None = None, timeout: float = 30.0) -> dict:
+        self.calls.append(method)
+        if method == "Network.getResponseBody":
+            identifier = (params or {})["requestId"]
+            if identifier not in self.bodies:
+                raise browser_test.ProtocolError(method, "No resource with given identifier found")
+            return {"body": self.bodies[identifier]}
+        return {
+            "Target.createTarget": {"targetId": "target"},
+            "Target.attachToTarget": {"sessionId": "page"},
+            "WebAuthn.addVirtualAuthenticator": {"authenticatorId": "authenticator"},
+            "WebAuthn.getCredentials": {"credentials": []},
+            "Accessibility.getFullAXTree": {"nodes": self.nodes},
+        }.get(method, {})
+
+    def rest(self, seconds: float) -> None:
+        if self.later:
+            self.listeners["page"](*self.later.pop(0))
+
+
+class PageTest(unittest.TestCase):
+    ADDRESS = "http://localhost:8081"
+
+    def setUp(self) -> None:
+        self.browser = StandIn()
+        self.secrets = browser_test.Secrets()
+        self.page = browser_test.Page(self.browser, "context", browser_test.Device(), self.ADDRESS, self.secrets)
+
+    def hear(self, method: str, **params: object) -> None:
+        self.browser.listeners["page"](method, params)
+
+    def asked(self, identifier: str, method: str, path: str) -> None:
+        self.hear("Network.requestWillBeSent", requestId=identifier, request={"method": method, "url": self.ADDRESS + path})
+
+    def answered(self, identifier: str, status: int, body: str | None, cookie: str | None = None) -> None:
+        self.hear("Network.responseReceived", requestId=identifier, response={"status": status})
+        self.hear("Network.responseReceivedExtraInfo", requestId=identifier, headers={"Set-Cookie": cookie} if cookie else {})
+        self.hear("Network.loadingFinished", requestId=identifier)
+        if body is not None:
+            self.browser.bodies[identifier] = body
+
+    def test_an_answer_from_before_the_mark_does_not_count(self) -> None:
+        self.asked("1", "POST", "/api/v1/sign-in/options")
+        self.answered("1", 200, '{"options":{"publicKey":{"challenge":"b2xkLWNoYWxsZW5nZQ"}}}')
+        mark = self.page.mark()
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.page.answer("POST", "/api/v1/sign-in/options", mark, wait=0.05)
+        self.assertIn("got no answer to POST /api/v1/sign-in/options", str(raised.exception))
+        self.asked("2", "POST", "/api/v1/sign-in/options")
+        self.answered("2", 200, '{"options":{"publicKey":{"challenge":"bmV3LWNoYWxsZW5nZQ"}}}')
+        status, body = self.page.answer("POST", "/api/v1/sign-in/options", mark, wait=0.05)
+        self.assertEqual((status, body["options"]["publicKey"]["challenge"]), (200, "bmV3LWNoYWxsZW5nZQ"))
+        self.assertEqual(self.page.asked("POST", "/api/v1/sign-in/options", mark), 1)
+        self.assertEqual(self.page.asked("POST", "/api/v1/sign-in/options", 0), 2)
+
+    def test_an_answer_whose_body_cannot_be_read_fails_the_test(self) -> None:
+        self.asked("1", "POST", "/api/v1/reset/options")
+        self.answered("1", 200, None)
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.page.answer("POST", "/api/v1/reset/options", 0, wait=0.05)
+        self.assertIn("could not read the answer to POST /api/v1/reset/options", str(raised.exception))
+        self.asked("2", "POST", "/api/v1/sign-in/options")
+        self.answered("2", 200, "<html>no JSON</html>")
+        with self.assertRaises(browser_test.Failed):
+            self.page.answer("POST", "/api/v1/sign-in/options", 0, wait=0.05)
+
+    def test_an_answer_without_a_body_and_a_request_that_was_given_up_are_read_as_empty(self) -> None:
+        self.asked("1", "POST", "/api/v1/sign-out")
+        self.answered("1", 204, None)
+        self.assertEqual(self.page.answer("POST", "/api/v1/sign-out", 0, wait=0.05), (204, {}))
+        self.asked("2", "GET", "/api/v1/setup")
+        self.hear("Network.loadingFailed", requestId="2")
+        self.page.settle(wait=2)
+        self.assertNotIn("Network.getResponseBody", self.browser.calls)
+
+    def test_settle_waits_for_a_request_under_way_and_takes_its_cookie_and_its_challenge(self) -> None:
+        state = token(json.dumps({"challenge": token(b"c" * 32)}).encode())
+        self.asked("1", "POST", "/api/v1/sign-in/options")
+        self.browser.bodies["1"] = json.dumps({"options": {"publicKey": {"challenge": token(b"c" * 32)}}})
+        # The answer, its headers and its end come while the test waits.
+        self.browser.later = [
+            ("Network.responseReceived", {"requestId": "1", "response": {"status": 200}}),
+            ("Network.loadingFinished", {"requestId": "1"}),
+            ("Network.responseReceivedExtraInfo", {"requestId": "1", "headers": {"set-cookie": f"observatory-sign-in={state}.{token(b's' * 32)}; Path=/"}}),
+        ]
+        self.assertEqual(self.secrets.counts, {})
+        self.page.settle(wait=5)
+        self.assertEqual(self.browser.later, [])
+        self.assertEqual(self.secrets.counts, {"the cookie of a sign-in's options": 1, "the challenge": 1})
+        self.assertIn("Network.getResponseBody", self.browser.calls)
+
+    def test_headers_that_come_before_their_request_are_kept(self) -> None:
+        self.hear("Network.responseReceivedExtraInfo", requestId="1", headers={"set-cookie": f"observatory-session={token(b'a' * 32)}"})
+        self.asked("1", "GET", "/api/v1/me")
+        self.hear("Network.responseReceived", requestId="1", response={"status": 200})
+        self.hear("Network.loadingFinished", requestId="1")
+        self.browser.bodies["1"] = "{}"
+        self.page.settle(wait=2)
+        self.assertEqual(self.secrets.count("the session cookie"), 1)
+
+    def test_settle_fails_with_the_request_that_never_ended(self) -> None:
+        self.asked("1", "POST", "/api/v1/sign-in")
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.page.settle(wait=0.2)
+        self.assertIn("POST /api/v1/sign-in (no answer yet, not ended, headers not seen)", str(raised.exception))
+        # A file of the app is no request of the API, and holds nothing up.
+        other = browser_test.Page(StandIn(), "context", browser_test.Device(), self.ADDRESS, self.secrets)
+        other.browser.listeners["page"]("Network.requestWillBeSent", {"requestId": "9", "request": {"method": "GET", "url": self.ADDRESS + "/nsh.wasm"}})
+        other.settle(wait=2)
+
+    def test_a_page_is_closed_only_once_its_requests_have_ended(self) -> None:
+        self.asked("1", "POST", "/api/v1/sign-in")
+        self.browser.bodies["1"] = "{}"
+        self.browser.later = [
+            ("Network.responseReceived", {"requestId": "1", "response": {"status": 200}}),
+            ("Network.responseReceivedExtraInfo", {"requestId": "1", "headers": {"set-cookie": f"observatory-session={token(b'a' * 32)}"}}),
+            ("Network.loadingFinished", {"requestId": "1"}),
+        ]
+        self.page.close()
+        self.assertEqual(self.secrets.count("the session cookie"), 1)
+        self.assertLess(self.browser.calls.index("Network.getResponseBody"), self.browser.calls.index("Target.closeTarget"))
+        self.assertNotIn("page", self.browser.listeners)
+
+    def test_the_text_of_a_page_joins_a_sentence_that_stands_on_two_lines(self) -> None:
+        def text(name: str, ignored: bool = False) -> dict:
+            return {"role": {"value": "StaticText"}, "name": {"value": name}, "ignored": ignored}
+
+        self.browser.nodes = [
+            {"role": {"value": "paragraph"}, "name": {"value": "Signed in as Ada Byron, ada@northwind.example."}},
+            text("Signed in as Ada Byron,"),
+            text("hidden", ignored=True),
+            text(" ada@northwind.example. "),
+            {"role": {"value": "textbox"}, "name": {"value": "Reset code"}, "value": {"value": "k7qm 4xpa"}},
+        ]
+        self.assertEqual(self.page.text(), "Signed in as Ada Byron, ada@northwind.example.")
+        self.assertEqual(self.page.value("Reset code"), "k7qm 4xpa")
+        self.page.wait_for_text("Ada Byron, ada@northwind.example.", wait=0.05)
+        with self.assertRaises(browser_test.Failed):
+            self.page.wait_for_text("Grace Hopper", wait=0.05)
 
 
 class ReadingTest(unittest.TestCase):
@@ -404,29 +583,227 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(browser_test.log_files(other["ccc"]), {"ccc-json.log": b"a line"})
 
 
+def words_of_the_app() -> dict[str, str]:
+    """The texts of `words` in app/wording.ts by their keys, such as `reset.create`.
+
+    The object is read by its lines, which the app's formatter lays out one key to a line, two
+    spaces deeper for each level: `key: {` opens a level, `key: "text",` is a text, also when the
+    text stands on the next line, and a function that gives a template is the template.
+    """
+    lines = WORDING.read_text(encoding="utf-8").splitlines()
+    start = lines.index("export const words = {")
+    found: dict[str, str] = {}
+    path: list[str] = []
+    waiting: str | None = None
+    for line in lines[start + 1 :]:
+        if line.startswith("}"):
+            break
+        if waiting is not None:
+            text = re.fullmatch(r'\s+"((?:[^"\\]|\\.)*)",?', line)
+            if text:
+                found[waiting] = text.group(1)
+            waiting = None
+            continue
+        key = re.match(r"^( +)(\w+):(.*)$", line)
+        if not key or len(key.group(1)) % 2:
+            continue
+        level = len(key.group(1)) // 2 - 1
+        del path[level:]
+        name, rest = ".".join([*path, key.group(2)]), key.group(3).strip()
+        if rest == "{":
+            path.append(key.group(2))
+        elif rest == "":
+            waiting = name
+        elif text := re.fullmatch(r'"((?:[^"\\]|\\.)*)",?', rest):
+            found[name] = text.group(1)
+        elif text := re.fullmatch(r"\(.*\) => `(.*)`,?", rest):
+            found[name] = text.group(1)
+    return found
+
+
 class WordsTest(unittest.TestCase):
     """The browser test is no part of the gate, so the gate holds its names against the app's words here."""
 
-    def test_every_name_that_the_test_looks_for_is_in_the_apps_words(self) -> None:
-        words = WORDING.read_text(encoding="utf-8")
-        for name in (*browser_test.TEXTBOXES, *browser_test.BUTTONS):
-            self.assertIn(f'"{name}"', words, f"app/wording.ts has no \"{name}\"")
-        self.assertIn(f"`{browser_test.SIGNED_IN_AS} ", words)
+    def test_the_words_file_is_read_by_its_keys(self) -> None:
+        words = words_of_the_app()
+        self.assertGreater(len(words), 100)
+        self.assertEqual(words["shell.darkTheme"], "Dark theme")
+        self.assertEqual(words["screens.signIn.title"], "Sign in to go on with setup")
+        # A text on the line after its key, and one that a comment quotes elsewhere.
+        self.assertTrue(words["account.cancelled"].startswith("No passkey was made:"))
+        self.assertEqual(words["problems.retry"], "Try again")
+
+    def test_every_name_is_the_text_under_the_key_that_its_screen_uses(self) -> None:
+        words = words_of_the_app()
+        screens = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted((REPO / "app" / "setup").glob("*.ts*"))
+            if ".test." not in path.name
+        )
+        for names in (browser_test.TEXTBOXES, browser_test.BUTTONS):
+            for name, keys in names.items():
+                self.assertTrue(keys)
+                for key in keys:
+                    self.assertEqual(words.get(key), name, f"words.{key} in app/wording.ts is not \"{name}\"")
+                    self.assertRegex(screens, rf"\bwords\.{re.escape(key)}\b", f"no screen under app/setup uses words.{key}")
+
+    def test_a_renamed_button_is_seen_although_its_old_text_stands_elsewhere_in_the_file(self) -> None:
+        # "Create a passkey" is the text of two keys, and a comment quotes "Try again": a search of
+        # the whole file for the text would pass after a rename of one of them. The keys do not.
+        text = WORDING.read_text(encoding="utf-8")
+        self.assertGreater(text.count('"Create a passkey"'), 1)
+        self.assertGreater(text.count('"Try again"'), 1)
+        words = words_of_the_app()
+        self.assertEqual({key for key, word in words.items() if word == "Create a passkey"}, {"account.send", "reset.create"})
+        self.assertEqual({key for key, word in words.items() if word == "Try again"}, {"problems.retry"})
+
+    def test_signed_in_as_is_how_the_sentence_starts_and_it_goes_on_with_the_name_and_the_email(self) -> None:
+        sentence = words_of_the_app()[browser_test.SIGNED_IN_AS_KEY]
+        self.assertTrue(sentence.startswith(browser_test.SIGNED_IN_AS + " "), sentence)
+        self.assertLess(sentence.index("${name}"), sentence.index("${email}"))
 
     def test_the_test_looks_for_no_other_textbox_or_button(self) -> None:
         source = SCRIPT.read_text(encoding="utf-8")
-        named = re.findall(r'\(\s*"(textbox|button)", "([^"]+)"', source) + [
-            ("textbox", name) for name in re.findall(r'\.type\("([^"]+)"', source)
-        ]
+        named = (
+            re.findall(r'\(\s*"(textbox|button)", "([^"]+)"', source)
+            + [("textbox", name) for name in re.findall(r'\.(?:type|value)\("([^"]+)"', source)]
+        )
         self.assertGreater(len(named), 20)
         for role, name in named:
             self.assertIn(name, browser_test.TEXTBOXES if role == "textbox" else browser_test.BUTTONS)
+        for name in (*browser_test.TEXTBOXES, *browser_test.BUTTONS):
+            self.assertIn(name, {found for _, found in named}, f"the test never looks for \"{name}\"")
 
-    def test_the_install_test_runs_the_script_with_the_code_on_standard_input(self) -> None:
+
+class NoCodeOnACommandLineTest(unittest.TestCase):
+    """Every user of a machine can read the command line of a program, so no script may hand a code
+    to a program as an argument. In a shell script only `printf`, which is part of the shell, a
+    comparison of the shell and an assignment may name a variable that holds a code."""
+
+    # The variables of scripts/test-install.sh that hold the setup code, in any form.
+    HOLD_A_CODE = ("code", "plain", "small", "form")
+    # What a line that names one of them may begin with, once a pipe before it is cut off.
+    ALLOWED = (
+        r"printf ",
+        r"\[ ",
+        r"for form in ",
+        r"case ",
+        r"\*\"\$form\"\*\) fail ",
+        r"(code|plain|small|claim)=\$\(printf ",
+    )
+
+    def lines_that_name_a_code(self, script: str) -> list[str]:
+        named = re.compile(r"\$\{?(" + "|".join(self.HOLD_A_CODE) + r")\b")
+        return [line.strip() for line in script.splitlines() if named.search(line) and not line.lstrip().startswith("#")]
+
+    def refused(self, line: str) -> bool:
+        return not any(re.match(start, line) for start in self.ALLOWED)
+
+    def test_the_install_test_hands_the_code_to_no_program_as_an_argument(self) -> None:
+        lines = self.lines_that_name_a_code(TEST_INSTALL.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(lines), 6)
+        for line in lines:
+            self.assertFalse(self.refused(line), f"scripts/test-install.sh names a code on the line: {line}")
+            # After a pipe the next program reads the code on its standard input, and must not name it.
+            for later in line.split("|")[1:]:
+                self.assertNotRegex(later, r"\$\{?(code|plain|small|form)\b", line)
+
+    def test_the_check_refuses_the_lines_that_the_install_test_had(self) -> None:
+        was = [
+            'claim=$(curl -sS -X POST --data-binary "{\\"code\\":\\"$code\\"}" "$address/api/v1/setup/claim")',
+            '--data-binary "{\\"code\\":\\"$code\\"}" "$address/api/v1/setup/claim")',
+            'if printf \'%s\\n\' "$logs" | grep -qF -- "$form"; then',
+            'python3 -I scripts/browser_test.py --setup-code "$code"',
+        ]
+        for line in was:
+            piped = any(re.search(r"\$\{?(code|plain|small|form)\b", later) for later in line.split("|")[1:])
+            self.assertTrue(self.refused(line) or piped, line)
+
+    def test_the_install_test_gives_the_code_to_curl_and_to_the_browser_test_on_standard_input(self) -> None:
         script = TEST_INSTALL.read_text(encoding="utf-8")
+        self.assertIn("printf '{\"code\":\"%s\"}' \"$code\" | curl ", script)
+        self.assertIn("--data-binary @- \"$address/api/v1/setup/claim\"", script)
         self.assertIn("printf '%s\\n' \"$code\" | python3 -I scripts/browser_test.py", script)
         self.assertIn("--setup-code-on-stdin", script)
-        self.assertNotRegex(script, r'browser_test\.py[^\n|]*"\$code"')
+
+    def test_the_browser_test_takes_no_code_as_an_option_and_gives_none_to_a_program(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        options = re.findall(r'add_argument\(\s*"(--[a-z-]+)"', source)
+        self.assertEqual(sorted(options), ["--browser", "--check-browser", "--dir", "--images", "--setup-code-on-stdin", "--tool"])
+        # Each command that the test runs: the host tool, docker and docker compose. None names a code.
+        for call in re.findall(r"(?:host_tool|compose|run)\((?:[^()]|\([^()]*\))*\)", source):
+            self.assertNotRegex(call, r"\bcode\b(?!\")", call)
+
+
+class PlacesTest(unittest.TestCase):
+    """A place that cannot be read is not a clean place: the test fails."""
+
+    def setUp(self) -> None:
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(self.folder.name)
+        (root / "install").mkdir()
+        (root / "install" / "install.toml").write_text('project = "observatory-test"\naddress = "http://localhost:1"\n')
+        (root / "install" / "settings.toml").write_text('[database]\nname = "observatory"\n')
+        (root / "install" / "secrets").mkdir()
+        (root / "install" / "secrets" / "database-app-password").write_text("a documented secret")
+        # A made-up docker: it lists two containers, and answers for each as FAKE_DOCKER says.
+        (root / "bin").mkdir()
+        docker = root / "bin" / "docker"
+        docker.write_text(
+            "#!/bin/sh\n"
+            'case "$1" in\n'
+            '  ps) echo "aaa observatory-test-server-1"; echo "bbb observatory-test-front-1" ;;\n'
+            "  inspect)\n"
+            '    case "$FAKE_DOCKER:$4" in\n'
+            '      refuses:aaa) echo "Error: No such object: aaa" >&2; exit 1 ;;\n'
+            "      *:aaa) echo '{\"Status\":\"healthy\",\"Log\":[{\"Output\":\"ready\"}]}' ;;\n"
+            "      *) echo null ;;\n"
+            "    esac ;;\n"
+            '  compose) echo "no such service" >&2; exit 1 ;;\n'
+            "esac\n"
+        )
+        docker.chmod(0o755)
+        self.install = browser_test.Install(root / "install", root / "bin" / "observatory")
+        self.path = os.environ.get("PATH", "")
+        os.environ["PATH"] = f"{root / 'bin'}{os.pathsep}{self.path}"
+        self.addCleanup(self.restore)
+
+    def restore(self) -> None:
+        os.environ["PATH"] = self.path
+        os.environ.pop("FAKE_DOCKER", None)
+
+    def test_the_health_results_are_given_by_container_and_a_container_without_a_check_has_none(self) -> None:
+        os.environ["FAKE_DOCKER"] = "answers"
+        self.assertEqual(list(self.install.health()), ["observatory-test-server-1"])
+        self.assertIn(b'"Output":"ready"', self.install.health()["observatory-test-server-1"])
+
+    def test_health_results_that_docker_does_not_give_fail_the_test(self) -> None:
+        os.environ["FAKE_DOCKER"] = "refuses"
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.install.health()
+        self.assertIn("Docker gave no health check results of the container observatory-test-server-1", str(raised.exception))
+
+    def test_logs_and_an_audit_log_that_cannot_be_read_fail_the_test(self) -> None:
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.install.logs()
+        self.assertIn("gave no logs", str(raised.exception))
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.install.audit_log()
+        self.assertIn("gave no rows of the audit log", str(raised.exception))
+
+    def test_the_files_of_the_folder_are_all_read_but_the_documented_secrets(self) -> None:
+        self.assertEqual(
+            sorted(self.install.files()),
+            ["the file install.toml of the install's folder", "the file settings.toml of the install's folder"],
+        )
+
+    def test_a_log_file_of_docker_is_told_from_its_other_files(self) -> None:
+        self.assertTrue(browser_test.is_log_file("local-logs/container.log"))
+        self.assertTrue(browser_test.is_log_file("local-logs/container.log.1.gz"))
+        self.assertTrue(browser_test.is_log_file("abc-json.log of the container x"))
+        self.assertFalse(browser_test.is_log_file("config.v2.json"))
+        self.assertFalse(browser_test.is_log_file("hostconfig.json"))
 
 
 if __name__ == "__main__":

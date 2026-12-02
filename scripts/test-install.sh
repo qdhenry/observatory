@@ -290,8 +290,10 @@ step "Typing the printed setup code through the API"
 # The browser's cookies: the claim ticket's cookie comes back with the answer to the claim. The
 # jar is in the trial's folder, which only this user may read, and which the take-down removes.
 cookies="$folder/install-test-cookies.txt"
-claim=$(curl -sS -X POST -H 'Content-Type: application/json' -H "Origin: $address" --cookie-jar "$cookies" \
-  --data-binary "{\"code\":\"$code\"}" "$address/api/v1/setup/claim")
+# The code goes to curl on its standard input (--data-binary @-), written by printf, which is part
+# of the shell: the command line of a program can be read by every user of the machine.
+claim=$(printf '{"code":"%s"}' "$code" | curl -sS -X POST -H 'Content-Type: application/json' -H "Origin: $address" \
+  --cookie-jar "$cookies" --data-binary @- "$address/api/v1/setup/claim")
 [ "$claim" = '{"ticket_expires_in_seconds":1800}' ] || fail "the printed setup code got no claim ticket: $claim"
 echo "✓ The printed setup code gives a claim ticket"
 setup=$(curl -sS --cookie "$cookies" "$address/api/v1/setup")
@@ -311,10 +313,13 @@ logs=$(docker compose --project-name "$project" --file "$folder/compose.yaml" lo
 health=$(docker inspect --format '{{json .State.Health}}' "$project-server-1")
 plain=$(printf '%s' "$code" | tr -d '-')
 small=$(printf '%s' "$plain" | tr 'A-Z' 'a-z')
+# The shell compares, and no program gets the code on its command line. A code has letters,
+# digits and a hyphen only, so it stands for itself in a pattern.
 for form in "$code" "$plain" "$small"; do
-  if printf '%s\n%s\n' "$logs" "$health" | grep -qF -- "$form"; then
-    fail "a log of the trial holds the setup code."
-  fi
+  case "$logs
+$health" in
+    *"$form"*) fail "a log of the trial holds the setup code." ;;
+  esac
 done
 echo "✓ No log of the trial holds the setup code"
 
@@ -331,6 +336,7 @@ python3 -I scripts/check_licence_texts.py --texts "$texts" --crates target/deplo
 if [ "$browser_test" = yes ]; then
   step "The browser test of the installed product"
   # The code goes to the test on its standard input: a command line can be read by other users.
+  # No program of this script gets the code as an argument; a self-test holds that.
   printf '%s\n' "$code" | python3 -I scripts/browser_test.py --dir "$folder" --tool "$tool" \
     --images "$root/$images" --browser "$browser" --setup-code-on-stdin
 fi
