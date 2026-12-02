@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-11-28T16:40:00.000Z",
         "reason": "Claude triage: the flagged box wraps a table whose cells carry 14px by 20px padding, the same pattern as the Work map table"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/prototype/Live.dc.html"
+        ],
+        "createdAt": "2026-12-02T04:31:20.270Z",
+        "reason": "user confirmed on 2026-12-01: the file is a dated snapshot of the prototype, which the project does not edit by hand"
       }
     ]
   }
