@@ -45,6 +45,7 @@ related:
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"
   - "[[emergency-rule-choices]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - server
   - app

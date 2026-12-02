@@ -27,6 +27,7 @@ related:
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[sign-in-screen]]"
+  - "[[what-comes-after]]"
 tags:
   - install
   - build

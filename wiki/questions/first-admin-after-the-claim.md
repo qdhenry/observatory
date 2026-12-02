@@ -36,6 +36,7 @@ related:
   - "[[reset-of-the-first-org-admin]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
 tags:
   - sign-in
   - passkeys
@@ -83,3 +84,5 @@ What a person can do after the claim, since 2026-12-01. Each row was different u
 | Add a second passkey or a second admin | Still not possible. Phase 3 |
 
 So a claimed trial is no longer a dead end once its session ends. What is left to say to a person is small: the reset's screen and the host tool both say what a reset code does and how long it works. No passkey of a real device has been used with any of it.
+
+Updated on 2026-12-01, after step F5 ([[what-comes-after]]): the page that the first admin sees after the claim is no longer a placeholder. It says that the first two steps are done, that the vault is not in this version, that nothing is lost, and how to come back: open the server's address and sign in with the passkey.

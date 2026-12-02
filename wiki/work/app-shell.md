@@ -63,6 +63,7 @@ related:
   - "[[setup-state]]"
   - "[[account-screen]]"
   - "[[sign-in-screen]]"
+  - "[[what-comes-after]]"
 tags:
   - app
   - nsh

@@ -63,6 +63,8 @@ related:
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[sign-in-screen]]"
+  - "[[what-comes-after]]"
+  - "[[app-tests-in-a-real-browser]]"
 tags:
   - gate
   - ci
@@ -221,5 +223,5 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
   - `scripts/check_licence_texts.py` ran `cargo tree` from the caller's folder. Its self-test calls it from a temporary folder, where `rust-toolchain.toml` does not apply, so on a machine without a default toolchain, as in the container, cargo refused. It now runs cargo in the repository.
   - Seven tests of the host tool failed when root ran them, as the container does: the tool puts `sudo` before the commands it names when root owns the install's folder, and it read the owner from the real file system, where every test folder was root's. The trait `System` now has `root_owns`, which the fake answers from the test's pretended user. The program's behaviour is unchanged.
   Both are faults that only a run as root, or without a default toolchain, shows. Run `./scripts/gate-in-linux.sh` before a commit that touches code which reads the system or runs a tool.
-- `nsh test app --target web`, in a browser, is not part of the gate. It needs a Chrome, and has not been tried on Linux.
+- `nsh test app --target web`, in a browser, is not part of the gate. It needs a Chrome, and has not been tried on Linux. Found in step F5 on 2026-12-01: two real faults of step 2's screen passed the headless run and failed only in a browser. Whether the gate, or a second check, should run the tests there is open ([[app-tests-in-a-real-browser]], [[what-comes-after]]).
 - On Q's Mac that container is Linux for arm64, not x86-64 like GitHub's runner. An x86-64 container there runs under an emulator, and two tests of the server program in `tests/binary.rs` fail under it for reasons of the emulator. So x86-64 is proven only by the first run on GitHub's runner after CI returns (found on 2026-11-29, [[database-and-the-gate]]).

@@ -40,6 +40,7 @@ related:
   - "[[account-screen]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - app
   - setup

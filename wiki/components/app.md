@@ -50,6 +50,10 @@ sources:
   - app/config.test.ts
   - scripts/check_generated_types.py
   - crates/observatory-server/src/lib.rs
+  - app/desktop/DesktopNotice.tsx
+  - app/assets/icon.py
+  - app/ui/StatusLine.tsx
+  - app/setup/Screen.tsx
 related:
   - "[[account-screen]]"
   - "[[account-screen-choices]]"
@@ -92,6 +96,9 @@ related:
   - "[[reset-options-held-by-two-browsers]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
+  - "[[app-tests-in-a-real-browser]]"
 tags:
   - app
   - nsh
@@ -103,18 +110,19 @@ tags:
 
 The app is what a person sees: setup, sign-in, and later every screen of Observatory. It is one NSH app, written in TSX, that runs in the browser and as a macOS app (`PRODUCT.md`, [[product-facts]]). In an install the server serves the browser app at its root, on the API's own address, since step B3 ([[images-and-start]], [[observatory-server]]). Was "the server will serve the browser app on the API's own address (step B3)" until 2026-11-29.
 
-Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]). Step F3 built step 2's form, the first account, and the page host script that makes its passkey ([[account-screen]]). Step F4 built the sign-in, with the recovery code and the reset code, and the sign-out ([[sign-in-screen]]).
+Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]). Step F3 built step 2's form, the first account, and the page host script that makes its passkey ([[account-screen]]). Step F4 built the sign-in, with the recovery code and the reset code, and the sign-out ([[sign-in-screen]]). Step F5 built the vault's page, which a signed-in person sees in phase 2, the desktop notice as a screen, and the page's icon ([[what-comes-after]]).
 
 ## Responsibilities
 
-- Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2, and step 2, the account, since step F3; the sign-in is a screen since step F4, and the next step is a placeholder that step F5 fills. Was "the sign-in and the next step are placeholders that steps F4 and F5 fill" until step F4, on 2026-12-01. Was "the other three landing screens are placeholders that steps F3 to F5 fill" until 2026-12-01. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
+- Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2, and step 2, the account, since step F3; the sign-in is a screen since step F4, and the page of a signed-in person, the vault's page, is finished since step F5. Was "and the next step is a placeholder that step F5 fills" until step F5, on 2026-12-01. Was "the sign-in and the next step are placeholders that steps F4 and F5 fill" until step F4, on 2026-12-01. Was "the other three landing screens are placeholders that steps F3 to F5 fill" until 2026-12-01. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
 - Take the setup code, and send it as the server reads it (step F2).
 - Take the person's name, work email and the company's name, make a passkey through the page host script, and send it, which creates the first account (step F3).
 - Sign a person in with the passkey, and with a recovery code when the server asks for one; make a new passkey with a reset code; say who is signed in, and sign the person out (step F4).
 - Hold every sentence a person reads, and turn the server's error codes into sentences.
 - Call the server through one client, whose every request ends in one of six outcomes.
 - Carry the theme, light and dark, and the two fonts.
-- In the macOS app, show one notice that points to the browser (phase 2).
+- In the macOS app, show one notice that points to the browser (phase 2). Since step F5 it is a screen in setup's shell.
+- Name the browser page's icon (since step F5).
 
 It deliberately does not:
 
@@ -129,7 +137,7 @@ It deliberately does not:
 | Path | Holds |
 | --- | --- |
 | `App.tsx` | The entry. In a browser it opens setup; the macOS app shows the desktop notice |
-| `nsh.json` | The app's configuration: `nsh` pinned at `=0.7.2`, light by default, the theme file, and no network host. Since step F3 also `web.host`, which names the page host script, and `capabilities.host`, which grants three names of it; four since step F4. The id is still `com.example.observatory` |
+| `nsh.json` | The app's configuration: `nsh` pinned at `=0.7.2`, light by default, the theme file, and no network host. Since step F3 also `web.host`, which names the page host script, and `capabilities.host`, which grants three names of it; four since step F4. Since step F5 also `icon.web`, the browser app's icon. The id is still `com.example.observatory` |
 | `theme.json` | The design tokens, light and dark |
 | `wording.ts` | Every sentence a person reads |
 | `api/client.ts` | The one module that calls the server |
@@ -143,16 +151,26 @@ It deliberately does not:
 | `api/generated/` | TypeScript types made from the server's Rust types. Never edited by hand |
 | `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen`, and the screens. Since step F3: `AccountScreen.tsx` (step 2's form), `accountFlow.ts` (what step 2 does, apart from how it looks) and `problems.ts` (the sentence for a problem of a request). Since step F4: `SignInScreen.tsx` and `signInFlow.ts` (the sign-in), `ResetScreen.tsx` and `resetFlow.ts` (the reset), `SignedIn.tsx` (who is signed in, and the sign-out), `holding.ts` (what the three flows that use a passkey share), and `shownAgain.ts` (the signal that the page is shown again) |
 | `ui/` | Buttons, the status line, moving the focus and announcing, the appearance, the fonts; since step F2 the field (`TextField.tsx`) and the sentence with a command (`Sentence.tsx`) |
-| `desktop/DesktopNotice.tsx` | The macOS app's notice |
+| `desktop/DesktopNotice.tsx` | The macOS app's notice. Since step F5 a screen in setup's shell |
 | `assets/fonts/` | DM Sans and DM Mono, with their licence texts |
+| `assets/icon.png`, `assets/icon.py` | The browser app's icon, 1024 pixels square, and the script that draws it. Since step F5 |
 | `testing/` | Entries that only tests open, with an `nsh.json` of their own. Since step F3: `fakePasskeys.js`, a stand-in for the page host script that never touches a real authenticator, and `no-host/`, a test app that reaches step 2 where passkeys cannot be made |
-| `*.test.ts`, `*.test.tsx` | The app's tests: 456 on the joined branch of steps D3, D4 and F4 on 2026-12-01 (`a7f3fbc`), in the gate on Q's Mac. Was 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
+| `*.test.ts`, `*.test.tsx` | The app's tests: 507 after step F5 on 2026-12-01 (`995065b`), by the builder's report of the gate in its worktree. Was 480 after the fixes of step F4 (`de82dd5`). Was 456 on the joined branch of steps D3, D4 and F4 on 2026-12-01 (`a7f3fbc`), in the gate on Q's Mac. Was 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
 
 ### Theme and fonts
 
 The tokens are in `theme.json`: a light set and a dark set (background, foreground, card, primary, muted, accent, border, input, ring, heading, subtle, link, success, warning, the danger colours) and the radii. They are the prototype's design system, with the prototype's own contrast fixes: every text pair passes 4.5:1, and borders and the focus ring 3:1. Components use them through Tailwind classes. `PRODUCT.md` calls the prototype's system a starting point; a later identity replaces this one file.
 
 Since step F2 the main button, pressed, takes a token of its own, `primary-pressed`: `#1e40af` in the light set and `#1d4ed8` in the dark, 8.72:1 and 6.70:1 against its white text. Until 2026-11-30 it took `primary` at 80% over the card, which measured 4.44:1 in the light theme, under WCAG 2.2's 4.5:1. `config.test.ts` measures each fill in both themes.
+
+Since step F5, `config.test.ts` holds the contrast of every pair of the theme that a screen of setup draws, in both themes, worked out from the values in `theme.json` by WCAG's formula. Until 2026-12-01 only the main button's fills were measured by a test, and the other pairs were checked by hand.
+
+| Kind | Pairs | Limit |
+| --- | --- | --- |
+| Text on what is behind it | 13: `foreground` on `background`, `card`, `accent` and `muted`; `heading` on `background`, `card` and `accent`; `subtle` on `background` and `card`; `danger-foreground` on `danger-surface` and `card`; `primary-foreground` on `primary` and `primary-pressed` | 4.5:1 |
+| A control's boundary, a focus ring, or a mark | 8: `input` on `card` and `background`; `danger-border` on `card` and `danger-surface`; `ring` on `background` and `card`; `success` on `card`; `primary` on `background` | 3:1 |
+
+The lowest text pair is the main button's white on `primary`: 6.70 in the light theme and 5.17 in the dark. The lowest boundary is a field's border, `input`: 4.55 on `background` in the light theme and 4.51 on `card` in the dark. A second test pins these four values, so that a change of them is seen.
 
 The app starts light. A "Dark theme" toggle in the bar switches, and the device keeps the choice.
 
@@ -199,6 +217,14 @@ Changed with step F4 on 2026-12-01 ([[sign-in-screen]]); the file's comments kee
 - Four new sentences, for `recovery_code_wrong`, `reset_code_malformed`, `reset_code_wrong` and `reset_code_expired`. Each is a field's error. The first three name their form's button; `reset_code_expired` names the command that makes a new code, `observatory reset-admin`. None says Try again.
 - The sign-in's note after step 2 says "Sign in with the passkey you just made", and the line beside step 2's button says "signs you in", as the prototype does. Both promised no sign-in until then.
 - `namesRetry` is in `setup/holding.ts` since then; the bullet above names its old place.
+
+Changed with step F5 on 2026-12-01 ([[what-comes-after]]); the file's comments keep each old wording:
+
+- The vault page's title reads "The first two steps of setup are done", and its line "Step 3 of 10. The next step, the vault, comes with a later version of Observatory." They read "Next: where Observatory keeps keys and passwords" and "Step 3 of 10. Setup goes on with the vault." until then: setup does not go on in this version.
+- A new group, `words.after`, holds the rest of the vault's page: the list's name, the three steps with their sentences, and how to come back.
+- `words.screens.later.noScreen` reads "This page has no screen for the next step of setup. Reload the page, which loads the version the server has." It took the place of `words.screens.notBuilt`, "This part is not built yet."
+- The desktop notice's line reads "This version of the desktop app cannot sign in yet.", and it has two new sentences, `open` and `where`. Until then the line read "This release of the desktop app cannot sign in yet. Open the server's address in a web browser to set up Observatory." "Version" is the one word, as on the vault's page.
+- Four more rules, which `wording.test.ts` checks for these sentences: none names a date, says "soon" or "will", or says that something is not built; the vault's page does not say that setup goes on; the desktop notice holds no address; neither page says "release".
 
 ### The client
 
@@ -260,9 +286,9 @@ A Rust test writes them into `api/generated/setupStateRows.ts`, and the app's te
 | Not claimed, no ticket | Step 1, the setup code |
 | Not claimed, ticket | Step 2, the account |
 | Claimed, not signed in | Sign-in |
-| Signed in, `next_step` is `vault` | The vault page: "Next: where Observatory keeps keys and passwords", "Step 3 of 10. Setup goes on with the vault." |
+| Signed in, `next_step` is `vault` | The vault's page: "The first two steps of setup are done", "Step 3 of 10. The next step, the vault, comes with a later version of Observatory." Was "Next: where Observatory keeps keys and passwords", "Step 3 of 10. Setup goes on with the vault." until step F5, on 2026-12-01 |
 | Signed in, `next_step` is `null` | The same vault page (`STEP_AFTER_THE_SERVERS`). In phase 2 this is what a signed-in person sees, because no server of phase 2 can say that setup is finished ([[how-a-server-says-setup-is-finished]]) |
-| Signed in, `next_step` names another step, known or not | The next-step page with "Setup goes on" |
+| Signed in, `next_step` names another step, known or not | The next-step page with "Setup goes on". Since step F5 its card says that this page has no screen for the step, and to reload the page |
 | Signed in, `next_step` is `setup_code` or `account` | A problem, not a screen: "This page cannot show where setup stands", with the sentence "The server says you are signed in, but has no record that steps 1 and 2 of setup are done. Setup cannot go on from here. Ask whoever runs the server to search its log for the id below. Then press Try again.", the request's id and "Try again" |
 
 Was, until 2026-11-29: "Claimed, signed in | The next open step; with none left, "setup is done"". Step E1 removed the "finished" screen and its words ("Setup is finished", "Every step of setup is done."). A ticket after the claim, or a sign-in before it, counts for nothing.
@@ -297,13 +323,15 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 
 | Piece | What it is |
 | --- | --- |
-| `TextField.tsx` | The one field of steps F2 to F4. Above the field: the label, the error when there is one, and the hint. Its name is the label; its description the error, then the hint; an error marks it invalid. The error is told in bold words, and the red border only adds colour. It takes `readonly`, `masked`, `maxLength`, `keyboardType` and `code`, and gives a screen `hasFocus` and `focusAndSelect` |
+| `TextField.tsx` | The one field of steps F2 to F4. Above the field: the label, the error when there is one, and the hint. Its name is the label; its description the error, then the hint; an error marks it invalid. The error is told in bold words, and the red border only adds colour. It takes `readonly`, `masked`, `maxLength`, `keyboardType` and `code`, and gives a screen `hasFocus` and `focusAndSelect`. Since step F5 an email field in a browser takes the focus and no selection (see "The email field" below) |
 | `Sentence.tsx` | A sentence of `wording.ts` whose command, between backticks, is shown in DM Mono without them; `plain` gives the sentence without them, for what is read out |
 | `Button.tsx` | `PrimaryButton` takes a node reference and a hint; pressed, it takes `primary-pressed` |
-| `ProblemMessage.tsx` | An alert unless the screen says otherwise; the request's id stands outside the alert |
-| `StatusLine.tsx` | A boxed form, for a note such as the sign-in's |
+| `ProblemMessage.tsx` | An alert unless the screen says otherwise; the request's id stands outside the alert. Since 2026-12-01 it is 560 points wide at most, wherever it is drawn |
+| `StatusLine.tsx` | A boxed form, for a note such as the sign-in's. Since step F5 a boxed note is 560 points wide at most, and an empty line is out of its parent's layout |
 
 **What NSH 0.7.2 cannot give a field**, as `TextField.tsx` records: a label tied to its input, as an HTML `<label>` is, so a click on the label does not move the focus; a pressable label, because NSH draws every view that takes presses as `role="button"`; a `name`, an `id` or a "required" state on an input. A form says in words which field may stay empty ([[what-to-report-to-nsh]]).
+
+**The email field.** Since step F5 (2026-12-01), a field with `keyboardType="email-address"` in a browser takes the focus and no selection: `focusAndSelect` and `focus` of `TextField` leave the selection out there, and the browser puts the caret at the field's end. Why: NSH 0.7.2 draws `<input type="email">` for such a field, a browser throws when an email field is given a selection (`setSelectionRange`), and NSH's page stops for good on that throw ("RefCell already borrowed"). Until then the return key in step 2's first field, and an email that the server refused, each ended the page in a real browser. In the macOS app, and in every other field, a field gets its selection as before. A headless test cannot see the fault; `nsh test --target web` can ([[app-tests-in-a-real-browser]], [[what-to-report-to-nsh]], gap 9).
 
 **What a real install shows now.** A fresh install lands on this form. On 2026-11-30, in a real local install, it took the printed code typed in small letters with a space, and opened step 2, whose screen is still a placeholder (step F3). With the account made through the API ([[first-account-with-a-passkey]]), the page landed on the vault page with the company's name in the bar.
 
@@ -403,6 +431,24 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 
 The code goes to the server in the bodies of its two requests, and nowhere else: not to the page's address, its storage or a log.
 
+### The vault's page
+
+`NextStepScreen` in `setup/screens.tsx`, since step F5 ([[what-comes-after]]). Its choices are proposed in [[what-comes-after-choices]]. It is the page of a signed-in person in phase 2: the finished page of the phase, and no longer a placeholder. Until 2026-12-01 it was step F1's placeholder, with "This part is not built yet."
+
+| Part | What it shows |
+| --- | --- |
+| The heading | "The first two steps of setup are done" |
+| The line | "Step 3 of 10. The next step, the vault, comes with a later version of Observatory." |
+| The list | A card of three rows, an ordered list named "Where setup stands" for a screen reader. "Setup code": "Done. The server accepted your setup code. No code is needed now." "Your account": "Done. Your account is saved, and your device keeps its passkey." "Vault": "Not in this version. The vault is where Observatory keeps keys and passwords." |
+| The mark beside a row | A ring with a tick in `success` for a step that is done; a ring with a dash in `input` for one that waits. Drawn from views, because a test entry cannot import an image of `assets/`. Hidden from a screen reader: each sentence starts with the same fact in words |
+| Under the list | "Nothing is lost, and you can close this page. To come back, open the server's address in your browser and sign in with your passkey." |
+| The last lines | "Sign out" and "Signed in as …", the next section |
+
+- The list and the line under it are 560 points wide at most.
+- Nothing on the page names a date, or promises what is not built; a test holds the sentences to it.
+- **A step that this page has no screen for** (a newer server names it) keeps the heading "Setup goes on". Its card says "This page has no screen for the next step of setup. Reload the page, which loads the version the server has.", with "Saved after every step. You can stop and come back." under it, and the same last lines.
+- The page's words change again when a later phase builds the vault. A test of the installed product should assert only on "Sign out" and "Signed in as".
+
 ### Who is signed in, and the sign-out
 
 `setup/SignedIn.tsx`, since step F4: the last lines of the page that a signed-in person sees, which in phase 2 is the vault page. It shows the button "Sign out" and, after it, "Signed in as <name>, <work email>.": after the button, so that the button does not move under a press when the answer comes.
@@ -456,6 +502,34 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 - The app's side never throws: a refusal of NSH's is an outcome. Without a page, as in the macOS app, every passkey is `unsupported`.
 - Built in step F4 on 2026-12-01: `passkey.get` calls `navigator.credentials.get` with no `mediation`, and its name is in the grant. One function of the script serves both calls. A browser without `PublicKeyCredential.parseRequestOptionsFromJSON` gets the options read by hand. The note read, until then: "For the sign-in, step F4 adds a function that calls `navigator.credentials.get` with no `mediation`, and its name to the grant."
 
+### The desktop notice
+
+`desktop/DesktopNotice.tsx`. The macOS app cannot sign in in phase 2 (Apple ties an app's passkeys to addresses fixed when the app is built), so it shows one notice and asks the server nothing. Since step F5 the notice is a screen as setup's are ([[what-comes-after]]): the shell's bar, which reads "Setting up Observatory" and has the theme toggle; the heading "Set up Observatory in your browser", which takes the focus; the line "This version of the desktop app cannot sign in yet."; and a card with "Open the server's address in a web browser, and set up Observatory there." and "The install printed the address on the server. If you do not have it, ask whoever runs the server."
+
+**The notice names no address**, because the macOS app does not know the server's in phase 2. Until 2026-12-01 it was the heading and one line in the middle of the window, without the bar.
+
+### The page's icon
+
+Since step F5. `nsh.json` names `assets/icon.png` as `icon.web`. By the comment in `config.test.ts`, `nsh package --target web` resizes it to 32, 180, 192 and 512 pixels and names the first in the page as its icon, so no page asks for `/favicon.ico` any more. That path itself still answers 404 ([[observatory-server]]).
+
+- The picture is this project's own drawing: a square with round corners in the light theme's `primary`, with a white ring and a white dot. It is a plain mark, not a logo; `PRODUCT.md` records that Observatory has none.
+- `python3 -I app/assets/icon.py` draws it again, with `zlib` alone, and gives the same bytes on every run. It reads `primary` from `theme.json`, so run it after that token changes.
+- Only `web` is set. The macOS app keeps the system's icon until Observatory has a logo. Then replace the PNG and remove the script.
+- The test entries name no icon. `config.test.ts` holds the declaration, and the PNG's size of 1024 pixels square.
+
+### The length of a line
+
+Since step F5, so that a line stays readable on a wide window:
+
+| What | Widest | Where |
+| --- | --- | --- |
+| A form's card, the vault's list and the line under it, the desktop notice's card | 560 points | The screens |
+| A problem's message, and the problem screen's card | 560 points. Until 2026-12-01 the problem screen's card ran the width of the page: 165 characters to a line at 1440 wide | `ui/ProblemMessage.tsx`, `setup/screens.tsx` |
+| A boxed note | 560 points, starting at the card's left edge. Until 2026-12-01 it ran the width of the page: 1200 points at 1440 wide, 176 characters to a line | `ui/StatusLine.tsx` |
+| The line under a screen's heading | 720 points, about 100 characters | `setup/Screen.tsx` |
+
+An empty status line is taken out of its parent's layout while it is empty, so that it gets no gap. Until 2026-12-01 an empty line under a button made a card's lower edge stand 8 to 16 points further off than its upper edge. A problem's sentence has no cap yet: see Known issues.
+
 ### Accessibility
 
 - Each screen moves the keyboard focus to its heading, which is a stop of Tab only until it loses the focus.
@@ -467,6 +541,10 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 - Step 2's button is never disabled, so a keyboard always reaches it, and a press always says what it does (since step F3).
 - A form of several fields says in words that all are needed, as NSH has no "required" state (since step F3).
 - The sign-in's and the reset's buttons are never disabled either, and each has the problem it answers as its hint, so that the focus coming to the button reads the problem too (since step F4).
+- Since step F5 a test holds the contrast of every pair that setup draws, in both themes (see "Theme and fonts").
+- Measured in a browser in step F5, on 140 shots of 35 states, at 1440 and 390 points wide, light and dark: no page wider than its window, no target under 44 points, no text under 14 pixels, and no text pair under 5.17:1 ([[what-comes-after]]).
+- The vault page's marks tell nothing that the words do not: each row's sentence starts with "Done." or "Not in this version." (since step F5).
+- The desktop notice has the theme toggle and a heading that takes the focus (since step F5).
 
 ### Capabilities
 
@@ -484,8 +562,10 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 | --- | --- |
 | `nsh check app` | The type check. The gate runs it |
 | `nsh test app` | The tests, headless: no browser and no window. The gate runs it |
+| `nsh test app --target web` | The tests in a real browser. It needs a Chrome. The gate does not run it; it has found faults that the headless run passes ([[app-tests-in-a-real-browser]]) |
 | `nsh run app` | A macOS window, with hot reload. It shows the desktop notice |
 | `nsh run app --target web` | The browser app |
+| `python3 -I app/assets/icon.py` | Draws `app/assets/icon.png` again. Since step F5 |
 
 `nsh` must be the version `app/nsh.json` names, `0.7.2`. On a Mac: `brew install longbridge/tap/nsh`. On Linux: `curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.7.2 sh`. The first `nsh check` on a machine downloads TypeScript 7, about 9 MB, from the npm registry.
 
@@ -508,16 +588,18 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - [[sign-in-choices]] and [[sign-in-options-in-a-signed-cookie]]: the server's sign-in, which step F4's screen calls.
 - [[sign-in-screen-choices]]: the 53 choices of step F4: the fourth page host function, the sign-in's options and press, the recovery code, the reset in the sign-in's place, who is signed in and the sign-out, and the shared rules. Proposed, for review before phase 2 ends.
 - [[emergency-rule-choices]] and [[reset-choices]]: the server's side of the recovery code and the reset, which the screens follow. Proposed. [[emergency-rule-and-reset-decisions]]: Q's decisions of 2026-12-01.
+- [[what-comes-after-choices]]: the 30 choices of step F5: the vault's page, the length of a line, the desktop notice, the page's icon, and the email field with the tests. Proposed, for review before phase 2 ends.
 
 ## Known issues
 
 - **Text spacing (WCAG 2.2, success criterion 1.4.12) is not met.** NSH lays out text itself and does not re-wrap it when a person widens its spacing, so text is cut off. The app cannot fix it. This is a known gap against `PRODUCT.md`'s commitment to WCAG 2.2 AA: [[text-spacing-in-nsh]].
 - Fixed on 2026-11-29 by step E1: `GET /api/v1/setup` exists, and a real install lands on step 1. The known issue read, until 2026-11-29: "`GET /api/v1/setup` does not exist until step E1. Against a real server the app shows its problem screen with "not found"."
 - The names of steps 3 to 10 are the app's proposal. The shape of the setup state is the server's since step E1. Was "The shape of the setup state is a proposal, and so are the names of steps 3 to 10" until 2026-11-29.
-- No server of phase 2 can say that setup is finished, so a signed-in person sees the vault page, itself a placeholder ([[how-a-server-says-setup-is-finished]]).
+- No server of phase 2 can say that setup is finished, so a signed-in person sees the vault's page ([[how-a-server-says-setup-is-finished]]). Since step F5 the page says that two steps are done and that the vault comes with a later version. Was "the vault page, itself a placeholder" until 2026-12-01.
 - What NSH's browser runtime holds has no licence texts in what ships ([[licences-of-the-nsh-runtime]]).
-- Seen in a browser on 2026-11-29, on a real local install: the page asks for `/favicon.ico` and gets 404, and NSH's runtime logs "Unrecognized feature: 'web-share'". No content-policy violation was logged ([[images-and-start]]).
+- Seen in a browser on 2026-11-29, on a real local install: the page asks for `/favicon.ico` and gets 404, and NSH's runtime logs "Unrecognized feature: 'web-share'". No content-policy violation was logged ([[images-and-start]]). Fixed in part on 2026-12-01 by step F5: the page names an icon of its own, so no page asks for `/favicon.ico`. The path itself still answers 404.
 - Development against a real server needs a proxy on one origin, which nobody has committed yet ([[dev-server-for-the-app]]).
+- Fixed on 2026-12-01 by step F5: the vault's page is built, and no landing screen is a placeholder ([[what-comes-after]]). The next bullet keeps what this read until then.
 - Fixed in part on 2026-12-01 by step F4: the sign-in is its screen, with the reset and the sign-out ([[sign-in-screen]]). The vault page is still a placeholder; step F5 builds it. Earlier that day this read: Fixed in part on 2026-12-01 by step F3: step 2 is its form. The sign-in and the vault page are still placeholders; steps F4 and F5 build them. So a person whose session ended cannot sign in through the app yet, though the server signs in since step D2 ([[first-admin-after-the-claim]]). Until 2026-12-01 this read: "Fixed in part on 2026-11-30 by step F2: step 1 is its form. Step 2, the sign-in and the vault page are still placeholders; steps F3 to F5 build them." The known issue read, until 2026-11-30: "The four landing screens are placeholders. Steps F2 to F5 build their forms."
 - NSH 0.7.2 keeps a pointer to a removed input with the text it held, keeps the last announcement in a live region, draws every pressable view as a button, and has no way to tie a label to an input, nor a `name`, `id` or "required" on one. The app works around what it can ([[what-to-report-to-nsh]]).
 - What no test reads was checked by hand in Chrome in step F2: the field's `aria-invalid`, the selection of its text, that a click on the button leaves the focus in the field, the button's hint, and what stays in the page's memory. A test named "(headless only)" proves nothing under `--target web`.
@@ -529,6 +611,11 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - Two pages can each hold a reset's options for one code. The reset's screen checks its code again when the page is shown again; two devices, or two tabs, that make their passkeys at the same moment remain a stated limit, recovered by `observatory reset-admin` ([[reset-options-held-by-two-browsers]]).
 - Fixed on 2026-12-01, after a review of step F4 (in `de82dd5`): a reset that the server saved, whose answer the page lost, did not say to try the sign-in; a field's error and a problem could name two buttons; and a refused recovery code was sent again when only its spacing or case changed ([[sign-in-screen]]).
 - No passkey of a real device has been used with the sign-in or the reset, and Safari and Firefox are not tried with them.
+- Fixed on 2026-12-01 by step F5: in a real browser, the return key in step 2's first field, and an email that the server refused, each ended the page for good. An email field in a browser now takes no selection (see "The email field").
+- The gate runs the app's tests headless only. The fault above passed it. Under `nsh test app/setup/AccountScreen.test.tsx --target web`, three tests of step 2 still fail on 2026-12-01, for older faults ([[what-comes-after]], [[app-tests-in-a-real-browser]]).
+- At 390 points wide, the command `observatory reset-admin` wraps at its hyphen. Found in step F5; not fixed.
+- A problem's sentence has no cap on its width: at 1440 wide the sentence of `not_ready` runs 165 characters to a line. Found while step F5 was recorded; not fixed.
+- The macOS app has the system's icon, and `/favicon.ico` answers 404; the browser page names its own icon since step F5.
 - The app id is still `com.example.observatory`. It is set before the app is packaged for release.
 - `nsh test app --target web` needs a Chrome, and has not been tried on Linux. The passkey button is unproven in Firefox ([[nsh-passkey-user-activation]]).
 - The test entries in `app/testing/` cannot load the fonts of `app/assets/`, because an app may import only files inside its own folder. Their texts use the system font.

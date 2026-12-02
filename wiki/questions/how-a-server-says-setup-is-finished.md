@@ -6,11 +6,12 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-01
 sources:
   - crates/observatory-server/src/setup/state.rs
   - crates/observatory-server/src/api.rs
   - app/api/setupState.ts
+  - app/setup/screens.tsx
 related:
   - "[[install-and-claim]]"
   - "[[onboarding-flow]]"
@@ -19,6 +20,8 @@ related:
   - "[[observatory-server]]"
   - "[[app]]"
   - "[[app-shell-choices]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - setup
   - api
@@ -34,7 +37,7 @@ So `null` today means "no step this server knows is open", not "setup is finishe
 
 ## Why it matters
 
-Step F5 of [[install-and-claim]] builds the vault page that `null` lands on. The phase that builds the last step of setup ([[onboarding-flow]]) needs a way to say "done" that an older app does not misread, and that a newer app can tell from a server that simply does not know the later steps.
+Step F5 of [[install-and-claim]] builds the vault page that `null` lands on. Built on 2026-12-01 ([[what-comes-after]]): the page no longer says that setup goes on with the vault. It says that the first two steps are done, and that the vault comes with a later version. The question stays open for the phase that builds the last step. The phase that builds the last step of setup ([[onboarding-flow]]) needs a way to say "done" that an older app does not misread, and that a newer app can tell from a server that simply does not know the later steps.
 
 | Option | Effect |
 | --- | --- |

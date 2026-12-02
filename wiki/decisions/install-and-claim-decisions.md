@@ -40,6 +40,7 @@ related:
   - "[[observatory-cli]]"
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - onboarding
   - install

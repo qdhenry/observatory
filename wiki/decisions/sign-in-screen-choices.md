@@ -55,6 +55,8 @@ related:
   - "[[firefox-in-the-first-release]]"
   - "[[reset-options-held-by-two-browsers]]"
   - "[[first-account-choices]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - app
   - sign-in

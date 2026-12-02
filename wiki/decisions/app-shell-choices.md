@@ -44,6 +44,8 @@ related:
   - "[[how-a-server-says-setup-is-finished]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - app
   - nsh

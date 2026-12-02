@@ -39,6 +39,8 @@ related:
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[sign-in-screen]]"
+  - "[[what-comes-after]]"
+  - "[[app-tests-in-a-real-browser]]"
 tags:
   - ci
   - github

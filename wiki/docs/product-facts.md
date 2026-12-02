@@ -19,6 +19,8 @@ related:
   - "[[app-shell]]"
   - "[[app-shell-choices]]"
   - "[[text-spacing-in-nsh]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - product
   - design

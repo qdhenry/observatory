@@ -110,6 +110,8 @@ related:
   - "[[reset-options-held-by-two-browsers]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - server
   - rust
@@ -861,7 +863,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - Fixed on 2026-11-30: the doc comment of `Action::InstallClaimed` in `src/audit.rs` lists the facts `backup_eligible` and `backed_up` too. The known issue read, until 2026-11-30: "The doc comment of `Action::InstallClaimed` in `src/audit.rs` leaves out the facts `backup_eligible` and `backed_up`, which the claim records; `src/setup/account.rs` has the full list. Found on 2026-11-30, not fixed, because the record changes no code."
 - The page's cache relies on each file's etag and time; a reproducible build with fixed file times would serve an old page.
 - Fixed on 2026-11-29: the comment of the probe's `ANSWER_LIMIT` says that it limits the whole answer, from the end of the request to the answer's last byte, as the code and the module's documentation do. The known issue read, until 2026-11-29: "The comment of the probe's `ANSWER_LIMIT` says "each part of the answer"; the code applies it to the whole answer, as the module's documentation says. Found on 2026-11-29, not fixed, because the record changes no code." The same day, the documentation of `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs` was wrapped by hand to the file's width: one line of it was 161 characters, and `cargo fmt` does not wrap comments.
-- A request of the web app answers 404 for `/favicon.ico`; the app has none.
+- A request of the web app answers 404 for `/favicon.ico`; the app has none. Since step F5 (2026-12-01) the app's page names an icon of its own, among the files of the site, so no page of the app asks for `/favicon.ico`. The path itself still answers 404 ([[what-comes-after]]).
 - `audit::read_after` is complete only once every transaction that writes events has ended. It is not a reader for a live log.
 - The rule "no secret in an audit event" rests on review as well as on the types (see "The audit log").
 - The three examples that must not compile name no error code, because the stable rustdoc of the pinned toolchain, 1.99.1, does not check one. Each passes for any error.

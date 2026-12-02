@@ -54,6 +54,7 @@ related:
   - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[what-comes-after]]"
 tags:
   - build
   - install
@@ -249,6 +250,7 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 - The host tool pins Caddy and PostgreSQL, but not the server image it was built with. Someone who replaces both the images file and `SHA256SUMS` gets a tampered server image installed ([[server-image-pinned-by-the-host-tool]]).
 - Only the arm64 build has been run, on Q's Mac. The x86-64 host tool and image have been built and loaded, not run ([[install-proven-on-x86-64]]).
 - The page's cache relies on each file's etag and time. A reproducible build with fixed file times would break it (`src/http/site.rs`, [[observatory-server]]).
+- Since step F5 (2026-12-01) `app/nsh.json` names an icon for the browser app, so the site that the `web-app` stage packs holds icon files too: by the comment in `app/config.test.ts`, `nsh package --target web` resizes `app/assets/icon.png` to 32, 180, 192 and 512 pixels. The icon is this project's own drawing, so the file of licence texts needs no entry for it. The files' names in the packed site were not read when this was written ([[what-comes-after]]).
 - Fixed on 2026-11-29: `--help` of `build.sh` and of `test-install.sh` prints the whole comment; the Dockerfile's comment on bumping NSH lists every place that changes (the three URLs and checksums of `nsh-amd64`, `nsh-arm64` and `nsh-web`, both `ARG NSH_VERSION` lines, `app/nsh.json` and `app/testing/nsh.json`, the version that `scripts/lint.sh` and `README.md` name, while `scripts/lint.sh`, `scripts/gate-in-linux.sh` and `.github/workflows/rust.yml` follow `app/nsh.json`), and so does its sentence when `app/nsh.json` names another version; `check_licence_texts.py --help` names Rust's standard library and musl, with a test. The known issue read, until 2026-11-29: "Text that is out of date, found on 2026-11-29 and not fixed, because the record changes no code: `--help` of `build.sh` stops at "The script writes:" before its list, and `test-install.sh`'s at "The steps:"; the Dockerfile's comment on bumping NSH names two URLs and two checksums, but the runtime's URL and checksum and both `ARG NSH_VERSION` lines change too; `check_licence_texts.py --help` leaves out Rust's standard library and musl."
 - Fixed on 2026-11-29: on Docker's older store of images, a build for the other processor type moved the local tags `observatory-front:…` and `observatory-database:…`, and the pinned names, to that type's images. The build now downloads that type's pinned images without the local Docker (`deploy/fetch_image.py`, above). Found on 2026-11-29 by reading `build.sh`; it had not been recorded as an issue.
 - Fixed on 2026-11-29: `test-install.sh` checked only that `docker compose version` answered, while the install needs 2.20.2 or newer; and `SHA256SUMS` left out `compiled-crates.txt`, and `build.sh` said nothing of how to check the files. Both are described above, with their old wording.

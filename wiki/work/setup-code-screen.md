@@ -75,6 +75,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[account-screen]]"
   - "[[sign-in-screen]]"
+  - "[[what-comes-after]]"
 tags:
   - app
   - setup

@@ -83,6 +83,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
+  - "[[app-tests-in-a-real-browser]]"
 tags:
   - app
   - setup

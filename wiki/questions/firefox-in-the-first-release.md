@@ -16,6 +16,7 @@ related:
   - "[[account-screen-choices]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after]]"
 tags:
   - browsers
   - passkeys

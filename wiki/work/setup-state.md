@@ -74,6 +74,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[sign-in-and-out]]"
   - "[[emergency-rule]]"
+  - "[[what-comes-after]]"
 tags:
   - server
   - app

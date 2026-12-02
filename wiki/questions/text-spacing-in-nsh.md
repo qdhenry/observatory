@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - PRODUCT.md
   - app/
@@ -20,6 +20,7 @@ related:
   - "[[app-shell]]"
   - "[[app-shell-choices]]"
   - "[[product-facts]]"
+  - "[[what-comes-after]]"
 tags:
   - app
   - nsh
@@ -51,5 +52,7 @@ Until NSH changes, the options are Q's:
 | Offer a setting in the app that widens the spacing through NSH's own styles, so that NSH lays the text out with it | Unproven: nobody has tried whether NSH re-wraps for spacing that its own styles set |
 
 Since 2026-11-30 this gap is one item of the list of what to report to NSH, with the gaps that step F2 met: [[what-to-report-to-nsh]].
+
+Step F5's check, on 2026-12-01, measured the screens at their own spacing, and did not widen it. The gap is as it was ([[what-comes-after]]).
 
 ## Answer

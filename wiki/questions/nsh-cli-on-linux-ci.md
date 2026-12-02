@@ -20,6 +20,7 @@ related:
   - "[[app-shell]]"
   - "[[app]]"
   - "[[back-end-gate]]"
+  - "[[app-tests-in-a-real-browser]]"
 tags:
   - nsh
   - ci

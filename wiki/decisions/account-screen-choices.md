@@ -45,6 +45,7 @@ related:
   - "[[firefox-in-the-first-release]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - app
   - setup

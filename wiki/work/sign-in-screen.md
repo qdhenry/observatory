@@ -80,6 +80,8 @@ related:
   - "[[reset-options-held-by-two-browsers]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[what-comes-after]]"
+  - "[[what-comes-after-choices]]"
 tags:
   - app
   - sign-in
