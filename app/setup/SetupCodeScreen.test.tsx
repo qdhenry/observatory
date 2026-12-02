@@ -6,7 +6,8 @@
 // 390 points wide.
 //
 // Where the focus is shows through the keyboard. A key goes into the field that has the focus, so
-// "x" ending up in the field means the focus was there. Enter presses the button that has the
+// "x" ending up in the field means the focus was there (testing/focus.ts, which first lets go of
+// a selection as the right arrow does, so that the field keeps its text). Enter presses the button that has the
 // focus. On a screen that takes the focus to its heading, Shift+Tab reaches the theme toggle
 // before it, which Enter then switches: the device keeps "dark".
 //
@@ -23,6 +24,7 @@
 import { describe, expect, open, test, type App, type StubRequest } from "nsh/test";
 import { LONGEST_TYPED } from "../api/claim";
 import type { SetupState } from "../api/setupState";
+import { focusIsIn } from "../testing/focus";
 import { HEADLESS_ONLY, openHeadless } from "../testing/headless";
 import { CLAIM_URL, SETUP_STATE_URL } from "../testing/origin";
 import { plain } from "../ui/Sentence";
@@ -120,15 +122,8 @@ const CLAIMED: Answer = (code, fake) => {
 /** The description a screen reader reads after the field's name. */
 const description = (app: App) => app.accessibility("id:setup-code")?.description ?? "";
 
-/** Whether the keyboard focus is in the field: a key typed now goes into it. The key is taken out again. */
-async function focusIsInTheField(app: App): Promise<boolean> {
-  const before = app.value("id:setup-code") ?? "";
-  await app.keyboard.press("x");
-  const after = app.value("id:setup-code") ?? "";
-  if (after === before) return false;
-  await app.keyboard.press("Backspace");
-  return true;
-}
+/** Whether the keyboard focus is in the field: a key typed now goes into it, and is taken out again (testing/focus.ts). */
+const focusIsInTheField = (app: App) => focusIsIn(app, "setup-code");
 
 /** Whether the tests run headless (`nsh test app`) rather than in a browser (`--target web`), which refuses stand-ins. */
 async function isHeadless(): Promise<boolean> {

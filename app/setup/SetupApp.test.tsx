@@ -142,6 +142,24 @@ describe("while the app waits, and when the server cannot answer", () => {
     expect(app.spanStyle(`text:${ID}`).fontFamily).toBe("DM Mono");
   });
 
+  for (const width of [390, 1440, 2560]) {
+    test(`at ${width} points wide the problem's card is no wider than a form's card, 560 points, so its sentence stays about 80 characters a line; it starts at the heading's left edge`, async () => {
+      // The longest sentence a problem screen shows, with the lines about the server's log under it.
+      const app = await openSetup(failing("not_ready"), { width });
+      await app.waitFor("id:problem-error");
+      const screen = app.layout("id:screen-problem")!;
+      const card = app.layout("id:problem-card")!;
+      expect(card.width).toBeLessThanOrEqual(560);
+      expect(card.x).toBe(screen.x);
+      for (const id of ["id:problem-error", "id:problem-sentence", "id:request-id"]) {
+        const part = app.layout(id)!;
+        expect([id, part.x >= card.x, part.x + part.width <= card.x + card.width, part.clipped]).toEqual([id, true, true, false]);
+      }
+      // On a window wide enough the card takes its whole 560 points, and no more of the page.
+      if (width >= 1440) expect(card.width).toBe(560);
+    });
+  }
+
   test("a code this app does not know: the safe sentence, still with the id", async () => {
     const app = await openSetup({ status: 409, body: { error: { code: "install_claimed_elsewhere", request_id: "id-7" } } });
     await app.waitFor("id:problem-error");

@@ -22,6 +22,7 @@
 import { describe, expect, open, test, type App, type StubRequest } from "nsh/test";
 import type { SetupState } from "../api/setupState";
 import { fakeFunctions } from "../testing/fakePasskeys.js";
+import { focusIsIn } from "../testing/focus";
 import { HEADLESS_ONLY } from "../testing/headless";
 import { ACCOUNT_OPTIONS_URL, ACCOUNT_URL, CLAIM_URL, ME_URL, SETUP_STATE_URL, SIGN_IN_OPTIONS_URL, SIGN_IN_URL } from "../testing/origin";
 import { plain } from "../ui/Sentence";
@@ -244,6 +245,30 @@ async function openStep2(options: Options = {}) {
 /** Waits on the test's own clock: no step of the app's, which would wait for it to be quiet. */
 const realWait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** How long `whileHeld` waits at most for a step, on the test's own clock. */
+const HELD_MS = 3000;
+
+/**
+ * Takes a step while the faked server holds an answer back, as a route does that gives a promise.
+ *
+ * A step of nsh/test ends once the app is quiet, and with an answer held back it may not end
+ * until the answer comes. Which steps wait so differs: headless it is the step that sent the
+ * request, in a browser others too. So the test goes on once `acted` says that the step did its
+ * work (the step's end does not say so: the line beside the button takes its words a moment
+ * after the press), or, without `acted`, once the step ended; in either case after `HELD_MS` at
+ * the latest. The test awaits the step itself once the answer is given: a step that failed fails
+ * the test there.
+ */
+async function whileHeld(step: Promise<unknown>, acted?: () => boolean): Promise<void> {
+  let ended = false;
+  const mark = () => {
+    ended = true;
+  };
+  step.then(mark, mark);
+  const done = acted ?? (() => ended);
+  for (let waited = 0; waited < HELD_MS && !done(); waited += 20) await realWait(20);
+}
+
 async function fillIn(app: App, given: { name?: string; email?: string; organisation?: string } = {}) {
   await app.type("id:account-name", given.name ?? NAME);
   await app.type("id:account-email", given.email ?? EMAIL);
@@ -278,16 +303,6 @@ async function step1Says(app: App, sentence: string, kept: boolean): Promise<boo
   const expected = plain(kept ? `${sentence} ${words.setupCode.draftKept}` : sentence);
   const said = noticeOf(app).replace(/\s+/g, " ");
   return said.includes(expected);
-}
-
-/** Whether the keyboard focus is in the field: a key typed now goes into it. The key is taken out again. */
-async function focusIsIn(app: App, id: string): Promise<boolean> {
-  const before = app.value(`id:${id}`) ?? "";
-  await app.keyboard.press("x");
-  const after = app.value(`id:${id}`) ?? "";
-  if (after === before) return false;
-  await app.keyboard.press("Backspace");
-  return true;
 }
 
 /** Whether the focus is on the screen's heading: Shift+Tab reaches the theme toggle before it. */
@@ -551,21 +566,49 @@ describe("the options, fetched before the press", () => {
   });
 
   test("one request at a time: a change while one runs waits for its answer, and that answer, for fields that changed, is dropped", async () => {
-    const { app, fake } = await openStep2({ fake: { optionsDelay: 1000 } });
+    // The test gives each answer itself, when it says so. (Until 2026-12-02 the answers came after
+    // a route's `delay` of 1000 ms. Headless that runs on the app's clock, which the test moves; in
+    // a browser it is real time, and the typing below takes longer, so the first answer had come
+    // and the second request was rightly out when the test looked.)
+    const answers: (() => void)[] = [];
+    const whenTold = (body: OptionsBody, given: Fake) => {
+      // The server makes the options as it is asked: from then on it holds these, and no others.
+      const answer = giveOptions(body, given);
+      return new Promise((resolve) => answers.push(() => resolve(answer)));
+    };
+    const { app, fake } = await openStep2({ fake: { options: whenTold } });
     await fillIn(app);
-    await app.wait(SETTLE_MS + 50);
+    // The steps taken while an answer is held back. They are awaited once both answers are given:
+    // from the first answer on the second request runs, and a step may wait for that one too.
+    const steps: Promise<unknown>[] = [];
+    const held = (step: Promise<unknown>, acted?: () => boolean) => {
+      steps.push(step);
+      return whileHeld(step, acted);
+    };
+    await held(app.wait(SETTLE_MS + 50), () => fake.asked.length === 1);
     expect(fake.asked).toHaveLength(1);
-    await app.type("id:account-name", " King");
-    await app.wait(SETTLE_MS + 100);
+    await held(app.type("id:account-name", " King"), () => app.value("id:account-name") === `${NAME} King`);
+    expect(app.value("id:account-name")).toBe(`${NAME} King`);
+    // The typing settles on the app's clock, which this step moves at once.
+    await held(app.wait(SETTLE_MS + 100));
+    await realWait(100);
     // The first answer has not come: the second request waits for it.
     expect(fake.asked).toHaveLength(1);
-    await app.wait(700);
-    await app.waitUntil(() => fake.asked.length === 2);
+    answers[0]!();
+    await held(
+      app.waitUntil(() => fake.asked.length === 2),
+      () => fake.asked.length === 2,
+    );
+    expect(fake.asked).toHaveLength(2);
     expect(fake.asked[1]!.name).toBe(`${NAME} King`);
     // Between the two answers the app holds no options: a press asks and waits, and makes no passkey.
-    await app.press("id:create-passkey");
+    await held(app.press("id:create-passkey"), () => app.texts().includes(words.account.preparing));
     expect(fake.claims).toEqual([]);
     expect(app.texts()).toContain(words.account.preparing);
+    // The press sent no request of its own: it waits for the one that runs.
+    expect(fake.asked).toHaveLength(2);
+    answers[1]!();
+    await Promise.all(steps);
     await app.waitFor(`text:${words.account.ready}`, { timeout: 5000 });
     await app.press("id:create-passkey");
     await app.waitFor("id:screen-next-step");

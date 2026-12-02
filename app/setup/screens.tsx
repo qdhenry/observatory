@@ -136,22 +136,30 @@ interface ProblemScreenProps {
   readonly onRetry: () => void;
 }
 
-/** The app could not learn where setup stands. The person can try again from the same place. */
+/**
+ * The app could not learn where setup stands. The person can try again from the same place.
+ *
+ * The card is as wide as a form's card at most (560 points), so its sentence stays about 80
+ * characters a line on a wide window. Until 2026-12-02 it ran the width of the page: 165
+ * characters a line at 1440 points.
+ */
 export function ProblemScreen(props: ProblemScreenProps) {
   const described = () => describeProblem(props.problem);
   return (
     <Screen title={props.title} testID="screen-problem">
-      <Card tone="problem">
-        <ProblemMessage sentence={described().sentence} answer={described().answer} testID={`problem-${props.problem.kind}`} />
-        <SecondaryButton
-          label={props.trying ? words.problems.retrying : words.problems.retry}
-          busy={props.trying}
-          onPress={props.onRetry}
-          testID="retry"
-          class="self-start"
-        />
-        <StatusLine text={props.status} testID="retry-status" />
-      </Card>
+      <View testID="problem-card" class="w-full max-w-[560px]">
+        <Card tone="problem">
+          <ProblemMessage sentence={described().sentence} answer={described().answer} testID={`problem-${props.problem.kind}`} />
+          <SecondaryButton
+            label={props.trying ? words.problems.retrying : words.problems.retry}
+            busy={props.trying}
+            onPress={props.onRetry}
+            testID="retry"
+            class="self-start"
+          />
+          <StatusLine text={props.status} testID="retry-status" />
+        </Card>
+      </View>
     </Screen>
   );
 }

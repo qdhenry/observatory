@@ -8,6 +8,10 @@
 // The form of step 1 makes the message no alert: it moves the focus to its button, which the
 // problem describes, so the move itself reads it (see SetupCodeScreen.tsx).
 //
+// The message is 560 points wide at most, as a form's card is, wherever a screen puts it: about
+// 80 characters a line. The screens put it in a column of that width already; this holds for a
+// place that does not.
+//
 // The id stands on a line of its own, in the monospaced font, as text that can be selected: a
 // triple click, or a long press on a phone, selects the whole id and nothing else.
 
@@ -35,7 +39,7 @@ export function ProblemMessage(props: ProblemMessageProps) {
     if (alert) sayToScreenReader(plain(props.sentence));
   });
   return (
-    <View testID={props.testID} class="gap-2">
+    <View testID={props.testID} class="max-w-[560px] gap-2">
       <View role={alert ? "alert" : undefined} testID="problem-sentence">
         <Sentence text={props.sentence} class="text-[15px] leading-normal text-danger-foreground" />
       </View>

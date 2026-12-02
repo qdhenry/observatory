@@ -16,6 +16,7 @@ import { describe, expect, open, test, type App, type StubRequest } from "nsh/te
 import { codeReading } from "../api/claim";
 import type { SetupState } from "../api/setupState";
 import { fakeFunctions } from "../testing/fakePasskeys.js";
+import { focusIsIn } from "../testing/focus";
 import { HEADLESS_ONLY } from "../testing/headless";
 import { ME_URL, RESET_OPTIONS_URL, RESET_URL, SETUP_STATE_URL, SIGN_IN_OPTIONS_URL, SIGN_IN_URL, SIGN_OUT_URL } from "../testing/origin";
 import { plain } from "../ui/Sentence";
@@ -301,16 +302,6 @@ const description = (app: App, id: string) => app.accessibility(`id:${id}`)?.des
 
 /** What the sign-in's note says, as a screen reader reads it. */
 const noteIs = (app: App, sentence: string) => app.layout("id:sign-in-notice") !== null && app.texts().join(" ").replace(/\s+/g, " ").includes(plain(sentence));
-
-/** Whether the keyboard focus is in the field: a key typed now goes into it. The key is taken out again. */
-async function focusIsIn(app: App, id: string): Promise<boolean> {
-  const before = app.value(`id:${id}`) ?? "";
-  await app.keyboard.press("x");
-  const after = app.value(`id:${id}`) ?? "";
-  if (after === before) return false;
-  await app.keyboard.press("Backspace");
-  return true;
-}
 
 /** Whether the focus is on the screen's heading: Shift+Tab reaches the theme toggle before it. */
 async function focusIsOnTheHeading(app: App): Promise<boolean> {
