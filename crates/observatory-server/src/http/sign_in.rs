@@ -9,10 +9,11 @@ use axum::response::{AppendHeaders, IntoResponse};
 use tracing::warn;
 
 use super::{AppState, Database, JsonBody, NO_STORE, RequestUuid, database_fault, log_fault};
-use crate::api::{NoFields, SignInAnswer, SignInOptions, SignInRequest};
+use crate::api::{NoFields, SignInAnswer, SignInOptions, SignInRequest, TypedRecoveryCode};
 use crate::error::ApiError;
+use crate::recovery::Typed;
 use crate::session::SessionCookie;
-use crate::sign_in::{self, Cookies, Refusal, SignInCookie, SignInError};
+use crate::sign_in::{self, Cookies, Presented, Refusal, SignInCookie, SignInError};
 
 /// `POST /api/v1/sign-in/options`: the options of a sign-in, and the cookie that carries their
 /// signed state. It takes the place of the browser's earlier cookie, if any.
@@ -31,7 +32,7 @@ pub(super) async fn options(
 }
 
 /// `POST /api/v1/sign-in`: checks the passkey's answer of the body against the options of the
-/// browser's cookie, and signs the person in. After the commit the answer sets the cookie of the
+/// browser's cookie, and the body's recovery code when the account needs one, and signs the person in. After the commit the answer sets the cookie of the
 /// new session and clears the options' cookie.
 pub(super) async fn sign_in(
     State(state): State<AppState>,
@@ -44,9 +45,9 @@ pub(super) async fn sign_in(
     let sealed = cookie.value_in(&headers).ok_or(ApiError::SignInExpired)?;
     let sessions = session_cookie(database);
     let cookies = Cookies::new(sealed, sessions.token_in(&headers));
-    let answer = Box::new(request.credential);
+    let presented = proofs_of(request);
     let finishing =
-        sign_in::finish(&database.pool, &database.passkeys, &database.sign_ins, cookies, answer, request_id);
+        sign_in::finish(&database.pool, &database.passkeys, &database.sign_ins, cookies, presented, request_id);
     // Boxed, so that the future of the statements does not make this frame larger than the gate allows.
     let signed_in = Box::pin(finishing).await.map_err(sign_in_error)?;
     let session = sessions.set(&signed_in.session.token, signed_in.session.seconds);
@@ -82,6 +83,14 @@ pub(super) async fn sign_out(
             .map_err(|error| database_fault("sign out", &error))?;
     }
     Ok((StatusCode::NO_CONTENT, [(SET_COOKIE, sessions.clear()), (CACHE_CONTROL, NO_STORE)]))
+}
+
+/// The proofs that the body `request` brings: the passkey's answer, and its recovery code, read
+/// here from the typed text, which is wiped as it is dropped.
+fn proofs_of(request: Box<SignInRequest>) -> Presented {
+    let SignInRequest { credential, recovery_code, .. } = *request;
+    let typed = Typed::read(recovery_code.as_ref().map(TypedRecoveryCode::as_typed));
+    Presented::new(Box::new(credential), typed)
 }
 
 /// The cookie of a sign-in's options at this server's address.

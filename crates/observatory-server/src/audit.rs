@@ -244,10 +244,10 @@ actions! {
         /// too. It is flagged.
         InstallClaimed => "install.claimed";
         /// `account.emergency_sign_in`: an attempt to sign in with the emergency account while
-        /// single sign-on works, whether or not it succeeded. Always flagged. Step D3. Since step
-        /// D2 it records a passkey of that account that passed, when the sign-in is refused because
-        /// the second proof cannot be given yet: the target is the account, from a visitor, with
-        /// the id `passkey` and the word `reason` (`recovery_code_needed`).
+        /// single sign-on works, whether or not it succeeded. Always flagged. Steps D2 and D3: one
+        /// for each sign-in of that account whose passkey passed. Refused for its recovery code, it
+        /// comes from a visitor, with the id `passkey` and the word `reason`; signed in, from the
+        /// person, with the facts of `account.signed_in` and the code's row ([`crate::sign_in`]).
         EmergencySignIn => "account.emergency_sign_in", always_flagged;
         /// `account.reset`: `admin reset-admin` made a one-time code to register a new passkey for
         /// the first org admin. Always flagged (spec decision O19). Step D4.

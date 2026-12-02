@@ -114,8 +114,13 @@ export const errorSentences = {
   // problems, whose button reads Try again, and trying again can help each: the page asks for new
   // options first. `sign_in_refused` is every failure of the passkey, so its sentence may not say
   // which: the server never tells whether a passkey or an account exists. `recovery_code_required`
-  // comes only while single sign-on works, which phase 2 never turns on; step D3 lets the page send
-  // a recovery code, and changes its sentence. `not_signed_in` answers a page that acts for a person
+  // and `recovery_code_wrong` come only while single sign-on works, which phase 2 never turns on.
+  // Since step D3 the server takes a recovery code with the passkey's answer
+  // (crates/observatory-server/src/recovery.rs): the person types a code, and signs in again with
+  // the passkey, because a sign-in request works once for a passkey that passes. One sentence stands
+  // for every code that does not pass, wrong or used: the server never tells which. Was "… This
+  // version of the server cannot take one yet. Ask whoever runs the server to update it." for
+  // `recovery_code_required` until step D3. `not_signed_in` answers a page that acts for a person
   // without a session: it leads to the sign-in.
   sign_in_expired:
     "The server no longer takes this page's sign-in request. It was used, it ran out after 10 minutes, another tab replaced it, or the server restarted. Press Try again.",
@@ -123,7 +128,9 @@ export const errorSentences = {
     "The server could not sign you in with that passkey. Press Try again, and choose the passkey you made for this install. If it happens again, ask the person who set up this install.",
   sign_in_busy: "The server is busy with other sign-ins, and did not sign you in. Wait a moment, then press Try again.",
   recovery_code_required:
-    "While single sign-on works, this account needs one of its recovery codes as well as the passkey. This version of the server cannot take one yet. Ask whoever runs the server to update it.",
+    "While single sign-on works, this account needs one of its recovery codes as well as the passkey. Type one of the codes of the recovery kit, then sign in again with the passkey.",
+  recovery_code_wrong:
+    "The server did not take that recovery code. It may be mistyped, or it was used before: each code works once. Type another code of the recovery kit, then sign in again with the passkey.",
   not_signed_in:
     "This page is not signed in, or its sign-in ended after 12 hours without use or 7 days in all. Sign in again.",
 } as const satisfies Record<ErrorCode, string>;

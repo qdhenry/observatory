@@ -8,6 +8,10 @@
 //! these tests names the credential to it, as a browser with a discoverable passkey finds it by
 //! itself, and adds the user handle to the answer. The handle is not signed, so the server cannot
 //! see the difference.
+//!
+//! The last tests are step D3's, the plan's check 2.3: the emergency rule and the recovery codes.
+//! They turn the setting `single_sign_on_works` on, which phase 2 does nowhere else, and make the
+//! codes with `recovery::make_set`, which phase 3 will call for the recovery kit.
 
 use std::collections::BTreeMap;
 
@@ -21,6 +25,7 @@ use observatory_server::audit::{self, Action, Caller, Name, Origin, Recorded, Ta
 use observatory_server::error::ApiError;
 use observatory_server::http::{NO_FIELDS_BODY, SIGN_IN_BODY};
 use observatory_server::passkey::{Assertion, RelyingParty, RequestOptions};
+use observatory_server::recovery::{self, CODES_IN_A_SET, RecoveryCode};
 use observatory_server::session::{self, Token as SessionToken};
 use observatory_server::settings::PublicAddress;
 use observatory_server::sign_in::{LONGEST_SEALED, RECORDED_REFUSALS};
@@ -166,6 +171,11 @@ impl Browser {
     /// Sends the passkey's answer `credential`.
     async fn answer_with(&mut self, credential: &Assertion) -> Answer {
         self.answer_with_body(serde_json::json!({ "credential": credential }).to_string()).await
+    }
+
+    /// Sends the passkey's answer `credential` with the recovery code `typed`, as a person typed it.
+    async fn answer_with_code(&mut self, credential: &Assertion, typed: &str) -> Answer {
+        self.answer_with_body(serde_json::json!({ "credential": credential, "recovery_code": typed }).to_string()).await
     }
 
     /// Sends `body` as the passkey's answer.
@@ -1186,7 +1196,7 @@ async fn while_single_sign_on_works_the_passkey_alone_never_signs_the_emergency_
         let counter = stored_counter(database, &device).await;
         query("UPDATE setting SET single_sign_on_works = true").execute(&database.app).await.unwrap();
 
-        // The emergency account's passkey passes, and is not enough: step D3 adds the recovery code.
+        // The emergency account's passkey passes, and is not enough: it needs a recovery code too.
         let refused = sign_in(&mut device, &mut browser).await;
         refused.assert_error(ApiError::RecoveryCodeRequired);
         assert_eq!(sessions(database).await.len(), 0);
@@ -1352,6 +1362,335 @@ async fn neither_the_log_nor_the_audit_log_holds_a_challenge_credential_signatur
             client_data.get("challenge").and_then(serde_json::Value::as_str),
             Some(URL_SAFE_NO_PAD.encode(&options.challenge).as_str())
         );
+    })
+    .await;
+}
+
+/// Signs in with `device` on `browser`, with the recovery code `typed`: new options, the passkey's
+/// answer to them, and the server's answer.
+async fn sign_in_with_code(device: &mut Device, browser: &mut Browser, typed: &str) -> Answer {
+    let options = browser.options().await;
+    let answer = device.answer(&options, &browser.site.origin());
+    browser.answer_with_code(&answer, typed).await
+}
+
+/// Makes a set of recovery codes for `account`, as phase 3 will for the recovery kit, and gives
+/// each as it is shown.
+async fn recovery_codes(database: &TestDatabase, account: Uuid) -> Vec<String> {
+    let mut transaction = database.app.begin().await.expect("a transaction begins");
+    let codes = recovery::make_set(&mut transaction, account).await.expect("the set is made");
+    transaction.commit().await.expect("the set is saved");
+    codes.iter().map(RecoveryCode::reveal).collect()
+}
+
+/// How many recovery codes of `account` are unused.
+async fn unused_codes(database: &TestDatabase, account: Uuid) -> i64 {
+    query_scalar("SELECT count(*) FROM recovery_code WHERE account_id = $1 AND used_at IS NULL")
+        .bind(account)
+        .fetch_one(&database.app)
+        .await
+        .expect("the codes are counted")
+}
+
+/// How many events of the audit log are flagged.
+async fn flagged_events(database: &TestDatabase) -> i64 {
+    query_scalar("SELECT count(*) FROM audit_event WHERE flagged")
+        .fetch_one(&database.app)
+        .await
+        .expect("the flagged events are counted")
+}
+
+/// The word `reason` of each event `account.emergency_sign_in`, in order, or `signed_in` for one
+/// that signed the person in. Asserts that each is flagged, and comes from a visitor when it was
+/// refused and from the person when it signed in.
+async fn emergency_attempts(database: &TestDatabase, account: Uuid) -> Vec<String> {
+    let person: Uuid = query_scalar("SELECT person_id FROM account WHERE id = $1")
+        .bind(account)
+        .fetch_one(&database.app)
+        .await
+        .expect("the account has a person");
+    events_of(database, Action::EmergencySignIn)
+        .await
+        .iter()
+        .map(|recorded| {
+            assert!(recorded.event.is_flagged());
+            assert_eq!(recorded.event.target(), Some(Target::new(TargetKind::Account, account)));
+            match (recorded.event.origin(), fact(recorded, "reason")) {
+                (Origin::Api { caller: Caller::Visitor, .. }, Some(Value::Word(reason))) => {
+                    assert_eq!(facts(recorded), ["passkey", "reason"]);
+                    reason.as_str().to_owned()
+                }
+                (Origin::Api { caller: Caller::Person { id, acting_as: None }, .. }, None) => {
+                    assert_eq!(id, person);
+                    "signed_in".to_owned()
+                }
+                // A word that no reason has, so that the test that compares the words shows it.
+                other => format!("{other:?}"),
+            }
+        })
+        .collect()
+}
+
+/// Asserts that neither the lines of the log, the audit log nor the table of the recovery codes
+/// holds one of `texts`, codes as they are shown or typed, in any case, with hyphens, spaces or
+/// neither.
+async fn assert_no_code_is_kept(database: &TestDatabase, lines: &Lines, texts: impl Iterator<Item = &String>) {
+    let logged = lines.text();
+    assert!(!logged.is_empty(), "the test reads the lines");
+    let audit_log: Vec<String> =
+        query_scalar("SELECT a::text FROM audit_event a").fetch_all(&database.app).await.expect("the events are read");
+    let stored: Vec<String> =
+        query_scalar("SELECT c::text FROM recovery_code c").fetch_all(&database.app).await.expect("the codes are read");
+    assert_eq!(stored.len(), CODES_IN_A_SET);
+    let kept = [logged.to_lowercase(), audit_log.join("\n").to_lowercase(), stored.join("\n").to_lowercase()];
+    for text in texts {
+        let small = text.trim().to_lowercase();
+        for form in [small.replace(' ', "-"), small.replace('-', " "), small.replace([' ', '-'], "")] {
+            for (place, held) in ["the log", "the audit log", "the table"].into_iter().zip(&kept) {
+                assert!(!held.contains(&form), "{place} holds a code");
+            }
+        }
+    }
+}
+
+/// Check 2.3 of the plan, with the code that signs in: with the setting on, the passkey alone is
+/// refused, a wrong code is refused, a used code is refused, the right one signs in, and the audit
+/// log holds exactly one flagged event for each attempt, read once the requests have ended.
+#[tokio::test]
+async fn while_single_sign_on_works_the_emergency_account_needs_its_passkey_and_an_unused_recovery_code() {
+    with_database(async |database| {
+        let lines = keep_the_lines_of_this_thread();
+        let (mut device, mut browser) = claim(database, LOCAL).await;
+        assert_eq!(browser.sign_out().await.status, StatusCode::NO_CONTENT);
+        let codes = Box::pin(recovery_codes(database, device.account)).await;
+        let mut shown = codes.iter();
+        let mut next = || shown.next().expect("a set has ten codes");
+        let (first, second, third) = (next(), next(), next());
+        assert_eq!(i64::try_from(codes.len()).unwrap(), unused_codes(database, device.account).await);
+
+        // While single sign-on does not work, the passkey is every proof: a code is ignored, and
+        // not used up.
+        assert_signed_in(&Box::pin(sign_in_with_code(&mut device, &mut browser, first)).await, LOCAL);
+        assert_eq!(browser.sign_out().await.status, StatusCode::NO_CONTENT);
+        assert_eq!(unused_codes(database, device.account).await, 10);
+        assert_eq!(events_of(database, Action::SignedIn).await.len(), 1);
+        let counter = stored_counter(database, &device).await;
+        // The flagged events so far are the claim's: no sign-in was an emergency sign-in.
+        let flagged_before = flagged_events(database).await;
+        assert_eq!(events_of(database, Action::EmergencySignIn).await.len(), 0);
+        query("UPDATE setting SET single_sign_on_works = true").execute(&database.app).await.unwrap();
+
+        // The passkey alone; a code that is none of the account's; the first four symbols of a code
+        // with others after them; a code with one symbol changed; and texts that are no code.
+        Box::pin(sign_in(&mut device, &mut browser)).await.assert_error(ApiError::RecoveryCodeRequired);
+        let found_and_wrong = format!("{}-0000-0000-0000", first.get(..4).unwrap());
+        let last_changed = format!("{}{}", first.get(..18).unwrap(), if first.ends_with('0') { '1' } else { '0' });
+        let too_long = format!("{first}{}", "-".repeat(46));
+        let wrong = [
+            "ZZZZ-ZZZZ-ZZZZ-ZZZZ",
+            &found_and_wrong,
+            &last_changed,
+            "not a code",
+            "",
+            first.get(..9).unwrap(),
+            &too_long,
+        ];
+        for typed in wrong {
+            let refused = Box::pin(sign_in_with_code(&mut device, &mut browser, typed)).await;
+            refused.assert_error(ApiError::RecoveryCodeWrong);
+        }
+        // None of them signed anybody in, wrote the passkey's counter or used a code up.
+        assert_eq!(sessions(database).await.len(), 0);
+        browser.me().await.assert_error(ApiError::NotSignedIn);
+        assert_eq!(stored_counter(database, &device).await, counter);
+        assert_eq!(unused_codes(database, device.account).await, 10);
+
+        // The passkey and an unused code, typed in small letters with spaces: signed in.
+        let options = browser.options().await;
+        let answer = device.answer(&options, &LOCAL.origin());
+        let typed = format!("  {}  ", first.to_lowercase().replace('-', " "));
+        let signed_in = browser.answer_with_code(&answer, &typed).await;
+        assert_signed_in(&signed_in, LOCAL);
+        assert_eq!(browser.me().await.body, ME);
+        assert_eq!(stored_counter(database, &device).await, counter_of(&answer));
+        assert_eq!(unused_codes(database, device.account).await, 9);
+        // The same answer and code sent again are no new attempt: the options worked once.
+        browser.answer_with_code(&answer, &typed).await.assert_error(ApiError::SignInExpired);
+
+        // The event of the sign-in takes the place of `account.signed_in`, and names the code's row.
+        assert_eq!(events_of(database, Action::SignedIn).await.len(), 1);
+        let emergency = events_of(database, Action::EmergencySignIn).await;
+        let event = emergency.last().unwrap();
+        assert_eq!(facts(event), ["backed_up", "passkey", "recovery_code", "recovery_codes_left", "session"]);
+        let used: Vec<Uuid> = query_scalar("SELECT id FROM recovery_code WHERE used_at IS NOT NULL")
+            .fetch_all(&database.app)
+            .await
+            .unwrap();
+        assert_eq!(fact(event, "recovery_code").map(|id| vec![id]), Some(used.into_iter().map(Value::Id).collect()));
+        assert_eq!(fact(event, "recovery_codes_left"), Some(Value::Number(9)));
+        assert_eq!(fact(event, "session"), sessions(database).await.first().copied().map(Value::Id));
+
+        // A used code is refused, however it is typed; another code of the set signs in, and the
+        // sign-in ends the browser's earlier session and names it.
+        for typed in [first.as_str(), typed.as_str()] {
+            let refused = Box::pin(sign_in_with_code(&mut device, &mut browser, typed)).await;
+            refused.assert_error(ApiError::RecoveryCodeWrong);
+        }
+        assert_eq!(unused_codes(database, device.account).await, 9);
+        let earlier = sessions(database).await;
+        assert_signed_in(&Box::pin(sign_in_with_code(&mut device, &mut browser, second)).await, LOCAL);
+        assert_eq!(unused_codes(database, device.account).await, 8);
+        let emergency = events_of(database, Action::EmergencySignIn).await;
+        let event = emergency.last().unwrap();
+        assert_eq!(fact(event, "ended_session"), earlier.first().copied().map(Value::Id));
+        assert_eq!(fact(event, "recovery_codes_left"), Some(Value::Number(8)));
+        assert_eq!(sessions(database).await.len(), 1);
+
+        // An account without the emergency mark needs no code: one that it sends, a code of the
+        // emergency account, is ignored and not used up.
+        let mut grace = another_account(database, LOCAL).await;
+        let mut other = Browser::new(&browser.app, LOCAL);
+        assert_signed_in(&Box::pin(sign_in_with_code(&mut grace, &mut other, third)).await, LOCAL);
+        assert_eq!(unused_codes(database, device.account).await, 8);
+        assert_eq!(events_of(database, Action::SignedIn).await.len(), 2);
+
+        // Every request has ended: the audit log holds exactly one flagged event for each attempt
+        // of the emergency account, in their order, and none for anything else.
+        let mut expected = vec!["recovery_code_needed"];
+        expected.extend(wrong.map(|_| "recovery_code_wrong"));
+        expected.extend(["signed_in", "recovery_code_wrong", "recovery_code_wrong", "signed_in"]);
+        assert_eq!(emergency_attempts(database, device.account).await, expected);
+        let flagged = flagged_events(database).await.checked_sub(flagged_before);
+        assert_eq!(flagged, i64::try_from(expected.len()).ok());
+
+        // Neither the log, the audit log nor the table of the codes holds a code, or what was typed.
+        let typed = [typed, found_and_wrong, last_changed];
+        assert_no_code_is_kept(database, &lines, codes.iter().chain(&typed)).await;
+    })
+    .await;
+}
+
+/// A second passkey of the emergency account, which the test writes as a later phase would: with
+/// it two sign-ins of the account do not wait for one passkey's row.
+async fn second_passkey(database: &TestDatabase, account: Uuid, site: Site) -> Device {
+    let party = site.party();
+    let (mut options, registration) =
+        party.start_registration(account, "ada@northwind.example", "Ada Byron").expect("options");
+    if let Some(selection) = options.authenticator_selection.as_mut() {
+        selection.require_resident_key = false;
+    }
+    let mut soft = SoftPasskey::new(true);
+    let made = soft
+        .do_registration(site.origin(), CreationChallengeResponse { public_key: *options })
+        .expect("the software passkey makes a passkey");
+    let new = party.finish_registration(&made, &registration).expect("the passkey passes");
+    query("INSERT INTO passkey (account_id, credential_id, credential) VALUES ($1, $2, $3)")
+        .bind(account)
+        .bind(new.credential_id())
+        .bind(Json(new.stored()))
+        .execute(&database.app)
+        .await
+        .expect("the passkey is written");
+    Device { soft, credential: new.credential_id().to_vec(), account }
+}
+
+/// Sends the answer `answer` with the recovery code `typed` from `browser`, in a task of its own.
+fn spawn_answer_with_code(mut browser: Browser, answer: Assertion, typed: String) -> tokio::task::JoinHandle<Answer> {
+    tokio::spawn(async move { browser.answer_with_code(&answer, &typed).await })
+}
+
+#[tokio::test]
+async fn of_two_sign_ins_at_once_with_one_recovery_code_exactly_one_passes() {
+    with_database(async |database| {
+        let (mut device, mut browser) = claim(database, LOCAL).await;
+        assert_eq!(browser.sign_out().await.status, StatusCode::NO_CONTENT);
+        let mut spare = Box::pin(second_passkey(database, device.account, LOCAL)).await;
+        let codes = Box::pin(recovery_codes(database, device.account)).await;
+        query("UPDATE setting SET single_sign_on_works = true").execute(&database.app).await.unwrap();
+        let origin = LOCAL.origin();
+        let mut superuser = database.as_superuser().await;
+        // With two passkeys the two wait for the lock of the code's row; with one passkey for the
+        // lock of the passkey's row, the earlier answer first, so that the counter refuses neither.
+        for (code, two_passkeys) in codes.iter().zip([true, false]) {
+            let (mut first, mut second) = (Browser::new(&browser.app, LOCAL), Browser::new(&browser.app, LOCAL));
+            let (first_options, second_options) = (first.options().await, second.options().await);
+            let earlier = device.answer(&first_options, &origin);
+            let later = if two_passkeys { &mut spare } else { &mut device }.answer(&second_options, &origin);
+            let before = sessions(database).await.len();
+            hold_every_row_of(&mut superuser, if two_passkeys { "recovery_code" } else { "passkey" }).await;
+            let one = spawn_answer_with_code(first, earlier, code.clone());
+            database.until_sessions_wait_for_locks(1).await;
+            let two = spawn_answer_with_code(second, later, code.clone());
+            database.until_sessions_wait_for_locks(2).await;
+            sqlx::Executor::execute(&mut superuser, "COMMIT").await.unwrap();
+            let (one, two) = (one.await.unwrap(), two.await.unwrap());
+            let (passed, refused) = if one.status == StatusCode::OK { (one, two) } else { (two, one) };
+            assert_signed_in(&passed, LOCAL);
+            refused.assert_error(ApiError::RecoveryCodeWrong);
+            assert_eq!(sessions(database).await.len(), before + 1);
+        }
+        // Two codes are used, each once, and each attempt is one event.
+        assert_eq!(unused_codes(database, device.account).await, 8);
+        let mut attempts = emergency_attempts(database, device.account).await;
+        attempts.sort_unstable();
+        assert_eq!(attempts, ["recovery_code_wrong", "recovery_code_wrong", "signed_in", "signed_in"]);
+        assert_eq!(events_of(database, Action::SignedIn).await.len(), 0);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_new_set_ends_the_codes_left_of_the_old_one_and_a_code_is_one_account_s_and_stays_unused_after_a_rollback() {
+    with_database(async |database| {
+        let (device, _browser) = claim(database, LOCAL).await;
+        let grace = another_account(database, LOCAL).await;
+        let old = Box::pin(recovery_codes(database, device.account)).await;
+        let others = Box::pin(recovery_codes(database, grace.account)).await;
+        let new = Box::pin(recovery_codes(database, device.account)).await;
+        // Each code is stored as an Argon2id hash alone, and the old set's are written as used.
+        let hashes: i64 =
+            query_scalar("SELECT count(*) FROM recovery_code WHERE code_hash LIKE '$argon2id$v=19$m=19456,t=2,p=1$%'")
+                .fetch_one(&database.app)
+                .await
+                .unwrap();
+        assert_eq!(hashes, 30);
+        assert_eq!(unused_codes(database, device.account).await, 10);
+        assert_eq!(unused_codes(database, grace.account).await, 10);
+        let mut all: Vec<&String> = old.iter().chain(&others).chain(&new).collect();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), 30);
+
+        let read = |typed: &String| RecoveryCode::read(typed).expect("a code as shown reads back");
+        let mut transaction = database.app.begin().await.unwrap();
+        // A code of the old set, and a code of another account, are none of this account's.
+        for typed in old.iter().chain(&others) {
+            assert_eq!(recovery::use_up(&mut transaction, device.account, read(typed)).await.unwrap(), None);
+        }
+        // A code of the new set is used up once, by its account alone.
+        let code = new.first().unwrap();
+        assert_eq!(recovery::use_up(&mut transaction, grace.account, read(code)).await.unwrap(), None);
+        let used = recovery::use_up(&mut transaction, device.account, read(code)).await.unwrap();
+        assert!(used.is_some());
+        assert_eq!(recovery::use_up(&mut transaction, device.account, read(code)).await.unwrap(), None);
+        assert_eq!(recovery::unused(&mut transaction, device.account).await.unwrap(), 9);
+        // A transaction that is rolled back, as a sign-in that fails after the use is, leaves the
+        // code unused.
+        transaction.rollback().await.unwrap();
+        assert_eq!(unused_codes(database, device.account).await, 10);
+        let mut transaction = database.app.begin().await.unwrap();
+        assert_eq!(recovery::use_up(&mut transaction, device.account, read(code)).await.unwrap(), used);
+        transaction.commit().await.unwrap();
+        assert_eq!(unused_codes(database, device.account).await, 9);
+        assert_eq!(unused_codes(database, grace.account).await, 10);
+
+        // An account that does not exist gets no set, and a fault, not a refusal.
+        let mut transaction = database.app.begin().await.unwrap();
+        let made = recovery::make_set(&mut transaction, Uuid::from_u128(7)).await;
+        assert!(matches!(made, Err(recovery::Fault::Database(_))), "{made:?}");
+        transaction.rollback().await.unwrap();
+        // No act on a code writes an audit event: the sign-in records the use.
+        assert_eq!(events_of(database, Action::EmergencySignIn).await.len(), 0);
     })
     .await;
 }

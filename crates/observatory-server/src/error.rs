@@ -43,7 +43,8 @@
 //! | `sign_in_expired` | 410 | Sign-in: the browser's cookie holds no sign-in options that this server signed and that still work, or the answer is for other options than its newest. A passkey that passed used them, they ran out after 10 minutes, newer options of this browser took their place, or the server restarted. New options are asked for |
 //! | `sign_in_refused` | 403 | Sign-in: the passkey did not sign the person in. One code for every failure after the options were found, so that no answer tells whether a passkey, an account or a user handle exists |
 //! | `sign_in_busy` | 503 | Sign-in: the sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held, or 65536 sign-ins passed in the last 10 minutes. Nothing was written. Try again in a moment |
-//! | `recovery_code_required` | 401 | Sign-in: the passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too (step D3). Until step D3 the server takes none, so this account cannot sign in then |
+//! | `recovery_code_required` | 401 | Sign-in: the passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too, and the request had none (step D3). The page asks for new options, and the person uses the passkey again, with a code. Was "Until step D3 the server takes none, so this account cannot sign in then" until step D3 |
+//! | `recovery_code_wrong` | 403 | Sign-in: the passkey passed, the account needs a recovery code, and the one of the request is wrong, was used already or replaced, or has not the form of a code. One code for all of them, so that no answer tells which. Nothing counts these tries ([`crate::recovery`]) |
 //! | `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all |
 //!
 //! # Faults of the database
@@ -167,6 +168,9 @@ mod code {
         /// The emergency account needs a recovery code beside its passkey while single sign-on works.
         #[error("the account needs a recovery code beside its passkey")]
         RecoveryCodeRequired,
+        /// The recovery code of a sign-in is wrong, used already, or not of a code's form.
+        #[error("the recovery code is wrong or was used already")]
+        RecoveryCodeWrong,
         /// The browser is not signed in.
         #[error("the browser is not signed in")]
         NotSignedIn,
@@ -183,7 +187,7 @@ mod code {
 /// purpose: the tests hold the two to each other, so a code or a status changed in one place alone
 /// fails them. A test also holds the list to the variants as `ts-rs` reads them, so a variant that
 /// is missing here fails too.
-pub const ERRORS: [(ApiError, &str, u16); 27] = [
+pub const ERRORS: [(ApiError, &str, u16); 28] = [
     (ApiError::NotFound, "not_found", 404),
     (ApiError::MethodNotAllowed, "method_not_allowed", 405),
     (ApiError::BadRequest, "bad_request", 400),
@@ -210,6 +214,7 @@ pub const ERRORS: [(ApiError, &str, u16); 27] = [
     (ApiError::SignInRefused, "sign_in_refused", 403),
     (ApiError::SignInBusy, "sign_in_busy", 503),
     (ApiError::RecoveryCodeRequired, "recovery_code_required", 401),
+    (ApiError::RecoveryCodeWrong, "recovery_code_wrong", 403),
     (ApiError::NotSignedIn, "not_signed_in", 401),
 ];
 
@@ -274,6 +279,7 @@ impl ApiError {
             Self::SignInRefused => ("sign_in_refused", StatusCode::FORBIDDEN),
             Self::SignInBusy => ("sign_in_busy", StatusCode::SERVICE_UNAVAILABLE),
             Self::RecoveryCodeRequired => ("recovery_code_required", StatusCode::UNAUTHORIZED),
+            Self::RecoveryCodeWrong => ("recovery_code_wrong", StatusCode::FORBIDDEN),
             Self::NotSignedIn => ("not_signed_in", StatusCode::UNAUTHORIZED),
         }
     }
