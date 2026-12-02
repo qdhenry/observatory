@@ -63,7 +63,7 @@ export const errorSentences = {
     "This setup code is wrong. Check it against the newest code printed on the server, then press Continue.",
   setup_code_expired:
     "No setup code works now. There is none, or the last one is older than 24 hours or was cancelled after 30 wrong tries. Run `observatory setup-code` on the server for a new one, or ask whoever runs the server. Then type the new code here.",
-  // Until step D4 the server cannot reset the first org admin's passkey, so the sentence names no command.
+  // The sentence names no command: the sign-in it leads to offers the reset, and names `observatory reset-admin` there (step F4).
   already_claimed:
     "The first org admin's account exists already, so a setup code is no longer needed. Sign in if that account is yours. If it is not, or its passkey is lost, ask the person who set up this install.",
   // `busy` comes at step 1, while other setup codes are checked, and can come at any later step
@@ -84,9 +84,9 @@ export const errorSentences = {
   // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
   // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
   // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
-  // `claimed_by_you` promises no sign-in yet. The server signs a person in since step D2, but the
-  // app's sign-in screen is step F4, and until then that screen says that it is not built. F4
-  // changes this sentence to say: sign in with the passkey you just made.
+  // `claimed_by_you` says to sign in with the passkey just made, since step F4 built the sign-in.
+  // Was "… Keep the passkey you just made: the account has no other. Reload the page to see where
+  // setup stands." until then, when the app had no sign-in screen.
   claim_ticket_expired:
     "This browser holds no proof that the setup code was accepted in the last 30 minutes. Type the setup code again.",
   name_malformed:
@@ -108,32 +108,70 @@ export const errorSentences = {
   passkey_busy:
     "The server is busy with other tries to create the account, and did not create yours. Wait a moment, then press Try again.",
   claimed_by_you:
-    "Your account was created, but this page did not get the server's answer, so you are not signed in. Keep the passkey you just made: the account has no other. Reload the page to see where setup stands.",
+    "Your account was created, but this page did not get the server's answer, so you are not signed in. Reload the page, then sign in with the passkey you just made.",
   // The codes of the sign-in (step D2 of the plan, crates/observatory-server/src/sign_in.rs). Step F4
-  // builds its screen: one button, which asks the browser for a passkey. The first three are
-  // problems, whose button reads Try again, and trying again can help each: the page asks for new
-  // options first. `sign_in_refused` is every failure of the passkey, so its sentence may not say
-  // which: the server never tells whether a passkey or an account exists. `recovery_code_required`
-  // comes only while single sign-on works, which phase 2 never turns on; step D3 lets the page send
-  // a recovery code, and changes its sentence. `not_signed_in` answers a page that acts for a person
-  // without a session: it leads to the sign-in.
+  // built its screen (setup/SignInScreen.tsx): one button, Sign in (`words.signIn.send`), which
+  // asks the browser for a passkey. The first three are problems, whose button reads Try again, and
+  // trying again can help each: the page asks for new options first. `sign_in_refused` is every
+  // failure of the passkey, so its sentence may not say which: the server never tells whether a
+  // passkey or an account exists. `recovery_code_required` comes only while single sign-on works,
+  // which phase 2 never turns on: the screen then shows a field for a code of the recovery kit,
+  // with this sentence as the field's error, so it names the form's button. Was "… This version of
+  // the server cannot take one yet. Ask whoever runs the server to update it." until step F4.
+  // `not_signed_in` answers a page that acts for a person without a session: it leads to the
+  // sign-in, as that screen's note.
   sign_in_expired:
     "The server no longer takes this page's sign-in request. It was used, it ran out after 10 minutes, another tab replaced it, or the server restarted. Press Try again.",
   sign_in_refused:
     "The server could not sign you in with that passkey. Press Try again, and choose the passkey you made for this install. If it happens again, ask the person who set up this install.",
   sign_in_busy: "The server is busy with other sign-ins, and did not sign you in. Wait a moment, then press Try again.",
   recovery_code_required:
-    "While single sign-on works, this account needs one of its recovery codes as well as the passkey. This version of the server cannot take one yet. Ask whoever runs the server to update it.",
+    "While single sign-on works, this account needs a code from its recovery kit as well as the passkey. Type one of the codes, then press Sign in.",
   not_signed_in:
     "This page is not signed in, or its sign-in ended after 12 hours without use or 7 days in all. Sign in again.",
 } as const satisfies Record<ErrorCode, string>;
 
+/**
+ * TO THE COORDINATOR, AT THE JOINING OF D3, D4 AND F4: the sentences for four error codes that the
+ * server did not have yet when step F4 was built, so `errorSentences`, which takes the codes of the
+ * generated `ErrorCode` and no other, could not hold them. Steps D3 and D4 add the codes, and
+ * write sentences of their own for them. Keep one sentence for each code, in `errorSentences`,
+ * and delete this object and its line in `sentenceForError`. The screens of step F4 need of them:
+ *
+ * - `recovery_code_wrong` is the error of the sign-in's field, and names its button, Sign in.
+ *   It covers a code that is wrong, used or cannot be read, and may not say which.
+ *   Step D3 chose no limit on tries, so there is no code for too many of them.
+ * - The three codes of the reset are errors of the reset's field. `reset_code_malformed` and
+ *   `reset_code_wrong` name its button, Check the code (`words.reset.check`); `reset_code_expired`
+ *   names the command that makes a new code. None says Try again.
+ *
+ * wording.test.ts holds them to the rules of every failure, and to these.
+ */
+export const sentencesForCodesToCome = {
+  recovery_code_wrong:
+    "The server did not take this recovery code. It may be mistyped, or used already: each code works once. Check it against the recovery kit, or type another code, then press Sign in.",
+  reset_code_malformed:
+    "That is not a reset code. Check what you typed or pasted against the code printed on the server, then press Check the code.",
+  reset_code_wrong: "This reset code is wrong. Check it against the newest code printed on the server, then press Check the code.",
+  reset_code_expired:
+    "This reset code no longer works. It is older than 24 hours, or it was used, replaced or cancelled. Run `observatory reset-admin` on the server for a new code, then type it here.",
+} as const;
+
+/** A code that waits in `sentencesForCodesToCome`. */
+export type CodeToCome = keyof typeof sentencesForCodesToCome;
+
 /** The sentence for a code that this version of the app does not know. */
 export const unknownErrorSentence = `The server answered with a problem that this page does not know. ${RELOAD}`;
 
-/** The sentence for an error code, or the safe sentence when the code is unknown. */
+/**
+ * The sentence for an error code, or the safe sentence when the code is unknown. `errorSentences`
+ * comes first: a code that the server has takes its sentence from there, also once a code to come
+ * has come.
+ */
 export function sentenceForError(code: string): string {
-  return Object.hasOwn(errorSentences, code) ? errorSentences[code as ErrorCode] : unknownErrorSentence;
+  if (Object.hasOwn(errorSentences, code)) return errorSentences[code as ErrorCode];
+  if (Object.hasOwn(sentencesForCodesToCome, code)) return sentencesForCodesToCome[code as CodeToCome];
+  return unknownErrorSentence;
 }
 
 export const words = {
@@ -180,11 +218,21 @@ export const words = {
       /**
        * Said when step 2 made the account, but this browser is not signed in: the server answered
        * `claimed_by_you` (the answer to the claim was lost), or the browser did not keep the
-       * session. The server signs a person in since step D2, but until step F4 builds the app's
-       * sign-in the screen below it says that it is not built, so this promises no sign-in.
+       * session. Was "… Keep the passkey you just made: it is the account's only way in." until
+       * step F4 built the sign-in under it.
        */
       createdNotSignedIn:
-        "Your account was created, but this browser is not signed in. Keep the passkey you just made: it is the account's only way in.",
+        "Your account was created, but this browser is not signed in. Sign in with the passkey you just made: it is the account's only way in.",
+      /** Said after a reset: nobody is signed in by it, and the old passkey is gone. */
+      resetDone:
+        "Your new passkey is saved. It is now the account's only way in: the old passkey no longer works. Sign in with the new passkey.",
+      /** Said after the person signed out. */
+      signedOut: "You are signed out.",
+    },
+    /** The reset of the first org admin's passkey, which the sign-in leads to (setup/ResetScreen.tsx). */
+    reset: {
+      title: "Create a new passkey with a reset code",
+      line: "Use this when the first org admin's passkey is lost. The new passkey takes the place of the old one.",
     },
     vault: {
       title: "Next: where Observatory keeps keys and passwords",
@@ -255,8 +303,12 @@ export const words = {
      * `words.problems.retry`.
      */
     send: "Create a passkey",
-    /** Beside the button, as the prototype has it, without its promise of a sign-in, whose screen step F4 builds. */
-    passkeyNote: "No password: your device keeps the passkey, and your fingerprint, face or PIN unlocks it.",
+    /**
+     * Beside the button, with the prototype's promise ("No password. Your device's fingerprint,
+     * face or PIN signs you in."), which is true since step F4 built the sign-in. Was "… and your
+     * fingerprint, face or PIN unlocks it." until then.
+     */
+    passkeyNote: "No password: your device keeps the passkey, and your fingerprint, face or PIN signs you in.",
     /** The prototype's boxed note at the end of the form. */
     emergencyNote:
       "Once single sign-on works, use this account only when sign-in breaks. It then needs this passkey and a code from the recovery kit. Each use is flagged in the audit log.",
@@ -299,6 +351,99 @@ export const words = {
      */
     ending:
       "The proof that the setup code was accepted ends in less than 5 minutes: too soon to make a passkey. Type the setup code again. If this comes back, run `observatory setup-code` on the server for a new code.",
+  },
+
+  /**
+   * The sign-in, which step F4 builds (setup/SignInScreen.tsx): one button, and a field for a code
+   * of the recovery kit once the server asks for one. The sentences for the server's answers are
+   * in `errorSentences`.
+   */
+  signIn: {
+    /** The button. After a problem that trying again can help it reads `words.problems.retry`. */
+    send: "Sign in",
+    /** Beside the button: what the press does. */
+    note: "Your browser asks for the passkey you made for this install.",
+    /** The button while the browser asks for the passkey, and while the server signs the person in. */
+    waiting: "Waiting…",
+    sending: "Signing in…",
+    /** The line under the button, which a screen reader reads by itself. */
+    preparing: "Getting the sign-in ready…",
+    ready: "The sign-in is ready now. Press Sign in.",
+    askingPasskey: "Waiting for your browser to give the passkey…",
+    signingIn: "Signing you in…",
+    /** The browser's prompt was closed or ran out of time. Not a problem: the person chose so. */
+    cancelled: "You are not signed in: the prompt was closed or ran out of time. Press Sign in when you are ready.",
+    /** The browser gave no answer at all within `PROMPT_LIMIT_MS`: the app closed the prompt. */
+    noAnswer: "You are not signed in: your browser gave no answer for more than 5 minutes. Press Sign in to start again.",
+    /** The server signed the person in, and then said this browser is not signed in: the browser refused the session's cookie. */
+    notKept:
+      "The server signed you in, but this browser did not keep the sign-in. Check that this browser allows cookies for this address, then press Sign in.",
+    /** The field that the screen shows once the server answers `recovery_code_required`. */
+    codeLabel: "Recovery code",
+    /** A recovery code is 16 symbols, shown as `XXXX-XXXX-XXXX-XXXX` (step D3). */
+    codeHint:
+      "It has 16 letters and digits, such as ABCD-1234-EFGH-5678, and works once. Your browser asks for the passkey again when you press Sign in.",
+    /** The field is empty, or holds more than the server takes: nothing is sent, and no passkey is asked for. */
+    codeMissing: "Type a code from the recovery kit, then press Sign in.",
+    codeTooLong: "That is not a recovery code: it is too long. Check what you typed or pasted, then press Sign in.",
+    /** What the browser said instead of the passkey's answer (app/web/host.js). */
+    passkey: {
+      unsupported:
+        "This browser cannot use passkeys here. Open the server's address in a recent Chrome or Safari, on the device that keeps your passkey.",
+      security:
+        "This browser refused to use a passkey at this address. Open the address the server was set up with, and sign in there.",
+      failed:
+        "This browser could not give the passkey. Press Try again. If it happens again, use another browser on the device that keeps your passkey.",
+    },
+    /** Under the form: the way in for a person whose passkey is lost, and the button that opens it. */
+    lost: "Is the passkey lost? Run `observatory reset-admin` on the server for a reset code.",
+    haveResetCode: "I have a reset code",
+  },
+
+  /**
+   * The reset (setup/ResetScreen.tsx): one field for the reset code and one button, which checks
+   * the code and then makes the new passkey. The sentences for the server's answers about the code
+   * wait in `sentencesForCodesToCome`.
+   */
+  reset: {
+    /** Above the field: where a reset code comes from, and how long it works. */
+    where: "Run `observatory reset-admin` on the server for a reset code. The code works once, within 24 hours.",
+    label: "Reset code",
+    hint: "Small letters, spaces and the hyphen are fine.",
+    /** The button while no checked code is held, and once one is. After a problem that trying again can help it reads `words.problems.retry`. */
+    check: "Check the code",
+    create: "Create a passkey",
+    /** The button while the server checks the code, the browser makes the passkey, and the server saves it. */
+    checking: "Checking…",
+    waiting: "Waiting…",
+    saving: "Saving…",
+    /** The line under the button, which a screen reader reads by itself. */
+    checkingCode: "Checking the reset code…",
+    accepted: "The reset code is right. Press Create a passkey to make the new passkey.",
+    preparing: "Getting the passkey ready…",
+    ready: "The new passkey can be made now. Press Create a passkey.",
+    makingPasskey: "Waiting for your browser to make the new passkey…",
+    savingPasskey: "Saving the new passkey…",
+    /** The checked code waited more than 5 minutes for the press: the button reads Check the code again. */
+    stale: "The check of the reset code is more than 5 minutes old. Press Check the code to check it again.",
+    /** The field is empty, or holds only spaces: nothing is sent. */
+    empty: "Type the reset code that the server printed, then press Check the code.",
+    cancelled: "No passkey was made: the prompt was closed or ran out of time. Press Create a passkey when you are ready.",
+    noAnswer: "No passkey was made: your browser gave no answer for more than 5 minutes. Press Create a passkey to start again.",
+    /** The options came with 300 seconds or fewer: the code ends too soon for the browser's prompt. */
+    ending:
+      "This reset code ends in less than 5 minutes: too soon to make a passkey. Run `observatory reset-admin` on the server for a new code, then type it here.",
+    /** The button that leads back to the sign-in. */
+    back: "Back to sign-in",
+  },
+
+  /** What the page of a signed-in person says of them, and the sign-out (setup/SignedIn.tsx). */
+  signedIn: {
+    as: (name: string, email: string) => `Signed in as ${name}, ${email}.`,
+    signOut: "Sign out",
+    signingOut: "Signing out…",
+    /** The server ended the session, and then said this browser is signed in still: answers that do not fit together. */
+    still: "The server still takes this browser as signed in. Press Try again.",
   },
 
   /** What a screen shows when its request to the server did not succeed. */

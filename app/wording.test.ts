@@ -5,7 +5,7 @@ import { describe, expect, test } from "nsh/test";
 import type { ErrorCode } from "./api/generated/ErrorCode";
 import { errorCodes } from "./api/generated/errorCodes";
 import { SETUP_STEPS } from "./api/setupState";
-import { errorSentences, sentenceForError, stepOf, unknownErrorSentence, words } from "./wording";
+import { errorSentences, sentenceForError, sentencesForCodesToCome, stepOf, unknownErrorSentence, words } from "./wording";
 
 // `nsh check app` also fails when a code of the generated type has no sentence: `errorSentences`
 // is checked against `Record<ErrorCode, string>`. These two lines fail it when a sentence is left
@@ -20,10 +20,11 @@ const JARGON = /\b(api|http|endpoint|status code|error code|json|exception|null|
 const OTHER_WORDS = /\b(Observatory server|the backend|the system|reply|retry|identifier|reference)\b/i;
 
 /**
- * The first words of a sentence that tells the person what to do. "Keep" since step F3: the one
- * thing to do once an account exists that this browser is not signed in to is to keep its passkey.
+ * The first words of a sentence that tells the person what to do. "Keep" was among them from step
+ * F3 to step F4: until the app had its sign-in, the one thing to do once an account existed that
+ * the browser was not signed in to was to keep its passkey. Now such a sentence says to sign in.
  */
-const ACTION = /^(Press|Reload|Wait|Check|Open|Ask|Note|Search|Sign in|Run|Type|Keep)\b/;
+const ACTION = /^(Press|Reload|Wait|Check|Open|Ask|Note|Search|Sign in|Run|Type)\b/;
 
 function sentences(text: string): string[] {
   return text.split(/(?<=\.)\s+/);
@@ -56,6 +57,23 @@ const FAILURES: [string, string][] = [
   ["options that end too soon", words.account.ending],
   ["step 2 found the install claimed by another page", words.screens.signIn.claimedFirst],
   ["an account made that this browser is not signed in to", words.screens.signIn.createdNotSignedIn],
+  // Step F4: the sign-in, the reset and the sign-out. The four codes that the server had not yet
+  // when F4 was built wait in `sentencesForCodesToCome`.
+  ...Object.entries(sentencesForCodesToCome),
+  ["a sign-in whose prompt was closed or ran out of time", words.signIn.cancelled],
+  ["a sign-in whose prompt the browser never answered", words.signIn.noAnswer],
+  ["a sign-in that the browser did not keep", words.signIn.notKept],
+  ["a sign-in without its recovery code", words.signIn.codeMissing],
+  ["a recovery code that is too long", words.signIn.codeTooLong],
+  ["a browser that cannot use passkeys here", words.signIn.passkey.unsupported],
+  ["a passkey refused at this address, at the sign-in", words.signIn.passkey.security],
+  ["a passkey the browser could not give", words.signIn.passkey.failed],
+  ["an empty reset code", words.reset.empty],
+  ["a reset whose prompt was closed or ran out of time", words.reset.cancelled],
+  ["a reset whose prompt the browser never answered", words.reset.noAnswer],
+  ["a reset code that ends too soon", words.reset.ending],
+  ["a reset code checked more than 5 minutes ago", words.reset.stale],
+  ["a sign-out after which the server says the browser is signed in", words.signedIn.still],
 ];
 
 describe("error codes", () => {
@@ -68,6 +86,22 @@ describe("error codes", () => {
       expect(sentenceForError(code)).not.toBe(unknownErrorSentence);
     }
     expect(Object.keys(errorSentences).sort()).toEqual([...errorCodes].sort());
+  });
+
+  test("the codes to come: each has its sentence until the server has the code, and none is left once it has", () => {
+    // TO THE COORDINATOR: this fails at the joining, once the generated codes hold one of these.
+    // Keep one sentence for that code, in `errorSentences`, and take it out of `sentencesForCodesToCome`.
+    const known: readonly string[] = errorCodes;
+    for (const [code, sentence] of Object.entries(sentencesForCodesToCome)) {
+      expect([code, known.includes(code)]).toEqual([code, false]);
+      expect(sentenceForError(code)).toBe(sentence);
+    }
+    expect(Object.keys(sentencesForCodesToCome).sort()).toEqual([
+      "recovery_code_wrong",
+      "reset_code_expired",
+      "reset_code_malformed",
+      "reset_code_wrong",
+    ]);
   });
 
   test("a code the app does not know gets the safe sentence, also one named like a property of every object", () => {
@@ -124,6 +158,17 @@ describe("the other words", () => {
       words.account.passkeyNote,
       words.account.emergencyNote,
       words.account.ready,
+      words.screens.signIn.resetDone,
+      words.screens.signIn.signedOut,
+      words.signIn.note,
+      words.signIn.ready,
+      words.signIn.codeHint,
+      words.signIn.lost,
+      words.reset.where,
+      words.reset.hint,
+      words.reset.accepted,
+      words.reset.ready,
+      words.signedIn.as("Ada Byron", "ada@northwind.example"),
       ...Object.values(words.screens).flatMap((entry) => (typeof entry === "string" ? [entry] : [entry.line])),
     ];
     for (const text of lines) {
@@ -142,6 +187,12 @@ describe("the other words", () => {
       words.account.emailLabel,
       words.account.organisationLabel,
       words.problems.retry,
+      words.signIn.send,
+      words.signIn.codeLabel,
+      words.reset.label,
+      words.reset.check,
+      words.reset.create,
+      words.signedIn.signOut,
     ]) {
       expect([label, /^[A-Z][a-z]+( [a-z]+){0,2}$/.test(label)]).toEqual([label, true]);
     }
@@ -154,6 +205,19 @@ describe("the other words", () => {
       words.account.preparing,
       words.account.makingPasskey,
       words.account.creatingAccount,
+      words.signIn.waiting,
+      words.signIn.sending,
+      words.signIn.preparing,
+      words.signIn.askingPasskey,
+      words.signIn.signingIn,
+      words.reset.checking,
+      words.reset.waiting,
+      words.reset.saving,
+      words.reset.checkingCode,
+      words.reset.preparing,
+      words.reset.makingPasskey,
+      words.reset.savingPasskey,
+      words.signedIn.signingOut,
     ]) {
       expect([waiting, /^[A-Z][^.]*…$/.test(waiting)]).toEqual([waiting, true]);
     }
@@ -166,7 +230,7 @@ describe("the other words", () => {
     expect(words.setupCode.notKept).toContain(`type the code again and press ${words.setupCode.send}`);
   });
 
-  test("the sentences of step 2 name its button, or Try again where trying again can help, and promise no sign-in", () => {
+  test("the sentences of step 2 name its button, or Try again where trying again can help, and an answer that was lost says to sign in", () => {
     const fields = [errorSentences.name_malformed, errorSentences.email_malformed, errorSentences.organisation_name_malformed];
     const passkey = [
       errorSentences.passkey_expired,
@@ -186,10 +250,9 @@ describe("the other words", () => {
     // A claim ticket lasts 30 minutes from the setup code, which is typed again after them.
     expect(errorSentences.claim_ticket_expired).toContain("in the last 30 minutes");
     expect(errorSentences.claim_ticket_expired).toContain("Type the setup code again.");
-    // The server signs a person in since step D2, but the app's sign-in screen is step F4, which
-    // is not built: the sentence for an answer that was lost promises no sign-in until then.
-    expect(errorSentences.claimed_by_you).not.toMatch(/\bsign in\b/i);
-    expect(errorSentences.claimed_by_you).toContain("Reload the page");
+    // The account exists and the app has its sign-in since step F4: the sentence for an answer
+    // that was lost says to sign in with the passkey just made. Until F4 it promised no sign-in.
+    expect(errorSentences.claimed_by_you).toContain("Reload the page, then sign in with the passkey you just made.");
   });
 
   test("the sentences of the sign-in name Try again where trying again can help, and never say whether a passkey exists", () => {
@@ -202,6 +265,9 @@ describe("the other words", () => {
     for (const sentence of [errorSentences.recovery_code_required, errorSentences.not_signed_in]) {
       expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
     }
+    // Since step F4 the sign-in has a field for the recovery code, whose error this sentence is: it
+    // says what to type, and names the form's button.
+    expect(errorSentences.recovery_code_required).toContain(`Type one of the codes, then press ${words.signIn.send}.`);
     // One code stands for every failure of the passkey: its sentence names none of them.
     expect(errorSentences.sign_in_refused).not.toMatch(/\b(unknown|deleted|exists?|not found|no such|signature|counter)\b/i);
     // Options last 10 minutes (`LIFETIME` in crates/observatory-server/src/passkey.rs), a session
@@ -211,7 +277,7 @@ describe("the other words", () => {
     expect(errorSentences.not_signed_in).toContain("Sign in again.");
   });
 
-  test("step 2's own words: a missing field names the button, a problem of the browser Try again where it can help, and nothing promises a sign-in", () => {
+  test("step 2's own words: a missing field names the button, a problem of the browser Try again where it can help, and the notes say how the passkey signs in", () => {
     for (const sentence of [words.account.nameMissing, words.account.emailMissing, words.account.organisationMissing]) {
       expect(sentence).toContain(`then press ${words.account.send}.`);
     }
@@ -229,14 +295,65 @@ describe("the other words", () => {
     expect(words.account.noAnswer).toContain(`Press ${words.account.send}`);
     expect(words.account.noAnswer).toContain("No passkey was made");
     expect(words.account.noAnswer).not.toContain(words.problems.retry);
-    // The account exists, but the app's sign-in is step F4: the note says to keep the passkey, and promises no sign-in.
-    for (const sentence of [words.screens.signIn.createdNotSignedIn, words.account.passkeyNote]) {
-      expect([sentence, /\bsigns? (you )?in\b/i.test(sentence)]).toEqual([sentence, false]);
-    }
-    expect(words.screens.signIn.createdNotSignedIn).toContain("Keep the passkey you just made");
+    // The account exists, and the app has its sign-in since step F4: the sign-in's note says to
+    // sign in with the passkey just made, and the line beside step 2's button has the prototype's
+    // promise again. Until F4 both promised no sign-in.
+    expect(words.screens.signIn.createdNotSignedIn).toContain("Sign in with the passkey you just made");
+    expect(words.account.passkeyNote).toContain("signs you in");
     // What step 1 says once step 2 sent the person back: the time matches the app's (SetupApp.tsx).
     expect(words.setupCode.draftKept).toContain("15 minutes");
     expect(words.account.ending).toContain("less than 5 minutes");
+  });
+
+  test("the words of the sign-in, the reset and the sign-out: an error of a field names its form's button, a problem Try again only where it can help", () => {
+    const pressRetry = new RegExp(`\\b[Pp]ress ${words.problems.retry}\\b`);
+    // The sign-in's field: each error names the button, Sign in, and none Try again.
+    for (const sentence of [
+      errorSentences.recovery_code_required,
+      sentencesForCodesToCome.recovery_code_wrong,
+      words.signIn.codeMissing,
+      words.signIn.codeTooLong,
+    ]) {
+      expect([sentence, sentence.includes(`then press ${words.signIn.send}.`)]).toEqual([sentence, true]);
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // A recovery code that the server did not take: the sentence never says which of wrong, used or unreadable it was.
+    expect(sentencesForCodesToCome.recovery_code_wrong).toContain("It may be mistyped, or used already");
+    // The reset's field: the button reads Check the code under each error, or the sentence names the command.
+    for (const sentence of [sentencesForCodesToCome.reset_code_malformed, sentencesForCodesToCome.reset_code_wrong, words.reset.empty]) {
+      expect([sentence, sentence.includes(`then press ${words.reset.check}.`)]).toEqual([sentence, true]);
+    }
+    for (const sentence of [sentencesForCodesToCome.reset_code_expired, words.reset.ending, words.signIn.lost, words.reset.where]) {
+      expect([sentence, sentence.includes("Run `observatory reset-admin` on the server")]).toEqual([sentence, true]);
+    }
+    for (const sentence of [...Object.values(sentencesForCodesToCome).filter((text) => text.startsWith("Th") && text.includes("reset code")), words.reset.ending, words.reset.empty]) {
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // Problems whose button reads Try again, because trying again can help.
+    for (const sentence of [words.signIn.passkey.failed, words.signedIn.still]) {
+      expect([sentence, pressRetry.test(sentence)]).toEqual([sentence, true]);
+    }
+    // Trying again cannot help a browser without passkeys, a wrong address, or cookies that are refused.
+    for (const sentence of [words.signIn.passkey.unsupported, words.signIn.passkey.security, words.signIn.notKept]) {
+      expect([sentence, sentence.includes(words.problems.retry)]).toEqual([sentence, false]);
+    }
+    // A closed prompt is no problem: the button keeps its words, and the sentence names them.
+    for (const sentence of [words.signIn.cancelled, words.signIn.noAnswer, words.signIn.ready]) {
+      expect([sentence, sentence.includes(`Press ${words.signIn.send}`)]).toEqual([sentence, true]);
+    }
+    for (const sentence of [words.reset.cancelled, words.reset.noAnswer, words.reset.accepted, words.reset.ready]) {
+      expect([sentence, sentence.includes(`Press ${words.reset.create}`)]).toEqual([sentence, true]);
+    }
+    // Once the check is too old, the button reads Check the code again, and the line says so.
+    expect(words.reset.stale).toContain(`Press ${words.reset.check}`);
+    expect(words.reset.stale).toContain("5 minutes");
+    // After a reset nobody is signed in: the note says that the new passkey is the only way in, and to sign in with it.
+    expect(words.screens.signIn.resetDone).toContain("the account's only way in");
+    expect(words.screens.signIn.resetDone).toContain("Sign in with the new passkey.");
+    // A recovery code is 16 symbols in four groups: the field's hint shows the form.
+    expect(words.signIn.codeHint).toContain("16 letters and digits, such as ABCD-1234-EFGH-5678");
+    // The macOS app still cannot sign in (phase 3): its notice stays.
+    expect(words.desktop.line).toContain("cannot sign in yet");
   });
 
   test("a command to type stands between backticks, which come in pairs, and nowhere else", () => {
@@ -247,6 +364,10 @@ describe("the other words", () => {
       words.setupCode.hint,
       words.account.emergencyNote,
       words.account.passkeyNote,
+      ...Object.values(words.screens.signIn),
+      ...Object.values(words.screens.reset),
+      ...Object.values(words.signIn).flatMap((text) => (typeof text === "string" ? [text] : Object.values(text))),
+      ...Object.values(words.reset),
     ];
     for (const text of all) expect([text, (text.match(/`/g) ?? []).length % 2]).toEqual([text, 0]);
     for (const text of all.filter((sentence) => sentence.includes("`"))) {

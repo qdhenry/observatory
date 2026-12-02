@@ -1,17 +1,20 @@
 // The places setup opens at, and the states every load has: waiting, and a problem.
 //
-// Step 1, the setup code, is SetupCodeScreen.tsx (step F2), and step 2, the account, is
-// AccountScreen.tsx (step F3). The other landing screens are still the placeholders of step F1:
-// each has its heading and its line, and says that its form is not built yet. F4 builds the
-// sign-in, F5 the next step.
+// Step 1, the setup code, is SetupCodeScreen.tsx (step F2), step 2, the account, is
+// AccountScreen.tsx (step F3), and the sign-in is SignInScreen.tsx (step F4). The next step is
+// still the placeholder of step F1: it has its heading and its line, and says that its form is
+// not built yet; F5 builds it. Since step F4 it says who is signed in, and has the sign-out
+// (SignedIn.tsx).
 
 import { Text } from "nsh";
+import type { Client } from "../api/client";
 import { words } from "../wording";
 import { SecondaryButton } from "../ui/Button";
 import { ProblemMessage } from "../ui/ProblemMessage";
 import { StatusLine } from "../ui/StatusLine";
 import { describeProblem, type SetupProblem } from "./problems";
 import { Card, Screen } from "./Screen";
+import { SignedIn, type SignedInProps } from "./SignedIn";
 
 export { describeProblem, type SetupProblem } from "./problems";
 
@@ -30,32 +33,17 @@ function SavedNote() {
 }
 
 /**
- * The install is claimed and this browser is not signed in. F4 builds it. `notice` says how the
- * person came here, when that needs saying: after a setup code sent to an install that is claimed
- * already, or after step 2 made the account but this browser is not signed in. The heading takes
- * the focus, and a screen reader then reads the notice by itself.
- */
-export function SignInScreen(props: { readonly notice?: string | null }) {
-  const { title, line } = words.screens.signIn;
-  return (
-    <Screen title={title} line={line} testID="screen-sign-in">
-      <StatusLine text={props.notice ?? ""} boxed testID="sign-in-notice" />
-      <NotBuilt />
-    </Screen>
-  );
-}
-
-/**
  * Signed in: the next step that is not done. In phase 2 the server has no open step after the
  * claim, so this is the vault, and F5 builds the page. A step this page has no words for (a newer
- * server's) gets the page that says setup goes on.
+ * server's) gets the page that says setup goes on. Under it: who is signed in, and the sign-out.
  */
-export function NextStepScreen(props: { readonly step: string }) {
+export function NextStepScreen(props: { readonly step: string; readonly client: Client } & Pick<SignedInProps, "onSignedOut" | "onNotSignedIn">) {
   const { title, line } = props.step === "vault" ? words.screens.vault : words.screens.later;
   return (
     <Screen title={title} line={line} testID="screen-next-step">
       <NotBuilt />
       <SavedNote />
+      <SignedIn client={props.client} onSignedOut={props.onSignedOut} onNotSignedIn={props.onNotSignedIn} />
     </Screen>
   );
 }

@@ -45,6 +45,8 @@ function harness(initial: Draft | null = null, promptLimitMs?: number) {
     passkeys: {
       supported: () => Promise.resolve(true),
       create: (given) => new Promise((answer) => made.push({ options: given, answer })),
+      // Step 2 makes a passkey, and never asks one for its answer.
+      get: () => Promise.resolve({ kind: "failed" }),
       cancel: () => void (cancels += 1),
     },
     initial,

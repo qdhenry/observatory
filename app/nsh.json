@@ -10,7 +10,7 @@
     "network": {
       "hosts": []
     },
-    "host": ["passkey.supported", "passkey.create", "passkey.cancel"]
+    "host": ["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]
   },
   "web": {
     "host": "./web/host.js"

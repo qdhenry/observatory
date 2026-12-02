@@ -9,15 +9,16 @@ import theme from "./theme.json";
 import { FAMILIES } from "./ui/fonts";
 
 describe("nsh.json", () => {
-  test("the app that ships reaches no host but the page's own, and may call only the page's three passkey functions", () => {
+  test("the app that ships reaches no host but the page's own, and may call only the page's four passkey functions", () => {
     // In a browser the page's own origin needs no grant, and the macOS app's standard menu (About,
     // Hide, Quit, Cmd+Q) is the host's: tried in a real window on 2026-11-29, it quits without
     // `"application": true`, which only the app's own calls to menus and quitting would need.
-    // Since step F3 the app calls the page host script (app/web/host.js) by three exact names: no
-    // prefix, so no other name the page might answer can be reached. An app with `capabilities`
+    // Since step F3 the app calls the page host script (app/web/host.js) by exact names, three then
+    // and four since step F4, whose sign-in added `passkey.get`: no prefix, so no other name the
+    // page might answer can be reached. An app with `capabilities`
     // may do only what it lists, so the grant changes nothing else.
     expect(shipped.capabilities).toEqual({ network: { hosts: [] }, host: [...PASSKEY_FUNCTIONS] });
-    expect(PASSKEY_FUNCTIONS).toEqual(["passkey.supported", "passkey.create", "passkey.cancel"]);
+    expect(PASSKEY_FUNCTIONS).toEqual(["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]);
     expect(shipped.web).toEqual({ host: "./web/host.js" });
   });
 
