@@ -108,8 +108,11 @@ const fn session_cookie(database: &Database) -> SessionCookie {
 fn sign_in_error(error: SignInError) -> ApiError {
     match error {
         SignInError::Refused(refusal) => {
-            if let Refusal::Passkey { refused, recorded } = refusal {
-                log_refused_sign_in(refused.word(), recorded);
+            match refusal {
+                Refusal::Passkey { refused, recorded } => log_refused_sign_in(refused.word(), recorded),
+                Refusal::RecoveryCodeNeeded { recorded } => log_refused_sign_in("recovery_code_needed", recorded),
+                Refusal::RecoveryCodeWrong { recorded } => log_refused_sign_in("recovery_code_wrong", recorded),
+                _ => {}
             }
             refusal.api_error()
         }
@@ -121,9 +124,10 @@ fn sign_in_error(error: SignInError) -> ApiError {
     }
 }
 
-/// The line of a sign-in whose passkey's answer was refused, at the level `WARN`: the one word of
-/// the check ([`crate::passkey::SignInRefused::word`]), whether the audit log recorded it, and
-/// nothing that the browser sent.
+/// The line of a sign-in whose passkey's answer was refused, or whose passkey passed and which was
+/// refused for its recovery code, at the level `WARN`: the one word of the check
+/// ([`crate::passkey::SignInRefused::word`]) or of the code's refusal, whether the audit log
+/// recorded it, and nothing that the browser sent.
 fn log_refused_sign_in(reason: &'static str, recorded: bool) {
     warn!(reason, recorded, "a sign-in was refused");
 }

@@ -939,6 +939,55 @@ async fn the_statement_of_the_count_uses_the_index_on_the_action_and_the_time() 
     .await;
 }
 
+/// A refused emergency sign-in and one that signed the person in share an action. The count of the
+/// refused ones takes those of a visitor alone, on one target, and still finds them by the index.
+#[tokio::test]
+async fn the_count_of_a_visitor_s_events_on_one_target_leaves_a_person_s_out_and_uses_the_same_index() {
+    with_database(async |database| {
+        let app = &database.app;
+        let (ada, account) = person_with_account(app).await;
+        let other = Uuid::from_u128(2);
+        let on = |account| Target::new(TargetKind::Account, account);
+        let refused = |account| {
+            Event::new(Action::EmergencySignIn, Origin::Api { request_id: request(1), caller: Caller::Visitor })
+                .on(on(account))
+        };
+        let person = Caller::Person { id: ada, acting_as: None };
+        let signed_in =
+            Event::new(Action::EmergencySignIn, Origin::Api { request_id: request(2), caller: person }).on(on(account));
+        for event in [refused(account), signed_in.clone(), refused(account), signed_in, refused(other)] {
+            audit::record(app, &event).await.unwrap();
+        }
+        let day = Duration::from_hours(24);
+        let by_a_visitor =
+            |account| audit::count_by_a_visitor_on_within(app, Action::EmergencySignIn, on(account), day);
+        assert_eq!((by_a_visitor(account).await.unwrap(), by_a_visitor(other).await.unwrap()), (2, 1));
+        // The count of every event of the action on the target takes the person's too.
+        assert_eq!(audit::count_on_within(app, Action::EmergencySignIn, on(account), day).await.unwrap(), 4);
+        let none =
+            audit::count_by_a_visitor_on_within(app, Action::EmergencySignIn, on(account), Duration::from_secs(0));
+        assert_eq!(none.await.unwrap(), 0);
+
+        let mut transaction = database.app.begin().await.unwrap();
+        transaction.execute("SET LOCAL enable_seqscan = off").await.unwrap();
+        let plan: Vec<String> = query_scalar(AssertSqlSafe(format!("EXPLAIN {}", audit::COUNT_BY_A_VISITOR_ON_WITHIN)))
+            .bind(Action::EmergencySignIn.name())
+            .bind(TargetKind::Account.name())
+            .bind(account)
+            .bind(86_400.0_f64)
+            .fetch_all(&mut *transaction)
+            .await
+            .unwrap();
+        let plan = plan.join("\n");
+        let condition =
+            "Index Cond: ((action = 'account.emergency_sign_in'::text) AND (at > (now() - '24:00:00'::interval)))";
+        assert!(plan.contains("audit_event_action_at") && plan.contains(condition), "{plan}");
+        assert!(plan.contains("actor = 'visitor'::text"), "{plan}");
+        transaction.rollback().await.unwrap();
+    })
+    .await;
+}
+
 #[tokio::test]
 async fn the_count_on_one_target_uses_the_same_index_and_counts_that_target_alone() {
     with_database(async |database| {

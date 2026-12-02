@@ -32,7 +32,10 @@
 //! failure goes through `--rewrite-files`, which keeps the passwords of the folder.
 //!
 //! **The setup code** is made inside the running server (step 9), whose output Docker keeps in
-//! no log, unlike the output of a container started for one command. The tool reads it, checks
+//! no log, unlike the output of a container started for one command, which Docker writes into
+//! that container's log. The reset code is made in a container started for one command, because
+//! the server need not run for it; that container, [`RESET_SERVICE`], is the one that has no log
+//! ([`make_reset_code`]). The tool reads the setup code, checks
 //! its form, prints it once, and wipes its own copies when it is done with them: the text it read
 //! from Docker, the code, and the line it printed. It cannot wipe the copies that it does not
 //! hold: the buffers that grew while the output was read (each move to a larger one leaves the
@@ -677,12 +680,18 @@ pub fn make_code(system: &dyn System, containers: &Containers) -> Result<Zeroizi
     )
 }
 
+/// The service of `compose.yaml` that runs `admin reset-admin`: a one-off container that logs
+/// nowhere. The template says why.
+pub const RESET_SERVICE: &str = "reset";
+
 /// Makes a new reset code for the first org admin (`observatory-server admin reset-admin`), which
 /// cancels the open one, and gives it back in the form `XXXX-XXXX`.
 ///
-/// The command runs in the one-off container `admin`, as `admin prepare` and `admin migrate` do,
-/// and not inside the running server: it needs the database alone, so it also works while the
-/// server does not start, as after a change of the install's host name.
+/// The command runs in a one-off container, as `admin prepare` and `admin migrate` do, and not
+/// inside the running server: it needs the database alone, so it also works while the server
+/// does not start, as after a change of the install's host name. The container is not theirs,
+/// `admin`, but [`RESET_SERVICE`], which logs nowhere: Docker writes what a container with a log
+/// prints into its log file, where the code would lie until `--rm` removes the container.
 ///
 /// # Errors
 ///
@@ -690,7 +699,7 @@ pub fn make_code(system: &dyn System, containers: &Containers) -> Result<Zeroizi
 /// reason never holds what the command printed on standard output.
 pub fn make_reset_code(system: &dyn System, containers: &Containers) -> Result<Zeroizing<String>, String> {
     let arguments =
-        ["run", "--rm", "--no-deps", "-T", "admin", "admin", "reset-admin", "--config", SETTINGS_IN_CONTAINER];
+        ["run", "--rm", "--no-deps", "-T", RESET_SERVICE, "admin", "reset-admin", "--config", SETTINGS_IN_CONTAINER];
     printed_code(
         containers.compose(system, &arguments, ADMIN_LIMIT),
         "the server's reset-admin command printed something that is not a reset code",

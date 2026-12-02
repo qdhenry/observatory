@@ -846,6 +846,11 @@ pub const COUNT_WITHIN: &str =
 pub const COUNT_ON_WITHIN: &str = "SELECT count(*) FROM ONLY audit_event WHERE action = $1 AND target_kind = $2 \
      AND target_id = $3 AND at > now() - make_interval(secs => $4)";
 
+/// The statement that [`count_by_a_visitor_on_within`] sends: [`COUNT_ON_WITHIN`], for the events
+/// of a visitor alone. The index `audit_event_action_at` serves it as it serves the others.
+pub const COUNT_BY_A_VISITOR_ON_WITHIN: &str = "SELECT count(*) FROM ONLY audit_event WHERE action = $1 \
+     AND target_kind = $2 AND target_id = $3 AND actor = 'visitor' AND at > now() - make_interval(secs => $4)";
+
 /// Records `event` in the audit log, and gives back its id. The database gives the event its
 /// time, `now()`, which in a transaction is the time the transaction began.
 ///
@@ -889,7 +894,7 @@ pub async fn record<'c>(executor: impl PgExecutor<'c>, event: &Event) -> Result<
 /// reads can later become visible with an id below one that it gave, and a read after that id
 /// never gives it. So it gives every event once only to a reader that reads after every
 /// transaction that writes events has ended: the tests, and the checks of step D3, such as that
-/// each attempt with the emergency account left one flagged event. The module's section on the
+/// each attempt with the emergency account left one flagged event, up to the cap of refused ones. The module's section on the
 /// order of the events says what a reader of a live log needs.
 ///
 /// An event that this program cannot read is one written before migration 2, which has no way in,
@@ -1020,6 +1025,33 @@ pub async fn count_on_within<'c>(
         .fetch_one(executor)
         .await
         .map_err(|source| DbError::Statement { task: "count the audit events on a target", source })
+}
+
+/// How many events of `action` on the target `target` that came from a visitor
+/// ([`Caller::Visitor`]) the audit log holds from the last `within`, as [`count_on_within`] counts.
+/// It sends [`COUNT_BY_A_VISITOR_ON_WITHIN`].
+///
+/// The sign-in counts the refused emergency sign-ins of one account with it, under the lock of the
+/// account's passkey ([`crate::sign_in`]): a refused one and one that signed the person in share
+/// the action `account.emergency_sign_in`, and only the refused one comes from a visitor.
+///
+/// # Errors
+///
+/// Fails when the statement fails, as [`count_within`] does.
+pub async fn count_by_a_visitor_on_within<'c>(
+    executor: impl PgExecutor<'c>,
+    action: Action,
+    target: Target,
+    within: Duration,
+) -> Result<i64, DbError> {
+    sqlx::query_scalar(COUNT_BY_A_VISITOR_ON_WITHIN)
+        .bind(action.name())
+        .bind(target.kind().name())
+        .bind(target.id())
+        .bind(within.as_secs_f64())
+        .fetch_one(executor)
+        .await
+        .map_err(|source| DbError::Statement { task: "count a visitor's audit events on a target", source })
 }
 
 /// A change of the table `audit_event` that lets events be hidden, added or dropped without an

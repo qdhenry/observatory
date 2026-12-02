@@ -41,13 +41,13 @@
 //!
 //! # The hash, and how a code is found
 //!
-//! The database holds only the code's hash: Argon2id, version 19, with the cost of the setup
-//! code's hash ([`PARAMETERS`]), as a PHC string, which the rule `recovery_code_hash_is_argon2id`
-//! asks for. The hash is of all 16 symbols.
+//! The database holds only the code's hash: Argon2id, version 19, as a PHC string, which the rule
+//! `recovery_code_hash_is_argon2id` asks for. The hash is of all 16 symbols. A new code is hashed
+//! with the cost [`PARAMETERS`], which is the recovery code's own and not the setup code's.
 //!
 //! The salt of the hash is not random: it is the first 16 bytes of the SHA-256 of a fixed text, the
-//! account's id and the finding part. So the server can tell, from a typed code alone, how the
-//! stored hash of that code must begin, and finds the one row that begins so
+//! account's id and the finding part. So the server can tell, from a typed code alone, which salt
+//! the stored hash of that code has, and finds the one row with that salt
 //! ([`RecoveryCode::found_by`]). A salt has to differ from hash to hash, and need not be secret:
 //! this one differs for every code of a set, and, by the account's id, which is random, for every
 //! account and every install. What it gives away is the finding part, to someone who holds a copy
@@ -57,6 +57,25 @@
 //! The other way would be a column of its own for the finding part. It would hold the same, and
 //! need a migration and a right of the application on it; the code would no longer be "stored only
 //! as a hash" either.
+//!
+//! # A code outlives the cost it was made with
+//!
+//! A setup code lives for 24 hours, so its hash is checked only when it has exactly the cost of
+//! the day. A recovery code lies in a kit for years, and the cost of new hashes will be raised in
+//! that time. A code that was handed out must keep working after that, so nothing about a stored
+//! code depends on [`PARAMETERS`]:
+//!
+//! - **It is found by its salt alone**, the fifth part of the PHC string, which does not hold the
+//!   cost. The start of the string, which does, is not compared.
+//! - **It is checked with the cost that its own hash names**, when that cost lies between
+//!   [`LOWEST`] and [`HIGHEST`]. Below [`LOWEST`], the cost of the first codes ever handed out, no
+//!   hash was ever made, so such a row is not this program's. Above [`HIGHEST`] a row is not
+//!   checked either: a planted row with a memory cost of gigabytes would otherwise make each try
+//!   of its code take that much memory. Such a row is a fault ([`HashError::Parameters`]), not a
+//!   wrong code.
+//!
+//! A change of [`PARAMETERS`] therefore needs no migration, and ends no code. [`LOWEST`] must
+//! never be raised, and [`HIGHEST`] never lowered below a cost that codes were made with.
 //!
 //! # What a wrong code costs, and why no tries are counted
 //!
@@ -76,8 +95,9 @@
 //! So wrong codes cannot keep the server's processors busy, and nothing counts them: no number of
 //! wrong tries ends a code or closes the account. A count that did would let a person who took the
 //! passkey, but has no code, keep the rightful person out of the one account that is there for the
-//! day when single sign-on breaks. Each attempt is a flagged event in the audit log
-//! ([`crate::sign_in`]), which is how a person learns of someone who tries; the remedy for a passkey
+//! day when single sign-on breaks. Each attempt is a flagged event in the audit log, up to a cap
+//! of refused ones in a day ([`crate::sign_in`]), which is how a person learns of someone who
+//! tries; the remedy for a passkey
 //! in the wrong hands is `observatory reset-admin`.
 //!
 //! # Time
@@ -91,14 +111,14 @@
 //!
 //! A [`RecoveryCode`] hides itself from `Debug`, has no `Display`, and is wiped from memory when it
 //! is dropped. [`RecoveryCode::reveal`] gives its text to the one caller that shows a new set to
-//! its person. No statement takes a code: the lookup binds the start of a hash, and sqlx's log of a
+//! its person. No statement takes a code: the lookup binds the salt of a hash, and sqlx's log of a
 //! statement holds none of its values. None of these functions writes a log line or an audit
 //! event; the sign-in records the use.
 
 use std::fmt;
 
-use argon2::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
+use argon2::{ARGON2ID_IDENT, Algorithm, Argon2, Params, PasswordHash, Version};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 use sha2::{Digest, Sha256};
@@ -107,8 +127,8 @@ use sqlx::types::Uuid;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::db::DbError;
-use crate::setup::code::{ALPHABET, LONGEST_TYPED, PARAMETERS};
-use crate::setup::code::{has_the_parameters, hasher, is_a_dash, is_unseen, narrow, symbol_of};
+use crate::setup::code::{ALPHABET, LONGEST_TYPED};
+use crate::setup::code::{is_a_dash, is_unseen, narrow, symbol_of};
 use crate::setup::failed;
 
 /// How many symbols a code has.
@@ -126,8 +146,41 @@ pub const SHOWN: usize = 19;
 /// How many codes [`make_set`] makes. The module documentation says why.
 pub const CODES_IN_A_SET: usize = 10;
 
+/// The cost of the hash of a new code: 19 MiB of memory (19,456 KiB), 2 passes, 1 lane, and 32
+/// bytes of output.
+///
+/// These are the lowest values that OWASP's guide to storing passwords recommends for Argon2id.
+/// The constant is the recovery code's own, apart from the setup code's.
+///
+/// Only new codes take it. A code that was made under older parameters must keep working: it lies
+/// in a person's kit, perhaps for years, and nothing tells the person that the cost changed. So a
+/// stored code is found without this constant and checked with the cost that its own hash names,
+/// between [`LOWEST`] and [`HIGHEST`]. Raise this when a higher cost is wanted for new codes, and
+/// change nothing else; a test holds it between the two bounds.
+pub const PARAMETERS: (u32, u32, u32, usize) = (19 * 1024, 2, 1, OUTPUT_BYTES);
+
+/// The lowest cost of a stored hash that is checked: memory in KiB, passes and lanes.
+///
+/// It is the cost of the first recovery codes that this program handed out. Never raise it: every
+/// code made under it would stop working.
+pub const LOWEST: (u32, u32, u32) = (19 * 1024, 2, 1);
+
+/// The highest cost of a stored hash that is checked: 256 MiB of memory, 16 passes and 4 lanes.
+///
+/// A row of the database with a higher cost is not checked, so that a planted row cannot make each
+/// try of its code take gigabytes of memory or minutes of a core. [`PARAMETERS`] must stay at or
+/// below it. Never lower it below a cost that codes were made with.
+pub const HIGHEST: (u32, u32, u32) = (256 * 1024, 16, 4);
+
+/// The bytes of output of every hash, under any cost.
+const OUTPUT_BYTES: usize = 32;
+
 /// The bytes of salt of each hash.
 const SALT_BYTES: usize = 16;
+
+/// Which part of a PHC string of Argon2 is its salt, counted as PostgreSQL's `split_part` counts
+/// the parts between `$`: `$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>` has an empty first part.
+const SALT_PART: i32 = 5;
 
 /// The text that starts what a salt is the digest of, so that no other digest of this program is
 /// one by accident.
@@ -162,9 +215,9 @@ pub enum HashError {
     /// The thread that hashes did not come back, as when it panicked.
     #[error("the thread that hashes a recovery code did not finish")]
     Thread,
-    /// The stored hash is not one of Argon2id, version 19, with exactly [`PARAMETERS`], so it is not
-    /// checked.
-    #[error("the stored hash of a recovery code was not made with this program's parameters, so it is not checked")]
+    /// The stored hash is not one of Argon2id, version 19, with a cost between [`LOWEST`] and
+    /// [`HIGHEST`] and 32 bytes of output, so it is not checked.
+    #[error("the stored hash of a recovery code has a cost outside what this program checks, so it is not checked")]
     Parameters,
 }
 
@@ -262,7 +315,8 @@ impl RecoveryCode {
         salt
     }
 
-    /// The Argon2id hash of the code for the account `account`, as a PHC string.
+    /// The Argon2id hash of the code for the account `account`, as a PHC string, with the cost of
+    /// new codes, [`PARAMETERS`].
     ///
     /// It takes some tens of milliseconds of one core: call it on a thread that may wait.
     ///
@@ -270,39 +324,67 @@ impl RecoveryCode {
     ///
     /// Fails when the hash cannot be made, which the parameters do not allow.
     pub fn hash(&self, account: Uuid) -> Result<String, HashError> {
-        let hashed = hasher().hash_password_with_salt(&self.0, &self.salt(account)).map_err(HashError::Hash)?;
-        Ok(hashed.to_string())
+        self.hash_with(account, PARAMETERS)
     }
 
-    /// How the stored hash of this code begins when it is a code of the account `account`: the
-    /// PHC string up to the end of its salt. It costs one SHA-256, and holds nothing of the part
-    /// that proves the code.
-    #[must_use]
-    pub fn found_by(&self, account: Uuid) -> String {
-        let (memory, passes, lanes, _) = PARAMETERS;
-        let salt = STANDARD_NO_PAD.encode(self.salt(account));
-        format!("$argon2id$v=19$m={memory},t={passes},p={lanes}${salt}$")
-    }
-
-    /// Whether this is the code whose hash is `stored`, a PHC string that [`RecoveryCode::hash`]
-    /// made. The check takes as long whether the code is right or wrong, and compares the result in
-    /// constant time. As [`RecoveryCode::hash`], it takes some tens of milliseconds of one core.
+    /// The hash of [`RecoveryCode::hash`] with the cost `parameters` in place of [`PARAMETERS`]:
+    /// memory in KiB, passes, lanes and bytes of output.
     ///
     /// # Errors
     ///
-    /// Fails when `stored` is not an Argon2 hash that this program can check, and when it was not
-    /// made with exactly [`PARAMETERS`]: such a hash is not checked at all.
+    /// Fails when `parameters` are outside Argon2's ranges.
+    pub fn hash_with(&self, account: Uuid, parameters: (u32, u32, u32, usize)) -> Result<String, HashError> {
+        let (memory, passes, lanes, output) = parameters;
+        let params = Params::new(memory, passes, lanes, Some(output)).map_err(|error| HashError::Hash(error.into()))?;
+        let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+        let hash = argon2.hash_password_with_salt(&self.0, &self.salt(account)).map_err(HashError::Hash)?;
+        Ok(hash.to_string())
+    }
+
+    /// What finds the stored hash of this code when it is a code of the account `account`: the
+    /// salt of the hash, as the PHC string writes it. It costs one SHA-256, holds nothing of the
+    /// part that proves the code, and does not depend on the cost that the code was hashed with.
+    #[must_use]
+    pub fn found_by(&self, account: Uuid) -> String {
+        STANDARD_NO_PAD.encode(self.salt(account))
+    }
+
+    /// Whether this is the code whose hash is `stored`, a PHC string that [`RecoveryCode::hash`]
+    /// made, now or under an older cost. The check runs with the cost that `stored` names. It takes
+    /// as long whether the code is right or wrong, and compares the result in constant time. As
+    /// [`RecoveryCode::hash`], it takes some tens of milliseconds of one core, and more for a
+    /// higher cost.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `stored` is not an Argon2 hash that this program can check, and when its cost is
+    /// not between [`LOWEST`] and [`HIGHEST`]: such a hash is not checked at all.
     pub fn matches(&self, stored: &str) -> Result<bool, HashError> {
         let hash = PasswordHash::new(stored).map_err(|error| HashError::Hash(error.into()))?;
-        if !has_the_parameters(&hash) {
-            return Err(HashError::Parameters);
-        }
-        match hasher().verify_password(&self.0, &hash) {
+        let params = checkable(&hash).ok_or(HashError::Parameters)?;
+        let hasher = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+        match hasher.verify_password(&self.0, &hash) {
             Ok(()) => Ok(true),
             Err(argon2::password_hash::Error::PasswordInvalid) => Ok(false),
             Err(error) => Err(HashError::Hash(error)),
         }
     }
+}
+
+/// The cost that `hash` names, when it is a hash that [`RecoveryCode::matches`] may check: of
+/// Argon2id, version 19, with 32 bytes of output and a cost between [`LOWEST`] and [`HIGHEST`].
+fn checkable(hash: &PasswordHash) -> Option<Params> {
+    if hash.algorithm != ARGON2ID_IDENT || hash.version != Some(Version::V0x13.into()) {
+        return None;
+    }
+    let params = Params::try_from(hash).ok()?;
+    let (least_memory, least_passes, least_lanes) = LOWEST;
+    let (most_memory, most_passes, most_lanes) = HIGHEST;
+    let within = (least_memory..=most_memory).contains(&params.m_cost())
+        && (least_passes..=most_passes).contains(&params.t_cost())
+        && (least_lanes..=most_lanes).contains(&params.p_cost())
+        && params.output_len() == Some(OUTPUT_BYTES);
+    within.then_some(params)
 }
 
 impl Drop for RecoveryCode {
@@ -356,10 +438,15 @@ fn new_codes() -> Result<Vec<RecoveryCode>, HashError> {
     Ok(codes)
 }
 
-/// The hash of each of `codes` for the account `account`, made on a thread that may wait.
-async fn hashes_of(codes: &[RecoveryCode], account: Uuid) -> Result<Vec<String>, HashError> {
+/// The hash of each of `codes` for the account `account` with the cost `parameters`, made on a
+/// thread that may wait.
+async fn hashes_of(
+    codes: &[RecoveryCode],
+    account: Uuid,
+    parameters: (u32, u32, u32, usize),
+) -> Result<Vec<String>, HashError> {
     let codes = codes.to_vec();
-    tokio::task::spawn_blocking(move || codes.iter().map(|code| code.hash(account)).collect())
+    tokio::task::spawn_blocking(move || codes.iter().map(|code| code.hash_with(account, parameters)).collect())
         .await
         .map_err(|_| HashError::Thread)?
 }
@@ -381,8 +468,25 @@ async fn hashes_of(codes: &[RecoveryCode], account: Uuid) -> Result<Vec<String>,
 /// [`Fault::Database`] when a statement fails, as for an account that does not exist. The caller
 /// must roll its transaction back then.
 pub async fn make_set(transaction: &mut PgConnection, account: Uuid) -> Result<Vec<RecoveryCode>, Fault> {
+    make_set_with(transaction, account, PARAMETERS).await
+}
+
+/// What [`make_set`] does, with the cost `parameters` for the new hashes in place of
+/// [`PARAMETERS`]: memory in KiB, passes, lanes and bytes of output.
+///
+/// [`make_set`] is the one caller in the program. A test makes a set under another cost with this,
+/// as a program with another [`PARAMETERS`] would have, and checks that its codes still work.
+///
+/// # Errors
+///
+/// As [`make_set`], and [`Fault::Hash`] when `parameters` are outside Argon2's ranges.
+pub async fn make_set_with(
+    transaction: &mut PgConnection,
+    account: Uuid,
+    parameters: (u32, u32, u32, usize),
+) -> Result<Vec<RecoveryCode>, Fault> {
     let codes = new_codes()?;
-    let hashes = hashes_of(&codes, account).await?;
+    let hashes = hashes_of(&codes, account, parameters).await?;
     wait_for_another_set(transaction).await?;
     end_the_unused_codes(transaction, account).await?;
     write_the_codes(transaction, account, &hashes).await?;
@@ -447,9 +551,10 @@ pub async fn use_up(transaction: &mut PgConnection, account: Uuid, code: Recover
     Ok(Some(id))
 }
 
-/// The unused code of the account `account` whose hash begins as the hash of `code` must, locked:
-/// its id and its hash. A set has one such code at most; of more, as after a fault of the program,
-/// the newest counts.
+/// The unused code of the account `account` whose hash has the salt that the hash of `code` must
+/// have, locked: its id and its hash. The cost in the hash is not compared, so a code is found
+/// whatever cost it was made with. A set has one such code at most; of more, as after a fault of
+/// the program, the newest counts.
 async fn find_and_lock(
     transaction: &mut PgConnection,
     account: Uuid,
@@ -457,11 +562,12 @@ async fn find_and_lock(
 ) -> Result<Option<(Uuid, String)>, DbError> {
     sqlx::query_as(
         "SELECT id, code_hash FROM recovery_code
-         WHERE account_id = $1 AND used_at IS NULL AND starts_with(code_hash, $2)
+         WHERE account_id = $1 AND used_at IS NULL AND split_part(code_hash, '$', $3) = $2
          ORDER BY made_at DESC, id LIMIT 1 FOR UPDATE",
     )
     .bind(account)
     .bind(code.found_by(account))
+    .bind(SALT_PART)
     .fetch_optional(transaction)
     .await
     .map_err(failed("find the recovery code of a sign-in"))
@@ -501,8 +607,11 @@ mod tests {
 
     use sqlx::types::Uuid;
 
+    use argon2::Params;
+
     use super::{
-        CODES_IN_A_SET, FINDING, HashError, MAKE_LOCK, Malformed, RecoveryCode, SHOWN, SYMBOLS, Typed, new_codes,
+        CODES_IN_A_SET, FINDING, HIGHEST, HashError, LOWEST, MAKE_LOCK, Malformed, PARAMETERS, RecoveryCode, SHOWN,
+        SYMBOLS, Typed, new_codes,
     };
     use crate::setup::code::{ALPHABET, SetupCode};
 
@@ -609,32 +718,101 @@ mod tests {
         // One other symbol in the proving part, and in the finding part.
         assert_eq!(RecoveryCode::read("K7QM-4XPA-9D2H-TR5X").unwrap().matches(&hash).ok(), Some(false));
         assert_eq!(RecoveryCode::read("K7QN-4XPA-9D2H-TR5W").unwrap().matches(&hash).ok(), Some(false));
-        // A stored text that is no hash, or one of another cost, is a fault and not a wrong code.
+        // A stored text that is no hash is a fault and not a wrong code.
         assert!(matches!(code.matches("$argon2id$not-a-hash"), Err(HashError::Hash(_))));
-        let costly = hash.replace("m=19456", "m=4194304");
-        assert!(matches!(code.matches(&costly), Err(HashError::Parameters)));
     }
 
     #[test]
-    fn a_code_is_found_by_the_start_of_its_hash_which_its_first_four_symbols_and_its_account_give() {
+    fn the_cost_of_new_codes_lies_between_the_lowest_and_the_highest_that_are_checked() {
+        let (memory, passes, lanes, output) = PARAMETERS;
+        assert!(Params::new(memory, passes, lanes, Some(output)).is_ok());
+        let (least_memory, least_passes, least_lanes) = LOWEST;
+        let (most_memory, most_passes, most_lanes) = HIGHEST;
+        assert!((least_memory..=most_memory).contains(&memory));
+        assert!((least_passes..=most_passes).contains(&passes));
+        assert!((least_lanes..=most_lanes).contains(&lanes));
+        // The lowest cost is that of the first codes handed out. It never rises.
+        assert_eq!(LOWEST, (19 * 1024, 2, 1));
+        assert!(Params::new(most_memory, most_passes, most_lanes, Some(output)).is_ok());
+    }
+
+    /// A code lies in a kit for years. One that was made under the cost of its day must pass after
+    /// the cost of new codes was raised, and one made under a raised cost must pass too.
+    #[test]
+    fn a_code_made_under_another_cost_than_today_s_is_found_and_checked_with_its_own() {
         let code = known();
-        let start = code.found_by(ACCOUNT);
+        let (memory, passes, lanes, output) = PARAMETERS;
+        let found_by = code.found_by(ACCOUNT);
+        let raised = (memory.saturating_mul(2), passes.saturating_add(1), lanes.saturating_add(1), output);
+        for parameters in [PARAMETERS, raised] {
+            let hash = code.hash_with(ACCOUNT, parameters).unwrap();
+            let (memory, passes, lanes, _) = parameters;
+            assert!(hash.starts_with(&format!("$argon2id$v=19$m={memory},t={passes},p={lanes}$")), "{hash}");
+            // The salt, by which the code is found, is the same under every cost.
+            assert_eq!(hash.split('$').nth(4), Some(found_by.as_str()), "{hash}");
+            assert_eq!(code.matches(&hash).ok(), Some(true), "{hash}");
+            assert_eq!(RecoveryCode::read("K7QM-4XPA-9D2H-TR5X").unwrap().matches(&hash).ok(), Some(false));
+        }
+    }
+
+    /// A row of the database could hold a hash with a memory cost of gigabytes. It must be refused
+    /// before argon2 is asked to check it, which would take that memory. A cost below the lowest
+    /// that codes were ever made with is not this program's either.
+    #[test]
+    fn a_hash_whose_cost_is_outside_the_bounds_is_not_checked() {
+        let code = known();
+        let ours = code.hash(ACCOUNT).unwrap();
+        let tail = ours.strip_prefix("$argon2id$v=19$m=19456,t=2,p=1$").unwrap();
+        let (most_memory, most_passes, most_lanes) = HIGHEST;
+        for cost in [
+            format!("m={},t=2,p=1", most_memory.saturating_add(1)),
+            "m=4194304,t=2,p=1".to_owned(),
+            format!("m=19456,t={},p=1", most_passes.saturating_add(1)),
+            format!("m=19456,t=2,p={}", most_lanes.saturating_add(1)),
+            "m=19455,t=2,p=1".to_owned(),
+            "m=19456,t=1,p=1".to_owned(),
+            "m=8,t=1,p=1".to_owned(),
+        ] {
+            let other = format!("$argon2id$v=19${cost}${tail}");
+            assert!(matches!(code.matches(&other), Err(HashError::Parameters)), "{other}");
+        }
+        // Another algorithm, another version and another length of output are not checked either.
+        let short = tail.split('$').next().unwrap();
+        for other in [
+            format!("$argon2i$v=19$m=19456,t=2,p=1${tail}"),
+            format!("$argon2id$v=16$m=19456,t=2,p=1${tail}"),
+            format!("$argon2id$v=19$m=19456,t=2,p=1${short}$AAAAAAAAAAAAAAAAAAAAAA"),
+        ] {
+            assert!(matches!(code.matches(&other), Err(HashError::Parameters | HashError::Hash(_))), "{other}");
+        }
+        // Today's own hash is checked.
+        assert_eq!(code.matches(&ours).ok(), Some(true));
+    }
+
+    #[test]
+    fn a_code_is_found_by_the_salt_of_its_hash_which_its_first_four_symbols_and_its_account_give() {
+        let code = known();
+        let salt = code.found_by(ACCOUNT);
         let hash = code.hash(ACCOUNT).unwrap();
-        // The start is the hash up to the end of its salt: `$argon2id$v=19$m=…$<salt>$`.
-        assert!(hash.starts_with(&start), "{hash} {start}");
-        assert_eq!(start.matches('$').count(), 5);
-        assert_eq!(hash.matches('$').count(), 5);
-        // The same code hashes the same for its account, so the start can be told beforehand.
+        // The salt is the fifth part of the hash, as `split_part` counts: `$argon2id$v=19$m=…$<salt>$…`.
+        let parts: Vec<&str> = hash.split('$').collect();
+        assert_eq!(parts.len(), 6, "{hash}");
+        assert_eq!(
+            usize::try_from(super::SALT_PART).ok().and_then(|part| parts.get(part.saturating_sub(1))),
+            Some(&salt.as_str())
+        );
+        // The same code hashes the same for its account, so the salt can be told beforehand.
         assert_eq!(code.hash(ACCOUNT).unwrap(), hash);
-        // Another proving part is found by the same start; another finding part or account is not.
+        // Another proving part is found by the same salt; another finding part or account is not.
         let same_finding = RecoveryCode::read("K7QM-0000-0000-0000").unwrap();
-        assert_eq!(same_finding.found_by(ACCOUNT), start);
+        assert_eq!(same_finding.found_by(ACCOUNT), salt);
         assert_ne!(same_finding.hash(ACCOUNT).unwrap(), hash);
-        assert_ne!(RecoveryCode::read("K7QN-4XPA-9D2H-TR5W").unwrap().found_by(ACCOUNT), start);
-        assert_ne!(code.found_by(Uuid::from_u128(1)), start);
-        // The start has no wildcard of a pattern, and nothing of the code.
-        assert!(start.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"$=,+/".contains(&byte)), "{start}");
-        assert!(!start.contains("K7QM"));
+        assert_ne!(RecoveryCode::read("K7QN-4XPA-9D2H-TR5W").unwrap().found_by(ACCOUNT), salt);
+        assert_ne!(code.found_by(Uuid::from_u128(1)), salt);
+        // The salt has no `$`, which would move the parts, and nothing of the code.
+        assert!(salt.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"+/".contains(&byte)), "{salt}");
+        assert_eq!(salt.len(), 22);
+        assert!(!salt.contains("K7QM"));
     }
 
     #[test]

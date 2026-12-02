@@ -20,7 +20,7 @@ use sqlx::{AssertSqlSafe, Executor, query, query_scalar};
 use super::{
     Browser, CreationChallengeResponse, Device, HTTPS, LOCAL, ME, PublicKeyCredentialCreationOptions, ROW_3, Site,
     SoftPasskey, Url, WebauthnAuthenticator, assert_signed_in, claim, events_of, fact, facts, hold_every_row_of,
-    make_a_passkey, sessions, sign_in,
+    make_a_passkey, recovery_codes, sessions, sign_in, sign_in_with_code, unused_codes,
 };
 use crate::claim::{Answer, app_of, call};
 use crate::support::{
@@ -435,7 +435,7 @@ const POINTS: [(&str, &str); 6] = [
 /// Makes the statement `kind` on `table` fail, for every role, until [`fail_no_more`]: a trigger of
 /// the test raises an error before it. With `kind` `COMMIT`, the commit of a transaction that
 /// added a row to `table` fails instead.
-async fn fail_at(database: &TestDatabase, table: &str, kind: &str) {
+pub(super) async fn fail_at(database: &TestDatabase, table: &str, kind: &str) {
     let mut superuser = database.as_superuser().await;
     superuser
         .execute(
@@ -458,7 +458,7 @@ async fn fail_at(database: &TestDatabase, table: &str, kind: &str) {
 }
 
 /// Takes the trigger of [`fail_at`] off `table` again.
-async fn fail_no_more(database: &TestDatabase, table: &str) {
+pub(super) async fn fail_no_more(database: &TestDatabase, table: &str) {
     let mut superuser = database.as_superuser().await;
     superuser
         .execute(AssertSqlSafe(format!("DROP TRIGGER test_fails_here ON {table}")))
@@ -632,6 +632,93 @@ async fn a_reset_that_waits_too_long_for_the_lock_of_a_passkey_is_busy_and_write
         // The code still works, with new options.
         let again = Box::pin(prepare(&mut browser, old.account, &typed)).await;
         assert_reset(&Box::pin(finish(&mut browser, &again.body)).await);
+    })
+    .await;
+}
+
+/// `POST /api/v1/reset/options` with `typed` from `browser`, in a task of its own.
+fn spawn_ask(mut browser: Browser, typed: String) -> tokio::task::JoinHandle<Answer> {
+    tokio::spawn(async move { Box::pin(ask(&mut browser, &typed)).await })
+}
+
+/// Two tabs with one code. The first sends its new passkey; while the server checks that
+/// request's code, the second asks for new options. Options answered then would make a second
+/// passkey of the same user handle, which the device keeps in place of the first, the one that the
+/// reset stores: the person would hold a passkey that the server does not know, and a used code.
+#[tokio::test]
+async fn options_asked_while_a_reset_s_code_is_checked_are_refused_once_the_reset_is_under_way() {
+    with_database(async |database| {
+        let (old, first) = claim(database, LOCAL).await;
+        let typed = new_reset_code(database).await.reveal();
+        let mut browser = Browser::new(&first.app, LOCAL);
+        let mut made = Box::pin(prepare(&mut browser, old.account, &typed)).await;
+
+        // The test holds the table of the codes, so the reset waits inside the check of its code,
+        // in its turn; and the rows of the sessions, so the reset later waits inside its transaction.
+        let mut table = database.as_superuser().await;
+        table.execute("BEGIN").await.unwrap();
+        table.execute("LOCK TABLE reset_code IN ACCESS EXCLUSIVE MODE").await.unwrap();
+        let mut rows = database.as_superuser().await;
+        hold_every_row_of(&mut rows, "session").await;
+        let reset = spawn_finish(browser.clone(), made.body.clone());
+        database.until_sessions_wait_for_locks(1).await;
+        // The second tab asks for options now: no reset is under way yet, and it waits for its turn.
+        let asked = spawn_ask(browser.clone(), typed.clone());
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        // The reset's check passes, and its transaction waits for the sessions. The options' check
+        // then reads the code, which is still open, and passes too.
+        table.execute("COMMIT").await.unwrap();
+        asked.await.unwrap().assert_error(ApiError::PasskeyBusy);
+
+        // The reset is still under way. Only a correct code is told so: what has not the form of
+        // a code is refused as at any other time, in both requests.
+        database.until_sessions_wait_for_locks(1).await;
+        Box::pin(ask(&mut browser, &typed)).await.assert_error(ApiError::PasskeyBusy);
+        let credential = credential_of_another_site();
+        for malformed in ["", "K7QM", "K7QM-4XPU"] {
+            Box::pin(ask(&mut browser, malformed)).await.assert_error(ApiError::ResetCodeMalformed);
+            let body = serde_json::json!({ "code": malformed, "credential": credential }).to_string();
+            Box::pin(finish(&mut browser, &body)).await.assert_error(ApiError::ResetCodeMalformed);
+        }
+
+        rows.execute("COMMIT").await.unwrap();
+        assert_reset(&reset.await.unwrap());
+        // The reset committed: the code is used, so it gives no options, and the passkey that the
+        // server stored is the one that the device holds.
+        Box::pin(ask(&mut browser, &typed)).await.assert_error(ApiError::ResetCodeExpired);
+        assert_signed_in(&Box::pin(sign_in(&mut made.device, &mut browser)).await, LOCAL);
+        assert_eq!(events_of(database, Action::ResetCodeWrongTry).await.len(), 0);
+    })
+    .await;
+}
+
+/// Q's decision of 2026-12-01: a reset leaves the account's unused recovery codes as they are.
+#[tokio::test]
+async fn a_recovery_code_made_before_a_reset_still_signs_the_emergency_account_in_after_it_with_the_new_passkey() {
+    with_database(async |database| {
+        let (mut old, first) = claim(database, LOCAL).await;
+        let account = old.account;
+        let codes = Box::pin(recovery_codes(database, account)).await;
+        let code = codes.first().expect("a set has ten codes");
+        query("UPDATE setting SET single_sign_on_works = true").execute(&database.app).await.unwrap();
+
+        let typed = new_reset_code(database).await.reveal();
+        let mut browser = Browser::new(&first.app, LOCAL);
+        let mut made = Box::pin(prepare(&mut browser, account, &typed)).await;
+        assert_reset(&Box::pin(finish(&mut browser, &made.body)).await);
+        // The reset used no recovery code up, and ended none.
+        assert_eq!(unused_codes(database, account).await, 10);
+
+        // The new passkey alone is not enough while single sign-on works; with the old code it is.
+        Box::pin(sign_in(&mut made.device, &mut browser)).await.assert_error(ApiError::RecoveryCodeRequired);
+        assert_signed_in(&Box::pin(sign_in_with_code(&mut made.device, &mut browser, code)).await, LOCAL);
+        assert_eq!(browser.me().await.body, ME);
+        assert_eq!(unused_codes(database, account).await, 9);
+        // The old passkey is gone, with or without a code.
+        let mut other = Browser::new(&first.app, LOCAL);
+        let second = codes.get(1).expect("a set has ten codes");
+        Box::pin(sign_in_with_code(&mut old, &mut other, second)).await.assert_error(ApiError::SignInRefused);
+        assert_eq!(unused_codes(database, account).await, 9);
     })
     .await;
 }

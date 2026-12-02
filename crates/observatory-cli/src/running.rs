@@ -32,8 +32,9 @@
 //!
 //! **`reset-admin`** checks that the database runs, and, when the server runs too, that the
 //! install is claimed. It then makes a new reset code for the first org admin with the server's
-//! `admin reset-admin`, in the one-off container `admin`, which cancels the open one, and prints
-//! the address and the code:
+//! `admin reset-admin`, in the one-off container `reset`, which logs nowhere, so that the code
+//! reaches no log of Docker's. The new code cancels the open one. The command prints the address
+//! and the code:
 //!
 //! ```text
 //!

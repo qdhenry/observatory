@@ -38,25 +38,35 @@
 //! | 5 | The code is wrong | `reset_code_wrong` | Yes: the event `reset_code.wrong_try`, and the code's `wrong_tries` rises. The 30th cancels the code |
 //! | 6 | The code is right | The request goes on | No |
 //!
-//! `POST /api/v1/reset/options` then answers the options. `POST /api/v1/reset` goes on:
+//! `POST /api/v1/reset/options` goes on, still in its turn:
 //!
 //! | # | When | The answer |
 //! |---|---|---|
-//! | 7 | No options wait for the code: they were used, they ran out, or the server restarted | `passkey_expired`, or `passkey_busy` while a reset is under way |
-//! | 8 | The new passkey fails a check of [`crate::passkey`] | `passkey_refused` or `passkey_not_discoverable`, and one word in the log |
-//! | 9 | In the transaction, the code is no longer open: another reset used it, or it was replaced | `reset_code_expired` |
-//! | 10 | The transaction waited [`LOCK_WAIT`] for a lock, as for the lock of a passkey that a sign-in holds | `passkey_busy`; nothing is written |
-//! | 11 | Otherwise | 200 `{}` |
+//! | 7 | A reset is under way | `passkey_busy` |
+//! | 8 | The code is no longer open: a reset used it, or it was replaced, since row 6 read it | `reset_code_expired` |
+//! | 9 | Otherwise | 200 with the options |
+//!
+//! `POST /api/v1/reset` goes on:
+//!
+//! | # | When | The answer |
+//! |---|---|---|
+//! | 10 | No options wait for the code: they were used, they ran out, or the server restarted | `passkey_expired`, or `passkey_busy` while a reset is under way |
+//! | 11 | The new passkey fails a check of [`crate::passkey`] | `passkey_refused` or `passkey_not_discoverable`, and one word in the log |
+//! | 12 | In the transaction, the code is no longer open: another reset used it, or it was replaced | `reset_code_expired` |
+//! | 13 | The transaction waited [`LOCK_WAIT`] for a lock, as for the lock of a passkey that a sign-in holds | `passkey_busy`; nothing is written |
+//! | 14 | Otherwise | 200 `{}` |
 //!
 //! A code that was replaced is checked against the open code that replaced it, so typing it is a
 //! wrong try (row 5): the server keeps no way to tell an old code from any other.
 //!
 //! No answer tells more about the account than the holder of a correct code may know. Rows 1 to 5
 //! come before anything of the account is read, and say only whether the install is claimed, which
-//! `GET /api/v1/status` says to anyone, and whether a reset code is open. The options of row 6
+//! `GET /api/v1/status` says to anyone, and whether a reset code is open. The options of row 9
 //! carry the account's id, the person's name and their work email, as a passkey shows them: the
 //! holder of a correct code is about to take the account over, and learns them. No answer names a
-//! passkey: the options exclude none.
+//! passkey: the options exclude none. That a reset is under way (rows 7 and 10) is told only to
+//! a caller whose code passed row 6: a caller without the code gets the answer of rows 1 to 5 that
+//! its own text deserves, whatever the server is doing.
 //!
 //! # The limit: 30 wrong tries of a code
 //!
@@ -95,9 +105,24 @@
 //! it: the browser then asks for new options, and the person presses again.
 //!
 //! The new passkey is made for the account's existing id, so its user handle stays the same: a
-//! device that held the earlier passkey replaces it with the new one. While a reset is under way,
-//! new options are refused with `passkey_busy`: they would make a second passkey with the same
-//! user handle, which a device keeps in place of the first, the one that the reset stores.
+//! device that held the earlier passkey replaces it with the new one. So options that are answered
+//! while a reset runs, or after it, would lock the person out: the browser would make a second
+//! passkey with the same user handle, which the device keeps in place of the first, the one that
+//! the reset stores, and the code, used by then, could store no other. Three rules keep that from
+//! happening, and all three hang on the turn:
+//!
+//! - **A reset is under way from inside its turn.** [`finish`] counts itself under way while it
+//!   still holds the turn of its code's check, and until its task has ended.
+//! - **Options are answered inside their turn.** [`options`] keeps its turn from the check of its
+//!   code until the state of its options is kept. So no reset begins in between, and a reset that
+//!   began earlier is seen: the options are refused with `passkey_busy` (row 7).
+//! - **Options ask again whether the code is open** (row 8), after they saw that no reset is under
+//!   way: a reset that ended between the check of their code and that look has committed by then,
+//!   and its code is used.
+//!
+//! The count of resets under way is this server's own: a second server process on the same
+//! database would not see it, as it would not see the state of the options either
+//! (`wiki/questions/where-the-passkey-ceremony-state-lives.md`).
 //!
 //! # The reset's transaction
 //!
@@ -114,7 +139,9 @@
 //!
 //! A failure at any step rolls everything back: nothing is written, the old passkeys and sessions
 //! still work, and the code still works. The state of the options is used up all the same, so the
-//! browser asks for new options before the next try. Two resets at the same moment with one code
+//! browser asks for new options before the next try. A reset leaves the account's recovery codes as
+//! they are: Q decided so on 2026-12-01. A code that was unused before the reset still works after
+//! it, beside the new passkey, and a database test holds this. Two resets at the same moment with one code
 //! end with exactly one: the state is taken once, and behind it the lock of the code orders the
 //! transactions, of which the second finds the code used. Once its transaction has begun, a reset
 //! runs to its end in a task of its own, also when the browser goes away.
@@ -430,8 +457,8 @@ impl fmt::Debug for Resets {
     }
 }
 
-/// One reset under way, from the moment its state is taken until its task ends, also by a panic:
-/// the count of [`Resets`] is one higher while it lives.
+/// One reset under way, from the moment its state is taken, inside the turn of its code's check,
+/// until its task ends, also by a panic: the count of [`Resets`] is one higher while it lives.
 struct UnderWay(Arc<AtomicUsize>);
 
 impl UnderWay {
@@ -487,7 +514,11 @@ struct ToCheck {
 
 /// Checks the code that a person typed, `typed`, in the request `request_id`, in a turn of
 /// `resets`: rows 1 to 6 of the module documentation.
-async fn check(pool: &PgPool, resets: &Resets, typed: &str, request_id: Uuid) -> Result<Checked, ResetError> {
+///
+/// A correct code comes with the turn in which it was checked, so that the caller can do in the
+/// same turn what must not cross another request's check. The turn of any other code is given
+/// back before this returns.
+async fn check(pool: &PgPool, resets: &Resets, typed: &str, request_id: Uuid) -> Result<(Checked, Turn), ResetError> {
     let code = SetupCode::read(typed).map_err(|_| Refusal::Malformed)?;
     // A caller that goes away while it waits for its turn leaves nothing to do: nothing has begun.
     let turn = match tokio::time::timeout(QUEUE_WAIT, Arc::clone(&resets.turns).acquire_owned()).await {
@@ -500,9 +531,9 @@ async fn check(pool: &PgPool, resets: &Resets, typed: &str, request_id: Uuid) ->
     // leaves the task running to its end, so a wrong try is counted whatever becomes of the caller.
     let task = tokio::spawn(async move {
         let checked = Box::pin(check_to_the_end(&pool, &code, request_id, &turn)).await;
-        // The turn is given back only now, once a wrong try is counted.
-        drop(turn);
-        checked
+        // The turn of a wrong code is given back only here, once the wrong try is counted. The
+        // turn of a correct code goes on to the caller, or is given back when the caller has gone.
+        checked.map(|checked| (checked, turn))
     });
     task.await.map_err(|_| Fault::Task)?
 }
@@ -628,9 +659,8 @@ impl fmt::Debug for Offered {
 ///
 /// # Errors
 ///
-/// [`ResetError::Refused`] as rows 1 to 5 of the module documentation say, and with
-/// [`Refusal::Busy`] while a reset is under way; [`ResetError::Fault`] when the database or the
-/// library fails.
+/// [`ResetError::Refused`] as rows 1 to 8 of the module documentation say;
+/// [`ResetError::Fault`] when the database or the library fails.
 pub async fn options(
     pool: &PgPool,
     party: &RelyingParty,
@@ -638,12 +668,20 @@ pub async fn options(
     typed: &str,
     request_id: Uuid,
 ) -> Result<Offered, ResetError> {
+    // The turn is kept until the state of the options is kept: a reset counts itself under way
+    // inside its own turn, so none begins before then.
+    let (checked, turn) = Box::pin(check(pool, resets, typed, request_id)).await?;
     // New options while a reset runs would make a second passkey of the same user handle, which
-    // the device keeps in place of the first one, the one that the reset stores.
+    // the device keeps in place of the first one, the one that the reset stores. Only now is this
+    // looked at: a caller without the code must not learn that a reset is under way.
     if resets.a_reset_is_under_way() {
         return Err(Refusal::Busy.into());
     }
-    let checked = Box::pin(check(pool, resets, typed, request_id)).await?;
+    // No reset is under way, so one that ran while the code was checked has ended. If it
+    // committed, the code is used, and options for it would lock the person out all the same.
+    if !is_still_open(pool, checked.code).await? {
+        return Err(Refusal::Expired.into());
+    }
     let (email, name) = person_of(pool, checked.account).await?;
     let (options, registration) = party.start_registration(checked.account, &email, &name).map_err(Fault::from)?;
     let seconds = checked.seconds.min(u32::try_from(passkey::LIFETIME.as_secs()).unwrap_or(u32::MAX));
@@ -653,7 +691,23 @@ pub async fn options(
     let waiting = Waiting { registration, code, account: checked.account };
     // Only one code is open at a time, so the state of any other code could reset nothing.
     resets.states.keep(key_of(code), waiting, until, |other| other.code == code).map_err(|_| Refusal::Busy)?;
+    drop(turn);
     Ok(Offered { options, seconds })
+}
+
+/// Whether the reset code `code` is still open and has not expired, as one statement of its own
+/// reads it: what a reset that committed before it left of the code.
+async fn is_still_open(pool: &PgPool, code: Uuid) -> Result<bool, ResetError> {
+    let mut connection = db::connection(pool).await?;
+    let open: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM reset_code
+         WHERE id = $1 AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now())",
+    )
+    .bind(code)
+    .fetch_one(&mut *connection)
+    .await
+    .map_err(failed("ask whether the reset code is still open"))?;
+    Ok(open)
 }
 
 /// The work email and the name of the person of the account `account`, which a passkey shows.
@@ -701,13 +755,16 @@ pub async fn finish(
     answer: &RegisterPublicKeyCredential,
     request_id: Uuid,
 ) -> Result<Done, ResetError> {
-    let checked = Box::pin(check(pool, resets, typed, request_id)).await?;
+    let (checked, turn) = Box::pin(check(pool, resets, typed, request_id)).await?;
     let Some(waiting) = resets.states.take(&key_of(checked.code)) else {
         // The reset under way may be this browser's own.
         let refusal = if resets.a_reset_is_under_way() { Refusal::Busy } else { Refusal::NoOptions };
         return Err(refusal.into());
     };
     let under_way = UnderWay::begin(resets);
+    // The reset is under way before its turn is given back, so the next request whose code is
+    // checked sees it: no options are answered from here until the reset has ended.
+    drop(turn);
     let Waiting { registration, code, account } = waiting;
     if code != checked.code || account != checked.account {
         return Err(Fault::WrongAccount.into());

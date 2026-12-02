@@ -120,7 +120,8 @@ services:
   # It holds the passwords of the superuser and the owner, which the running server never gets.
   # admin setup-code needs the application's password alone, and runs inside the running server
   # (docker compose exec server observatory-server admin setup-code ...): Docker keeps what a
-  # command run so prints in no log, and the setup code must reach no log.
+  # command run so prints in no log, and the setup code must reach no log. admin reset-admin
+  # prints a code too, and runs in the container reset below, not here: this one has a log.
   admin:
     image: "observatory-server:0.1.0"
     pull_policy: never
@@ -147,6 +148,38 @@ services:
         condition: service_healthy
     logging:
       driver: local
+
+  # The server's command admin reset-admin, which prints the reset code of the first org admin.
+  # Only a one-off run starts this container (docker compose run --rm reset ...), so that the
+  # command also works while the server does not start, as after a change of the host name.
+  # It logs nowhere (driver: none): with a log, Docker would write the code into the container's
+  # log file, where it would lie until the container is removed. The code must reach no log. The
+  # host tool still reads what the command prints, which Docker hands it as the command runs.
+  # It holds the application's password alone, which is all that the command needs.
+  reset:
+    image: "observatory-server:0.1.0"
+    pull_policy: never
+    profiles:
+      - admin
+    restart: "no"
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    configs:
+      - source: settings
+        target: /etc/observatory/settings.toml
+    secrets:
+      - database_app_password
+    networks:
+      - database
+    depends_on:
+      database:
+        condition: service_healthy
+    logging:
+      driver: none
 
 configs:
   settings:

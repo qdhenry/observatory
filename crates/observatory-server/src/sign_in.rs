@@ -62,9 +62,9 @@
 //! | 5 | The client data cannot be read, is no sign-in's, is for another challenge, names a frame, or the answer names no account ([`passkey::RelyingParty::identify`]) | `sign_in_expired` for another challenge, `sign_in_refused` for the rest | A log line |
 //! | 6 | No passkey has the credential id under the account of the user handle: an unknown credential, a deleted passkey, or a user handle that is not its account's | `sign_in_refused` | A log line |
 //! | 7 | The passkey fails a check of section 7.2 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most [`RECORDED_REFUSALS`] for one account in [`RECORDED_REFUSALS_WITHIN`] |
-//! | 8 | The account needs a recovery code, and the request has none (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
-//! | 9 | The account needs a recovery code, and the one of the request is wrong, used already, replaced, or not of a code's form (`every_proof`) | `recovery_code_wrong` | The flagged event `account.emergency_sign_in` |
-//! | 10 | The transaction waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full ([`USED_ROOM`]) | `sign_in_busy`; nothing is written | — |
+//! | 8 | The account needs a recovery code, and the request has none (`every_proof`) | `recovery_code_required` | A log line, and the flagged event `account.emergency_sign_in`, at most [`RECORDED_EMERGENCY_REFUSALS`] refused ones for one account in [`RECORDED_REFUSALS_WITHIN`] |
+//! | 9 | The account needs a recovery code, and the one of the request is wrong, used already, replaced, or not of a code's form (`every_proof`) | `recovery_code_wrong` | As row 8 |
+//! | 10 | The transaction waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full ([`USED_ROOM`]) | `sign_in_busy`; nothing of the sign-in is written | For the emergency account, once its passkey passed: the flagged event `account.emergency_sign_in` with the reason `not_finished`, within the bound of row 8. Else nothing |
 //! | 11 | Otherwise | 200 `{"session_expires_in_seconds":604800}`, the session's cookie set and the options' cleared | The event `account.signed_in`; for a sign-in with a recovery code, the flagged event `account.emergency_sign_in` in its place |
 //!
 //! Steps 6 to 11 run in one transaction at READ COMMITTED that waits at most [`LOCK_WAIT`] for a
@@ -122,12 +122,27 @@
 //! - **The counter** of the passkey and its flag BS are written only once every proof has passed,
 //!   as section 7.2 defers its updates until every check of the relying party has passed. A sign-in
 //!   that is refused for its code writes its event and nothing else.
-//! - **Every attempt is one flagged event**, `account.emergency_sign_in`: each answer of rows 8
-//!   and 9, and each sign-in with a code, which records it in place of `account.signed_in`. An
-//!   answer sent a second time is no attempt: its options were used.
-//! - **No tries are counted, and none are refused.** [`crate::recovery`] says what a wrong code
+//! - **Every attempt is one flagged event, up to the cap of refused ones**,
+//!   `account.emergency_sign_in`. Each sign-in with a code records it in place of
+//!   `account.signed_in`, always. Each refused attempt records it too, the answers of rows 8 and
+//!   9, but at most [`RECORDED_EMERGENCY_REFUSALS`] of one account in any
+//!   [`RECORDED_REFUSALS_WITHIN`]: Q decided so on 2026-12-01, because a holder of the passkey
+//!   could else fill a log that nobody may shorten. The last one recorded carries the flag
+//!   `later_refusals_not_recorded`, so that a reader knows that the log may be silent about more.
+//!   Beyond the cap a refused attempt is a log line only. Was "every attempt is one flagged event"
+//!   until that day. An answer sent a second time is no attempt: its options were used.
+//! - **An attempt that did not finish is recorded too.** Once the passkey of the emergency account
+//!   has passed, the sign-in can still end without an answer about the code: the memory of answers
+//!   that passed is full, a wait for a lock ran out, a statement failed, or the commit did. The
+//!   transaction then saves nothing, also no event. So the sign-in records one afterwards, in a
+//!   transaction of its own on the pool, with the reason `not_finished`, as a refused attempt
+//!   within the same cap. When that write fails as well, the request answers as it would have,
+//!   and the fault that is logged names both failures ([`Fault::Unrecorded`]).
+//! - **No tries are refused for their number.** [`crate::recovery`] says what a wrong code
 //!   costs, a statement and at most one check of a hash for a caller who holds the passkey, and why
-//!   a count would let that caller keep the rightful person out.
+//!   a limit on tries would let that caller keep the rightful person out. The cap bounds what is
+//!   written, not what is tried: the 11th wrong code is checked as the first was, and the right
+//!   code signs in.
 //!
 //! # The limit on wrong tries
 //!
@@ -152,7 +167,11 @@
 //!   in any [`RECORDED_REFUSALS_WITHIN`], counted from the audit log with
 //!   [`audit::count_on_within`] under the lock of the passkey's row. Beyond that a refusal is a log
 //!   line only (`recorded` false). A refusal that names no account the server knows (rows 5 and 6)
-//!   is never an event: anyone could write as many as they liked.
+//!   is never an event: anyone could write as many as they liked. A refused emergency sign-in
+//!   (rows 8 to 10) has a bound of its own, [`RECORDED_EMERGENCY_REFUSALS`] in the same period,
+//!   counted in the same way with [`audit::count_by_a_visitor_on_within`]: the refused events and
+//!   the sign-ins share one action, and only the refused ones come from a visitor. A sign-in
+//!   that passed is always recorded: each uses up one of ten codes.
 //!
 //! # The events
 //!
@@ -160,14 +179,15 @@
 //! |---|---|---|---|---|
 //! | `account.signed_in` | The person, through the API, in no role | The account | The ids `passkey`, `session`, and `ended_session` when one was ended; the flag `backed_up` | No |
 //! | `account.sign_in_refused` | A visitor: nobody was signed in | The account | The id `passkey`; the word `reason` ([`SignInRefused::word`]) | Yes |
-//! | `account.emergency_sign_in`, refused | A visitor: nobody was signed in | The account | The id `passkey`; the word `reason`, `recovery_code_needed` (row 8) or `recovery_code_wrong` (row 9) | Always |
+//! | `account.emergency_sign_in`, refused | A visitor: nobody was signed in | The account | The id `passkey`; the word `reason`, `recovery_code_needed` (row 8), `recovery_code_wrong` (row 9) or `not_finished` (row 10); on the last one recorded in the period, the flag `later_refusals_not_recorded` | Always |
 //! | `account.emergency_sign_in`, signed in | The person, in no role | The account | The facts of `account.signed_in`; the id `recovery_code` of the code it used up; the number `recovery_codes_left` that the account has unused after it | Always |
 //! | `account.signed_out` | The person, in no role | The account | The id `session` | No |
 //!
 //! No event holds a challenge, a credential, a signature, a token, a recovery code or a typed value:
 //! the id of a recovery code is the id of its row, which the database made. A refusal is
 //! one log line at the level `WARN`, `a sign-in was refused`, with the field `reason` (the word)
-//! and `recorded` (whether an event was written), and nothing that the browser sent.
+//! and `recorded` (whether an event was written), and nothing that the browser sent. The refusals
+//! of rows 7 to 9 have this line.
 //!
 //! # Signing out
 //!
@@ -231,7 +251,15 @@ pub const LONGEST_SEALED: usize = 2048;
 /// [`RECORDED_REFUSALS_WITHIN`]. The module documentation says why there is a bound.
 pub const RECORDED_REFUSALS: i64 = 10;
 
-/// The period of [`RECORDED_REFUSALS`]: 24 hours.
+/// How many refused emergency sign-ins of one account the audit log records in any
+/// [`RECORDED_REFUSALS_WITHIN`].
+///
+/// The refused ones are those refused for the recovery code, and those that did not finish. A
+/// sign-in that passed is always recorded, and is not counted. The module documentation says why
+/// there is a bound.
+pub const RECORDED_EMERGENCY_REFUSALS: i64 = 10;
+
+/// The period of [`RECORDED_REFUSALS`] and of [`RECORDED_EMERGENCY_REFUSALS`]: 24 hours.
 pub const RECORDED_REFUSALS_WITHIN: Duration = Duration::from_hours(24);
 
 /// The facts of the sign-in's events.
@@ -244,6 +272,12 @@ const REASON: Name = Name::new("reason");
 const RECOVERY_CODE_NEEDED: Name = Name::new("recovery_code_needed");
 /// The reason of an emergency sign-in whose recovery code did not pass.
 const RECOVERY_CODE_WRONG: Name = Name::new("recovery_code_wrong");
+/// The reason of an emergency sign-in whose passkey passed and which then ended without an answer
+/// about its recovery code.
+const NOT_FINISHED: Name = Name::new("not_finished");
+/// The flag of the last refused emergency sign-in that is recorded in a period: later ones of the
+/// period are not in the audit log.
+const LATER_REFUSALS_NOT_RECORDED: Name = Name::new("later_refusals_not_recorded");
 /// The fact of an emergency sign-in that passed: the recovery code that it used up.
 const RECOVERY_CODE: Name = Name::new("recovery_code");
 /// The fact of an emergency sign-in that passed: the unused recovery codes that the account has left.
@@ -520,11 +554,17 @@ pub enum Refusal {
     /// The passkey passed, and the account needs a recovery code beside it, which the request did
     /// not have: `every_proof`.
     #[error("the account needs a recovery code beside its passkey")]
-    RecoveryCodeNeeded,
+    RecoveryCodeNeeded {
+        /// Whether the audit log recorded the refusal: within [`RECORDED_EMERGENCY_REFUSALS`].
+        recorded: bool,
+    },
     /// The passkey passed, and the recovery code of the request did not: it is wrong, used already,
     /// replaced, or not of a code's form.
     #[error("the recovery code is wrong or was used already")]
-    RecoveryCodeWrong,
+    RecoveryCodeWrong {
+        /// Whether the audit log recorded the refusal: within [`RECORDED_EMERGENCY_REFUSALS`].
+        recorded: bool,
+    },
     /// The sign-in waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full.
     #[error("the sign-in waited too long for a lock, or too many sign-ins passed at once")]
     Busy,
@@ -537,8 +577,8 @@ impl Refusal {
         match self {
             Self::Expired | Self::Passkey { refused: SignInRefused::Challenge, .. } => ApiError::SignInExpired,
             Self::Passkey { .. } => ApiError::SignInRefused,
-            Self::RecoveryCodeNeeded => ApiError::RecoveryCodeRequired,
-            Self::RecoveryCodeWrong => ApiError::RecoveryCodeWrong,
+            Self::RecoveryCodeNeeded { .. } => ApiError::RecoveryCodeRequired,
+            Self::RecoveryCodeWrong { .. } => ApiError::RecoveryCodeWrong,
             Self::Busy => ApiError::SignInBusy,
         }
     }
@@ -566,11 +606,21 @@ pub enum Fault {
     /// The task of a sign-in ended without an answer, as when it panicked.
     #[error("the task of a sign-in ended without an answer")]
     Task,
+    /// An emergency sign-in whose passkey passed did not finish, and the event that says so could
+    /// not be recorded either. The request answers as `ended` alone would.
+    #[error("an emergency sign-in did not finish ({ended}), and its audit event could not be recorded: {source}")]
+    Unrecorded {
+        /// How the sign-in ended: busy, or on a fault.
+        ended: Box<SignInError>,
+        /// Why the event was not recorded.
+        source: DbError,
+    },
 }
 
 impl Fault {
     /// The error that the API answers with: `not_ready` when the database cannot be reached, and
-    /// `internal` for every other fault.
+    /// `internal` for every other fault. An emergency sign-in whose event could not be recorded
+    /// answers as the sign-in ended.
     #[must_use]
     pub fn api_error(&self) -> ApiError {
         match self {
@@ -578,6 +628,10 @@ impl Fault {
             Self::Options(_) | Self::Random(_) | Self::StoredForm(_) | Self::RecoveryCode(_) | Self::Task => {
                 ApiError::Internal
             }
+            Self::Unrecorded { ended, .. } => match ended.as_ref() {
+                SignInError::Refused(refusal) => refusal.api_error(),
+                SignInError::Fault(fault) => fault.api_error(),
+            },
         }
     }
 }
@@ -761,12 +815,87 @@ struct Checks {
     sealer: Sealer,
 }
 
-/// The work of [`finish`] in its task: a connection of the pool, and the transaction on it.
+/// The work of [`finish`] in its task: the sign-in in its transaction, and then, for an emergency
+/// sign-in whose passkey passed and which did not finish, the event that says so.
 async fn sign_in_to_the_end(pool: &PgPool, checks: &Checks, attempt: Attempt) -> Result<SignedIn, SignInError> {
+    let mut passed = None;
+    // The connection of the sign-in goes back to the pool before the event asks for one.
+    let ended = Box::pin(sign_in_on(pool, checks, attempt, &mut passed)).await;
+    match (ended, passed) {
+        (Err(error), Some(passed)) if did_not_finish(&error) => {
+            Err(Box::pin(record_that_it_did_not_finish(pool, passed, error)).await)
+        }
+        (ended, _) => ended,
+    }
+}
+
+/// The sign-in on a connection of the pool, in the transaction on it. `passed` is set as
+/// `check_every_proof` sets it.
+async fn sign_in_on(
+    pool: &PgPool,
+    checks: &Checks,
+    attempt: Attempt,
+    passed: &mut Option<PassedPasskey>,
+) -> Result<SignedIn, SignInError> {
     let mut connection = db::connection(pool).await?;
     let mut transaction = connection.begin().await.map_err(failed("begin a sign-in's transaction"))?;
-    let ended = Box::pin(sign_in_in(&mut transaction, checks, attempt)).await;
+    let ended = Box::pin(sign_in_in(&mut transaction, checks, attempt, passed)).await;
     end_the_sign_in(transaction, ended).await
+}
+
+/// The passkey of the emergency account that passed every check in a sign-in that needs a recovery
+/// code too, in the request `request_id`: what the event of an attempt that did not finish names.
+#[derive(Debug, Clone, Copy)]
+struct PassedPasskey {
+    account: Uuid,
+    passkey: Uuid,
+    request_id: Uuid,
+}
+
+/// Whether a sign-in that ended with `error` ended without an answer about its proofs: it was
+/// busy, or met a fault. Its transaction saved nothing then, also no event.
+const fn did_not_finish(error: &SignInError) -> bool {
+    matches!(error, SignInError::Refused(Refusal::Busy) | SignInError::Fault(_))
+}
+
+/// Records that the emergency sign-in with the passkey `passed`, which ended with `error`, did not
+/// finish, and gives back the error that the request ends with: `error`, or, when the event could
+/// not be recorded either, the fault that holds both.
+async fn record_that_it_did_not_finish(pool: &PgPool, passed: PassedPasskey, error: SignInError) -> SignInError {
+    match Box::pin(not_finished_on(pool, passed)).await {
+        Ok(_) => error,
+        Err(source) => Fault::Unrecorded { ended: Box::new(error), source }.into(),
+    }
+}
+
+/// The transaction of [`record_that_it_did_not_finish`], on a connection of the pool. Gives back
+/// whether it recorded the event, which it does within [`RECORDED_EMERGENCY_REFUSALS`].
+async fn not_finished_on(pool: &PgPool, passed: PassedPasskey) -> Result<bool, DbError> {
+    let mut connection = db::connection(pool).await?;
+    let mut transaction = connection.begin().await.map_err(failed("begin a transaction"))?;
+    match not_finished_in(&mut transaction, passed).await {
+        Ok(recorded) => {
+            transaction.commit().await.map_err(failed("save the event of an emergency sign-in that did not finish"))?;
+            Ok(recorded)
+        }
+        Err(error) => {
+            drop(transaction.rollback().await);
+            Err(error)
+        }
+    }
+}
+
+/// The statements of [`not_finished_on`], inside its transaction. It locks the passkey's row, as
+/// a sign-in does, so that the count of the recorded refusals has its order here too. A passkey
+/// that a reset removed meanwhile locks nothing, and the event is recorded all the same.
+async fn not_finished_in(transaction: &mut PgConnection, passed: PassedPasskey) -> Result<bool, DbError> {
+    wait_for_locks_at_most(transaction, LOCK_WAIT).await?;
+    sqlx::query("SELECT FROM passkey WHERE id = $1 FOR UPDATE")
+        .bind(passed.passkey)
+        .execute(&mut *transaction)
+        .await
+        .map_err(failed("lock the passkey of an emergency sign-in that did not finish"))?;
+    record_a_refused_emergency_sign_in(transaction, passed, NOT_FINISHED).await
 }
 
 /// Ends the transaction of a sign-in as `ended` says. A sign-in and a refusal are saved, with what
@@ -818,10 +947,13 @@ type FoundRow = (Uuid, JsonValue, Uuid, bool, bool);
 /// The statements of a sign-in inside its transaction, in the order of the module documentation.
 /// It gives the sign-in, or the refusal, that the transaction saves; or an error, which saves
 /// nothing.
+///
+/// `passed` is set as `check_every_proof` sets it.
 async fn sign_in_in(
     transaction: &mut PgConnection,
     checks: &Checks,
     attempt: Attempt,
+    passed_passkey: &mut Option<PassedPasskey>,
 ) -> Result<Result<SignedIn, Refusal>, SignInError> {
     let Attempt { answer, recovery_code, state, until, account, credential_id, earlier_session, request_id } = attempt;
     wait_for_locks_at_most(transaction, LOCK_WAIT).await?;
@@ -829,7 +961,7 @@ async fn sign_in_in(
         return Ok(Err(Refusal::Passkey { refused: SignInRefused::Unknown, recorded: false }));
     };
     let given = Given { answer: &answer, recovery_code, state, until, request_id };
-    let passed = match Box::pin(check_every_proof(transaction, checks, &found, given)).await? {
+    let passed = match Box::pin(check_every_proof(transaction, checks, &found, given, passed_passkey)).await? {
         Ok(passed) => passed,
         Err(refusal) => return Ok(Err(refusal)),
     };
@@ -865,11 +997,16 @@ struct Passed {
 /// `sign_in_expired` before the passkey is checked: checked first, a replay of a passkey that counts would fail the counter, and record a
 /// refusal that nobody made. An answer that passes is remembered before anything else comes of it,
 /// so it can neither start two sessions nor record two emergency sign-ins.
+///
+/// `passed_passkey` is set once the passkey of an account that needs a recovery code has passed
+/// in an answer that is no replay: from then on the attempt has to leave an event. When this
+/// sign-in then ends busy or on a fault, its transaction saves none, and the caller records one.
 async fn check_every_proof(
     transaction: &mut PgConnection,
     checks: &Checks,
     found: &Found,
     given: Given<'_>,
+    passed_passkey: &mut Option<PassedPasskey>,
 ) -> Result<Result<Passed, Refusal>, SignInError> {
     let Given { answer, recovery_code, state, until, request_id } = given;
     let challenge = state.challenge_digest();
@@ -885,21 +1022,33 @@ async fn check_every_proof(
             return Ok(Err(Refusal::Passkey { refused, recorded }));
         }
     };
+    let emergency = needs_a_recovery_code(found).then_some(PassedPasskey {
+        account: found.account,
+        passkey: found.passkey,
+        request_id,
+    });
     match checks.sealer.use_once(challenge, until) {
         Ok(()) => {}
+        // A replay, or an answer that came too late: no attempt, and no event.
         Err(NotUsed::Already | NotUsed::Ended) => return Ok(Err(Refusal::Expired)),
-        Err(NotUsed::Full) => return Ok(Err(Refusal::Busy)),
+        Err(NotUsed::Full) => {
+            *passed_passkey = emergency;
+            return Ok(Err(Refusal::Busy));
+        }
     }
-    let (reason, refusal) = match Box::pin(every_proof(transaction, found, recovery_code)).await? {
+    *passed_passkey = emergency;
+    let needed = match Box::pin(every_proof(transaction, found, recovery_code)).await? {
         Proofs::Passkey => return Ok(Ok(Passed { stored, proven, recovery_code: None })),
         Proofs::Both { recovery_code } => {
             return Ok(Ok(Passed { stored, proven, recovery_code: Some(recovery_code) }));
         }
-        Proofs::RecoveryCodeNeeded => (RECOVERY_CODE_NEEDED, Refusal::RecoveryCodeNeeded),
-        Proofs::RecoveryCodeWrong => (RECOVERY_CODE_WRONG, Refusal::RecoveryCodeWrong),
+        Proofs::RecoveryCodeNeeded => true,
+        Proofs::RecoveryCodeWrong => false,
     };
-    record_a_refused_emergency_sign_in(transaction, found, reason, request_id).await?;
-    Ok(Err(refusal))
+    let reason = if needed { RECOVERY_CODE_NEEDED } else { RECOVERY_CODE_WRONG };
+    let passed = PassedPasskey { account: found.account, passkey: found.passkey, request_id };
+    let recorded = record_a_refused_emergency_sign_in(transaction, passed, reason).await?;
+    Ok(Err(if needed { Refusal::RecoveryCodeNeeded { recorded } } else { Refusal::RecoveryCodeWrong { recorded } }))
 }
 
 /// Signs the person of `found` in, once every proof has passed: writes the passkey's new counter
@@ -1034,20 +1183,34 @@ async fn record_a_refusal(
 }
 
 /// Records the event `account.emergency_sign_in`, always flagged, of a sign-in of the emergency
-/// account whose passkey passed and which was refused for its recovery code, with the word `reason`:
-/// none was given, or the one that was given did not pass.
+/// account whose passkey `passed` and which signed nobody in, with the word `reason`: no recovery
+/// code was given, the one that was given did not pass, or the sign-in did not finish.
+///
+/// It records nothing when [`RECORDED_EMERGENCY_REFUSALS`] refused ones of the account are
+/// recorded within [`RECORDED_REFUSALS_WITHIN`] already, and gives back whether it recorded one.
+/// The last one that it records in a period carries the flag `later_refusals_not_recorded`. The
+/// lock of the passkey's row, which the caller holds, orders the count. Only the refused events
+/// are counted, those from a visitor: a sign-in that passed has the same action, and is always
+/// recorded.
 async fn record_a_refused_emergency_sign_in(
     transaction: &mut PgConnection,
-    found: &Found,
+    passed: PassedPasskey,
     reason: Name,
-    request_id: Uuid,
-) -> Result<(), DbError> {
-    let details = Details::new().fact(PASSKEY, Value::Id(found.passkey)).fact(REASON, Value::Word(reason));
-    let visitor = Origin::Api { request_id, caller: Caller::Visitor };
-    let event = Event::new(Action::EmergencySignIn, visitor)
-        .on(Target::new(TargetKind::Account, found.account))
-        .with_details(details);
-    audit::record(transaction, &event).await.map(drop)
+) -> Result<bool, DbError> {
+    let target = Target::new(TargetKind::Account, passed.account);
+    let action = Action::EmergencySignIn;
+    let recorded =
+        audit::count_by_a_visitor_on_within(&mut *transaction, action, target, RECORDED_REFUSALS_WITHIN).await?;
+    if recorded >= RECORDED_EMERGENCY_REFUSALS {
+        return Ok(false);
+    }
+    let mut details = Details::new().fact(PASSKEY, Value::Id(passed.passkey)).fact(REASON, Value::Word(reason));
+    if recorded.saturating_add(1) >= RECORDED_EMERGENCY_REFUSALS {
+        details = details.fact(LATER_REFUSALS_NOT_RECORDED, Value::Flag(true));
+    }
+    let visitor = Origin::Api { request_id: passed.request_id, caller: Caller::Visitor };
+    let event = Event::new(action, visitor).on(target).with_details(details);
+    audit::record(transaction, &event).await.map(|_| true)
 }
 
 /// Writes the stored form `updated` of the passkey `passkey`: its new counter and flag BS.
@@ -1320,9 +1483,9 @@ mod tests {
                 assert_eq!(Refusal::Passkey { refused, recorded }.api_error(), expected, "{refused:?}");
             }
         }
-        assert_eq!(Refusal::RecoveryCodeNeeded.api_error(), ApiError::RecoveryCodeRequired);
+        assert_eq!(Refusal::RecoveryCodeNeeded { recorded: true }.api_error(), ApiError::RecoveryCodeRequired);
         // Every recovery code that does not pass is one code, whatever was wrong with it.
-        assert_eq!(Refusal::RecoveryCodeWrong.api_error(), ApiError::RecoveryCodeWrong);
+        assert_eq!(Refusal::RecoveryCodeWrong { recorded: false }.api_error(), ApiError::RecoveryCodeWrong);
         assert_eq!(Refusal::Busy.api_error(), ApiError::SignInBusy);
     }
 

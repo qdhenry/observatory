@@ -19,7 +19,7 @@
 //! | File | Template | Holds |
 //! |---|---|---|
 //! | `settings.toml` | `templates/settings.toml` | The server's settings, read by `observatory-server serve --config` |
-//! | `compose.yaml` | `templates/compose.yaml` | The four services: the https front, the server, the database, and `admin` for the server's commands |
+//! | `compose.yaml` | `templates/compose.yaml` | The five services: the https front, the server, the database, `admin` for the server's commands, and `reset` for the one of them that prints a secret and has no log |
 //! | `Caddyfile` | `templates/Caddyfile` | The https front's file, formatted as `caddy fmt` writes it |
 //! | `install.toml` | `templates/install.toml` | What the install set up, for the host tool's later commands |
 
@@ -686,7 +686,7 @@ mod tests {
         }
         let project = project();
         let text = compose(&Answers::new(Site::Local { port: 80, ipv6: true }, &project, "x", SERVER_USER));
-        assert_eq!(text.matches("pull_policy: never").count(), 4, "no service downloads its image: {text}");
+        assert_eq!(text.matches("pull_policy: never").count(), 5, "no service downloads its image: {text}");
     }
 
     #[test]
@@ -756,7 +756,8 @@ mod tests {
     fn the_server_image_is_quoted_in_the_container_file() {
         let project = project();
         let text = compose(&Answers::new(Site::Local { port: 80, ipv6: false }, &project, "ops/x:1", SERVER_USER));
-        assert_eq!(text.matches("    image: \"ops/x:1\"\n").count(), 2, "{text}");
+        // The server, and the two containers of its commands.
+        assert_eq!(text.matches("    image: \"ops/x:1\"\n").count(), 3, "{text}");
     }
 
     #[test]
@@ -830,5 +831,36 @@ mod tests {
         assert!(compose.contains("\n  database:\n    image: "), "{compose}");
         assert!(compose.contains("      - database_app_password\n"), "{compose}");
         assert_eq!(observatory_server::db::INSTALL_DATABASE, super::DATABASE_NAME);
+    }
+
+    /// The lines of the service `name` in the container file `text`: from its name to the next
+    /// line that is not its own.
+    fn service<'a>(text: &'a str, name: &str) -> &'a str {
+        let start = text.find(&format!("\n  {name}:\n")).expect("the file has the service");
+        let own = text.get(start.saturating_add(1)..).unwrap_or_default();
+        let end = own
+            .match_indices('\n')
+            .map(|(at, _)| at.saturating_add(1))
+            .find(|at| own.get(*at..).is_some_and(|rest| !rest.starts_with("    ") && !rest.starts_with('\n')))
+            .unwrap_or(own.len());
+        own.get(..end).unwrap_or_default()
+    }
+
+    /// Docker writes what a container with a log prints into the container's log file. The reset
+    /// code is printed by a one-off container, so that container must have no log.
+    #[test]
+    fn the_container_that_prints_the_reset_code_logs_nowhere_and_holds_the_application_s_password_alone() {
+        let project = project();
+        let text = compose(&Answers::new(Site::Local { port: 80, ipv6: true }, &project, "x", SERVER_USER));
+        let reset = service(&text, crate::start::RESET_SERVICE);
+        assert!(reset.contains("\n    logging:\n      driver: none\n"), "{reset}");
+        assert!(reset.contains("\n    secrets:\n      - database_app_password\n    networks:\n"), "{reset}");
+        // Only a one-off run starts it, and it never comes back by itself.
+        assert!(reset.contains("\n    profiles:\n      - admin\n    restart: \"no\"\n"), "{reset}");
+        // Every other service has a log, and no other has none.
+        assert_eq!(text.matches("      driver: none\n").count(), 1, "{text}");
+        for name in ["front", "server", "database", "admin"] {
+            assert!(service(&text, name).contains("\n    logging:\n      driver: local\n"), "{name}");
+        }
     }
 }

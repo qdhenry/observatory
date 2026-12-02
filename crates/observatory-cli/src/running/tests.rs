@@ -263,14 +263,15 @@ fn reset_admin_prints_the_address_and_a_new_code_and_says_what_the_code_does() {
             "Any earlier reset code no longer works.",
         ]
     );
-    // The server's command runs in the one-off container, with the settings, and nothing else.
+    // The server's command runs in the one-off container that has no log, with the settings, and
+    // nothing else: the container `admin` has a log, into which Docker would write the code.
     let calls = system.docker_calls();
     let made: Vec<&String> =
         calls.iter().map(|(call, _)| call).filter(|call| call.contains("admin reset-admin")).collect();
     assert_eq!(made.len(), 1, "{made:?}");
     assert!(
         made.iter().all(|call| call
-            .ends_with("run --rm --no-deps -T admin admin reset-admin --config /etc/observatory/settings.toml")),
+            .ends_with("run --rm --no-deps -T reset admin reset-admin --config /etc/observatory/settings.toml")),
         "{made:?}"
     );
     assert!(calls.iter().all(|(call, _)| !call.contains("setup-code")), "no setup code is made");

@@ -241,7 +241,7 @@ impl Drop for SetupCode {
 impl ZeroizeOnDrop for SetupCode {}
 
 /// Whether `hash` is of Argon2id, version 19, with exactly [`PARAMETERS`].
-pub(crate) fn has_the_parameters(hash: &PasswordHash) -> bool {
+fn has_the_parameters(hash: &PasswordHash) -> bool {
     let (memory, passes, lanes, output) = PARAMETERS;
     hash.algorithm == ARGON2ID_IDENT
         && hash.version == Some(Version::V0x13.into())
@@ -260,7 +260,7 @@ impl fmt::Debug for SetupCode {
 }
 
 /// The hasher with [`PARAMETERS`].
-pub(crate) fn hasher() -> Argon2<'static> {
+fn hasher() -> Argon2<'static> {
     let (memory, passes, lanes, output) = PARAMETERS;
     // The parameters are constants inside Argon2's ranges; a unit test makes them.
     let params = Params::new(memory, passes, lanes, Some(output)).unwrap_or(Params::DEFAULT);
