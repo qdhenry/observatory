@@ -223,8 +223,8 @@ actions! {
     /// constant below checks every name when the program is compiled.
     ///
     /// These are the actions of phase 2, each with the step that first writes it: the five that
-    /// the plan names, two that step C1 added, one of step D1, three of step D2 and one of step D4. A step adds its own in the one
-    /// list that makes this type: the variant, its name, and the
+    /// the plan names, one that step C1 added, one of step C2, one of step D1, three of step D2 and
+    /// one of step D4. A step adds its own in the one list that makes this type: the variant, its name, and the
     /// mark `always_flagged` when every event of it is flagged. An action that is always flagged
     /// goes into the rule `audit_event_always_flagged_action_is_flagged` of a new migration too.
     /// The step that first writes an action may still rename it or change its flag, because no

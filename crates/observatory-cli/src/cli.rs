@@ -4,8 +4,9 @@
 //! observatory install [--dir <FOLDER>] [--hostname <NAME>] [--certificate automatic|own]
 //!                     [--certificate-file <PATH> --key-file <PATH>] [--accept-public-logs]
 //!                     [--server-image <IMAGE>] [--images <FILE>] [--rewrite-files]
+//!                     [--accept-earlier-data]
 //! observatory install --local [--port <PORT>] [--dir <FOLDER>] [--server-image <IMAGE>] [--images <FILE>]
-//!                     [--rewrite-files]
+//!                     [--rewrite-files] [--accept-earlier-data]
 //! observatory setup-code [--dir <FOLDER>]
 //! observatory reset-admin [--dir <FOLDER>]
 //! observatory status [--dir <FOLDER>]
@@ -18,7 +19,9 @@
 //! `--accept-public-logs` means `--certificate automatic`.
 //!
 //! `--images` names a file of images that `docker load` reads, as `deploy/build.sh` writes it.
-//! Without it, Docker must have the server's image already.
+//! Without it, Docker must have the server's image already. `--accept-earlier-data` agrees
+//! beforehand to a new install beside the data of an earlier one, which the install asks about
+//! otherwise.
 //!
 //! `status` and `setup-code` need the running install ([`crate::running`]). `reset-admin` needs
 //! its database, and not its server, so that it also works for an install whose server does not
@@ -314,8 +317,8 @@ fn fail(failure: &Failure) -> ExitCode {
 mod tests {
     use std::path::PathBuf;
 
-    use clap::Parser;
     use clap::error::ErrorKind;
+    use clap::{CommandFactory, Parser};
 
     use super::{Cli, Command, Failure, Status};
     use crate::install::{Given, Mode, Request, Route};
@@ -426,21 +429,88 @@ mod tests {
         for command in ["install", "setup-code", "reset-admin", "status"] {
             assert!(help.contains(command), "{help}");
         }
-        let (_, _, help) = answer(&["install", "--help"]);
-        for option in [
-            "--dir <FOLDER>",
-            "--local",
-            "--port <PORT>",
-            "--hostname <NAME>",
-            "--certificate <HOW>",
-            "--certificate-file <PATH>",
-            "--key-file <PATH>",
-            "--accept-public-logs",
-            "--server-image <IMAGE>",
-            "--rewrite-files",
-        ] {
-            assert!(help.contains(option), "{help}");
-        }
         assert_eq!(answer(&[]).0, ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand);
+    }
+
+    /// Every option that the command line really has, read from clap and not from a list here:
+    /// each command, the options of each as its help shows them, and the sentence of each.
+    fn options_of_the_command_line() -> Vec<(String, Vec<(String, String)>)> {
+        Cli::command()
+            .get_subcommands()
+            .map(|command| {
+                let options = command
+                    .get_arguments()
+                    .map(|option| {
+                        let long = option.get_long().expect("every option has a long name");
+                        let value = option.get_action().takes_values().then(|| option.get_value_names()).flatten();
+                        let shown = value.map_or_else(
+                            || format!("--{long}"),
+                            |names| {
+                                format!(
+                                    "--{long} <{}>",
+                                    names.iter().map(ToString::to_string).collect::<Vec<_>>().join("> <")
+                                )
+                            },
+                        );
+                        (shown, option.get_help().map(ToString::to_string).unwrap_or_default())
+                    })
+                    .collect();
+                (command.get_name().to_owned(), options)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_help_of_each_command_shows_every_option_it_has_with_a_sentence() {
+        let help =
+            |command: &str| Cli::try_parse_from(["observatory", command, "--help"]).expect_err("answered").to_string();
+        let commands = options_of_the_command_line();
+        for (command, options) in &commands {
+            let help = help(command);
+            for (shown, sentence) in options {
+                assert!(help.contains(shown.as_str()), "{command}: {shown} is not in the help:\n{help}");
+                assert!(!sentence.trim().is_empty(), "{command}: {shown} has no sentence of help: {sentence:?}");
+                assert!(
+                    help.contains(sentence.as_str()),
+                    "{command}: the sentence of {shown} is not in the help:\n{help}"
+                );
+            }
+        }
+        // The same options, written out: a new option changes this list, and the usage in the
+        // module's documentation with it.
+        let shown = |command: &str| -> Vec<&str> {
+            let (_, options) = commands.iter().find(|(name, _)| name == command).expect("a command");
+            options.iter().map(|(shown, _)| shown.as_str()).collect()
+        };
+        assert_eq!(
+            shown("install"),
+            [
+                "--dir <FOLDER>",
+                "--local",
+                "--port <PORT>",
+                "--hostname <NAME>",
+                "--certificate <HOW>",
+                "--certificate-file <PATH>",
+                "--key-file <PATH>",
+                "--accept-public-logs",
+                "--server-image <IMAGE>",
+                "--images <FILE>",
+                "--rewrite-files",
+                "--accept-earlier-data",
+            ]
+        );
+        for command in ["setup-code", "reset-admin", "status"] {
+            assert_eq!(shown(command), ["--dir <FOLDER>"], "{command}");
+        }
+        assert_eq!(commands.len(), 4, "a new command needs its line here");
+        // The usage in the module's documentation names each of them too.
+        let usage = include_str!("cli.rs").split("//! ```").nth(1).expect("the usage in the module's documentation");
+        for (command, options) in &commands {
+            assert!(usage.contains(&format!("//! observatory {command} ")), "the usage lacks {command}");
+            for (shown, _) in options {
+                let name = shown.split(' ').next().unwrap_or_default();
+                assert!(usage.contains(name), "the usage in the module's documentation lacks {name}");
+            }
+        }
     }
 }

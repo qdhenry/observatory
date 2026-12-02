@@ -140,7 +140,7 @@ interface ProblemScreenProps {
  * The app could not learn where setup stands. The person can try again from the same place.
  *
  * The card is as wide as a form's card at most (560 points), so its sentence stays about 80
- * characters a line on a wide window. Until 2026-12-02 it ran the width of the page: 165
+ * characters a line on a wide window. Until 2026-12-01 it ran the width of the page: 165
  * characters a line at 1440 points.
  */
 export function ProblemScreen(props: ProblemScreenProps) {

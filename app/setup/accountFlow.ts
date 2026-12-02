@@ -194,7 +194,7 @@ export function createAccountFlow(deps: FlowDeps) {
     deps.onPhase?.(next);
   };
 
-  /** Shows a problem. The line beside the button says what to do next, and no longer holds: it goes. */
+  /** Shows a problem. The line under the button says what to do next, and no longer holds: it goes. */
   const showProblem = (shown: FormProblem) => {
     problem.set(shown);
     status.set("");

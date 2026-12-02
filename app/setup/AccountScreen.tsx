@@ -17,7 +17,7 @@
 // | A press with a field empty or not yet an email    | Each such field's error       | The first one  |
 // | The server refused a field                        | Its error, above it           | That field     |
 // | Any other problem: of the server, the network, the browser, the passkey | A problem under the fields; Try again where it can help | The button, whose hint it is |
-// | The prompt was closed or ran out of time          | The line beside the button    | Stays          |
+// | The prompt was closed or ran out of time          | The line under the button     | Stays          |
 // | The account was made                              | The page the server names     | Its heading    |
 // | The setup code's proof is gone or ends too soon   | Step 1, with a note           | Its heading    |
 // | The install is claimed                            | The sign-in, with a note      | Its heading    |

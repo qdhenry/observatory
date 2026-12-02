@@ -25,7 +25,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 
 use crate::cli::Failure;
-use crate::system::{PortState, Ran, RunError, System, UserIds, Writable};
+use crate::system::{PortState, Ran, RunError, System, UserIds, Writable, needs_sudo};
 use crate::templates::SERVER_USER;
 use crate::terminal::Terminal;
 use crate::{Quoted, on_one_line};
@@ -399,11 +399,13 @@ pub fn project(
         "its containers",
     )?;
     if let Some(other) = folders.iter().find(|folder| !ours.made_here(folder)) {
+        // The command it names reads the container file of the other folder, which may be root's
+        // while this user is not root, as when a trial meets an install.
+        let sudo = if needs_sudo(system, Some(Path::new(other))) { "sudo " } else { "" };
         let other = on_one_line(other);
         return Err(Failure::failed(format!(
-            "Docker already has containers of this install's project {} that were made from the folder {other:?}; run the install there with --dir {other:?}, or remove those containers ({}docker compose --file {other:?}/compose.yaml down), then run the install again.",
-            ours.project,
-            if system.user().is_root() { "sudo " } else { "" }
+            "Docker already has containers of this install's project {} that were made from the folder {other:?}; run the install there with --dir {other:?}, or remove those containers ({sudo}docker compose --file {other:?}/compose.yaml down), then run the install again.",
+            ours.project
         )));
     }
     let volumes = docker_lines(system, &["volume", "ls", "--filter", &label, "--format", "{{.Name}}"], "its volumes")?;

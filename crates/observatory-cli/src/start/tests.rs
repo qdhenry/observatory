@@ -550,6 +550,18 @@ fn a_new_install_beside_the_data_of_an_earlier_one_says_so_and_asks_before_it_go
     assert_eq!(install(&machine().docker_answers_when(&words, earlier()), &mut terminal, &agreed), Ok(()));
     let notice = "Docker holds the data of an earlier install of Observatory that this folder did not make (the project observatory-aaaaaaaaaaaa): its database is still in the volume observatory-aaaaaaaaaaaa_database, and docker volume ls --filter label=com.docker.compose.project=observatory-aaaaaaaaaaaa shows its volumes; this install makes a new project beside it, and does not use that data.";
     assert!(terminal.lines().contains(&format!("✓ Agreed with --accept-earlier-data: {notice}")));
+    // Root, who may have typed sudo for the tool: the command it names has sudo. A user who is
+    // not root has just used Docker through the tool, so the notice above has none.
+    let roots = TempFolder::new("start-earlier-root");
+    let mut terminal = FakeTerminal::silent();
+    let agreed = Request { accept_earlier_data: true, ..trial(roots.path()) };
+    assert_eq!(install(&FakeSystem::new().docker_answers_when(&words, earlier()), &mut terminal, &agreed), Ok(()));
+    let with_sudo = notice.replace("and docker volume ls", "and sudo docker volume ls");
+    assert!(
+        terminal.lines().contains(&format!("✓ Agreed with --accept-earlier-data: {with_sudo}")),
+        "{:?}",
+        terminal.lines()
+    );
     // Asked: no stops it before anything is written.
     let other = TempFolder::new("start-earlier-asked");
     let mut terminal = FakeTerminal::answering(&["maybe", "no"]);

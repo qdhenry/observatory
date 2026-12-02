@@ -2,6 +2,7 @@
 // reader takes. The screens' tests prove the calls against a faked server; these prove the shapes.
 
 import { describe, expect, test } from "nsh/test";
+import { LONGEST_TYPED } from "./claim";
 import type { Client, Outcome, Path, Reader } from "./client";
 import {
   getMe,
@@ -61,6 +62,8 @@ describe("what each call sends", () => {
     expect(Object.keys(sent[0]!.body as object)).toEqual(["credential"]);
     expect(SIGN_IN_PATH).toBe("/api/v1/sign-in");
     expect(LONGEST_RECOVERY_CODE).toBe(64);
+    // The server reads both codes with one limit (`LONGEST_TYPED` in its setup/code.rs).
+    expect(LONGEST_RECOVERY_CODE).toBe(LONGEST_TYPED);
   });
 
   test("who is signed in: a GET", async () => {

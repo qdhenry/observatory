@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The gate. Run it from anywhere before a commit; CI runs the same file.
-# It needs five things. rustup: rust-toolchain.toml pins the compiler, clippy and
+# It needs six things. rustup: rust-toolchain.toml pins the compiler, clippy and
 # rustfmt. cargo-deny, at the version pinned below. Python 3.11 or newer, for the
 # suppression check, the licence check and the self-tests of the scripts. Docker, running:
 # the tests run against a throwaway PostgreSQL 19 in Docker (scripts/with-test-database.sh).
+# Docker's Compose plugin, which the tests of the host tool hand the container files to.
 # nsh, at the version app/nsh.json pins, for the app's type check and tests.
 # `--locked` makes each step fail when Cargo.lock is out of date, so every run
 # checks the same dependency versions.

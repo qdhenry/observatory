@@ -400,3 +400,11 @@
 - `docs/intent-first-release.md`: said that the intent's status was draft on 2026-11-28; Q accepted it that day, as the intent's first line says.
 - `_index.md`: five new pages, 142 in all (was 137); the lines of the two plans and the six components.
 - Outside the wiki: `CLAUDE.md` ("State of the repository": every step but B4 and B5 is done; where the install guide, the open points and the proposal are) and `README.md` (the same, and a row for `docs/proposals/`). `PRODUCT.md` is unchanged: no confirmed fact changed. Its line "13 screens" in "Evidence on Hand" is out of date against `docs/README.md` (22 screens and the unified app), and was left for a change that Q confirms.
+
+## 2026-12-02 — work — The faults that the record found in the code: 19 fixed, one left
+
+- `work/the-record.md`: the section "Faults found in the code, not fixed" is now "Faults found in the code: 19 fixed on 2026-12-02, one not", with one line for each on what was done; the rule for `sudo` in a sentence of the host tool, and its tests; two follow-ups marked done. Not fixed: the comment of migration 2, which cannot be edited.
+- Code: the host tool decides on `sudo` in one function, `needs_sudo`, and the check of the project counts the other folder's owner; the test of the help reads every option from clap; the contrast test pins the lowest pair of each theme (3.94 in the dark one); each comment that was behind the code says what the code does.
+- `components/observatory-server.md`, `observatory-cli.md`, `app.md`, `back-end-gate.md`, `database.md`: each known issue of 2026-12-02 that is fixed says so, with its old words kept; the host tool's count of tests is 189 (was 186).
+- Outside the wiki: `docs/README.md` lists the proposal `docs/proposals/spec-changes-after-phase-2/`; `PRODUCT.md` says 22 screens (was 13).
+- `components/back-end-gate.md`, "Known issues": a database test that failed once under load in the Linux container, with its fix (the test sends a busy try again), and the container's name resolution faults of that day.

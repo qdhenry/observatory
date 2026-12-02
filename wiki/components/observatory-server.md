@@ -920,7 +920,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - The rule "no secret in an audit event" rests on review as well as on the types (see "The audit log").
 - The three examples that must not compile name no error code, because the stable rustdoc of the pinned toolchain, 1.99.1, does not check one. Each passes for any error.
 - The known issues of the database are listed in [[database]].
-- Found by the check of 2026-12-02 (step G2), and not fixed, because the record changes no code. Five comments in the code are behind the code:
+- Fixed on 2026-12-02, later that day, in a change that may touch code: each of the five comments below now says what the code does, and so do the module documentation of `src/db.rs` (it names `admin reset-admin` as a caller of `connect` too) and the documentation of `Action` in `src/audit.rs` (one action of step C1 and one of step C2, was "two that step C1 added") ([[the-record]]). The known issue read, until then: Found by the check of 2026-12-02 (step G2), and not fixed, because the record changes no code. Five comments in the code are behind the code:
   - `src/cli.rs`, lines 3 to 12: the list of commands in the module documentation has no line for `admin reset-admin`. The table below it has one.
   - `settings.example.toml`, line 5: "The admin commands read the same file: admin prepare, admin migrate and admin setup-code." leaves out `admin reset-admin` and the two probes.
   - `src/http.rs`, lines 464 to 471: the documentation of `readyz` lists three checks. The function also checks the migrations and the passkeys' host, as the module documentation says.

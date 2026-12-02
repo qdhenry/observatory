@@ -139,7 +139,9 @@ pub const RELYING_PARTY_WAIT: Duration = Duration::from_secs(1);
 ///
 /// Fails when the handlers for the stop signals cannot be installed, when the address
 /// cannot be opened (for example because the port is in use), or when the system fails
-/// while the server runs.
+/// while the server runs. With a database, it also fails with [`ServeError::NoRelyingParty`] when
+/// no passkey can be made at the public address, and with [`ServeError::OtherRelyingParty`] when a
+/// stored passkey was made for another host ([`passkeys_fit`]).
 pub async fn run(settings: &Settings, database: Option<&Login>) -> Result<(), ServeError> {
     // The handlers come first. A stop signal that arrives while the port opens is then kept
     // and stops the server as soon as it serves.

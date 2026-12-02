@@ -112,7 +112,7 @@ The functional spec in `docs/spec/functional-spec.md` is the detailed record, wi
 ## Evidence on Hand
 
 - Functional spec: `docs/spec/functional-spec.md` (live version linked in `docs/README.md`).
-- Claude Design prototype, 13 screens and the unified app: `docs/prototype/`.
+- Claude Design prototype, 22 screens and the unified app: `docs/prototype/`. Was "13 screens" until 2026-12-02: the folder holds 22 screen files, which `docs/README.md` lists, beside the unified app and the navigation component.
 - Design system tokens the prototype uses: `docs/prototype/ds/`.
 - Proposal material: `docs/proposals/five-ideas/`.
 

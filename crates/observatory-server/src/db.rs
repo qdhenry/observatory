@@ -2,7 +2,8 @@
 //!
 //! The server keeps every record in PostgreSQL 19. This module is the only code that logs in to
 //! it. `observatory-server admin prepare` calls [`prepare`], `admin migrate` calls [`migrate`],
-//! `admin setup-code` calls [`connect`], and `serve` opens its pool with [`connect_lazily`].
+//! `admin setup-code` and `admin reset-admin` call [`connect`], and `serve` opens its pool with
+//! [`connect_lazily`].
 //!
 //! # Two roles
 //!

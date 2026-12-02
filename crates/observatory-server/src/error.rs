@@ -265,7 +265,9 @@ const UNAVAILABLE: [&str; 6] = ["08", "53", "57P", "40001", "40P01", "42P01"];
 /// setup code ([`crate::setup`]) and the claim of step 2 ([`crate::setup::account`]) set one, and
 /// each waits only for the lock of the setup code, so it means that this lock was held too long.
 /// A sign-in ([`crate::sign_in`]) sets one too, and waits for the locks of the passkey and of the
-/// browser's earlier session: it answers `sign_in_busy` in place of `busy`.
+/// browser's earlier session: it answers `sign_in_busy` in place of `busy`. So does the reset of
+/// the first org admin ([`crate::reset`]), which waits for the lock of the reset code and for a
+/// lock that a sign-in holds, as that of a passkey: it answers `passkey_busy` in place of `busy`.
 const LOCK_NOT_AVAILABLE: &str = "55P03";
 
 impl ApiError {

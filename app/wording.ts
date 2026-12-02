@@ -80,7 +80,7 @@ export const errorSentences = {
   // name that button. The four codes of the passkey are not about a field: the form shows each as
   // a problem, whose button reads Try again, as step 1's does, and trying again can help each.
   // Step 2's button reads Try again under every sentence that says to press Try again, and under
-  // no other (`namesRetry` in setup/accountFlow.ts): `busy` there too, which any route can answer.
+  // no other (`namesRetry` in setup/holding.ts): `busy` there too, which any route can answer.
   // `claim_ticket_expired` belongs with step 1's field, which takes the setup code again: a ticket
   // lasts 30 minutes after the code was accepted (crates/observatory-server/src/setup/ticket.rs).
   // A passkey request waits 10 minutes at most (`LIFETIME` in crates/observatory-server/src/passkey.rs).
@@ -271,7 +271,7 @@ export const words = {
     send: "Continue",
     /** The button while the server checks the code. */
     sending: "Checking…",
-    /** The line beside the button while the server checks the code, which a screen reader reads. */
+    /** The line under the button while the server checks the code, which a screen reader reads. */
     checking: "Checking the setup code…",
     /** The field is empty, or holds only spaces: nothing is sent. */
     empty: "Type the setup code that the install printed on the server, then press Continue.",
@@ -326,7 +326,7 @@ export const words = {
     /** The button while the browser makes the passkey, and while the server creates the account. */
     waiting: "Waiting…",
     creating: "Creating…",
-    /** The line beside the button, which a screen reader reads by itself. */
+    /** The line under the button, which a screen reader reads by itself. */
     preparing: "Getting the passkey ready…",
     ready: "The passkey can be made now. Press Create a passkey.",
     makingPasskey: "Waiting for your browser to make the passkey…",
@@ -336,7 +336,7 @@ export const words = {
       "No passkey was made: the prompt was closed or ran out of time. Nothing is lost. Press Create a passkey when you are ready.",
     /**
      * The browser gave no answer at all, 30 seconds past the 300 that the prompt may take
-     * (`PROMPT_LIMIT_MS` in setup/accountFlow.ts): the app closed the prompt, and takes the fields back.
+     * (`PROMPT_LIMIT_MS` in setup/holding.ts): the app closed the prompt, and takes the fields back.
      */
     noAnswer:
       "No passkey was made: your browser gave no answer for more than 5 minutes. Nothing is lost. Press Create a passkey to start again.",

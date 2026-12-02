@@ -10,7 +10,7 @@ use super::{
 };
 use crate::cli::{Failure, Status};
 use crate::fake::{ENGINE, FakeSystem, FakeTerminal};
-use crate::system::{Ran, RunError, UserIds, Writable};
+use crate::system::{Ran, RunError, UserIds, Writable, needs_sudo};
 
 const PROJECT: &str = "observatory-0123456789ab";
 
@@ -289,6 +289,47 @@ fn containers_of_the_project_made_from_another_folder_are_refused() {
         terminal.lines(),
         ["✓ Docker holds nothing of another install under this install's project observatory-0123456789ab"]
     );
+}
+
+#[test]
+fn a_named_command_needs_sudo_when_root_runs_the_tool_or_owns_the_folder_it_reads() {
+    let folder = Path::new("/etc/observatory");
+    let root = FakeSystem::new();
+    let person = FakeSystem::new().running_as(UserIds::new(501, 20));
+    let beside_roots_install = FakeSystem::new().running_as(UserIds::new(501, 20)).root_owns_folder("/etc/observatory");
+    // (the machine, the folder the command reads, whether it needs sudo)
+    let cases = [
+        (&root, None, true),
+        (&root, Some(folder), true),
+        (&person, None, false),
+        (&person, Some(folder), false),
+        // A command of Docker alone reads no folder, so root's folder does not count.
+        (&beside_roots_install, None, false),
+        (&beside_roots_install, Some(folder), true),
+        (&beside_roots_install, Some(Path::new("/home/person/trial")), false),
+    ];
+    for (number, (system, folder, needed)) in cases.into_iter().enumerate() {
+        assert_eq!(needs_sudo(system, folder), needed, "case {number}");
+    }
+}
+
+#[test]
+fn the_command_that_removes_the_other_containers_has_sudo_when_root_runs_or_owns_that_folder() {
+    let sentence = |system: FakeSystem| {
+        let system = system.docker_answers("ps --all", Ok(Ran::success("/srv/other-install\n")));
+        project(&system, &mut FakeTerminal::silent(), &ours(), true).unwrap_err().sentence
+    };
+    let person = || FakeSystem::new().running_as(UserIds::new(501, 20));
+    let with = "(sudo docker compose --file \"/srv/other-install\"/compose.yaml down)";
+    let without = "(docker compose --file \"/srv/other-install\"/compose.yaml down)";
+    // Root runs the tool: sudo, whoever owns the other folder.
+    assert!(sentence(FakeSystem::new()).contains(with));
+    // A user who may use Docker, and a folder of their own: no sudo.
+    assert!(sentence(person()).contains(without));
+    // The same user, and a folder that root owns: its container file is closed to them.
+    assert!(sentence(person().root_owns_folder("/srv/other-install")).contains(with));
+    // Root owns another folder than the one the command names: no sudo.
+    assert!(sentence(person().root_owns_folder("/etc/observatory")).contains(without));
 }
 
 #[test]

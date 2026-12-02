@@ -56,3 +56,7 @@ When the live versions change, export them again, replace the files here, and up
 ## Setup and onboarding
 
 `proposals/onboarding/` holds the decisions, sources, build and check for screens 18 to 20, decided by Q on 2026-11-28. The plan is [wiki/plans/onboarding-flow.md](../wiki/plans/onboarding-flow.md).
+
+## Spec changes after phase 2
+
+`proposals/spec-changes-after-phase-2/` lists each place where what phase 2 built differs from the spec or goes beyond it, with the proposed words and the wiki page behind each, proposed on 2026-12-02. Nothing in it is a requirement until Q accepts it into the spec. The plan is [wiki/plans/install-and-claim.md](../wiki/plans/install-and-claim.md), step G2.

@@ -510,6 +510,10 @@ async fn wrong_tries_of_earlier_codes_and_many_recent_ones_stop_no_try() {
 /// Tries that arrive together wait for each other, in the server's one turn and on the lock of the
 /// code, and each reads the count that the one before it raised. So 31 wrong tries at once count
 /// exactly 30, the 30th cancels the code, and the 31st finds no open code.
+///
+/// A try that waited longer than the server lets it is refused as busy and counts nothing, as a
+/// machine under load shows: on 2026-12-02, in the Linux gate's container, 12 of the 31 were. The
+/// test sends each such try again, together with the others of its round, until none is busy.
 #[tokio::test]
 async fn thirty_one_wrong_tries_at_the_same_moment_count_30_and_the_31st_finds_the_code_cancelled() {
     with_database(async |database| {
@@ -517,18 +521,28 @@ async fn thirty_one_wrong_tries_at_the_same_moment_count_30_and_the_31st_finds_t
         let code = new_code(&pool).await;
         let wrong = another_code(&code);
         let checks = Checks::new();
-        let tries: Vec<_> = (1..=31)
-            .map(|n| {
-                let (pool, wrong, checks) = (pool.clone(), wrong.clone(), checks.clone());
-                tokio::spawn(async move { setup::try_code(&pool, &checks, &wrong, request(n)).await })
-            })
-            .collect();
         let mut answers = Vec::new();
-        for try_ in tries {
-            answers.push(match try_.await.unwrap() {
-                Err(TryError::Refused(refusal)) => refusal,
-                other => unreachable!("a wrong code is refused: {other:?}"),
-            });
+        let (mut waiting, mut sent) = (31_u128, 0_u128);
+        for round in 1..=10 {
+            let tries: Vec<_> = (sent + 1..=sent + waiting)
+                .map(|n| {
+                    let (pool, wrong, checks) = (pool.clone(), wrong.clone(), checks.clone());
+                    tokio::spawn(async move { setup::try_code(&pool, &checks, &wrong, request(n)).await })
+                })
+                .collect();
+            sent += waiting;
+            waiting = 0;
+            for try_ in tries {
+                match try_.await.unwrap() {
+                    Err(TryError::Refused(Refusal::Busy)) => waiting += 1,
+                    Err(TryError::Refused(refusal)) => answers.push(refusal),
+                    other => unreachable!("a wrong code is refused: {other:?}"),
+                }
+            }
+            if waiting == 0 {
+                break;
+            }
+            assert!(round < 10, "{waiting} tries were still busy after ten rounds: {answers:?}");
         }
         let checked = answers.iter().filter(|refusal| **refusal == Refusal::Wrong).count();
         let expired = answers.iter().filter(|refusal| **refusal == Refusal::Expired).count();

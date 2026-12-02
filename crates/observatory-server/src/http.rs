@@ -466,9 +466,11 @@ async fn healthz() -> impl IntoResponse {
 ///
 /// - The server has not begun to stop.
 /// - It has a database: `serve --local` has none.
-/// - The database answers within [`crate::db::ACQUIRE_WAIT`], as the application role, and
-///   its audit log's table is as migrated: [`audit::table_faults`] finds nothing. A database that
-///   was not migrated fails the same check, because the table is missing.
+/// - The database answers within [`crate::db::ACQUIRE_WAIT`], as the application role.
+/// - The database's migrations are this program's: [`db::schema`] says [`Schema::Current`]. A
+///   database that was not migrated, or that a newer or older program migrated, fails here.
+/// - Its audit log's table is as migrated: [`audit::table_faults`] finds nothing.
+/// - Every stored passkey was made for the host of the public address, as `passkeys_fit` checks.
 async fn readyz(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
     if !state.readiness.is_ready() {
         return Err(ApiError::NotReady);

@@ -41,7 +41,8 @@ export type ResetOptions = AccountOptions;
 
 /**
  * The most characters of a recovery code that the server reads, once white space and the
- * characters that show no letter are dropped: `LONGEST_TYPED` of claim.ts, as for a setup code.
+ * characters that show no letter are dropped. It is the number of `LONGEST_TYPED` of claim.ts, as
+ * for a setup code, written here again; signIn.test.ts holds the two equal.
  */
 export const LONGEST_RECOVERY_CODE = 64;
 

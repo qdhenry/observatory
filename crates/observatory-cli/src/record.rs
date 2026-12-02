@@ -10,8 +10,8 @@
 //! **The record.** The install writes `install.toml` last, from `templates/install.toml`. Its
 //! presence means that every other file of the install was written, and that the start may have
 //! run, so that a database may exist that was made with the folder's passwords. [`read`] reads it
-//! again; the host tool's later commands, `status` and `setup-code`, read the project and the
-//! address from it too.
+//! again; the host tool's later commands, `status`, `setup-code` and `reset-admin`, read the
+//! project and the address from it too.
 
 use std::fs::File;
 use std::io::{self, Read};

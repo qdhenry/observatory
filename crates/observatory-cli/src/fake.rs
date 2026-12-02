@@ -101,6 +101,7 @@ pub(crate) struct FakeSystem {
     counting: bool,
     random: Cell<u64>,
     given: RefCell<Vec<(u64, UserIds)>>,
+    roots: HashSet<PathBuf>,
 }
 
 impl FakeSystem {
@@ -131,7 +132,14 @@ impl FakeSystem {
             counting: false,
             random: Cell::new(0x9e37_79b9_7f4a_7c15),
             given: RefCell::new(Vec::new()),
+            roots: HashSet::new(),
         }
+    }
+
+    /// Root owns this folder, whoever runs the tool.
+    pub(crate) fn root_owns_folder(mut self, folder: &str) -> Self {
+        self.roots.insert(PathBuf::from(folder));
+        self
     }
 
     /// The tool runs as this user.
@@ -275,10 +283,11 @@ impl System for FakeSystem {
         self.account.as_ref().filter(|(id, _)| *id == uid).map(|(_, name)| name.clone())
     }
 
-    /// The folders of a test belong to the test's pretended user, whoever runs the tests.
+    /// The folders of a test belong to the test's pretended user, whoever runs the tests, but for
+    /// those that [`FakeSystem::root_owns_folder`] gave to root.
     /// So a test gives the same sentences when root runs it, as in the Linux gate's container.
-    fn root_owns(&self, _folder: &Path) -> bool {
-        self.user.is_root()
+    fn root_owns(&self, folder: &Path) -> bool {
+        self.user.is_root() || self.roots.contains(folder)
     }
 
     fn give(&self, file: &File, owner: UserIds) -> io::Result<()> {

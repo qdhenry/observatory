@@ -205,6 +205,21 @@ pub trait System {
     fn random(&self, bytes: &mut [u8]) -> io::Result<()>;
 }
 
+/// Whether a command that a sentence names needs `sudo` in front, so that the person who types it
+/// can do what the tool itself did or would do.
+///
+/// | The command | Needs `sudo` when |
+/// |---|---|
+/// | Uses Docker only, as `docker volume ls` (`folder` is `None`) | Root runs the tool. A person who typed `sudo` for the tool may not be allowed to use Docker without it; any other user has just used Docker through the tool, so needs none |
+/// | Also reads the files of an install's `folder`, as `docker compose --file` and `observatory status` do | Root runs the tool, or root owns the folder: its files are then closed to every other user |
+///
+/// So a user who is not root but may use Docker gets no `sudo` for a folder of their own, and gets
+/// it for a folder that root owns.
+#[must_use]
+pub fn needs_sudo(system: &dyn System, folder: Option<&Path>) -> bool {
+    system.user().is_root() || folder.is_some_and(|folder| system.root_owns(folder))
+}
+
 /// The real machine.
 #[derive(Debug, Clone, Copy, Default)]
 #[non_exhaustive]

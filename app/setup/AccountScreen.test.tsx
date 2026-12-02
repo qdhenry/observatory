@@ -254,7 +254,7 @@ const HELD_MS = 3000;
  * A step of nsh/test ends once the app is quiet, and with an answer held back it may not end
  * until the answer comes. Which steps wait so differs: headless it is the step that sent the
  * request, in a browser others too. So the test goes on once `acted` says that the step did its
- * work (the step's end does not say so: the line beside the button takes its words a moment
+ * work (the step's end does not say so: the line under the button takes its words a moment
  * after the press), or, without `acted`, once the step ended; in either case after `HELD_MS` at
  * the latest. The test awaits the step itself once the answer is given: a step that failed fails
  * the test there.
@@ -566,7 +566,7 @@ describe("the options, fetched before the press", () => {
   });
 
   test("one request at a time: a change while one runs waits for its answer, and that answer, for fields that changed, is dropped", async () => {
-    // The test gives each answer itself, when it says so. (Until 2026-12-02 the answers came after
+    // The test gives each answer itself, when it says so. (Until 2026-12-01 the answers came after
     // a route's `delay` of 1000 ms. Headless that runs on the app's clock, which the test moves; in
     // a browser it is real time, and the typing below takes longer, so the first answer had come
     // and the second request was rightly out when the test looked.)

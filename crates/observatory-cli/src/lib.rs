@@ -11,7 +11,7 @@
 //! running install ([`running`]).
 //!
 //! The program holds no database or passkey code. For work on the database it calls the server
-//! program inside a container: the one-off `admin`, or the running server.
+//! program inside a container: the one-off `admin`, the one-off `reset`, or the running server.
 //!
 //! | Module | What it holds |
 //! |---|---|

@@ -6,6 +6,7 @@
 //! observatory-server admin prepare --config <PATH> --superuser-password-file <PATH> --owner-password-file <PATH> [--superuser <NAME>]
 //! observatory-server admin migrate --config <PATH> --owner-password-file <PATH>
 //! observatory-server admin setup-code --config <PATH>
+//! observatory-server admin reset-admin --config <PATH>
 //! observatory-server healthcheck --config <PATH>
 //! observatory-server status --config <PATH>
 //! observatory-server --version

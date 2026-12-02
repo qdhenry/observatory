@@ -1,8 +1,8 @@
 //! The start of an install: the images, the containers, the database, and the first setup code.
 //!
 //! The install calls [`images`] once every answer is in and before any file is written, then
-//! writes the files, then calls [`start`]. The later commands `status` and `setup-code`
-//! ([`crate::running`]) use the same calls of Docker Compose.
+//! writes the files, then calls [`start`]. The later commands `status`, `setup-code` and
+//! `reset-admin` ([`crate::running`]) use the same calls of Docker Compose.
 //!
 //! | # | Step | The call of Docker | What a run of the install again does after it fails |
 //! |---|---|---|---|
@@ -74,7 +74,7 @@ use zeroize::Zeroizing;
 use crate::cli::Failure;
 use crate::layout::{COMPOSE, DEFAULT_FOLDER, Layout};
 use crate::secrets::DatabaseRole;
-use crate::system::{Ran, RunError, System};
+use crate::system::{Ran, RunError, System, needs_sudo};
 use crate::templates::{
     Answers, DATABASE, FRONT, PROGRAM_IN_IMAGE, Pinned, SECRETS_IN_CONTAINER, SETTINGS_IN_CONTAINER,
 };
@@ -127,7 +127,8 @@ pub struct Containers {
 
 impl Containers {
     /// The containers of the install in `layout`'s folder, of the Compose project `project`.
-    /// The install belongs to root when root runs the tool, or owns the folder.
+    /// The install belongs to root when root runs the tool, or owns the folder
+    /// ([`needs_sudo`]).
     ///
     /// # Errors
     ///
@@ -142,7 +143,7 @@ impl Containers {
                 ))
             })
         };
-        let root = system.user().is_root() || system.root_owns(layout.folder());
+        let root = needs_sudo(system, Some(layout.folder()));
         Ok(Self { project: project.to_owned(), file: text(&file)?, folder: text(layout.folder())?, root })
     }
 

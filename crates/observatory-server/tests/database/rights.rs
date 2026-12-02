@@ -29,9 +29,9 @@ use crate::support::{NO_RIGHT, assert_no_right, fresh_role_name, objects, person
 /// a table; no statement of the application needs that right. A later migration that makes a table
 /// takes that right from its row type too, because PostgreSQL's default rights do not reach the row
 /// type of a table, and this test fails until it does. Neither role holds or is held by a role, and
-/// neither owns a large object. The table where sqlx keeps the record of the migrations has no
-/// line, because the application has no right to it, and neither have the functions of the
-/// triggers.
+/// neither owns a large object. The table where sqlx keeps the record of the migrations has one
+/// line, for its column `version`, which is the application's only right to it; the functions of
+/// the triggers have no line, because the application has no right to them.
 const RIGHTS_OF_THE_APPLICATION: [&str; 61] = [
     "observatory_app column public._sqlx_migrations.version: SELECT",
     "observatory_app column public.account.emergency: INSERT",

@@ -2,7 +2,8 @@
 #
 #     observatory-server serve --config <path to this file>
 #
-# The admin commands read the same file: admin prepare, admin migrate and admin setup-code.
+# The admin commands read the same file: admin prepare, admin migrate, admin setup-code and
+# admin reset-admin. So do the two probes, healthcheck and status.
 # The server reads the file once, when it starts. After a change, start the server again.
 # A key that the server does not know is an error, so a misspelled key cannot pass unnoticed.
 # The server reads nothing from environment variables. No secret belongs in this file: the

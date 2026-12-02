@@ -77,9 +77,11 @@ describe("the main button's fills", () => {
 describe("the theme's colours (step F5)", () => {
   // WCAG 2.2, which PRODUCT.md commits to: 4.5:1 for text against what is behind it (1.4.3), and
   // 3:1 for what bounds a control, for a focus ring and for a mark that tells something (1.4.11).
-  // Each pair is one that a screen of setup draws. The ratios, light and dark, on 2026-12-02:
-  // the lowest text pair is the main button's white on `primary`, 6.70 and 5.17; the lowest edge
-  // is a field's border, `input`, 4.55 on `background` and 4.51 on `card`.
+  // Each pair is one that a screen of setup draws. The lowest ratio of each list, which the last
+  // test measures and pins: the lowest text pair is the main button's white on `primary`, 6.70 in
+  // the light theme and 5.17 in the dark one; the lowest edge is a field's border, `input` on
+  // `background`, 4.55 in the light theme, and a note's border, `primary` on `background`, 3.94 in
+  // the dark one. A field's border in the dark theme, `input` on `card`, is 4.51.
   const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
   const linear = (value: number) => {
     const c = value / 255;
@@ -134,13 +136,25 @@ describe("the theme's colours (step F5)", () => {
     });
   }
 
-  test("the closest pairs are the ones the comment names", () => {
+  test("the lowest text pair and the lowest edge of each theme are the ones the comment names, and above their limits", () => {
     const round = (value: number) => Math.round(value * 100) / 100;
-    const { light, dark } = theme.cssVars;
-    expect(round(contrast(light["primary-foreground"], light.primary))).toBe(6.7);
-    expect(round(contrast(dark["primary-foreground"], dark.primary))).toBe(5.17);
-    expect(round(contrast(light.input, light.background))).toBe(4.55);
-    expect(round(contrast(dark.input, dark.card))).toBe(4.51);
+    /** The pair of `pairs` with the lowest ratio in the theme `mode`: over, under, and the ratio. */
+    const lowest = (mode: "light" | "dark", pairs: [string, string][]) => {
+      const tokens = theme.cssVars[mode] as Record<string, string>;
+      const measured = pairs.map(([over, under]): [string, string, number] => [over, under, contrast(tokens[over] ?? "#", tokens[under] ?? "#")]);
+      const [over, under, ratio] = measured.reduce((least, pair) => (pair[2] < least[2] ? pair : least));
+      return [over, under, round(ratio)];
+    };
+    expect(lowest("light", TEXT)).toEqual(["primary-foreground", "primary", 6.7]);
+    expect(lowest("dark", TEXT)).toEqual(["primary-foreground", "primary", 5.17]);
+    expect(lowest("light", EDGES)).toEqual(["input", "background", 4.55]);
+    expect(lowest("dark", EDGES)).toEqual(["primary", "background", 3.94]);
+    for (const mode of ["light", "dark"] as const) {
+      expect(lowest(mode, TEXT)[2]).toBeGreaterThanOrEqual(4.5);
+      expect(lowest(mode, EDGES)[2]).toBeGreaterThanOrEqual(3);
+    }
+    // A field's border in the dark theme, which stands on the card.
+    expect(round(contrast(theme.cssVars.dark.input, theme.cssVars.dark.card))).toBe(4.51);
   });
 });
 

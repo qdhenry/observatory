@@ -244,7 +244,7 @@ describe("the options the app holds", () => {
 });
 
 describe("the button's words and the sentence shown", () => {
-  test("a problem takes the line beside the button away: a refresh that fails does not leave \"Press Create a passkey\" beside it", async () => {
+  test("a problem takes the line under the button away: a refresh that fails does not leave \"Press Create a passkey\" under it", async () => {
     const { flow, made, asked, clock } = await holding();
     flow.press();
     // The options ran short while the prompt was open: new ones are asked for once it is closed.

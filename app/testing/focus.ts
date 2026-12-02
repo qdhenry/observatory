@@ -12,7 +12,7 @@ import type { App } from "nsh/test";
  * A field that took the focus for its error has its text selected (`FieldHandle.focusAndSelect`),
  * and a real browser keeps that selection, so a letter typed there takes the place of the whole
  * text: what a person wants who types the field anew, and not what a look at the focus may do.
- * (Until 2026-12-02 this typed the letter at once. In a browser that emptied the field, and the
+ * (Until 2026-12-01 this typed the letter at once. In a browser that emptied the field, and the
  * test's next lines saw an empty field and a second request.) So the right arrow comes first, as
  * a person presses it to keep the text and change its end: the selection goes and the caret
  * stands at the text's end. Headless an input has no selection, and its caret is at the end

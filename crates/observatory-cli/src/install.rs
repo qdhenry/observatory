@@ -55,7 +55,7 @@ use crate::layout::{
 use crate::record::{self, Project};
 use crate::secrets::{DatabaseRole, Password};
 use crate::start;
-use crate::system::System;
+use crate::system::{System, needs_sudo};
 use crate::templates::{self, Answers, SERVER_USER, Site};
 use crate::terminal::Terminal;
 use crate::{Quoted, on_one_line};
@@ -282,7 +282,8 @@ fn earlier_data(
     others.sort_unstable();
     others.dedup();
     let Some(first) = others.first() else { return Ok(()) };
-    let sudo = if system.user().is_root() { "sudo " } else { "" };
+    // The command it names uses Docker alone, and reads no file of a folder.
+    let sudo = if needs_sudo(system, None) { "sudo " } else { "" };
     let notice = format!(
         "Docker holds the data of an earlier install of Observatory that this folder did not make (the project {}): its database is still in the volume {first}_database, and {sudo}docker volume ls --filter label=com.docker.compose.project={first} shows its volumes; this install makes a new project beside it, and does not use that data.",
         others.join(", ")
