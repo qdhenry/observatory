@@ -13,6 +13,7 @@ sources:
   - crates/observatory-server/src/api.rs
   - crates/observatory-server/migrations/0001_install_and_claim.sql
 related:
+  - "[[phase-2-open-points]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
   - "[[first-account-decisions]]"

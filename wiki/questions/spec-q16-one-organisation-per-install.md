@@ -11,6 +11,7 @@ sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0001_install_and_claim.sql
 related:
+  - "[[phase-2-open-points]]"
   - "[[functional-spec]]"
   - "[[install-and-claim]]"
   - "[[database]]"

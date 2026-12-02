@@ -13,6 +13,8 @@ sources:
   - app/setup/resetFlow.ts
   - app/setup/ResetScreen.tsx
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[reset-choices]]"

@@ -40,6 +40,7 @@ sources:
   - crates/observatory-server/tests/database/sign_in.rs
   - git log main..de82dd5
 related:
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[emergency-rule-choices]]"
   - "[[emergency-rule-and-reset-decisions]]"

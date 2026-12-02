@@ -16,6 +16,7 @@ sources:
   - app/setup/AccountScreen.test.tsx
   - git show 995065b
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[setup-code-screen]]"
   - "[[setup-code-screen-choices]]"

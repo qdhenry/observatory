@@ -24,6 +24,7 @@ sources:
   - scripts/lint.sh
   - git log f996dc2..e14c633
 related:
+  - "[[phase-2-open-points]]"
   - "[[setup-code-screen-choices]]"
   - "[[setup-code-screen]]"
   - "[[install-and-claim]]"

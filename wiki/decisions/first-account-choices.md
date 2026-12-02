@@ -25,6 +25,8 @@ sources:
   - deploy/about.toml
   - git log main..a502764
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[setup-code-screen]]"
   - "[[install-and-claim]]"
   - "[[first-account-with-a-passkey]]"

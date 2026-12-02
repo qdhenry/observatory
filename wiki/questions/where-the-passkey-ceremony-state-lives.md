@@ -15,6 +15,7 @@ sources:
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/reset.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[database]]"
   - "[[database-choices]]"

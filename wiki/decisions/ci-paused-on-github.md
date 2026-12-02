@@ -20,6 +20,9 @@ sources:
   - scripts/test-install-in-linux.sh
   - scripts/test-install.sh
 related:
+  - "[[onboarding-flow]]"
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[setup-code-screen]]"
   - "[[first-account-with-a-passkey]]"
   - "[[database-and-the-gate]]"

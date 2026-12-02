@@ -41,6 +41,8 @@ sources:
   - scripts/test-install-in-linux.sh
   - .github/workflows/install.yml
 related:
+  - "[[the-record]]"
+  - "[[install-guide]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
   - "[[install-and-claim]]"
@@ -114,9 +116,22 @@ It deliberately does not:
 | `tools` | scratch | `observatory-linux-x86_64`, `observatory-linux-arm64`, `THIRD-PARTY-LICENCES.txt`, `LICENSE`, `compiled-crates.txt` |
 | `server` (the default) | `gcr.io/distroless/static-debian13:nonroot`, pinned by digest | `/usr/local/bin/observatory-server` as the entry point; the web app in `/usr/share/observatory/web-app/`; the licence file and `LICENSE` in `/usr/share/observatory/`; user `65532:65532` |
 
+The stages and their bases were checked against `deploy/Dockerfile` on 2026-12-02, and held. Added that day:
+
+- The syntax line is `docker/dockerfile:1.20`, with its digest. Each digest is in the file and is not copied here.
+- `sources` first fetches the crates from the manifests and `Cargo.lock` alone, with empty sources in place, so that a change of the sources does not repeat the download. A new crate of the workspace adds its `Cargo.toml` to that stage's `COPY` and its name to its loop.
+- `programs` keeps the compiled crates in a build cache, `observatory-deploy-target`.
+- `nsh` is `nsh-${BUILDARCH}`. The three downloads come from `github.com/longbridge/nsh/releases/download/v0.7.2/`: `nsh-linux-x86_64.tar.gz`, `nsh-linux-arm64.tar.gz` and `nsh-web.tar.gz`.
+- `web-app` stops when `app/nsh.json` does not name `=0.7.2`, or when the downloaded `nsh` says another version. It writes the site to `/out/Observatory/`.
+- `cargo-about` is installed with `--features cli`, into `/opt/cargo-about`. No file of it reaches the image or the host tool.
+- `crate-licences` runs `cargo about generate --frozen --fail --workspace`.
+- `licence-texts` stops when the packed site holds no `browser.*/LICENSES.txt`.
+- `server` sets five labels: the title, the description, the version, the licence `Apache-2.0` and the source, `https://github.com/qdhenry/observatory`.
+- By hand, the two builds are `docker build --file deploy/Dockerfile --build-arg VERSION=<version> --tag observatory-server:<version> .` and the same with `--target tools --output type=local,dest=target/deploy`.
+
 The image has no health check and no read-only setting of its own: the container file that the host tool writes gives both ([[observatory-cli]]). The Caddy and PostgreSQL images are not built here; their pins are in `crates/observatory-cli/src/templates.rs`.
 
-`.dockerignore` leaves out everything, then lets in only `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `LICENSE`, `crates/`, `app/`, `deploy/about.toml`, `deploy/about.hbs`, `deploy/html_to_text.py` and `scripts/check_licence_texts.py`. Inside those it drops `target`, `.nsh`, `node_modules`, `__pycache__`, `.DS_Store`, `.env` files, `*.pem` and `*.key`.
+`.dockerignore` leaves out everything, then lets in only `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `LICENSE`, `crates/`, `app/`, `deploy/about.toml`, `deploy/about.hbs`, `deploy/html_to_text.py` and `scripts/check_licence_texts.py`. Inside those it drops `target`, `.nsh`, `node_modules`, `__pycache__`, `.DS_Store`, `.env` files, `*.pem` and `*.key`. Checked against `.dockerignore` on 2026-12-02; it held. `deploy/merge_images.py` and `deploy/fetch_image.py` are not let in: `build.sh` runs them on the machine, outside the build.
 
 ### The pins
 
@@ -128,6 +143,11 @@ The image has no health check and no read-only setting of its own: the container
 | musl's licence, v1.2.5 | `deploy/Dockerfile` |
 | The distroless base and the Python image | `deploy/Dockerfile`, by digest |
 | Caddy 2.11.9 and PostgreSQL 19.0 | `crates/observatory-cli/src/templates.rs`, each with five ids; `build.sh` reads them from there |
+| The build file's syntax, `docker/dockerfile:1.20` | `deploy/Dockerfile`, line 1, by digest (row added on 2026-12-02) |
+| The Chromium of the browser test, `chromedp/headless-shell:159.0.8154.34` | `BROWSER_IMAGE` in `scripts/browser_test.py`, by digest (row added on 2026-12-02) |
+| The checkout action of the workflow | `.github/workflows/install.yml`, by its commit; the file's comment says that it is v7.0.1, which was not checked (row added on 2026-12-02) |
+
+The pins were checked against the files on 2026-12-02, and held. `build.sh` reads `FRONT_IMAGE` and `DATABASE_IMAGE` and the `local` tags of `FRONT` and `DATABASE` from `templates.rs`, and stops with a sentence when it cannot read one.
 
 ### What `deploy/build.sh` writes
 
@@ -135,7 +155,7 @@ The image has no health check and no read-only setting of its own: the container
 deploy/build.sh [--platform linux/amd64|linux/arm64]
 ```
 
-It needs Docker running, `buildx`, `python3` and the network. Without `--platform` it builds for Docker's own processor type. It writes `target/deploy/`:
+It needs Docker running, `buildx`, `python3` and the network. Without `--platform` it builds for Docker's own processor type. Added on 2026-12-02 from `deploy/build.sh`: `python3` is Python 3.9 or newer, by the script's own words; `--platform=<value>` is taken as well as `--platform <value>`; `-h` and `--help` print the comment at the top; any other option, and any other platform, stops with one sentence and exit status 1. The script checks Docker, `buildx` and `python3` before it builds, and reads the version from `[workspace.package]` in `Cargo.toml`. It writes the checksums with `sha256sum`, or with `shasum -a 256` where that is missing. It writes `target/deploy/`:
 
 | File | Holds |
 | --- | --- |
@@ -171,6 +191,8 @@ The install checks only the images file. Since 2026-11-29 `build.sh` ends by say
 
 To take a local trial down: `docker compose --file <folder>/compose.yaml down`, with `--volumes` to remove its data, and `sudo` in front when root made it ([[observatory-cli]]).
 
+The files, `SHA256SUMS` and the two ways of building were checked against `deploy/build.sh` on 2026-12-02, and held. For this machine's type the script ends with "and loaded the image … into this machine's Docker." and "To try Observatory on this machine: observatory install --local --images target/deploy/<images file>". For the other type the server image is written with `docker buildx build --output type=docker,dest=<file>,name=observatory-server:<version>`. Both tools are built in every run, whatever `--platform` says.
+
 ### The service `reset` of the container file
 
 Since step D4, on 2026-12-01, the container file that the host tool writes for an install has five services (was four): the https front, the server, the database, the one-off `admin`, and a second one-off, `reset` ([[reset-of-the-first-org-admin]], [[observatory-cli]]). The build did not change for it: `reset` runs the server's image, which holds `admin reset-admin` since that step.
@@ -205,10 +227,10 @@ To try a reset on a local trial: `cargo run -p observatory-cli -- reset-admin --
 **How it is checked.** The build fails unless `scripts/check_licence_texts.py` passes on the file:
 
 - every third-party crate in `compiled-crates.txt` has an entry;
-- the sections for Rust's standard library, musl, the fonts and NSH each hold words that only their licences hold, never the file's own headings (the fonts need "PERMISSION & CONDITIONS" twice, NSH needs the Apache licence's "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION" and `base64-js`);
+- the sections for Rust's standard library, musl, the fonts and NSH each hold words that only their licences hold, never the file's own headings (the fonts need "PERMISSION & CONDITIONS" twice, NSH needs the Apache licence's "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION" and `base64-js`; added on 2026-12-02 from `REQUIRED` in the script: the standard library needs "Copyright notices for The Rust Standard Library", and musl "musl as a whole is licensed under the following standard MIT license");
 - each of the two OFL texts, NSH's licence, musl's licence, NSH's package list and the standard library's text is in the file whole.
 
-The script runs `cargo tree` itself, in the repository, when no list is given (was "from the caller's folder" until 2026-11-29: the Linux gate found that the self-test then missed `rust-toolchain.toml`). It needs Python 3.11 or newer, and exits 0 or 1.
+The script runs `cargo tree` itself, in the repository, when no list is given (was "from the caller's folder" until 2026-11-29: the Linux gate found that the self-test then missed `rust-toolchain.toml`). It needs Python 3.11 or newer, and exits 0 or 1. Its command line is `python3 -I scripts/check_licence_texts.py --texts FILE [--crates LIST] [--whole FILE ...]` (added on 2026-12-02). The file of licence texts, its six parts in their order and its stated limits were checked against the stage `licence-texts` of `deploy/Dockerfile` on 2026-12-02, and held; a built file was not read that day, because nothing was built. The file's headings are `== Rust crates ==`, `== Rust standard library ==`, `== musl ==`, `== Fonts ==` and `== NSH ==`, and it names musl 1.2.5, DM Sans 4.004 and DM Mono 1.000.
 
 **`deploy/about.toml`** lists the licences `cargo-about` accepts: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016 and Zlib, exactly the allow list of `deny.toml`. A self-test holds the two to each other. **A new MPL-2.0 crate that a shipped program compiles needs its own table in `deploy/about.toml`** (`[<name>]` with `accepted = ["MPL-2.0"]`), as well as its exception line in `deny.toml` ([[licence-check-in-the-gate]]). A crate that only tests use gets the exception and no table. Since step D1 `deny.toml` has an exception for each of the six MPL-2.0 crates of the passkey library, and `deploy/about.toml` a table for each of the five that the server compiles; `THIRD-PARTY-NOTICES.md` names all six with the address of each one's exact source. Was "Neither file has one yet" until 2026-11-30. Since 2026-11-30 a crate that only tests use gets no table: `cargo-about` leaves it out, and warns about a table for a crate it does not see. Since 2026-11-30 the self-test holds the tables in two tests: `cargo-about` allows MPL-2.0 only for crates that `deny.toml` allows it for, and a table exists for each MPL-2.0 crate that a program compiles (the same `cargo tree` lists that the build checks the licence texts against) and for no other. Was one test, "`cargo-about` allows MPL-2.0 for exactly the crates that the policy allows it for", and the rule "A new MPL-2.0 crate needs its own table", for every such crate, until 2026-11-30.
 
@@ -223,16 +245,20 @@ The second line is new since step G1 (2026-12-01); until then the script had the
 
 It is check 2.1 of the plan in its automated form, which step B4 runs. It runs as a user who is not root, who may use Docker, with curl, Python 3.11 or newer, the Compose plugin and `buildx`. It needs cargo only off Linux. Since 2026-11-29 it checks the Compose plugin by the install's own rule: it reads the oldest version from `OLDEST_COMPOSE` in `crates/observatory-cli/src/checks.rs` (now 2.20.2), reads `docker compose version --short` as the install does, and stops with "Docker Compose … is too old for the install, which needs version … or newer" before it builds. It was, until 2026-11-29: "the Compose plugin and `buildx`; the install itself needs Compose 2.20.2 or newer", and the script checked only that `docker compose version` answered. Since step G1 (2026-12-01), with `--browser-test` or `--browser` it also needs a browser, and checks for one before it builds: a Chrome or Chromium on the machine, or `--browser docker`. With none it stops with a sentence that says to install Chromium, to name a browser with `--browser <path>` or `OBSERVATORY_BROWSER`, or to pass `--browser docker`.
 
+The options (added on 2026-12-02 from the script): `--skip-build` uses what `deploy/build.sh` wrote before; `--keep` leaves the trial running; `--keep-volumes` takes the containers down and leaves the three volumes; `--port` is the trial's port, and without it the script takes a free one; `--browser-test` also runs step 8; `--browser` names the browser and means `--browser-test`. The script refuses root, and an option that it does not know. The trial's folder is a new one under `TMPDIR`, `observatory-install-test.XXXXXX`.
+
 1. Runs `deploy/build.sh`, unless `--skip-build`.
 2. Installs a local trial from the files: on Linux with `target/deploy/observatory-linux-<arch>`, elsewhere with a host tool built by cargo; `install --local --port --dir --images --accept-earlier-data`. It hides the setup code in what it prints, and checks the two printed lines. Since 2026-11-30 it reads the code only from the line "    XXXX-XXXX    works until the first account is made, and at most until … UTC", and hides any printed code of that form whatever words follow it; it matched "works once, until …" until then.
 3. Through the front: `/readyz` is ready; `/` is the page with its content policy and `no-cache`; every script and style sheet the page names, and `nsh.*.wasm` asked for with brotli, answer with their types and the year-long cache; `GET /api/v1/status` is `{"claimed":false}`; `GET /api/v1/setup` is the first row exactly. It loads the files; it does not run them.
 4. Sends the printed code to `POST /api/v1/setup/claim` with an `Origin` and a cookie jar; `GET /api/v1/setup` then gives the second row with the ticket's cookie, and the first without it. Since 2026-12-01 the code goes to curl on its standard input (`--data-binary @-`); until then it stood on curl's command line, where every user of the machine could read it.
 5. Runs `observatory status`.
 6. Checks that no log of the containers and no health check result holds the code, in three forms. Since step D4 a real install can print a second secret, the reset code. The install test does not run `observatory reset-admin` yet, so it does not search for one; step G1 does, and must search Docker's log files for the one-off containers too. Since 2026-12-01 the shell itself compares, where `grep` got the code on its command line until then. Since step G1 the browser test of step 8 runs `observatory reset-admin` and searches for the reset code, also in Docker's log files of the one-off containers; without `--browser-test` nothing does.
-7. Checks the image's licence file with `scripts/check_licence_texts.py`.
+7. Checks the image's licence file with `scripts/check_licence_texts.py`. Added on 2026-12-02: it copies the file out of `observatory-server:<version>`, and checks it against `target/deploy/compiled-crates.txt` and, whole, the two OFL texts of `app/assets/fonts/`.
 8. With `--browser-test`, since step G1 (2026-12-01): runs `scripts/browser_test.py` against the trial, with the host tool, the images file and the chosen browser. The setup code goes to it on standard input. See "The browser test" below. The browser test claims the trial, so with `--keep` the trial that is left is claimed.
 
 On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with `docker compose ... down --remove-orphans --volumes` and removes the folder. `--keep` leaves the trial running and prints how to take it down; `--keep-volumes` keeps the volumes. The take-down is step 9 in the script's own list since step G1 (was step 8). With the browser test it first stops the test's two helper containers, `<project>-browser-test` and `<project>-browser-test-logs`, when the test was stopped before it removed them.
+
+The steps and the flags were checked against `scripts/test-install.sh` on 2026-12-02, and held. Added that day: in step 2 the two printed lines are "✓ Observatory is running at <address>" and "Open <address> and enter this code:"; in step 3 the scripts must be `text/javascript`, the style sheets `text/css` and the runtime `application/wasm`, each with `public, max-age=31536000, immutable`, and the page's policy must hold `script-src 'self' 'wasm-unsafe-eval'`; in step 4 the claim must answer `{"ticket_expires_in_seconds":1800}`; in step 6 the three forms are the code as printed, without its hyphen, and in small letters, and the health check results are the server's. The take-down finds the trial's project in its `install.toml`, or else by the label that Compose gives its containers. Ctrl-C ends the script with status 130 and SIGTERM with 143. The script ends with "The install test passed."
 
 ### The browser test
 
@@ -254,6 +280,8 @@ It drives a real Chromium through every screen of a running install that is not 
 | The proof of the search | A planted marker in the server's log and in the log file of a one-off container; a text that must be there in the health check results, in `install.toml` and in the audit log. A place that cannot be read fails the test |
 | The second run | With `--images` it runs `observatory install --rewrite-files` again, as for an upgrade, and searches a second time |
 
+The paths, the values, the places, the proof and the second run were checked against the comment at the top of `scripts/browser_test.py` and its options on 2026-12-02, and held. Added that day: without `--setup-code-on-stdin` the test makes a new setup code itself, with `observatory setup-code`; the run must have seen exactly one setup code, one reset code, one claim ticket, four sessions and two credential ids; the test reads the health check results right after each moment that a secret passed, because Docker keeps only the last five results of a container; it needs Python 3.11 or newer; `--check-browser` only says whether the test has a browser. The number of checks below was not counted on 2026-12-02: that needs a run, and the source has 35 places that print a check, some of them in loops.
+
 A full run prints 41 checks since 2026-12-02 (was 38): the page's declared icon and no request for `/favicon.ico` at the first load, the return key from "Your name" to "Work email" and on to "Company name" at step 2, and no request of the run answered 404. [[browser-test-of-the-install]] lists them one by one, with the forms of each value and the proof for each place.
 
 | `--browser` | The browser |
@@ -264,6 +292,8 @@ A full run prints 41 checks since 2026-12-02 (was 38): the page's declared icon 
 
 It needs Docker with root rights: a helper container reads Docker's own containers folder, read-only, to copy the files of the one-off containers before Docker removes them.
 
+The two helper containers, added on 2026-12-02 from the script. `<project>-browser-test` is the browser of `--browser docker`: user `1000:1000`, every capability dropped, `no-new-privileges`, a read-only file system but for `/tmp`, the log driver `none`, and Chromium's own sandbox off, because a container lacks the rights for it. `<project>-browser-test-logs` is the helper that reads Docker's files: it runs the install's own database image as root with the one capability `DAC_READ_SEARCH`, on no network, with a read-only file system. On a Mac, `auto` looks first for Google Chrome and Chromium in `/Applications` and `~/Applications`; then, on every machine, for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable` and `chrome` on the `PATH`.
+
 ### The install test in a Linux container, and the workflow
 
 Since step G1 (2026-12-01).
@@ -271,22 +301,24 @@ Since step G1 (2026-12-01).
 - `scripts/test-install-in-linux.sh [options of the install test]` runs `scripts/test-install.sh --browser docker` in an `ubuntu:24.04` container of the machine's own processor type. It is the Linux check of steps B4 and G1 while CI is paused, as `scripts/gate-in-linux.sh` is for the gate ([[ci-paused-on-github]]). The container gets Docker's socket with the `docker` command and its `buildx` and Compose plugins, the machine's network, the repository at the same path as on the machine with a `TMPDIR` inside it (`target/install-test`), and a user who is not root, has the machine's user id and is in the group that owns the socket. The same path is needed because Docker mounts the trial's files by their path on the machine.
 - `.github/workflows/install.yml` is the workflow "Install test": one job on `ubuntu-24.04` that checks the repository out and runs `./scripts/test-install.sh --browser docker`, on a push to `main`, on a pull request and by hand, with a limit of 60 minutes. It is step B4's job and carries step G1. It has never run.
 
+Both were checked against the two files on 2026-12-02, and held. Added that day: the Linux container installs `ca-certificates`, `curl`, `python3`, `docker.io`, `docker-buildx` and `docker-compose-v2`, and when root runs the script the test's user gets the id 1000; the workflow may only read the repository (`permissions: contents: read`), a new run on the same branch cancels the one before it, and its checkout keeps no credentials.
+
 ### Self-tests in the gate
 
 | Self-test | Tests | What it proves |
 | --- | --- | --- |
-| `scripts/tests/test_check_licence_texts.py` | 21 | The check fails on a crate without its licence, and on a file without the fonts or NSH; `deploy/about.toml` keeps the list of `deny.toml` |
+| `scripts/tests/test_check_licence_texts.py` | 23 on 2026-12-02 by a count of the source; this cell said 21 until 2026-12-02, and the text below the table gives the steps from 21 to 23 | The check fails on a crate without its licence, and on a file without the fonts or NSH; `deploy/about.toml` keeps the list of `deny.toml` |
 | `scripts/tests/test_html_to_text.py` | 20 | Text, lists, links and entities come through, and no character of the page is lost, also of the pinned toolchain's own page (that test skips when the machine lacks the page) |
 | `scripts/tests/test_merge_images.py` | 13 | With small made-up archives: every image and tag is in the join; a tag that two archives give, or a broken archive, is refused with one sentence and leaves no file |
 | `scripts/tests/test_fetch_image.py` | 16 | Against a fake registry on the machine: the platform's manifest is written as `docker save` writes it, under the tag, and `merge_images.py` joins it; the token never reaches the address a layer is sent on to; a list, a manifest, a configuration or a layer with other bytes, a layer cut short, a list without the platform, a pin of one manifest, a bad reference and a registry that cannot be reached are refused with one sentence, and leave no file. New on 2026-11-29 |
 | `scripts/tests/test_deploy_scripts.py` | 5 | `--help` of `build.sh` and of `test-install.sh` is the whole comment at their top; the install test takes Compose as new as `OLDEST_COMPOSE` and refuses an older one, a missing plugin and a version it cannot read (skipped as root). New on 2026-11-29. Since step G1 (2026-12-01) it has 7 tests: a browser that is no file is refused before anything is built or installed, and the sentence for an unknown option names `--browser-test` and `--browser`; both skip as root |
 | `scripts/tests/test_browser_test.py` | 62 since 2026-12-02, was 58 | Without Docker and without a browser: the forms of each secret; the search finds a value and never prints it; how a browser is found, and the sentence with "Install Chromium"; the DevTools protocol on two pipes against a made-up browser; how a page waits for its requests; each name of a field or a button that the test looks for is the text under its key in `app/wording.ts`; no script hands a code to a program as an argument; a place that cannot be read fails. New on 2026-12-01 (step G1) |
 
-The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires. It has 23 since 2026-11-30 (was 22): the test of `deploy/about.toml`'s tables is split in two (see above). Since step G1 (2026-12-01) that step also runs `scripts/tests/test_browser_test.py`, so it runs four of the six.
+The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires. It has 23 since 2026-11-30 (was 22): the test of `deploy/about.toml`'s tables is split in two (see above). Since step G1 (2026-12-01) that step also runs `scripts/tests/test_browser_test.py`, so it runs four of the six. The numbers of tests were counted in the source on 2026-12-02: 23, 20, 13, 16, 7 and 62. The self-tests were not run that day.
 
 ## Depends on
 
-- Docker with `buildx`, and the network, for `build.sh`.
+- Docker with `buildx`, and the network, for `build.sh`. Also Python 3.9 or newer for `build.sh` and its three helper scripts, and Python 3.11 or newer for `scripts/check_licence_texts.py`, the install test and the browser test (added on 2026-12-02).
 - `nsh` 0.7.2 and the app ([[app]]); the two programs ([[observatory-server]], [[observatory-cli]]).
 - `cargo-about` 0.9.3; the pinned images above.
 
@@ -309,6 +341,7 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 - Fixed on 2026-12-02 (`3bfa6df`): each reading of the health check results has a running number, the test presses the return key in step 2's first two fields, and it checks the page's declared icon and that no request answers 404. The known issue read, until then: "Found while step G1 was recorded on 2026-12-02, not fixed: the browser test keeps its readings of the health check results by the name of their moment, and its four sign-ins share one name. So the readings after the first three sign-ins are replaced before the search. And the test does not press the return key in step 2's first field or check `/favicon.ico`, which the plan's note asked for ([[browser-test-of-the-install]])."
 - `scripts/test-install-in-linux.sh` was last run at `7095c6f`, before the fixes of `3bfa6df`. On the Mac the install test with the browser test passed with them ([[browser-test-of-the-install]]).
 - The Chromium image that the browser test pins is raised by hand. Nothing checks its age.
+- What the check of this page on 2026-12-02 could not prove, because it ran no Docker, no build, no install test and no self-test: what a real `target/deploy/` holds; the built file of licence texts; the number of checks that the browser test prints; every sentence here that tells what a run did or observed; and that the workflow's checkout commit is v7.0.1. Those sentences stand as they were written. No fault was found in `deploy/`, the scripts or the workflow, or in their comments.
 - The page's cache relies on each file's etag and time. A reproducible build with fixed file times would break it (`src/http/site.rs`, [[observatory-server]]).
 - Since step F5 (2026-12-01) `app/nsh.json` names an icon for the browser app, so the site that the `web-app` stage packs holds icon files too: by the comment in `app/config.test.ts`, `nsh package --target web` resizes `app/assets/icon.png` to 32, 180, 192 and 512 pixels. The icon is this project's own drawing, so the file of licence texts needs no entry for it. The files' names in the packed site were not read when this was written ([[what-comes-after]]).
 - Fixed on 2026-11-29: `--help` of `build.sh` and of `test-install.sh` prints the whole comment; the Dockerfile's comment on bumping NSH lists every place that changes (the three URLs and checksums of `nsh-amd64`, `nsh-arm64` and `nsh-web`, both `ARG NSH_VERSION` lines, `app/nsh.json` and `app/testing/nsh.json`, the version that `scripts/lint.sh` and `README.md` name, while `scripts/lint.sh`, `scripts/gate-in-linux.sh` and `.github/workflows/rust.yml` follow `app/nsh.json`), and so does its sentence when `app/nsh.json` names another version; `check_licence_texts.py --help` names Rust's standard library and musl, with a test. The known issue read, until 2026-11-29: "Text that is out of date, found on 2026-11-29 and not fixed, because the record changes no code: `--help` of `build.sh` stops at "The script writes:" before its list, and `test-install.sh`'s at "The steps:"; the Dockerfile's comment on bumping NSH names two URLs and two checksums, but the runtime's URL and checksum and both `ARG NSH_VERSION` lines change too; `check_licence_texts.py --help` leaves out Rust's standard library and musl."

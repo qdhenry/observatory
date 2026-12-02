@@ -14,6 +14,7 @@ sources:
   - crates/observatory-server/src/http/site.rs
   - scripts/test-install.sh
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[app]]"
   - "[[app-shell]]"

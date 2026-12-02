@@ -15,6 +15,8 @@ sources:
   - scripts/test-install-in-linux.sh
   - .github/workflows/install.yml
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[setup-code-screen]]"
   - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"

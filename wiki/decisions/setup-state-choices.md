@@ -22,6 +22,7 @@ sources:
   - app/wording.ts
   - git log main..51bb3a2
 related:
+  - "[[phase-2-open-points]]"
   - "[[setup-code-screen-choices]]"
   - "[[first-account-choices]]"
   - "[[first-account-with-a-passkey]]"

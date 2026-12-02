@@ -35,6 +35,7 @@ sources:
   - git show 7095c6f
   - git show 3bfa6df
 related:
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[browser-test-choices]]"
   - "[[logs-lost-at-a-second-install-run]]"

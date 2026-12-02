@@ -19,6 +19,7 @@ sources:
   - git show 7095c6f
   - git show 3bfa6df
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[browser-test-of-the-install]]"
   - "[[logs-lost-at-a-second-install-run]]"

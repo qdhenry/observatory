@@ -18,6 +18,7 @@ sources:
   - https://www.w3.org/TR/webauthn-3/
   - git show e420cce
 related:
+  - "[[install-guide]]"
   - "[[setup-code-screen]]"
   - "[[install-and-claim]]"
   - "[[first-account-with-a-passkey]]"

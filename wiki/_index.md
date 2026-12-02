@@ -3,12 +3,12 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-02
-**Total Pages**: 137
+**Total Pages**: 142
 
 ## Plans (2)
 
-- [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
-- [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
+- [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey. Built except for steps B4 and B5 since 2026-12-02; its Outcome says what exists and what is not proven · approved
+- [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases; phase 2 built except for two steps, not finished (since 2026-12-02) · in-progress
 
 ## Decisions (28)
 
@@ -41,8 +41,10 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (20)
+## Work (22)
 
+- [[the-record|The record of phase 2]] — Step G2 of phase 2: the install guide, six component pages checked against the code with 28 corrections, the plan's Outcome, the spec's changes as a proposal, and the page of what waits for Q; no code changed · done
+- [[passkey-trial-through-nsh|The passkey trial through NSH's page host script]] — Step A2 of phase 2: a passkey is made and used through the page host script in Chrome and Safari; Firefox not tried. Written on 2026-12-02 from the question page · done
 - [[browser-test-of-the-install|The browser test of the installed product]] — Step G1 of phase 2: a real Chromium goes through the claim, the first account, the sign-in, a second claim and a reset of an installed trial, and no code, token, challenge or credential id of the run is in anything the install wrote; proven locally, not in CI · done
 - [[what-comes-after|What comes after step 2: the vault's page, the desktop notice and the page's icon]] — Step F5 of phase 2: the finished page of a signed-in person, the notice of the macOS app, an icon of the project's own, and a fix for an email field that ended the page in a browser · done
 - [[emergency-rule|The emergency rule: recovery codes, and the second proof of the emergency account]] — Step D3 of phase 2: the module `recovery`, both proofs in one sign-in, no tries counted, one flagged event per attempt up to Q's cap · done
@@ -64,8 +66,11 @@
 - [[licence-check-in-the-gate|Licence check in the gate]] — Step A1 of phase 2: `deny.toml`, the generated third-party notices, and a self-test of 52 tests · done
 - [[unified-app-five-ideas-and-desk|Unified app: the five ideas' screens and the redesigned Desk]] — Screens 15, 16, 17, 3b and 3c added to the unified app, and its Desk replaced · done
 
-## Docs (4)
+## Docs (7)
 
+- [[phase-2-open-points|Phase 2: what waits for Q]] — The page Q reads first: steps B4 and B5, sixteen pages of proposed choices, the open questions ranked by what they block, and what is not proven · current
+- [[install-guide|Install guide]] — How to install Observatory on a server and create the first account: what is needed, the files, every option of `observatory install`, steps 1 and 2 in the browser, sign-in, the reset, the host name, the logs, a local trial, and what is not proven yet · current
+- [[spec-changes-after-phase-2|Spec changes after phase 2]] — Pointer to the proposal in `docs/proposals/` that lists where the build differs from the spec; proposed, for Q · current
 - [[design-sources|Design sources: spec and prototype copies]] — Where the spec and prototype copies live and how fresh they are · current
 - [[functional-spec|Functional spec]] — Pointer to the spec, and its open-question register · current
 - [[intent-first-release|Intent: Observatory first release]] — Pointer to the first-release intent (accepted on 2026-11-28; was draft) · current
@@ -73,12 +78,12 @@
 
 ## Components (6)
 
-- [[deploy|deploy: the build of the images, the host tools and the licence texts]] — The build file's stages and pins, what `deploy/build.sh` writes, how to install from it, the service `reset` of the container file, the licence file and its limits, the install test, the browser test of the installed product, the install test in a Linux container and its workflow (the last three were added to this line on 2026-12-02) · active
-- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the five containers it writes, the start step by step, `status`, `setup-code` and `reset-admin` (was "`status` and `setup-code`" in this line until 2026-12-01) · active
-- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the server's setup state and the landings, step 1's and step 2's forms, the sign-in, the reset and the sign-out, the vault's page, the desktop notice, the page's icon, the length of a line, the contrast test, the page host script for passkeys, capabilities, and known gaps (the five items from the vault's page on were added to this line on 2026-12-01) · active
-- [[observatory-server|observatory-server: the server]] — Command line with the admin commands and the probes, settings file, the API's routes and 31 error codes (was 27 earlier on 2026-12-01, and 13 in this line until that day), where setup stands, the web app, setup codes and the claim ticket, the first account and its passkey, signing in and out, recovery codes, the reset of the first org admin, sessions and cookies, readiness, logs, stopping, the database and audit modules · active
-- [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
-- [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts` · active
+- [[deploy|deploy: the build of the images, the host tools and the licence texts]] — The build file's stages and pins, what `deploy/build.sh` writes, how to install from it, the service `reset` of the container file, the licence file and its limits, the install test, the browser test of the installed product, the install test in a Linux container and its workflow (the last three were added to this line on 2026-12-02); checked against the code later that day · active
+- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the five containers it writes, the start step by step, `status`, `setup-code` and `reset-admin` (was "`status` and `setup-code`" in this line until 2026-12-01); checked against the code on 2026-12-02, with the templates and the twelve stored files by name · active
+- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the server's setup state and the landings, step 1's and step 2's forms, the sign-in, the reset and the sign-out, the vault's page, the desktop notice, the page's icon, the length of a line, the contrast test, the page host script for passkeys, capabilities, and known gaps (the five items from the vault's page on were added to this line on 2026-12-01); checked against the code on 2026-12-02, with every file of `app/` named · active
+- [[observatory-server|observatory-server: the server]] — Command line with the admin commands and the probes, settings file, the API's routes and 31 error codes (was 27 earlier on 2026-12-01, and 13 in this line until that day), where setup stands, the web app, setup codes and the claim ticket, the first account and its passkey, signing in and out, recovery codes, the reset of the first org admin, sessions and cookies, readiness, logs, stopping, the database and audit modules; checked against the code on 2026-12-02 · active
+- [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself; since 2026-12-02 every column, rule, index and type, checked against the six migrations · active
+- [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts`; checked against the scripts on 2026-12-02, with each missing tool's sentence and the ten self-test files · active
 
 ## Questions (77)
 

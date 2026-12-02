@@ -12,6 +12,8 @@ sources:
   - crates/observatory-cli/templates/compose.yaml
   - crates/observatory-cli/src/start.rs
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[browser-test-of-the-install]]"
   - "[[browser-test-choices]]"

@@ -6,10 +6,11 @@ status: in-progress
 owner:
 target-date:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
 related:
+  - "[[ci-paused-on-github]]"
   - "[[install-and-claim]]"
   - "[[database-and-the-gate]]"
   - "[[audit-log]]"
@@ -25,13 +26,19 @@ related:
   - "[[functional-spec]]"
   - "[[repository-public-date]]"
   - "[[how-a-server-says-setup-is-finished]]"
+  - "[[the-record]]"
+  - "[[install-guide]]"
+  - "[[phase-2-open-points]]"
+  - "[[spec-changes-after-phase-2]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[setup-code-wrong-try-limit]]"
 tags:
   - onboarding
   - first-release
 ---
 ## Context
 
-2026-11-28. Status: design done, build not started.
+2026-12-02. Status: design done; phase 2 built except for two of its steps; phases 3 to 5 not started. Was "2026-11-28. Status: design done, build not started." until 2026-12-02.
 
 - **Intent:** [intent/first-release/intent.md](../../intent/first-release/intent.md). This plan answers its first open question and serves its constraints "Open source" and "Self-serve onboarding".
 - **Spec:** the section "Setup and onboarding" in [docs/spec/functional-spec.md](../../docs/spec/functional-spec.md) (revision 123). Ids below (S18, J1, O-Q1) come from it.
@@ -45,7 +52,7 @@ tags:
 | Screens | S18, S19 and S20 are in the live prototype, and the unified app opens on setup. |
 | Checks | 68 of 68 views pass: every step, light and dark, 1440 and 390 wide. Was 64 of 64 until the unit home view was added on 2026-11-28. |
 | Spec | Written, and merged into the spec's main tables: screens S18 to S20, features J1 to J15, 11 records and 5 services. |
-| Code | Setup's first step on the server: the setup code, the claim ticket and its routes. The host tool `observatory` checks a server and writes an install's files, but cannot start them yet. `app/` has its shell, with placeholder screens. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Steps A1 to A5, B1, B2, C1, C2 and F1 of it are done by 2026-11-29, the last three lines together ([[setup-codes-and-claim]], [[host-tool]], [[app-shell]]). Was "No product feature yet. The server starts, answers two health addresses, and has its first database tables, which only its tests use so far. `app/` is still the NSH starter. ... Steps A1 to A5 of it are done by 2026-11-29, the last [[audit-log]]" until 2026-11-29; was "Steps A1 to A4 of it are done by 2026-11-29, the last [[database-and-the-gate]]" until A5 on 2026-11-29, "No product code yet ... Its first step, the licence check in the gate, was done on 2026-11-28" until 2026-11-29, and "None" before that. |
+| Code | Phase 2 is built except for steps B4 and B5 of [[install-and-claim]], by 2026-12-02. One command installs Observatory from files that this repository builds; the first person claims the install in a browser with the setup code and a passkey, signs in and out, and resets a lost passkey with a code from the server. The page after step 2 says that the vault comes with a later version. What exists, check by check, is in that plan's Outcome; how to install is in [[install-guide]]; what waits for Q is in [[phase-2-open-points]]. No install has run on a real server, on x86-64 or in CI. Was, until 2026-12-02: "Setup's first step on the server: the setup code, the claim ticket and its routes. The host tool `observatory` checks a server and writes an install's files, but cannot start them yet. `app/` has its shell, with placeholder screens. Phase 2 has a detailed plan, approved by Q on 2026-11-28: [[install-and-claim]]. Steps A1 to A5, B1, B2, C1, C2 and F1 of it are done by 2026-11-29, the last three lines together ([[setup-codes-and-claim]], [[host-tool]], [[app-shell]])." Before that it was "No product feature yet. The server starts, answers two health addresses, and has its first database tables, which only its tests use so far. `app/` is still the NSH starter. ... Steps A1 to A5 of it are done by 2026-11-29, the last [[audit-log]]" until 2026-11-29; was "Steps A1 to A4 of it are done by 2026-11-29, the last [[database-and-the-gate]]" until A5 on 2026-11-29, "No product code yet ... Its first step, the licence check in the gate, was done on 2026-11-28" until 2026-11-29, and "None" before that. |
 
 Decisions: [[setup-and-onboarding-decisions]]. Intent: [[intent-first-release]]. Spec: [[functional-spec]].
 
@@ -84,6 +91,19 @@ Detailed plan: [[install-and-claim]] (written and approved on 2026-11-28). Q's d
 | 2.2 | Setup code: made at install, stored hashed, valid once for 24 hours, replaced by a server command | A used or expired code is refused; a second claim is refused |
 | 2.3 | First account with a passkey, marked as the emergency admin account. After single sign-on works, it also needs a code from the recovery kit (O-Q6) | Each sign-in with it writes a flagged audit event; the passkey alone is refused |
 | 2.4 | Setup steps saved after each step | Closing the app at any step resumes at that step |
+
+Check 2.2's work reads "valid once" above. As built, a correct code is not used up when it is typed: it works until the first account is made, and at most 24 hours (accepted choice 7 of [[install-and-claim-technical-choices]]); a code is cancelled after 30 wrong tries ([[setup-code-wrong-try-limit]]). Check 2.3 reads "Each sign-in with it writes a flagged audit event" above. Q changed it on 2026-12-01: refused sign-ins of the emergency account are recorded up to 10 for the account in any 24 hours, and each one that passes is always recorded ([[emergency-rule-and-reset-decisions]]).
+
+**Where phase 2 stands on 2026-12-02: built except for B4 and B5. It is not finished.** Work done: [[the-record]], and the work items that [[install-and-claim]] links at each step.
+
+| Check | State on 2026-12-02 |
+| --- | --- |
+| 2.1 | Met on a developer's machine and in a Linux container, on arm64. Not met in CI (step B4: the workflow exists and has never run, because CI is switched off on GitHub by Q's decision, [[ci-paused-on-github]]) and not on a real server (step B5: it needs a Linux server with a public hostname from Q) |
+| 2.2 | Met, in tests and in a real local install |
+| 2.3 | Met in tests, as Q changed it. No phase 2 install can turn the rule on; phase 3 hands out the recovery codes |
+| 2.4 | Met, in tests and in a real local install |
+
+The spec does not describe everything that phase 2 built. The changes are a proposal for Q: [[spec-changes-after-phase-2]].
 
 ### Phase 3: keys and sign-in
 
@@ -132,6 +152,6 @@ Each step in phases 2 to 5 carries its own check in the "Check" column above. Ph
 | The first process cannot be watched for 30 days | A long wait after a fast setup | The sample unit shows the Desk and receipts meanwhile; a forced draft can skip the watching period |
 | Local accounts widen what must be secured | More sign-in code to get right | Passkeys only, no passwords; the emergency account also needs a recovery code |
 
-Open: [[repository-public-date]]. Answered on 2026-11-28: [[recovery-kit-and-the-vault-unlock-key]].
+Open: [[repository-public-date]]. Answered on 2026-11-28: [[recovery-kit-and-the-vault-unlock-key]]. Open from phase 2, for Q: [[phase-2-open-points]].
 
 ## Outcome

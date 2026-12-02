@@ -13,6 +13,7 @@ sources:
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/tests/database/audit.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[audit-record-where-it-came-from]]"
   - "[[database]]"

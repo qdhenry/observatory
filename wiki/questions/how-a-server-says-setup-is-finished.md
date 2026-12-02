@@ -13,6 +13,7 @@ sources:
   - app/api/setupState.ts
   - app/setup/screens.tsx
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[onboarding-flow]]"
   - "[[setup-state]]"

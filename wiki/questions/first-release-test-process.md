@@ -10,6 +10,7 @@ updated: 2026-11-28
 sources:
   - intent/first-release/intent.md
 related:
+  - "[[phase-2-open-points]]"
   - "[[intent-first-release]]"
 tags:
   - intent

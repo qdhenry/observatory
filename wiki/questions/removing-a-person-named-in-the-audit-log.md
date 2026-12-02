@@ -12,6 +12,7 @@ sources:
   - crates/observatory-server/migrations/0002_audit_log.sql
   - docs/spec/functional-spec.md
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[audit-log]]"
   - "[[audit-log-choices]]"

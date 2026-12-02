@@ -22,6 +22,7 @@ sources:
   - git show c22cacb
   - git show de82dd5
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[emergency-rule]]"
   - "[[emergency-rule-and-reset-decisions]]"

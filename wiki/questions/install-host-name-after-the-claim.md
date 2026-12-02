@@ -16,6 +16,8 @@ sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/tests/database/reset.rs
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"

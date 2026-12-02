@@ -27,6 +27,7 @@ sources:
   - git show afb2157
   - git show c22cacb
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[emergency-rule-and-reset-decisions]]"

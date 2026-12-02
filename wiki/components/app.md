@@ -54,7 +54,18 @@ sources:
   - app/assets/icon.py
   - app/ui/StatusLine.tsx
   - app/setup/Screen.tsx
+  - app/setup/SetupShell.tsx
+  - app/ui/Button.tsx
+  - app/ui/ProblemMessage.tsx
+  - app/wording.test.ts
+  - app/web/host.d.ts
+  - app/testing/focus.ts
+  - app/testing/headless.ts
+  - git show 9ebd973
 related:
+  - "[[the-record]]"
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[account-screen]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-and-out]]"
@@ -116,6 +127,8 @@ The app is what a person sees: setup, sign-in, and later every screen of Observa
 
 Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]). Step F3 built step 2's form, the first account, and the page host script that makes its passkey ([[account-screen]]). Step F4 built the sign-in, with the recovery code and the reset code, and the sign-out ([[sign-in-screen]]). Step F5 built the vault's page, which a signed-in person sees in phase 2, the desktop notice as a screen, and the page's icon ([[what-comes-after]]).
 
+On 2026-12-02, step G2 checked this page line by line against the code in `app/` at `9ebd973`, the last commit that changed `app/`. Each correction keeps the old value beside it. What the check could not check is the last bullet of Known issues.
+
 ## Responsibilities
 
 - Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2, and step 2, the account, since step F3; the sign-in is a screen since step F4, and the page of a signed-in person, the vault's page, is finished since step F5. Was "and the next step is a placeholder that step F5 fills" until step F5, on 2026-12-01. Was "the sign-in and the next step are placeholders that steps F4 and F5 fill" until step F4, on 2026-12-01. Was "the other three landing screens are placeholders that steps F3 to F5 fill" until 2026-12-01. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
@@ -153,19 +166,20 @@ It deliberately does not:
 | `api/setup-code-reading.json` | How a typed setup code is read: its characters and 51 cases, which the server's tests and the app's both check. Since 2026-11-30 |
 | `api/setupState.ts` | The reader of `GET /api/v1/setup`, the names of the ten steps, and the landing rules. It imports the generated `SetupState` (since step E1; was "The app's proposal for `GET /api/v1/setup`" until 2026-11-29) |
 | `api/generated/` | TypeScript types made from the server's Rust types. Never edited by hand |
-| `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen`, and the screens. Since step F3: `AccountScreen.tsx` (step 2's form), `accountFlow.ts` (what step 2 does, apart from how it looks) and `problems.ts` (the sentence for a problem of a request). Since step F4: `SignInScreen.tsx` and `signInFlow.ts` (the sign-in), `ResetScreen.tsx` and `resetFlow.ts` (the reset), `SignedIn.tsx` (who is signed in, and the sign-out), `holding.ts` (what the three flows that use a passkey share), and `shownAgain.ts` (the signal that the page is shown again) |
-| `ui/` | Buttons, the status line, moving the focus and announcing, the appearance, the fonts; since step F2 the field (`TextField.tsx`) and the sentence with a command (`Sentence.tsx`) |
+| `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen` (a screen's heading and line, and `Card`), and the screens: `SetupCodeScreen.tsx` (step 1's form, since step F2) and `screens.tsx` (the loading screen, the problem screen, and the page of a signed-in person). Since step F3: `AccountScreen.tsx` (step 2's form), `accountFlow.ts` (what step 2 does, apart from how it looks) and `problems.ts` (the sentence for a problem of a request). Since step F4: `SignInScreen.tsx` and `signInFlow.ts` (the sign-in), `ResetScreen.tsx` and `resetFlow.ts` (the reset), `SignedIn.tsx` (who is signed in, and the sign-out), `holding.ts` (what the three flows that use a passkey share), and `shownAgain.ts` (the signal that the page is shown again) |
+| `ui/` | Buttons (`Button.tsx`), the status line (`StatusLine.tsx`), a problem's message (`ProblemMessage.tsx`), moving the focus and announcing (`attention.ts`), the appearance (`appearance.ts`), the fonts (`fonts.ts`); since step F2 the field (`TextField.tsx`) and the sentence with a command (`Sentence.tsx`) |
 | `desktop/DesktopNotice.tsx` | The macOS app's notice. Since step F5 a screen in setup's shell |
 | `assets/fonts/` | DM Sans and DM Mono, with their licence texts |
 | `assets/icon.png`, `assets/icon.py` | The browser app's icon, 1024 pixels square, and the script that draws it. Since step F5 |
-| `testing/` | Entries that only tests open, with an `nsh.json` of their own. Since step F3: `fakePasskeys.js`, a stand-in for the page host script that never touches a real authenticator, and `no-host/`, a test app that reaches step 2 where passkeys cannot be made |
-| `*.test.ts`, `*.test.tsx` | The app's tests: 507 after step F5 on 2026-12-01 (`995065b`), by the builder's report of the gate in its worktree. Was 480 after the fixes of step F4 (`de82dd5`). Was 456 on the joined branch of steps D3, D4 and F4 on 2026-12-01 (`a7f3fbc`), in the gate on Q's Mac. Was 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
+| `testing/` | Entries that only tests open, with an `nsh.json` of their own: `WebApp.tsx` (setup with the tests' origin), `ClientProbe.tsx` (one request through the client, its outcome shown as JSON) and `ScreenProbe.tsx` (where the focus goes when a screen appears). Helpers: `origin.ts` (the tests' origin and the addresses of the routes), `headless.ts` (for a test that holds headless only) and `focus.ts` (`focusIsIn`, the one probe of where the focus is, since `9ebd973`). Since step F3: `fakePasskeys.js` with its types `fakePasskeys.d.ts`, a stand-in for the page host script that never touches a real authenticator, and `no-host/` (`NoHostApp.tsx` and an `nsh.json`), a test app that reaches step 2 where passkeys cannot be made |
+| `tsconfig.json`, `.gitignore` | The type check's settings, which extend the file that `nsh` writes into `.nsh/`; git leaves out `.nsh/` and `target/`. Added to this table on 2026-12-02 |
+| `*.test.ts`, `*.test.tsx` | The app's tests, in 16 files: `App.test.tsx`, `config.test.ts`, `wording.test.ts`, `web/host.test.ts`, five in `api/` (`account`, `claim`, `client`, `setupState`, `signIn`) and seven in `setup/` (`SetupApp`, `SetupCodeScreen`, `AccountScreen`, `SignInScreen`, `accountFlow`, `signInFlow`, `resetFlow`). 510 tests on `9ebd973` on 2026-12-01, by the report of the agent that ran each file under `--target web` ([[app-tests-in-a-real-browser]]). The check of 2026-12-02 did not run them, and the files alone do not give the number: 409 tests are written out, and loops make the others. Was 507 after step F5 on 2026-12-01 (`995065b`), by the builder's report of the gate in its worktree. Was 480 after the fixes of step F4 (`de82dd5`). Was 456 on the joined branch of steps D3, D4 and F4 on 2026-12-01 (`a7f3fbc`), in the gate on Q's Mac. Was 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
 
 ### Theme and fonts
 
-The tokens are in `theme.json`: a light set and a dark set (background, foreground, card, primary, muted, accent, border, input, ring, heading, subtle, link, success, warning, the danger colours) and the radii. They are the prototype's design system, with the prototype's own contrast fixes: every text pair passes 4.5:1, and borders and the focus ring 3:1. Components use them through Tailwind classes. `PRODUCT.md` calls the prototype's system a starting point; a later identity replaces this one file.
+The tokens are in `theme.json`: a light set and a dark set (background, foreground, card, primary, muted, accent, border, input, ring, heading, subtle, link, success, warning, the danger colours) and the radii. The file also holds the tokens `card-foreground`, `popover`, `popover-foreground`, `secondary`, `secondary-foreground`, `muted-foreground`, `accent-foreground`, `destructive`, `primary-foreground` and `primary-pressed`. The radii are 6 pixels (`radius`), 14 for a card (`radius-card`) and 10 for a note (`radius-note`). They are the prototype's design system, with the prototype's own contrast fixes: every text pair passes 4.5:1, and borders and the focus ring 3:1. Components use them through Tailwind classes. `PRODUCT.md` calls the prototype's system a starting point; a later identity replaces this one file.
 
-Since step F2 the main button, pressed, takes a token of its own, `primary-pressed`: `#1e40af` in the light set and `#1d4ed8` in the dark, 8.72:1 and 6.70:1 against its white text. Until 2026-11-30 it took `primary` at 80% over the card, which measured 4.44:1 in the light theme, under WCAG 2.2's 4.5:1. `config.test.ts` measures each fill in both themes.
+Since step F2 the main button, pressed, takes a token of its own, `primary-pressed`: `#1e40af` in the light set and `#1d4ed8` in the dark, 8.72:1 and 6.70:1 against its white text. Until 2026-11-30 it took `primary` at 80% over the card, which measured 4.44:1 in the light theme, under WCAG 2.2's 4.5:1. `config.test.ts` measures each fill in both themes: at rest (`primary`), hovered (`primary` at 90% over the card) and pressed.
 
 Since step F5, `config.test.ts` holds the contrast of every pair of the theme that a screen of setup draws, in both themes, worked out from the values in `theme.json` by WCAG's formula. Until 2026-12-01 only the main button's fills were measured by a test, and the other pairs were checked by hand.
 
@@ -174,7 +188,7 @@ Since step F5, `config.test.ts` holds the contrast of every pair of the theme th
 | Text on what is behind it | 13: `foreground` on `background`, `card`, `accent` and `muted`; `heading` on `background`, `card` and `accent`; `subtle` on `background` and `card`; `danger-foreground` on `danger-surface` and `card`; `primary-foreground` on `primary` and `primary-pressed` | 4.5:1 |
 | A control's boundary, a focus ring, or a mark | 8: `input` on `card` and `background`; `danger-border` on `card` and `danger-surface`; `ring` on `background` and `card`; `success` on `card`; `primary` on `background` | 3:1 |
 
-The lowest text pair is the main button's white on `primary`: 6.70 in the light theme and 5.17 in the dark. The lowest boundary is a field's border, `input`: 4.55 on `background` in the light theme and 4.51 on `card` in the dark. A second test pins these four values, so that a change of them is seen.
+The lowest text pair is the main button's white on `primary`: 6.70 in the light theme and 5.17 in the dark. The lowest boundary in the light theme is a field's border, `input`, 4.55 on `background`. In the dark theme it is a boxed note's border, `primary` on `background`, 3.94, which passes 3:1; a field's border, `input` on `card`, is 4.51 there. Was "The lowest boundary is a field's border, `input`: 4.55 on `background` in the light theme and 4.51 on `card` in the dark" until 2026-12-02, when the check of step G2 worked all 8 boundary pairs out from `theme.json`. A second test pins four values (6.70, 5.17, 4.55 and 4.51), so that a change of them is seen. It does not pin 3.94, and its comment still calls 4.51 the lowest boundary of the dark theme.
 
 The app starts light. A "Dark theme" toggle in the bar switches, and the device keeps the choice.
 
@@ -196,9 +210,9 @@ Each has its `OFL.txt` beside it (`OFL-DMSans.txt`, `OFL-DMMono.txt`), under Q's
 **The rules every sentence follows**, which `wording.test.ts` checks (since step F2):
 
 - A failure names its fix, in a sentence that starts with an action word (Press, Reload, Wait, Check, Open, Ask, Note, Search, Sign in, Run, Type).
-- One thing has one word: no "Observatory server", "the backend", "reply", "retry" or "identifier".
-- Whole, short sentences, without jargon such as "error code" or "request id"; no two failures read the same.
-- A label has one to three words; what is said while waiting ends in an ellipsis.
+- One thing has one word: no "Observatory server", "the backend", "reply", "retry" or "identifier". The test also refuses "the system" and "reference", and the word "Observatory" in any sentence of a failure: a failure is the server's or this page's (added to this list on 2026-12-02).
+- Whole, short sentences, without jargon such as "error code" or "request id"; no two failures read the same. "Short" is 20 words at most to a sentence. The other words the test refuses are "api", "http", "endpoint", "status code", "json", "exception", "null", "undefined", "stack" and "payload". The server's `timeout` and an answer that never came read the same on purpose.
+- A label has one to three words, the first with a capital and the others without; what is said while waiting ends in an ellipsis.
 - A sentence about a field names the form's button: "Continue" at step 1, "Create a passkey" (`words.account.send`) at step 2, and since step F4 "Sign in" (`words.signIn.send`) at the sign-in and "Check the code" (`words.reset.check`) at the reset. A problem that trying again can help names "Try again"; one that it cannot does not.
 - A command to type stands between backticks, in pairs, and is `observatory` and a subcommand, such as `` `observatory setup-code` ``. `ui/Sentence.tsx` shows it in DM Mono.
 - A sentence promises nothing that is not built. Since step F4 built the sign-in, `claimed_by_you` says to sign in with the passkey just made. Until 2026-12-01 this rule read: `claimed_by_you` promises no sign-in. The server signs a person in since step D2, but the app's sign-in screen is step F4; F4 changes the sentence. Was "`claimed_by_you` promises no sign-in, which step D2 builds" until 2026-12-01. Step 2's own words promise none either, and a test holds them to it.
@@ -245,7 +259,7 @@ Changed with step F5 on 2026-12-01 ([[what-comes-after]]); the file's comments k
 | `timeout` | No answer within 35 seconds |
 | `cancelled` | The caller gave up, as a screen that went away. Nothing is shown |
 
-It reads at most 64 KiB of a body. A reader that throws counts as a wrong shape. In the browser the origin is the page's own, so paths stay relative and cookies go with every request (`credentials: "same-origin"`). Headless tests give the origin `http://observatory.test`.
+It reads at most 64 KiB of a body. A reader that throws counts as a wrong shape. The client has two calls, `get` and `post`. Each asks for JSON (`accept: application/json`), and `post` sends its body as JSON. The server stops a request after 30 seconds and answers `timeout`, so the client's 35 seconds let that answer arrive. The request id of an `error` is the body's, or the `x-request-id` header's when the body's is empty. In the browser the origin is the page's own, so paths stay relative and cookies go with every request (`credentials: "same-origin"`). Headless tests give the origin `http://observatory.test`.
 
 ### Generated types
 
@@ -319,7 +333,7 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 - **Read once.** A sentence is read by the focus coming to what it describes, or, where the focus is there already, by an announcement. A click on the button leaves the focus in the field in a browser, so a field's error after a click is announced. The last announcement is emptied once it no longer holds.
 - **"Try again" only where it can help:** after `busy`, `not_ready`, `internal`, `timeout`, no answer, or an answer that cannot be read. After any other problem the button keeps "Continue".
 - **A wrong code is not sent again unchanged.** After `setup_code_wrong`, the same code as the server would read it (`codeReading`) is not sent, and the field says so. Only the server's "wrong" arms this.
-- **A U.** A code with the letter U gets a sentence of its own: no code has it.
+- **A U.** A code with the letter U gets a sentence of its own, once the server answers `setup_code_malformed` for it: no code has it.
 - **A ticket the browser did not keep.** When the server took the code but the browser then holds no ticket, a problem says to allow cookies and type the code again.
 - **No step list.** The prototype's list of steps is not shown, because the server reports no state of a step; each screen's line says "Step N of 10.", from `SETUP_STEPS`.
 
@@ -329,9 +343,9 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 
 | Piece | What it is |
 | --- | --- |
-| `TextField.tsx` | The one field of steps F2 to F4. Above the field: the label, the error when there is one, and the hint. Its name is the label; its description the error, then the hint; an error marks it invalid. The error is told in bold words, and the red border only adds colour. It takes `readonly`, `masked`, `maxLength`, `keyboardType` and `code`, and gives a screen `hasFocus` and `focusAndSelect`. Since step F5 an email field in a browser takes the focus and no selection (see "The email field" below) |
+| `TextField.tsx` | The one field of steps F2 to F4. Above the field: the label, the error when there is one, and the hint. Its name is the label; its description the error, then the hint; an error marks it invalid. The error is told in bold words, and the red border only adds colour. It takes `readonly`, `masked`, `maxLength`, `keyboardType` and `code`, and gives a screen `hasFocus` and `focusAndSelect`. It also takes `long`, and gives a screen `focus`, which puts the caret at the text's end and selects nothing (added to this row on 2026-12-02). A field is at least 44 points high. A field with `code` is in DM Mono, at least 52 points high and 300 points wide at most; with `long` too, as the recovery code's, 340 points. Since step F5 an email field in a browser takes the focus and no selection (see "The email field" below) |
 | `Sentence.tsx` | A sentence of `wording.ts` whose command, between backticks, is shown in DM Mono without them; `plain` gives the sentence without them, for what is read out |
-| `Button.tsx` | `PrimaryButton` takes a node reference and a hint; pressed, it takes `primary-pressed` |
+| `Button.tsx` | `PrimaryButton` takes a node reference and a hint; pressed, it takes `primary-pressed`. `SecondaryButton` is any other action, and `ToggleButton` the theme toggle. Each is at least 44 points high and wide, and shows a ring when it has the keyboard focus. A busy button still takes presses and keeps the focus; its screen ignores a press meanwhile |
 | `ProblemMessage.tsx` | An alert unless the screen says otherwise; the request's id stands outside the alert. Since 2026-12-01 it is 560 points wide at most, wherever it is drawn |
 | `StatusLine.tsx` | A boxed form, for a note such as the sign-in's. Since step F5 a boxed note is 560 points wide at most, and an empty line is out of its parent's layout |
 
@@ -341,11 +355,13 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 
 **What a real install shows now.** A fresh install lands on this form. On 2026-11-30, in a real local install, it took the printed code typed in small letters with a space, and opened step 2, whose screen is still a placeholder (step F3). With the account made through the API ([[first-account-with-a-passkey]]), the page landed on the vault page with the company's name in the bar.
 
+Since steps F3 to F5 no screen is a placeholder, so the paragraph above is history. By the record of step G1 ([[browser-test-of-the-install]]), a real Chrome (version 158) went through a real local install on Q's Mac, at `45b342e` and again at `3bfa6df`: step 1, step 2 with a passkey of the browser's virtual authenticator, the page with "Sign out" and "Signed in as", the sign-out, the sign-in and the reset. The check of step G2 did not run an install.
+
 ### Step 2: the first account
 
 `setup/AccountScreen.tsx` and `setup/accountFlow.ts`, since step F3 ([[account-screen]]). Its choices are proposed in [[account-screen-choices]].
 
-**The form.** The heading "Create your account", the line "Step 2 of 10. You become the first org admin. Later this is the emergency account.", the line "All three fields are needed.", three fields one under the other ("Your name", "Work email" with the hint "Your passkey is saved under this address.", "Company name"), one button, "Create a passkey", a line beside it, and the prototype's boxed note about the emergency account. The fields take 200, 254 and 200 characters, as the server does. The return key moves to the next field, and presses the button from the last. The button is never disabled.
+**The form.** The heading "Create your account", the line "Step 2 of 10. You become the first org admin. Later this is the emergency account.", the line "All three fields are needed.", three fields one under the other ("Your name", "Work email" with the hint "Your passkey is saved under this address.", "Company name"), one button, "Create a passkey", a line beside it, and the prototype's boxed note about the emergency account. The fields take 200, 254 and 200 characters, as the server does. The return key moves to the next field, and presses the button from the last. The button is never disabled. The fields ask the browser's autofill for a name, an email and an organisation, and the email field asks for the email keyboard. The line beside the button is `words.account.passkeyNote`. What the form says as it works (`words.account.preparing`, `ready`, `makingPasskey`, `creatingAccount`, `cancelled`, `noAnswer`) is a status line under the button and that line.
 
 **The order that keeps the press alive.** A browser makes a passkey only in answer to the person's own press, and work that waits after the press uses the press up ([[nsh-passkey-user-activation]]).
 
@@ -366,8 +382,8 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 | --- | --- | --- |
 | A press with a field empty or not yet an email | Each such field's error | The first one |
 | The server refused a field | Its error, above it. Typed back to the refused text, the error shows again, and the text is not sent a second time | That field |
-| The prompt was closed or ran out of time | The line beside the button | Stays |
-| The browser gave no answer for 330 seconds | The line beside the button (`words.account.noAnswer`) | Stays |
+| The prompt was closed or ran out of time | The status line under the button (`words.account.cancelled`). Was "The line beside the button" until 2026-12-02: `AccountScreen.tsx` draws the status line under the row that holds the button | Stays |
+| The browser gave no answer for 330 seconds | The status line under the button (`words.account.noAnswer`). Was "The line beside the button" until 2026-12-02 | Stays |
 | The browser said `exists`, `unsupported`, `security`, `unsuitable` or `failed` | A problem under the fields | The button |
 | A code of the passkey | A problem with "Try again"; new options at once | The button |
 | Any other problem | A problem under the fields; "Try again" only under a sentence that says to press it | The button |
@@ -376,7 +392,9 @@ While it asks, the app shows a loading screen. When it cannot learn the state, i
 | `already_claimed` | The sign-in, with the note `words.screens.signIn.claimedFirst` | Its heading |
 | `claim_ticket_expired`, `setup_code_expired`, options that end too soon | Step 1, with a boxed note | Its heading |
 
-The app tells a sentence (moves the focus, or announces where the focus is already) only in answer to the person's own act. What it learns while the person types is shown, and told at the next press. A browser without passkeys is told at once, before anything is typed.
+The app tells a sentence (moves the focus, or announces where the focus is already) only in answer to the person's own act. What it learns while the person types is shown, and told at the next press. A browser without passkeys is shown the problem at once, before anything is typed, and a press tells it; the flow then asks the server for nothing. Was "A browser without passkeys is told at once, before anything is typed" until 2026-12-02: the flow shows the problem then, and moves no focus (`accountFlow.ts`).
+
+**Answers that do not fit together.** When the account was made, or the server said the install is claimed, and the server still sends this browser to step 2, the form shows the sentence of `claimed_by_you` or `already_claimed` as a problem, and the button takes the focus (`stuck` in `accountFlow.ts`).
 
 **What was typed.** It goes to the server in the body of the request for options, and nowhere else. When step 1 must come first again, or the problem screen takes step 2's place, `SetupApp` keeps the three fields in the page's memory for 15 minutes at most (`DRAFT_KEPT_MS`), never in the page's storage or address, and step 1's note says so. It drops them at once at the sign-in or any later step.
 
@@ -393,13 +411,15 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 | A browser without passkeys | The flow first asks the page whether this browser can use passkeys. One that cannot says so at once, and asks the server for nothing |
 | When the options are asked for | From the moment the screen shows; one request at a time. From the moment a request goes out, none are held until its answer comes: new options replace the browser's cookie |
 | How long options are held | While more than 300 of their seconds are left, on two clocks; new ones are fetched before that (`holding.ts`) |
+| Options that come with 300 seconds or fewer | The server never gives such. The answer counts as one that cannot be read, and nothing asks again by itself (added on 2026-12-02) |
 | The press | Calls the page host script first, with nothing awaited before it, and only with fresh options. Without them it asks no passkey: it asks for options and says so |
+| While the browser asks for the passkey, and the server signs the person in | Nothing is fetched; the field is read-only; the button reads "Waiting…", then "Signing in…"; another press does nothing, and the reset cannot be opened (added on 2026-12-02) |
 | A prompt that the person closed | Sent nothing: the options held are used again |
 | The browser's prompt | 330 seconds (`PROMPT_LIMIT_MS`), then the flow closes it |
 | After every answer of the server | New options at once: a passkey that passed used them up |
 | Another tab that asked for options | Replaced this page's cookie. This page's sign-in then answers `sign_in_expired`, and the page asks again |
 
-**The recovery code.** The field "Recovery code" is shown once the server answers `recovery_code_required`, with that sentence as its error. Its hint: "It has 16 letters and digits, such as ABCD-1234-EFGH-5678, and works once. Your browser asks for the passkey again when you press Sign in." The next press sends a new answer of the passkey together with the code, as typed; the server cleans it. The flow refuses only what the server would refuse for sure, counted as the server counts it (`prepareCode` of `api/claim.ts`): a field with nothing left once white space and unseen characters are dropped, and one with more than 64 characters left (`LONGEST_RECOVERY_CODE`). The flow remembers every code that the server refused, by what the server reads from it (`codeReading`), for as long as the screen stands; a text that reads as one of them shows its error again at the press, and neither the passkey nor the server is asked: each try of a code is another prompt of the browser and a flagged event of the audit log. The code and the refused readings are kept in the page's memory only, and let go once the person is signed in or the screen goes. In an install the field never shows in phase 2, because nothing turns the rule on.
+**The recovery code.** The field "Recovery code" is shown once the server answers `recovery_code_required`, with that sentence as its error. Its hint: "It has 16 letters and digits, such as ABCD-1234-EFGH-5678, and works once. Your browser asks for the passkey again when you press Sign in." The next press sends a new answer of the passkey together with the code, as typed; the server cleans it. The flow refuses only what the server would refuse for sure, counted as the server counts it (`prepareCode` of `api/claim.ts`): a field with nothing left once white space and unseen characters are dropped, and one with more than 64 characters left. The 64 here is `LONGEST_TYPED` of `api/claim.ts`, which `prepareCode` counts by. `LONGEST_RECOVERY_CODE` of `api/signIn.ts` is 64 too, and the screen uses it only for the field's `maxLength`, four times 64: the field takes 256 typed characters, so that spaces and hyphens fit. Was "one with more than 64 characters left (`LONGEST_RECOVERY_CODE`)" until 2026-12-02. The field is 340 points wide at most, for the 19 characters of a code as shown. The flow remembers every code that the server refused, by what the server reads from it (`codeReading`), for as long as the screen stands; a text that reads as one of them shows its error again at the press, and neither the passkey nor the server is asked: each try of a code is another prompt of the browser and a flagged event of the audit log. The code and the refused readings are kept in the page's memory only, and let go once the person is signed in or the screen goes. In an install the field never shows in phase 2, because nothing turns the rule on.
 
 | What happened | Shown | The focus |
 | --- | --- | --- |
@@ -432,7 +452,10 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 | After a problem that is not about the code | The flow checks the code again at once, without a word, so that the next press can make the passkey |
 | The page is shown again (`setup/shownAgain.ts`) | The options held are dropped, and the flow checks the code again by itself before the button may make a passkey. The button reads "Check the code" until that check passes, and a press meanwhile waits for it. A code that the check finds used is the field's error. A prompt that is open then is left open; closed without a passkey, it leads to the same check. Why: two tabs can each hold options for one code, and the server cannot take back options that it answered ([[reset-options-held-by-two-browsers]]) |
 | A reset got no answer that the page could read, and the code no longer works since | The server may have saved the new passkey. A problem says so (`words.reset.maybeSaved`), and the focus goes to "Back to sign-in": the person tries the new passkey first, and runs `observatory reset-admin` again only if that fails |
-| While it works | The field is read-only, the button is busy, another press does nothing, and the way back is closed |
+| While it works | The field is read-only, the button is busy, another press does nothing, and the way back is closed. The button reads "Checking…", "Waiting…", then "Saving…" |
+| A problem that trying again can help | The button reads "Try again" under a sentence that says to press it, as on the other forms |
+| A browser without passkeys | The problem is shown at once, and a press sends no code |
+| The browser said `exists`, `unsupported`, `security`, `unsuitable` or `failed` | A problem with step 2's sentence for it (`words.account.passkey`) |
 | Done | Nobody is signed in. The sign-in opens again, with the note `words.screens.signIn.resetDone` |
 
 The code goes to the server in the bodies of its two requests, and nowhere else: not to the page's address, its storage or a log.
@@ -463,6 +486,8 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 - An answer of `not_signed_in` means the session ended: the app asks where setup stands, and lands on the sign-in, whose note says why. Any other failure of that request shows nothing.
 - "Sign out" ends the session (`POST /api/v1/sign-out`). The app then asks where setup stands, and lands on the sign-in with the note "You are signed out." One sign-out runs at a time. A session that ended meanwhile counts as signed out.
 - A problem is shown above the button, which takes the focus and reads "Try again" where the sentence says to press it.
+- When the server ended the session and then says that this browser is signed in still, the problem reads "The server still takes this browser as signed in. Press Try again." (`words.signedIn.still`; added on 2026-12-02).
+- While it signs out, the button reads "Signing out…". The lines are 560 points wide at most, under a rule of the same width.
 
 ### What the passkey flows share
 
@@ -471,8 +496,11 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 | Item | What it is |
 | --- | --- |
 | `isFresh`, `remainingMs`, `freshForMs` | Whether more than the 300 seconds of the browser's prompt are left of what came with `expires_in_seconds`, counted on the wall clock and the page's monotonic clock, whichever has run further |
-| `PROMPT_LIMIT_MS`, `promptLimit` | 330 seconds for the browser's answer to a passkey, then the form closes the prompt |
+| `PROMPT_LIMIT_MS`, `promptLimit` | 330 seconds for the browser's answer to a passkey, then the form closes the prompt. A prompt that ran out this way gives the form `SILENT` |
+| `pageClock` | The page's two clocks, `Date.now()` and `performance.now()`; a test gives its own |
 | `namesRetry` | Whether a sentence says to press Try again. A form's button reads "Try again" under such a sentence and under no other |
+
+The 300 seconds are `NEW_OPTIONS_BEFORE_SECONDS` of `api/account.ts`. `accountFlow.ts` still passes on `namesRetry` and `PROMPT_LIMIT_MS` under its own name, and holds `SETTLE_MS`, the 400 milliseconds of step 2.
 
 `setup/shownAgain.ts` is beside it: `onShownAgain` calls a function when the page is shown again after it was hidden, and after the computer woke from sleep. The app asks where setup stands on it, and the reset checks its code again.
 
@@ -494,7 +522,7 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 | `NotAllowedError`: the person closed the prompt, or it timed out | `cancelled` |
 | `AbortError`: `passkey.cancel` stopped it | `aborted` |
 | `InvalidStateError`: the device holds a passkey it was told to leave out | `exists` |
-| No `PublicKeyCredential`, no `navigator.credentials.create`, or not a secure context | `unsupported` |
+| No `PublicKeyCredential`, no `navigator.credentials.create` (for `passkey.get`: no `navigator.credentials.get`), or not a secure context | `unsupported` |
 | `SecurityError`: the page's address does not fit the passkey's | `security` |
 | `NotSupportedError`, `ConstraintError`: the device cannot keep such a passkey | `unsuitable` |
 | Anything else, options it cannot read, or an answer it cannot write as JSON | `failed` |
@@ -503,7 +531,10 @@ The code goes to the server in the bodies of its two requests, and nowhere else:
 - Each call travels as JSON both ways, and every byte of a passkey as base64url text.
 - `passkey.create` calls `navigator.credentials.create` in the same turn as it is called; reading the options is done in that turn.
 - A browser without `PublicKeyCredential.parseCreationOptionsFromJSON` or `toJSON()` (Chrome before 129, Safari before 18, some password managers' passkeys) gets the same work done by hand.
-- One passkey is made at a time: a new request stops the one under way.
+- One passkey is made or asked for at a time: a new request stops the one under way, and `passkey.cancel` stops either. Was "One passkey is made at a time" until 2026-12-02.
+- `passkey.supported` asks only whether a passkey can be made (`canMakePasskeys`). The sign-in asks the same function before it fetches options; `passkey.get` checks `navigator.credentials.get` itself (`canGetPasskeys`) when it is called.
+- The script's entry is `createHost`, whose `call` throws for a name that is not one of the four. `passkeyFunctions` holds the four functions; the other exports (`toBase64url`, `fromBase64url`, `creationOptions`, `requestOptions`, `credentialJSON`, `assertionJSON`, `outcomeOf`, `OUTCOMES`) are there for `web/host.test.ts`, and `web/host.d.ts` types them.
+- The app's side waits for `passkey.create` and `passkey.get` without a time limit (`timeout: 0`); the flows keep the limit of 330 seconds.
 - Nothing of the options or the passkey is logged, or kept once the call answers.
 - The app's side never throws: a refusal of NSH's is an outcome. Without a page, as in the macOS app, every passkey is `unsupported`.
 - Built in step F4 on 2026-12-01: `passkey.get` calls `navigator.credentials.get` with no `mediation`, and its name is in the grant. One function of the script serves both calls. A browser without `PublicKeyCredential.parseRequestOptionsFromJSON` gets the options read by hand. The note read, until then: "For the sign-in, step F4 adds a function that calls `navigator.credentials.get` with no `mediation`, and its name to the grant."
@@ -533,8 +564,12 @@ Since step F5, so that a line stays readable on a wide window:
 | A problem's message, and the problem screen's card | 560 points. Until 2026-12-01 the problem screen's card ran the width of the page: 165 characters to a line at 1440 wide | `ui/ProblemMessage.tsx`, `setup/screens.tsx` |
 | A boxed note | 560 points, starting at the card's left edge. Until 2026-12-01 it ran the width of the page: 1200 points at 1440 wide, 176 characters to a line | `ui/StatusLine.tsx` |
 | The line under a screen's heading | 720 points, about 100 characters | `setup/Screen.tsx` |
+| The bar's content and the page's column | 1280 points. The bar is at least 64 points high; the product's name and the company's stand side by side from 768 points wide | `setup/SetupShell.tsx` |
+| A field for a code | 300 points; 340 for the recovery code | `ui/TextField.tsx` |
 
-An empty status line is taken out of its parent's layout while it is empty, so that it gets no gap. Until 2026-12-01 an empty line under a button made a card's lower edge stand 8 to 16 points further off than its upper edge. A problem's sentence has no cap yet: see Known issues.
+A comment in `setup/screens.tsx` dates the problem screen's cap "2026-12-02"; the commit, `9ebd973`, is of 2026-12-01 at 22:36 Pacific time, which is 2026-12-02 by UTC.
+
+An empty status line is taken out of its parent's layout while it is empty, so that it gets no gap. Until 2026-12-01 an empty line under a button made a card's lower edge stand 8 to 16 points further off than its upper edge. A problem's sentence is capped since `9ebd973`: 560 points, about 80 characters to a line, on the problem screen and wherever a `ProblemMessage` is drawn. Was "A problem's sentence has no cap yet: see Known issues" until 2026-12-02.
 
 ### Accessibility
 
@@ -554,7 +589,7 @@ An empty status line is taken out of its parent's layout while it is empty, so t
 
 ### Capabilities
 
-The app that ships (`app/nsh.json`) grants no network host and no application right: the browser app talks to its own origin, which needs no grant, and the macOS app's standard menu quits without the right. Since step F3 it grants the page host three names, and no other: `"host": ["passkey.supported", "passkey.create", "passkey.cancel"]`, with `"web": {"host": "./web/host.js"}`. Since step F4 it grants four: `"host": ["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]`, and `config.test.ts` holds the app that ships to the four. Was "grants no network host and no application right" alone until 2026-12-01. The test entries in `app/testing/` have an `nsh.json` of their own, which grants `observatory.test` alone, a name that no DNS answers (RFC 6761), and since step F3 the same three names, with `fakePasskeys.js` as the page host; `app/testing/no-host/` names no page host. `config.test.ts` holds the files to these rules: the app that ships reaches no host but the page's own, and may call only the page's three passkey functions.
+The app that ships (`app/nsh.json`) grants no network host and no application right: the browser app talks to its own origin, which needs no grant, and the macOS app's standard menu quits without the right. Since step F3 it grants the page host three names, and no other: `"host": ["passkey.supported", "passkey.create", "passkey.cancel"]`, with `"web": {"host": "./web/host.js"}`. Since step F4 it grants four: `"host": ["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]`, and `config.test.ts` holds the app that ships to the four. Was "grants no network host and no application right" alone until 2026-12-01. The test entries in `app/testing/` have an `nsh.json` of their own, which grants `observatory.test` alone, a name that no DNS answers (RFC 6761), and since step F3 the same three names, with `fakePasskeys.js` as the page host; `app/testing/no-host/` names no page host. Since step F4 both test entries grant the same four names as the app that ships; `no-host/` grants them too, and names no page host. `config.test.ts` holds the files to these rules: the app that ships reaches no host but the page's own, and may call only the page's four passkey functions. Was "the same three names" and "the page's three passkey functions" until 2026-12-02; the code has four since step F4. The test also holds the test entries to the app's `appearance`, `nsh` version and theme file, and the `nsh` version to one exact version (`=0.7.2`).
 
 ### How development reaches a real server
 
@@ -569,11 +604,12 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 | `nsh check app` | The type check. The gate runs it |
 | `nsh test app` | The tests, headless: no browser and no window. The gate runs it |
 | `nsh test app --target web` | The tests in a real browser. It needs a Chrome. The gate does not run it; it has found faults that the headless run passes ([[app-tests-in-a-real-browser]]) |
+| `nsh test <file> --target web` | One test file in a real browser, such as `nsh test app/setup/AccountScreen.test.tsx --target web`. On 2026-12-01 each of the 16 files was run this way in Chromium, and every test passed, by the report in [[app-tests-in-a-real-browser]]. A test that holds headless only is reported as passed there, with a line that says it was skipped (`testing/headless.ts`) |
 | `nsh run app` | A macOS window, with hot reload. It shows the desktop notice |
 | `nsh run app --target web` | The browser app |
 | `python3 -I app/assets/icon.py` | Draws `app/assets/icon.png` again. Since step F5 |
 
-`nsh` must be the version `app/nsh.json` names, `0.7.2`. On a Mac: `brew install longbridge/tap/nsh`. On Linux: `curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.7.2 sh`. The first `nsh check` on a machine downloads TypeScript 7, about 9 MB, from the npm registry.
+`nsh` must be the version `app/nsh.json` names, `0.7.2`. The gate reads that version from `app/nsh.json` and stops with the install command when it finds another (`scripts/lint.sh`). On a Mac: `brew install longbridge/tap/nsh`. On Linux: `curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.7.2 sh`. The first `nsh check` on a machine downloads TypeScript 7, about 9 MB, from the npm registry.
 
 ## Depends on
 
@@ -610,7 +646,7 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - NSH 0.7.2 keeps a pointer to a removed input with the text it held, keeps the last announcement in a live region, draws every pressable view as a button, and has no way to tie a label to an input, nor a `name`, `id` or "required" on one. The app works around what it can ([[what-to-report-to-nsh]]).
 - What no test reads was checked by hand in Chrome in step F2: the field's `aria-invalid`, the selection of its text, that a click on the button leaves the focus in the field, the button's hint, and what stays in the page's memory. A test named "(headless only)" proves nothing under `--target web`.
 - The prototype's list of setup's steps is not shown, until a server reports each step's state ([[setup-code-screen-choices]], choice 27).
-- No passkey of a real device has been made through step 2's screen yet: the tests use a stand-in for the page host script. Firefox is not tried ([[firefox-in-the-first-release]]).
+- No passkey of a real device has been made through step 2's screen yet: the tests use a stand-in for the page host script. Firefox is not tried ([[firefox-in-the-first-release]]). Since step G1 the browser test of the install makes passkeys through the real page host script, with a virtual authenticator of Chrome ([[browser-test-of-the-install]]). That is still no real device.
 - Fixed on 2026-12-01 by step F4: the page host script has `passkey.get`. The known issue read, until then: "The page host script has no function for a sign-in yet; step F4 adds it."
 - Fixed on 2026-12-01 by step F4: the vault page has "Sign out". The known issue read, until then: "The app has no place to sign out yet, though the server has the route since step D2."
 - The recovery code's field cannot be reached in an install: nothing in phase 2 turns the emergency rule on. It has run against a faked server only.
@@ -618,10 +654,12 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - Fixed on 2026-12-01, after a review of step F4 (in `de82dd5`): a reset that the server saved, whose answer the page lost, did not say to try the sign-in; a field's error and a problem could name two buttons; and a refused recovery code was sent again when only its spacing or case changed ([[sign-in-screen]]).
 - No passkey of a real device has been used with the sign-in or the reset, and Safari and Firefox are not tried with them.
 - Fixed on 2026-12-01 by step F5: in a real browser, the return key in step 2's first field, and an email that the server refused, each ended the page for good. An email field in a browser now takes no selection (see "The email field").
-- The gate runs the app's tests headless only. The fault above passed it. Under `nsh test app/setup/AccountScreen.test.tsx --target web`, three tests of step 2 still fail on 2026-12-01, for older faults ([[what-comes-after]], [[app-tests-in-a-real-browser]]).
+- The gate runs the app's tests headless only. The fault above passed it. Under `nsh test app/setup/AccountScreen.test.tsx --target web`, three tests of step 2 still fail on 2026-12-01, for older faults ([[what-comes-after]], [[app-tests-in-a-real-browser]]). Fixed later on 2026-12-01 (`9ebd973`): the three were faults of the tests, not of the app, and every file then passed in Chromium, by the report in [[app-tests-in-a-real-browser]]. The gate still runs the tests headless only.
 - At 390 points wide, the command `observatory reset-admin` wraps at its hyphen. Found in step F5; not fixed.
-- A problem's sentence has no cap on its width: at 1440 wide the sentence of `not_ready` runs 165 characters to a line. Found while step F5 was recorded; not fixed.
+- A problem's sentence has no cap on its width: at 1440 wide the sentence of `not_ready` runs 165 characters to a line. Found while step F5 was recorded; not fixed. Fixed on 2026-12-01 (`9ebd973`): the problem screen's card and every problem message are 560 points wide at most (`setup/screens.tsx`, `ui/ProblemMessage.tsx`). This bullet read "not fixed" until 2026-12-02.
 - The macOS app has the system's icon, and `/favicon.ico` answers 404; the browser page names its own icon since step F5.
 - The app id is still `com.example.observatory`. It is set before the app is packaged for release.
 - `nsh test app --target web` needs a Chrome, and has not been tried on Linux. The passkey button is unproven in Firefox ([[nsh-passkey-user-activation]]).
 - The test entries in `app/testing/` cannot load the fonts of `app/assets/`, because an app may import only files inside its own folder. Their texts use the system font.
+- In the dark theme a boxed note's border, `primary` on `background`, is 3.94:1. It passes 3:1 and is the lowest boundary there; no test pins it (see "Theme and fonts"). Found on 2026-12-02.
+- **What the check of 2026-12-02 (step G2) could not check.** It read the code and ran nothing: no `nsh`, no gate, no install. So these stand on earlier reports: the number of tests (510) and that they pass, headless and in Chromium; what a real install shows; the 140 shots of step F5; that `nsh package --target web` copies the page host script and resizes the icon as the comments say. It did not open the font files, so the versions 4.004 and 1.000 are as `ui/fonts.ts` states them. It did not check the server's side of any number here (30 minutes, 24 hours, 30 wrong tries, 10 minutes, 12 hours, 7 days) against the server's code. It worked out the contrast values in "Theme and fonts" again from `theme.json`, and counted the 31 error codes, the 51 cases and the 64 characters in the files.

@@ -16,6 +16,8 @@ sources:
   - crates/observatory-cli/src/start.rs
   - crates/observatory-cli/src/running.rs
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[reset-choices]]"

@@ -11,6 +11,8 @@ sources:
   - deploy/Dockerfile
   - scripts/check_licence_texts.py
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[setup-code-screen]]"
   - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"

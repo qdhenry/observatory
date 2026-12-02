@@ -58,6 +58,7 @@ sources:
   - scripts/browser_test.py
   - scripts/test-install-in-linux.sh
   - .github/workflows/install.yml
+  - docs/proposals/spec-changes-after-phase-2/README.md
 related:
   - "[[onboarding-flow]]"
   - "[[install-and-claim-decisions]]"
@@ -158,6 +159,11 @@ related:
   - "[[browser-test-choices]]"
   - "[[logs-lost-at-a-second-install-run]]"
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
+  - "[[the-record]]"
+  - "[[install-guide]]"
+  - "[[phase-2-open-points]]"
+  - "[[spec-changes-after-phase-2]]"
+  - "[[passkey-trial-through-nsh]]"
 tags:
   - onboarding
   - first-release
@@ -328,6 +334,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
   - Done on 2026-11-28: [[licence-check-in-the-gate]]. Built differently in three points. MPL-2.0 is allowed one crate at a time and not in the general list, so that no crate can use it without its line in the notices. The notices file is written by a script. The gate also needs Python 3.11 or newer.
 - [x] **A2. Passkey trial through NSH.** A throwaway NSH page with one button that creates a passkey through the page host script, against `http://localhost`. Try it in Chrome, Safari and Firefox on a Mac. Record the result in [[nsh-passkey-user-activation]] and choose: in the page, or a page served by the server. *Check:* a passkey is created in all three browsers by the chosen route. Needs Q for Touch ID, about 10 minutes.
   - Tried on 2026-11-29 by Q in Chrome and Safari: a passkey is created and used in both, in the page, and the click still counts ([[nsh-passkey-user-activation]]). The route chosen: in the page. Firefox is not installed on Q's Mac; Q dropped it from this step the same day, so the check was met in two browsers, not three (was "all three browsers" until 2026-11-29). The passkey button is unproven in Firefox.
+  - Work item, written on 2026-12-02 in step G2: [[passkey-trial-through-nsh]]. Until then this step's record was the question page alone.
 - [x] **A3. Server skeleton.** `observatory-server serve`: settings from a file, `/healthz` and `/readyz`, structured logs with a request id, one error type that carries a code. *Check:* `cargo run -p observatory-server -- serve --local` answers `/healthz`; a test proves an unknown path returns the error shape.
   - Done on 2026-11-29: [[server-skeleton]]. The part is described in [[observatory-server]]. Its ten design choices are in [[server-skeleton-choices]]. Q kept them proposed at first and accepted them later on 2026-11-29, with two corrections.
 - [x] **A4. Database and the gate.** `scripts/lint.sh` starts a throwaway PostgreSQL 19 in Docker for the test step and stops it afterwards. It says "Start Docker, then run the gate again" when Docker is not running. Add the first migration: organisation, person, account, passkey, role grant, setup code, claim ticket, session, recovery code, setup step, setting, audit event. Two database roles: an owner for migrations and an application role. *Check:* every table has a test that writes and reads it; CI passes on the Ubuntu runner.
@@ -658,13 +665,21 @@ Estimates are for one developer and are not measured. The total is about 14 work
     - Two things that the note of F5 above asks for are not in the test: it does not press the return key in step 2's first field, and it does not check that the browser logs no 404 for `/favicon.ico`. Found while the step was recorded; not fixed, because the record changes no code. The same record found that the readings of the health check results after the first three sign-ins are replaced by the fourth before the search ([[browser-test-of-the-install]], follow-ups). All three were fixed on 2026-12-02 (`3bfa6df`): (1) each reading of the health check results gets a running number in its name, so none replaces another, and a self-test holds it; (2) the test presses the return key in "Your name" and in "Work email", and after each the focus must be in the next field, read from the accessibility tree, the heading "Create your account" must still be there, and the next field must take typing; (3) at the first page load the page must declare its icon, the icon must answer 200 as an image and nothing may ask for `/favicon.ico`, and at the end no request of the run may have been answered 404, but the test's own for its marker. The builder ran the two new checks against a trial of the app from before step F5, and both failed there (no icon declared; the focus stuck in "Work email"), which proves that they can fail. A full run has 41 checks since then, and the self-test 62 tests.
   - How it was built: Q asked for G1 to be built after F5, and to be merged and pushed once its gates pass. To use the time, the coordinator had one agent build G1 in a git worktree, on the branch `agent-aa8685fe22e04ebd6` (commits `0abe38a` and `7095c6f`), while F5 was built in another. F5 was merged and pushed first (`69cae21`); G1 then joined on the branch `browser-test-of-the-install` (`45b342e`), without a conflict. One cold review asked whether the test proves what it claims. It found no way for a broken claim, sign-in, second claim or reset to pass, and eight gaps, all fixed in `7095c6f`: a failure named a file that the test then deleted; a place that could not be read counted as clean, and only the server's log had a planted marker; the gate's check of the names passed after two kinds of rename; cookies and challenges of a page that closed early were never collected; a wait could match an older answer; repeated presses hid a first press that did nothing; "Signed in as" was matched by its first three words; and the install test's older lines put the setup code on command lines. The review also asked for a close and reopen during and after the reset, which were added. The test found no defect in the product.
   - The check. Met locally, not in CI. As the builder reported it, on its branch at `7095c6f`: the self-test of the browser test passed, 58 tests; the browser test passed on Q's Mac with Chrome 158, with 38 checks, and found 32 values in 220 forms in none of 54 places; the workflow's command passed in the `ubuntu:24.04` container on Linux for arm64, build included, with the same counts; and `./scripts/lint.sh` and `./scripts/gate-in-linux.sh` passed. The install test with the browser test on the joined branch, which also holds F5's vault page, passed twice on Q's Mac, with Chrome 158. First at `45b342e`, before the three fixes of 2026-12-02: `scripts/test-install.sh --browser-test` passed, the install test and the browser test, with 38 checks, and none of 32 values, in 220 forms, was in any of 54 places. Then with the three fixes (`3bfa6df`), as the builder reported its run before the commit: it passed with 41 checks and 22 readings of the health check results; none of 32 values (13 of challenge, 1 of the claim ticket's cookie, 10 of the cookie of a sign-in's options, 2 of credential id, 1 of reset code, 4 of session cookie, 1 of setup code), in 220 forms, was in any of 62 places; and none of 247 requests on 9 pages was answered 404. The workflow's command in the `ubuntu:24.04` container was last run by the builder at `7095c6f` (passed, 38 checks). It was run again after the three fixes, on `3bfa6df` on 2026-12-02, by `scripts/test-install-in-linux.sh` (arm64, the build included, with the pinned Chromium 159.0.8154.34): the install test and the browser test passed, with none of 32 values, in 220 forms, in any of 62 places, and none of the 238 requests of the run's 9 pages answered 404 but the test's own for its marker. Was "It was not run again after the three fixes." until that run. The full gate on the joined branch passed on Q's Mac on 2026-12-02, on `3bfa6df`, the last commit of code: 510 app tests, 20 in the step of the generated types, the scripts' self-tests of 41, 52, 23, 20, 13, 16, 7, 62 (the browser test's), 25 and 44 per file, and cargo tests of 179, 4, 3, 204, 24, 250, 30, 1, 4, 9, 33, 14, 1 and 3 per file. The Linux gate on the joined branch passed on 2026-12-02 on `3bfa6df`, in an `ubuntu:24.04` container on Linux for arm64, with the same counts. x86-64 is not proven. The workflow has never run on GitHub's runner. x86-64 is not proven ([[install-proven-on-x86-64]]). Safari and Firefox are not tried, and no passkey of a real device was used. An install has no recovery codes in phase 2, so the test searches for none.
-- [ ] **G2. The record.** Component pages for the server, the host tool and the app; an install guide under `wiki/docs/`; a work item per step; the onboarding plan's phase 2 ticked. Bring the spec in line with what was built: the claim ticket and the try limits are accepted choices that the spec does not describe yet. (The company name at step 2 went into the spec on 2026-11-28.)
+- [x] **G2. The record.** Component pages for the server, the host tool and the app; an install guide under `wiki/docs/`; a work item per step; the onboarding plan's phase 2 ticked. Bring the spec in line with what was built: the claim ticket and the try limits are accepted choices that the spec does not describe yet. (The company name at step 2 went into the spec on 2026-11-28.)
   - Found on 2026-11-29: the component pages exist since steps A3, B2 and F1 ([[observatory-server]], [[observatory-cli]], [[app]]), and each step since A1 has its work item. G2 brings them up to date. The spec must also describe the address checks (`wrong_host`, `wrong_origin`), the error code `busy`, and that a second correct code gives a ticket of its own.
   - Found on 2026-11-30: the dated copies of the spec and the prototype in `docs/` say that a setup code "works once". Since 2026-11-30 the install prints "works until the first account is made, and at most until <time> UTC", and the app's step 1 says the code works for 24 hours, until the first account is made. The copies are snapshots and stay as they are; G2 brings the live spec in line with what was built.
   - Found in F5 on 2026-12-01 ([[what-comes-after]]): `README.md` called the page after step 2 a placeholder until that day, in its first section and in its table of folders; both are brought in line with F5, and G2 checks them once more against the last state. G2 also checks the live spec, and the dated copies' notes, against what phase 2 ships after step 2, and brings the live spec in line: after step 2 the page says that the first two steps are done and that the vault comes with a later version; the macOS app shows a notice that names no address; and the browser app has an icon while the product has no logo. The onboarding plan's line on the code ([[onboarding-flow]]) still says that `app/` has placeholder screens.
   - Found in G1 on 2026-12-01 ([[browser-test-of-the-install]]), for the install guide: it can name `scripts/test-install.sh --browser-test` as the proof of an install. That one command builds the files, installs a local trial, drives it in a browser through the claim, the first account, the sign-in and a reset, and searches what the install wrote for every secret of the run. The guide should also say three things that the test showed. A second `observatory install --rewrite-files` makes every container anew, so their earlier logs are gone; copy them first with `docker compose logs` ([[logs-lost-at-a-second-install-run]]). Sessions outlive that run. And `observatory setup-code` on a claimed install refuses and names `observatory reset-admin`.
   - Found in G1 on 2026-12-01, for the spec: it should say what never reaches a log. As built and tested: a setup code, a reset code, a claim ticket, a session token and its digest, the state of a sign-in's options, a passkey's challenge and a credential id appear in no container's log, in no file that Docker keeps of a container, in no health check result, in no file of the install's folder outside `secrets/`, and in no row of the audit log. The server logs the path of a request only. The reset code is printed once, by a container that has no log. A database test holds the same for recovery codes ([[emergency-rule]]); the browser test cannot, until a phase hands them out. The spec should also say where a secret may be: the passwords in the folder `secrets/`, and digests of tokens in the database.
   - Found in G1 on 2026-12-01: `README.md` and `CLAUDE.md` name the browser test, its flags and the Linux script since that day. `README.md` said until then that a browser test of the installed product was still to come. G2 checks both once more against the last state.
+  - Done on 2026-12-02: [[the-record]]. The install guide is [[install-guide]], the page for Q is [[phase-2-open-points]], and the spec's changes are a proposal that [[spec-changes-after-phase-2]] points to. Built differently in six points:
+    - **The spec was not brought in line; a proposal lists what to change.** The live spec is on claude.ai, and the copy in `docs/spec/` is a dated snapshot that is refreshed from the live version only. So this step wrote `docs/proposals/spec-changes-after-phase-2/README.md`: each place where the build differs from the spec, with the present words, the proposed words, the wiki page behind them, and whether Q accepted that choice. Nothing in it is a requirement until Q accepts it.
+    - **The onboarding plan's phase 2 is not ticked.** Steps B4 and B5 are open, so [[onboarding-flow]] records phase 2 as built except for them.
+    - Step A2 had no work item, against the note of 2026-11-29 above ("each step since A1 has its work item"). One was written from the question page: [[passkey-trial-through-nsh]]. Steps B1 and B2 share one work item, and C1 and C2 another, as before.
+    - Six component pages were checked line by line against the code, not three: [[database]], [[deploy]] and [[back-end-gate]] as well as the server's, the host tool's and the app's. Four agents did it, one or two pages each, and corrected 28 statements; the log entry of 2026-12-02 lists each.
+    - A page for Q was added, which the step did not name: everything that waits for a person, in one place.
+    - This step changed no code. It found faults in the code and fixed none: comments that are out of date in the server, the host tool, the app and the scripts, one test of the host tool's help that misses two options, one test's name in the app that names the wrong contrast, and two sentences of the host tool that decide on `sudo` from the user alone. The work item lists each with its file and line.
+  - The check. The step names none. What was checked: every step from A1 to G1 has a work item that this plan links and that `_index.md` lists; every new page is in `_index.md`; and each statement of the install guide names the page or file it was checked against. Not checked by a run: this step ran no gate, no Docker and no install, by its brief, so every result on its pages is one that an earlier step recorded. The guide's steps for a real server (the certificate routes, the host name change) are written from the code and have not been followed on a server.
 
 ### Order
 
@@ -774,3 +789,103 @@ Open questions:
 - [[browser-test-in-the-gate-or-with-the-install-test]] was found in G1: nothing runs the browser test unless a person runs the install test with it, while CI is paused. Q decides whether the gate, a second check or CI alone runs it.
 
 ## Outcome
+
+Written on 2026-12-02, in step G2 ([[the-record]]). The plan is not closed: steps B4 and B5 are open. This section says where phase 2 stands on that day, and is to be finished when they are done.
+
+### What phase 2 set out to do
+
+The goal above: on a clean Linux server with Docker, one command brings Observatory up at the company's https address; the first person types the setup code, creates the first org admin's account with a passkey, and can close the browser at any point and come back to the same place.
+
+### What exists
+
+| Part | What it does today | Described in |
+| --- | --- | --- |
+| The server, `crates/observatory-server` | Makes and checks setup codes; gives a claim ticket; makes the first account with a passkey in one transaction; signs a person in and out; says who is signed in and where setup stands; holds the emergency rule and recovery codes; resets the first org admin with a one-time code; serves the web app; records twelve audit actions in a log that no role can change. 11 routes of the API and the two health addresses, 31 error codes, six migrations, thirteen tables | [[observatory-server]], [[database]] |
+| The host tool, `crates/observatory-cli` | `observatory install` checks a server, asks for the hostname and the certificate route, writes the install's files, starts five services of which three keep running, and prints the address and the first setup code. `status`, `setup-code` and `reset-admin` look after the install | [[observatory-cli]] |
+| The app, `app/` | Step 1 (the setup code), step 2 (the account and the passkey), the sign-in with the recovery code's field, the reset, the sign-out, the page after step 2, and the macOS app's notice | [[app]] |
+| The build, `deploy/` | The server image, the static host tools for x86-64 and arm64, the images file, the file of licence texts and `SHA256SUMS` | [[deploy]] |
+| The checks | The gate (`scripts/lint.sh`), the gate in a Linux container, the install test, and the browser test of the installed product | [[back-end-gate]], [[deploy]] |
+| The record | A work item for each step, the component pages, the install guide, and the page for Q | [[install-guide]], [[phase-2-open-points]] |
+
+The plan named a folder `e2e/` for the browser test. It was not made: the test is `scripts/browser_test.py`, run by `scripts/test-install.sh --browser-test` ([[browser-test-of-the-install]]).
+
+### The four checks of the onboarding plan
+
+| Check | Met? | By what |
+| --- | --- | --- |
+| 2.1 A clean Linux server reaches the setup screen with one command | **In part.** Met on a developer's machine and in a Linux container, on arm64. Not met in CI (B4) and not on a real server (B5) | `scripts/test-install.sh` on Q's Mac; `scripts/test-install-in-linux.sh` in an `ubuntu:24.04` container on arm64, last on `3bfa6df` on 2026-12-02 ([[browser-test-of-the-install]]) |
+| 2.2 A used or expired code is refused; a second claim is refused | **Met.** | The tests of C1 and C2; `two_claims_at_the_same_moment_with_two_tickets_of_one_code_make_exactly_one_account` (D1); in a real install, the browser test's second claim (G1) |
+| 2.3 Each sign-in with the emergency account writes a flagged audit event, up to the cap of refused ones; the passkey alone is refused once single sign-on works | **Met in tests, as Q changed it on 2026-12-01.** No install can turn the rule on in phase 2 | `tests/database/sign_in.rs` (D3), [[emergency-rule]], [[emergency-rule-and-reset-decisions]] |
+| 2.4 Closing the app at any step resumes at that step | **Met.** | One test per row of the landing table on the server (E1); the app's tests against the server's own four rows (F1); the browser test closes and reopens the page at five points (G1) |
+
+### Each step's own check
+
+| Step | Check met? | Note |
+| --- | --- | --- |
+| A1 Licence check | Met | [[licence-check-in-the-gate]] |
+| A2 Passkey trial | Met in two browsers of three | Firefox was dropped by Q ([[passkey-trial-through-nsh]]) |
+| A3 Server skeleton | Met | [[server-skeleton]] |
+| A4 Database and the gate | Met, but "CI passes on the Ubuntu runner" only in a Linux container on arm64 | [[database-and-the-gate]] |
+| A5 Audit log | Met | [[audit-log]] |
+| B1 The host tool | Met | [[host-tool]] |
+| B2 Files, secrets and certificates | Met | [[host-tool]] |
+| B3 Images and start | Met | [[images-and-start]] |
+| B4 Install test in CI | **Not met: open** | The workflow exists and has never run |
+| B5 Install on a real server | **Not met: open** | Needs a server from Q |
+| C1 Setup codes | Met without the limit in a period, which Q dropped | [[setup-codes-and-claim]] |
+| C2 Claim endpoints | Met, finished in D1 | [[setup-codes-and-claim]] |
+| D1 The account with a passkey | Met, with Q's one exception (`install.claim_lost`) | [[first-account-with-a-passkey]] |
+| D2 Sign in and out | Met, with the limit as built: a bound on recorded refusals, not a refusal of sign-ins | [[sign-in-and-out]] |
+| D3 The emergency rule | Met as Q changed it | [[emergency-rule]] |
+| D4 Reset | Met | [[reset-of-the-first-org-admin]] |
+| E1 Setup state | Met | [[setup-state]] |
+| F1 Shell | Met | [[app-shell]] |
+| F2 Step 1 | Met with `busy` in place of "too many tries" | [[setup-code-screen]] |
+| F3 Step 2 | Met | [[account-screen]] |
+| F4 Sign-in | Met | [[sign-in-screen]] |
+| F5 What comes after | Met, with one part not on record: the shot-by-shot comparison with screen 18 | [[what-comes-after]] |
+| G1 Browser test | Met locally, not in CI | [[browser-test-of-the-install]] |
+| G2 The record | Done, with the spec as a proposal and phase 2 not ticked | [[the-record]] |
+
+### What differs from the plan, and why
+
+Each step's "Built differently" note has its own list. These are the differences that change what a person or a later phase meets:
+
+| The plan said | What was built | Why | Basis |
+| --- | --- | --- | --- |
+| Wrong setup codes are limited to 5 in any 15 minutes | No limit in a period; a code is cancelled after 30 wrong tries | The limit let one person on the network keep the rightful person out | Q, 2026-11-29 ([[setup-code-wrong-try-limit]]) |
+| A limit on wrong sign-in tries | No count refuses a sign-in; at most 10 refusals of one account are recorded in 24 hours | A passkey cannot be guessed, and a limit would let a stranger keep the only org admin out | Proposed ([[sign-in-choices]]) |
+| The state of a sign-in on the server | In a cookie that the server signs | A flood of requests for options kept everyone from signing in | Q, 2026-12-01 ([[sign-in-options-in-a-signed-cookie]]) |
+| Every attempt of the emergency account writes a flagged event | Refused ones are recorded up to 10 in 24 hours; each one that passes is always recorded | No role may shorten the audit log, so a caller could fill it for good | Q, 2026-12-01 ([[emergency-rule-and-reset-decisions]]) |
+| With the reset code the first org admin registers a new passkey | The reset starts no session, keeps the unused recovery codes, and is two flagged events | So that the emergency rule holds after a reset; phase 2 cannot hand out a new kit | No session: proposed ([[reset-choices]]). The codes kept: Q, 2026-12-01 |
+| Three containers | Five services, of which three keep running | The owner's and the superuser's passwords stay out of the running server; the reset code must reach no log | Proposed ([[host-tool-choices]], [[reset-choices]]) |
+| Files that only root can read | The database passwords belong to the server's user, inside a folder that only root may open | The server's user must read its own password in the container | Proposed ([[host-tool-choices]], choice 29) |
+| The code "works once" | It works until the first account is made, and at most 24 hours | A correct code is not used up when it is typed (accepted choice 7) | The words: proposed |
+| The host of an install is not mentioned | It is fixed at the claim, and can change by one order: rename, then reset | A passkey works for its host alone | Proposed; proven on the server only ([[install-host-name-after-the-claim]]) |
+| A visitor sees the company's name, as the prototype shows | Only a signed-in browser gets it | Anyone who can open the address would read it | Q, 2026-11-29 ([[company-name-before-sign-in]]) |
+| The page after step 2 says that setup continues with the vault | It says that the first two steps are done and that the vault comes with a later version | In this version setup does not continue | Proposed ([[what-comes-after-choices]]) |
+| A2, F3, F4 and G1 test Chrome, Safari and Firefox | Chromium only against the product; Chrome and Safari in the trial of A2 | Firefox is not on Q's Mac; Q decides later | Q, 2026-11-29 ([[firefox-in-the-first-release]]) |
+| A4, B4 and G1 run in CI | They run on the developer's machine and in a Linux container | CI is switched off on GitHub | Q, 2026-11-28 ([[ci-paused-on-github]]) |
+| G1 lives in `e2e/` and runs in CI | One Python script under `scripts/`, run with the install test | No dependency, and CI is off | Proposed ([[browser-test-choices]]) |
+| G2 brings the spec in line | A proposal lists the changes | The live spec is not in this repository | [[spec-changes-after-phase-2]] |
+| The first migration in A4, and the audit log's trigger in A5 | Six migrations: 3, 4 and 5 were not in the plan, and 6 is the reset code's table that D4 was to add | Triggers enabled ALWAYS; the version check of `/readyz`; a session's use never moves back; the reset code's table | [[database]] |
+
+Sixteen pages of choices are still `proposed`. [[phase-2-open-points]] lists them for Q.
+
+### What is left
+
+| Step | What it is | What it needs |
+| --- | --- | --- |
+| B4 | The install test in CI. Its workflow file, `.github/workflows/install.yml`, exists and has never run | CI is switched off on GitHub by Q's decision. Q turns it on ([[ci-paused-on-github]]) |
+| B5 | The install on a real server, once with the automatic certificate and once with a supplied one | A Linux server with a public hostname from Q, about 30 minutes. [[install-guide]] has the steps |
+
+### What is not proven
+
+- **x86-64.** Every gate and every install ran on arm64. The x86-64 host tool and image were built and loaded, never run ([[install-proven-on-x86-64]]).
+- **A real server with a public hostname.** No install has run on one. The automatic certificate was never asked for, and the company's own certificate was judged in tests only.
+- **A passkey of a real device, against the product.** Every passkey sent to the product came from a software or virtual authenticator. Q's Touch ID trial of step A2 used a trial page.
+- **Safari and Firefox.** The product was driven in Chromium only.
+- **CI.** No workflow has run since 2026-11-28. The first runs after CI returns are owed for A4, B4 and G1.
+- **The emergency rule in a real install.** It runs in tests only, until phase 3.
+- **The host name change through the host tool**, and **`reset-admin` on an install whose files are older than the tool**. Neither was run ([[host-name-change-through-the-host-tool]], [[reset-admin-on-an-install-written-before-the-reset-service]]).
+- **The screens against screen 18 of the prototype**, shot by shot. No result is on record.

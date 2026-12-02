@@ -12,6 +12,8 @@ sources:
   - crates/observatory-cli/src/templates.rs
   - deploy/build.sh
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[observatory-cli]]"
   - "[[deploy]]"

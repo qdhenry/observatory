@@ -11,6 +11,8 @@ sources:
   - crates/observatory-cli/templates/compose.yaml
   - intent/first-release/intent.md
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[observatory-cli]]"
   - "[[host-tool]]"

@@ -60,6 +60,7 @@ sources:
   - app/config.test.ts
   - git log fc64453..8f4f9a5
 related:
+  - "[[passkey-trial-through-nsh]]"
   - "[[install-and-claim]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-and-out]]"

@@ -25,6 +25,7 @@ sources:
   - PRODUCT.md
   - git show 995065b
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[what-comes-after]]"
   - "[[app-tests-in-a-real-browser]]"

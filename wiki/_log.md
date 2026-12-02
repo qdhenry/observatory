@@ -352,3 +352,51 @@
 ## 2026-12-02 — work — The browser test in the Linux container after the three fixes
 
 - `scripts/test-install-in-linux.sh` ran on `3bfa6df` in an `ubuntu:24.04` container on arm64, the build included, with the pinned Chromium 159.0.8154.34: the install test and the browser test passed. None of 32 values, in 220 forms, was in any of 62 places, and no request of the run's 9 pages answered 404 but the test's own for its marker. `work/browser-test-of-the-install.md` and G1 of `plans/install-and-claim.md` say so in place of "not run again". x86-64 is not proven.
+
+## 2026-12-02 — docs — Six component pages checked line by line against the code (phase 2, step G2)
+
+- Four agents read the code and each program's `--help`, and ran no test. Where a page and the code disagreed, the code is right; each old value is kept as "was … until 2026-12-02". 28 corrections:
+- `components/observatory-server.md` (4): `tests/web_app.rs` has 14 tests, not 16, and `src/http/site.rs` 3 more; the module `audit` has six functions that read, not three; a probe prints one line on standard output and can end with status 1; `not_signed_in` stands before the three reset codes in `ERRORS`. Checked and held: every route, body limit and cookie, the 31 error codes and statuses, the 7 names of `RULES`, the 12 audit actions and the 2 always flagged, sessions, the claim ticket, the signed cookie, the passkey state, recovery codes, the reset, readiness, the web app's headers, the six migrations. Added: the settings' checks, the fields of every log line, stopping, four probe sentences.
+- `components/observatory-cli.md` (6): a claimed install's last line names `observatory reset-admin`, not "that admin's passkey is the only way in" (`src/start.rs:107`); the question about earlier data comes between the checks of the project and the ports, not after the checks; Ctrl-C ends the tool with nothing written before step 5, not step 6; `tests/binary.rs` has 4 tests, not 5; the crate has 186 tests, 179 of them unit tests, not 181 and 173; the list of crates lacked `sha2`. Added: the templates and the twelve stored files by name, the questions' words, more failure sentences.
+- `components/deploy.md` (1): `test_check_licence_texts.py` has 23 tests, not 21. Added: stage details, three pins, the install test's options, how a browser is found.
+- `components/app.md` (9): the dark theme's lowest boundary contrast is a note's border, `primary` on `background`, 3.94, not `input` on `card`, 4.51; the test entries grant four names, not three; step 2's status line is under the button's row, not beside the button; a browser without passkeys is told at the press, not at once; the limit of 64 for a recovery code comes from `LONGEST_TYPED`, and `LONGEST_RECOVERY_CODE` sets `maxLength` to 256; a problem's sentence is capped at 560 points; the three tests that failed in a real browser are fixed since `9ebd973`; 510 app tests in 16 files, not 507; the page host script makes or asks for one passkey at a time. Added: every file of `app/` named, the wording rules in full, `nsh test <file> --target web`.
+- `components/database.md` (4): a setup code has the check `…_used_or_cancelled` too; `reset_code_change` also refuses a change of the id; `admin reset-admin` compares the migrations as well; `serve` uses `db::connect_lazily`. Added: every column, rule, index and type. Checked and held: thirteen tables, 61 lines of rights, seven triggers each enabled ALWAYS.
+- `components/back-end-gate.md` (4): 23 tests of the licence texts' check, not 22; 44 of the database script, not 43; `cargo fmt` has no `--locked`; the gate checks only that the Compose plugin answers. Added: each missing tool's sentence, the ten self-test files, the three workflows, worded as switched off.
+- Faults found in the code and not fixed, because the step changes no code: `work/the-record.md` lists each with its file and line.
+
+## 2026-12-02 — work — A work item for step A2, the passkey trial through NSH
+
+- Created: `work/passkey-trial-through-nsh.md`, from `questions/nsh-passkey-user-activation.md`. Step A2 had no work item; the plan's note at G2 of 2026-11-29 said every step had one. The page adds no fact that the question does not hold.
+- Updated: `plans/install-and-claim.md` (A2 links it).
+
+## 2026-12-02 — docs — The install guide
+
+- Created: `docs/install-guide.md` (how-to): what is needed, getting the files, `observatory install` with every option, check and failure's fix, the files and which are secrets, the outside calls, the address and the first setup code, steps 1 and 2 in the browser, coming back and signing in, `status`, `setup-code`, `reset-admin` and the reset with what it removes and keeps, the emergency rule as it is in phase 2, `--rewrite-files`, changing the host name, the logs, taking an install down, a local trial, `scripts/test-install.sh --browser-test` as the proof, and "What is not proven yet".
+- Written from `crates/observatory-cli/src/cli.rs`, `deploy/build.sh`, `app/wording.ts` and the checked component pages. No command of it was run. The steps of the host name change through the host tool are a reading of the code.
+- One disagreement found: the plan's note at B5 says `sha256sum --check SHA256SUMS`; `deploy/build.sh` prints it with `--ignore-missing`, and the guide follows the script.
+
+## 2026-12-02 — docs — The spec's changes after phase 2, as a proposal
+
+- Created: `docs/proposals/spec-changes-after-phase-2/README.md` (outside the wiki; status proposed) and its pointer `docs/spec-changes-after-phase-2.md`. Section by section of the spec: the present words from the copy of revision 123, the proposed words, the wiki page behind each, and whether Q accepted that choice or it is proposed. The live spec and the copy in `docs/spec/` are unchanged.
+- Updated: `docs/functional-spec.md` and `docs/design-sources.md` point to it.
+- Not checked: whether the live spec has changed since revision 123.
+
+## 2026-12-02 — docs — Phase 2: what waits for Q
+
+- Created: `docs/phase-2-open-points.md`: steps B4 and B5 with what each needs from Q, the sixteen decision pages with the status `proposed` (722 rows by the index's counts), the open questions of phase 2 ranked by what they block, and what is not proven.
+
+## 2026-12-02 — plan — Phase 2: step G2 ticked, the Outcome written, and the onboarding plan brought up to date
+
+- `plans/install-and-claim.md`: G2 ticked with its Done note; the Outcome filled as of 2026-12-02 (what exists, checks 2.1 to 2.4 and each step's own check, what differs from the plan and why, what is left, what is not proven). The plan is not closed: B4 and B5 are open. Its status is unchanged.
+- `plans/onboarding-flow.md`: phase 2 recorded as built except for B4 and B5, and not ticked; the line on the code no longer says that the host tool cannot start an install or that `app/` has placeholder screens; a note on how checks 2.2 and 2.3 read as built.
+
+## 2026-12-02 — work — The record (phase 2, step G2)
+
+- Created: `work/the-record.md`: what the step did, every correction, and every fault found in the code with its file and line.
+
+## 2026-12-02 — docs — Links both ways for step G2, three corrections, and the repository's own pages
+
+- 119 `related` lines added, so that each page that a new page links also links back.
+- `docs/intent-first-release.md`: said that the intent's status was draft on 2026-11-28; Q accepted it that day, as the intent's first line says.
+- `_index.md`: five new pages, 142 in all (was 137); the lines of the two plans and the six components.
+- Outside the wiki: `CLAUDE.md` ("State of the repository": every step but B4 and B5 is done; where the install guide, the open points and the proposal are) and `README.md` (the same, and a row for `docs/proposals/`). `PRODUCT.md` is unchanged: no confirmed fact changed. Its line "13 screens" in "Evidence on Hand" is out of date against `docs/README.md` (22 screens and the unified app), and was left for a change that Q confirms.

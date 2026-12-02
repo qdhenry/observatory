@@ -8,10 +8,11 @@ owner:
 covers:
   - docs/spec/functional-spec.md
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
 related:
+  - "[[spec-changes-after-phase-2]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-decisions]]"
   - "[[install-and-claim-technical-choices]]"
@@ -95,3 +96,7 @@ The register has 33 questions. Each has a page here. When the spec is exported a
 - Q27 — [[spec-q27-page-need-own-item-top|Does this page need its own item in the top navigation?]]
 
 The section "Setup and onboarding" has its own questions, O-Q1 to O-Q7, all answered on 2026-11-28: see [[setup-and-onboarding-decisions]].
+
+### Changes proposed after phase 2
+
+Since 2026-12-02 one proposal lists each place where phase 2, as built, differs from the spec or goes beyond it: [[spec-changes-after-phase-2]]. It is proposed, not accepted. The copy of revision 123 is unchanged, and still says, for example, that a setup code "works once"; what was built is in the proposal and in [[install-guide]].

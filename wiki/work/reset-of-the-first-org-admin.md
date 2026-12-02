@@ -59,6 +59,7 @@ sources:
   - crates/observatory-cli/templates/compose.yaml
   - git log main..de82dd5
 related:
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[reset-choices]]"
   - "[[emergency-rule-and-reset-decisions]]"

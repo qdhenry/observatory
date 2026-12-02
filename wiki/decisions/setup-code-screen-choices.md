@@ -25,6 +25,7 @@ sources:
   - crates/observatory-server/src/setup/code.rs
   - git log main..a502764
 related:
+  - "[[phase-2-open-points]]"
   - "[[first-account-with-a-passkey]]"
   - "[[install-and-claim]]"
   - "[[setup-code-screen]]"

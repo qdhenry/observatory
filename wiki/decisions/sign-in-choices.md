@@ -23,6 +23,7 @@ sources:
   - app/wording.ts
   - git log fc64453..0aad729
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-options-in-a-signed-cookie]]"

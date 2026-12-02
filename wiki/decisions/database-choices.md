@@ -21,6 +21,7 @@ sources:
   - https://www.rfc-editor.org/rfc/rfc5802
   - https://www.rfc-editor.org/rfc/rfc7677
 related:
+  - "[[phase-2-open-points]]"
   - "[[first-account-choices]]"
   - "[[install-and-claim]]"
   - "[[database-and-the-gate]]"

@@ -12,6 +12,7 @@ sources:
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/tests/database/audit.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[spec-q20-audit-records-system-logs-traces]]"
   - "[[install-and-claim]]"
   - "[[audit-log]]"

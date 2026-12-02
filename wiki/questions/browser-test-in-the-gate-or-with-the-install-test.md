@@ -15,6 +15,7 @@ sources:
   - scripts/test-install-in-linux.sh
   - .github/workflows/install.yml
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[browser-test-of-the-install]]"
   - "[[browser-test-choices]]"

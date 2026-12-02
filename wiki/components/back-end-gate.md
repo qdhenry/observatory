@@ -10,9 +10,14 @@ paths:
   - scripts/check_suppressions.py
   - scripts/check_licences.py
   - scripts/check_generated_types.py
+  - scripts/check_licence_texts.py
+  - scripts/ci-install-cargo-deny.sh
   - scripts/tests/
   - scripts/gate-in-linux.sh
+  - deny.toml
   - .github/workflows/rust.yml
+  - .github/workflows/advisories.yml
+  - .github/workflows/install.yml
   - scripts/tests/test_browser_test.py
 owner: Q
 created: 2026-11-29
@@ -39,7 +44,19 @@ sources:
   - CLAUDE.md
   - scripts/tests/test_browser_test.py
   - scripts/browser_test.py
+  - scripts/check_suppressions.py
+  - scripts/check_licences.py
+  - scripts/check_licence_texts.py
+  - scripts/ci-install-cargo-deny.sh
+  - scripts/tests/test_check_suppressions.py
+  - scripts/tests/test_check_licences.py
+  - deny.toml
+  - rust-toolchain.toml
+  - .github/workflows/advisories.yml
+  - .github/workflows/install.yml
 related:
+  - "[[the-record]]"
+  - "[[phase-2-open-points]]"
   - "[[first-account-with-a-passkey]]"
   - "[[setup-code-screen]]"
   - "[[images-and-start]]"
@@ -84,6 +101,8 @@ tags:
 
 `scripts/lint.sh` is the check that must pass before every commit. Since 2026-11-29 it checks the app and the host tool as well as the server. CI runs the same file when CI is on; it is paused since 2026-11-28 ([[ci-paused-on-github]]). This page says what the gate runs, in which order, what it needs, and how its database step works.
 
+**Checked on 2026-12-02** (step G2 of [[install-and-claim]]). This page was read line by line against `scripts/lint.sh`, the database script and its helper, `scripts/gate-in-linux.sh`, the four check scripts, the files of `scripts/tests/`, `deny.toml` and the three workflows. The gate did not run for that check, and neither did Docker. So each count of tests that this page gives for 2026-12-02 is a count of the `def test_` lines in a file, and each recorded result of a run stays as its record gives it. The sizes of the downloads (about 170 MB, about 9 MB) were not measured again.
+
 The gate gained its licence step in step A1 ([[licence-check-in-the-gate]]), its suppression script in A3 ([[server-skeleton]]), and its database step in A4 ([[database-and-the-gate]]). On 2026-11-29 it gained four steps: the check of Docker's Compose plugin and the Caddy image, for the host tool's tests (steps B1 and B2, [[host-tool]]), and the check of the generated types, the app's type check and the app's tests (step F1, [[app-shell]]). So it checks the app too, not only the back end; the script's own header now says "The gate" (was "The back-end gate" until 2026-11-29). Step B3 added two self-tests to the licence step and a new step, "The images file", for the scripts that build what ships ([[images-and-start]], [[deploy]]). Step G1 added one self-test to "The images file" on 2026-12-01, for the browser test of the installed product ([[browser-test-of-the-install]]).
 
 ## Responsibilities
@@ -96,18 +115,18 @@ The steps, in the order the gate runs them. The first that fails ends the gate. 
 | 2 | Docker has what the tests of the host tool need | `docker compose version` answers, else "The gate needs Docker's Compose plugin; install it (the package docker-compose-plugin, or docker-compose-v2 on Ubuntu), then run the gate again." Then the Caddy image that `crates/observatory-cli/src/templates.rs` pins is downloaded, in the open, when it is missing. New on 2026-11-29 |
 | 3 | Every crate root forbids unsafe code | Each `lib.rs`, `main.rs` and `src/bin/*.rs` has `#![forbid(unsafe_code)]` |
 | 4 | Every crate inherits the workspace lints | Each crate's manifest has `[lints] workspace = true` |
-| 5 | No suppression without a reason, and no `#[allow]` | `scripts/check_suppressions.py`, then its self-test (41 tests) |
-| 6 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests). Since step B3 also the self-tests of the build's licence file: `scripts/tests/test_check_licence_texts.py` (22 tests since a later change of 2026-11-29, was 21; one checks that `--help` names every part the check requires: the check fails on a crate without its licence and on a file without the fonts or NSH, and `deploy/about.toml` keeps the licence list of `deny.toml`) and `scripts/tests/test_html_to_text.py` (20 tests: text, lists, links and entities come through, and no character of the page is lost) |
+| 5 | No suppression without a reason, and no `#[allow]` | Checks first that `python3` is on the `PATH`. Then `scripts/check_suppressions.py crates`, then its self-test (41 tests) |
+| 6 | Licences | `cargo-deny` at exactly 0.22.2, `scripts/check_licences.py`, then its self-test (52 tests). Since step B3 also the self-tests of the build's licence file: `scripts/tests/test_check_licence_texts.py` (23 tests: the file has 23 on 2026-12-02, and the count has been 23 since the fix of 2026-11-30 that is recorded below; this row said 22 until 2026-12-02; 22 since a later change of 2026-11-29, was 21; one checks that `--help` names every part the check requires: the check fails on a crate without its licence and on a file without the fonts or NSH, and `deploy/about.toml` keeps the licence list of `deny.toml`) and `scripts/tests/test_html_to_text.py` (20 tests: text, lists, links and entities come through, and no character of the page is lost) |
 | 7 | The images file | `scripts/tests/test_merge_images.py` (13 tests): with small made-up archives, every image and tag of each is in the join, and a tag that two archives give, or a broken archive, is refused with one sentence and leaves no file. New on 2026-11-29 (step B3). Since a later change of 2026-11-29 also `scripts/tests/test_fetch_image.py` (16 tests: against a fake registry on the machine, the download of a pinned image for the other processor type is written as `docker save` writes it, and bytes that do not give their digest or size are refused) and `scripts/tests/test_deploy_scripts.py` (5 tests: the help of `deploy/build.sh` and `scripts/test-install.sh` is whole, and the install test takes Docker Compose by `OLDEST_COMPOSE`) ([[deploy]]). Since step G1 (2026-12-01) `test_deploy_scripts.py` has 7 tests (was 5), and the step also runs `scripts/tests/test_browser_test.py` (62 tests since 2026-12-02, was 58), the self-test of the browser test: without Docker and without a browser, it proves that the search finds each form of a secret and never prints one, that the test says "Install Chromium" when it finds no browser, that it speaks the DevTools protocol on two pipes, that each name of a field or a button it looks for is the text under its key in `app/wording.ts`, and that no script hands a code to a program as an argument ([[browser-test-of-the-install]]) |
 | 8 | Clippy | All targets and all features, warnings as errors |
 | 9 | Format | `cargo fmt --all -- --check` |
-| 10 | Docs | `cargo doc` with private items and all features, warnings as errors |
+| 10 | Docs | `cargo doc` for the workspace, without the dependencies' pages (`--no-deps`), with private items and all features, warnings as errors |
 | 11 | Generated types are current | `scripts/check_generated_types.py`, then its self-test (25 tests). It fails when `app/api/generated/` differs from what the Rust types give, and names the command that puts it right. New on 2026-11-29 |
 | 12 | The app type-checks | Checks that `nsh --version` is the one version `app/nsh.json` names, else says how to install it; then `nsh check app`. New on 2026-11-29 |
 | 13 | The app's tests pass | `nsh test app`, headless: no browser and no window, so it runs on Linux too. New on 2026-11-29 |
-| 14 | Tests | The self-test of the database script (43 tests), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features`. Since 2026-11-29 this also runs the host tool's tests, two of which hand its stored files to the real Docker Compose and Caddy |
+| 14 | Tests | The self-test of the database script, called with `--gate` (44 tests: the file has 44 on 2026-12-02, and the count has been 44 since the fix of 2026-11-30 that is recorded below; this row said 43 until 2026-12-02), then `scripts/with-test-database.sh --gate cargo test --locked --workspace --all-features`. Since 2026-11-29 this also runs the host tool's tests, two of which hand its stored files to the real Docker Compose and Caddy |
 
-Each `cargo` step uses `--locked`, so it fails when `Cargo.lock` is out of date. The Python scripts run with `python3 -I`.
+Clippy, the docs and the tests use `--locked`, so each fails when `Cargo.lock` is out of date; so does the `cargo test` inside the check of the generated types. `cargo fmt` reads no dependency and takes no `--locked`. Was "Each `cargo` step uses `--locked`" until 2026-12-02. The Python scripts run with `python3 -I`, which keeps Python to its own standard library. The gate calls the licence program as `cargo-deny`, never as `cargo deny`, so that an alias of cargo cannot stand in for it.
 
 The gate does not check security advisories, because that needs the network: `cargo-deny --locked --workspace check advisories` runs by hand while CI is paused. The check that the generated TypeScript types are current is step 11 since step B3 (was step 10 from step F1, and "comes in step F1" before, until 2026-11-29). Since step E1 it also keeps `app/api/generated/setupStateRows.ts` current, the JSON of the four rows of `GET /api/v1/setup` ([[setup-state]]).
 
@@ -143,7 +162,7 @@ The gate does not check security advisories, because that needs the network: `ca
 | `./scripts/with-test-database.sh cargo test` | The tests alone, beside a throwaway PostgreSQL 19. Plain `cargo test` has no database, and every database test fails with a sentence that names this script |
 | `./scripts/with-test-database.sh --check` | Checks that Docker answers, removes old stopped test databases, and downloads the image when it is missing |
 | `--gate` before either | Changes only the sentences, so that they say to run the gate again |
-| `./scripts/gate-in-linux.sh` | Runs the steps of the CI workflow in an `ubuntu:24.04` container of this machine's processor type. It is the Linux check while CI is paused. It keeps the toolchain and the Linux build in the Docker volume `observatory-linux-gate`, so a later run is quick; remove the volume to start from nothing. On a processor type other than x86-64 it builds the pinned `cargo-deny` with cargo, because the workflow's install script has a ready-made build for x86-64 only. Since 2026-11-29 it also installs the packages `docker-compose-v2` (for gate step 2) and `git` (the self-test of the types check asks git what a test run changed), marks `/work` as a safe folder for git, and installs `nsh` at the version `app/nsh.json` names, once, into the volume, with `curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v<version> sh`, whose script checks the download against its release's checksum |
+| `./scripts/gate-in-linux.sh` | Runs the steps of the CI workflow in an `ubuntu:24.04` container of this machine's processor type. It is the Linux check while CI is paused. It keeps the toolchain and the Linux build in the Docker volume `observatory-linux-gate`, so a later run is quick; remove the volume to start from nothing. On a processor type other than x86-64 it builds the pinned `cargo-deny` with cargo, because the workflow's install script has a ready-made build for x86-64 only. Since 2026-11-29 it also installs the packages `docker-compose-v2` (for gate step 2) and `git` (the self-test of the types check asks git what a test run changed), marks `/work` as a safe folder for git, and installs `nsh` at the version `app/nsh.json` names, once, into the volume, with `curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v<version> sh`, whose script checks the download against its release's checksum. The packages it installs are `ca-certificates`, `curl`, `gcc`, `git`, `libc6-dev`, `python3`, `docker.io` and `docker-compose-v2`. The image `ubuntu:24.04` is named by its tag, with no digest |
 
 ### What the command gets
 
@@ -171,23 +190,44 @@ The gate does not check security advisories, because that needs the network: `ca
 | Docker refuses the user, inside a container | The socket belongs to root, so run the gate again as root |
 | No `docker` command on the `PATH` | Install Docker, start it, then run the gate again |
 | The image does not download | Check the network connection, then run the gate again |
-| Anything else | Quotes the first line of Docker's own message |
+| The `docker` command names no server version | "The docker command names no server version, so no Docker server answers it; start Docker, then run the gate again." |
+| Anything else | Quotes the first line of Docker's own message that is not a warning: "Docker says "...", so fix that, then run the gate again." With no such line: "The docker command fails without saying why, so check Docker, then run the gate again." |
 
 Outside the gate, "the gate" reads "the command".
 
+### What it says when a tool is missing
+
+Each sentence as the script prints it, with `--gate`. The first six are the gate's own (`scripts/lint.sh`); the last four are the database script's.
+
+| Missing | Step | Sentence |
+| --- | --- | --- |
+| Docker's Compose plugin | 2 | "The gate needs Docker's Compose plugin; install it (the package docker-compose-plugin, or docker-compose-v2 on Ubuntu), then run the gate again." |
+| The line that pins the Caddy image | 2 | "The gate found no Caddy image in crates/observatory-cli/src/templates.rs; put the pin back on a line of its own." |
+| The Caddy image, and no network | 2 | "Docker could not download <image>; check the network, then run the gate again." |
+| `python3` | 5 | "The gate needs Python 3.11 or newer, and there is no python3 on the PATH." A Python older than 3.11 gets a sentence from each check script itself, which names the script and the version found |
+| `cargo-deny`, or another version of it | 6 | "The gate needs cargo-deny 0.22.2 and found <what it found, or "no cargo-deny">." and, on the next line, "Install it with: cargo install --locked cargo-deny@0.22.2" |
+| `nsh`, or another version of it | 12 | "The gate needs nsh 0.7.2, which app/nsh.json asks for, and found <what it found, or "no nsh">. Install it with: curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v0.7.2 sh". When `app/nsh.json` names no version: "The gate cannot tell which nsh to use: app/nsh.json must name one version, as "nsh": "=0.7.2"." |
+| The `docker` command | 1 and 14 | "There is no docker command on the PATH, so install Docker, start it, then run the gate again." |
+| `python3`, for the database script | 1 and 14 | "There is no python3 on the PATH, and this script needs it, so install Python 3, then run the gate again." |
+| The helper `with-test-database.py` | 1 and 14 | "There is no <path>, and this script needs it, so restore it from the repository, then run the gate again." |
+| The command to run | 14 | "There is no command named <name>, so there is nothing to run." (status 127, before a server starts) |
+
+A crate root without `#![forbid(unsafe_code)]` (step 3) and a manifest without `[lints] workspace = true` (step 4) are each named in a list under one line that says what they lack.
+
 ### How the server runs
 
-- The image is `postgres:19.0-trixie`, pinned by the digest of its list for all platforms, in one line of `scripts/with-test-database.sh`. The first download is about 170 MB.
+- The image is `postgres:19.0-trixie`, pinned by the digest of its list for all platforms, in one line of `scripts/with-test-database.sh` (`POSTGRES_IMAGE`). The host tool pins the same tag and digest for an install (`crates/observatory-cli/src/templates.rs`). The first download is about 170 MB.
 - The data is in memory. No volume is made.
-- The port is open to 127.0.0.1 only, and Docker chooses it. Each container has a random name and the label `observatory.test-database=true`, so runs at the same time do not collide.
+- The port is open to 127.0.0.1 only, and Docker chooses it. Each container has a random name, `observatory-test-database-` and twelve random hex digits, and the label `observatory.test-database=true`, so runs at the same time do not collide.
 - The password is new on every run. The script hands it to the container through a pipe into a file in memory, and removes the file once PostgreSQL answers. It is never printed, never on a command line, never in Docker's stored settings and never on a disk. Every connection over the network needs it.
 - The server counts as ready when it listens on all addresses. Then the script tries 127.0.0.1 and the published port, then the container's own address and port 5432, and takes the first where PostgreSQL answers. The second serves a gate that runs inside a container.
+- PostgreSQL has 60 seconds to start and to answer (`START_SECONDS`). After that the script prints the container's log, removes the container and ends with status 125. Each Docker call of the start is cut off at that limit too.
 
 ### How it cleans up
 
-- When the command ends or fails, the script removes the server.
-- On Ctrl-C, Ctrl-\, SIGTERM and SIGHUP, it signals the command and every process below it, waits at most 10 seconds, kills what is left, removes the server, and ends by the same signal.
-- When the script dies without a chance to clean up, as on SIGKILL, the container's input ends and PostgreSQL stops. The stopped container stays until a later run removes it, once it is older than two minutes. Since 2026-11-30 the age is measured on Docker's own clock (`docker info`), to the nanosecond, not on this machine's: on a Mac, Docker runs in a virtual machine whose clock can be behind or ahead. When Docker cannot tell its time, the run removes nothing and says why. Was "measured on this machine's clock, to the second" until 2026-11-30, which made the self-test fail under load. By hand, while no run is going on: `docker rm --force --volumes $(docker ps --all --quiet --filter label=observatory.test-database=true)`.
+- When the command ends or fails, the script removes the server, and ends with the command's own status. It tries the removal up to 100 times, each Docker call cut off after 30 seconds, and says "Docker did not remove the container <name>, so remove it with: docker rm --force --volumes <name>" when the container is still there.
+- On Ctrl-C, Ctrl-\, SIGTERM and SIGHUP, it signals the command and every process below it, waits at most 10 seconds, kills what is left, removes the server, and ends by the same signal. It ignores further signals meanwhile, so a second Ctrl-C cannot cut the removal short. The 10 seconds are `STOP_SECONDS`. When the command had to be killed, it says "The command did not end within 10 seconds of the signal, so scripts/with-test-database.sh killed it and what it started." It leaves no core file after SIGQUIT.
+- When the script dies without a chance to clean up, as on SIGKILL, the container's input ends and PostgreSQL stops. The stopped container stays until a later run removes it, once it is older than two minutes (`LEFTOVER_SECONDS`, twice the start's limit). A later run removes it without `--force`, so Docker refuses one that runs again, and never touches a running one. Since 2026-11-30 the age is measured on Docker's own clock (`docker info`), to the nanosecond, not on this machine's: on a Mac, Docker runs in a virtual machine whose clock can be behind or ahead. When Docker cannot tell its time, the run removes nothing and says why. Was "measured on this machine's clock, to the second" until 2026-11-30, which made the self-test fail under load. By hand, while no run is going on: `docker rm --force --volumes $(docker ps --all --quiet --filter label=observatory.test-database=true)`.
 
 ### Inside a container
 
@@ -199,17 +239,56 @@ Give the container Docker's socket (`--volume /var/run/docker.sock:/var/run/dock
 
 | Need | Why |
 | --- | --- |
-| rustup | `rust-toolchain.toml` pins the compiler, clippy and rustfmt |
-| `cargo-deny` 0.22.2, on the `PATH` | The licence step. Any other version fails |
+| rustup | `rust-toolchain.toml` pins the compiler, clippy and rustfmt: channel 1.99.1 on 2026-12-02 |
+| `cargo-deny` 0.22.2, on the `PATH` | The licence step. Any other version fails. `CARGO_DENY_VERSION` in `scripts/lint.sh` is the one place that pins it; `scripts/ci-install-cargo-deny.sh` holds the checksum of that version's build for Linux on x86-64, and `README.md` the install command. Change the three together |
 | Python 3.11 or newer, as `python3` | The suppression check, the licence check, the self-tests, and the helper of the database script |
 | Docker, running | The database tests. On a Mac, Docker Desktop |
-| Docker's Compose plugin, version 2 or newer | The host tool's tests read its container files with `docker compose config`. Since 2026-11-29 |
+| Docker's Compose plugin | The host tool's tests read its container files with `docker compose config`. Since 2026-11-29. The gate checks only that `docker compose version` answers, and no version number (was "version 2 or newer" until 2026-12-02; the install test, not the gate, asks for 2.20.2 or newer) |
 | `nsh` at exactly the version `app/nsh.json` names, now 0.7.2, on the `PATH` | The app's type check and tests. On a Mac, `brew install longbridge/tap/nsh`; on Linux, `curl -fsSL https://nsh.dev/install.sh \| NSH_VERSION=v0.7.2 sh`. Since 2026-11-29 |
 | bash 3.2 or newer | macOS has 3.2 |
+| The Caddy image `caddy:2.11.9-alpine`, pinned by its digest in `crates/observatory-cli/src/templates.rs` | The host tool's tests check each stored Caddyfile in it. Step 2 downloads it once |
 
 **What a first run downloads.** On a machine where the gate has never run, it needs the network once: the PostgreSQL image (about 170 MB), the Caddy image that the host tool pins, and TypeScript 7 (about 9 MB), which the first `nsh check` takes from the npm registry into `nsh`'s cache. In the Linux container the first run also downloads the toolchain, the Ubuntu packages and `nsh`, into the volume `observatory-linux-gate`.
 
 The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (since 2026-11-29), and runs the gate. GitHub's runner has Docker running, so the database step needs no step of its own there. CI is paused, so the workflow's new step has not run.
+
+### The licence rules the gate checks
+
+`deny.toml` holds them, and step 6 checks them through `scripts/check_licences.py`: it reads `deny.toml` and refuses what would let a crate through unchecked, runs `cargo-deny check licenses`, asks `cargo metadata` where the source of each MPL-2.0 crate is, and compares `THIRD-PARTY-NOTICES.md` with what that gives.
+
+- The licences any crate may use: `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Unicode-3.0`, `Unicode-DFS-2016` and `Zlib`.
+- MPL-2.0 is allowed one crate at a time, by an exception with the crate's exact version. Six exceptions on 2026-12-02: `crypto-glue@0.2.3`, and `webauthn-attestation-ca`, `webauthn-rs`, `webauthn-rs-core`, `webauthn-rs-proto` and `webauthn-authenticator-rs`, each at 0.6.2. The last is used by the server's tests alone.
+- The check covers every feature and the crates that only tests use. An exception that no crate needs is a fault.
+- The `[advisories]` table is not the gate's: see "Responsibilities".
+
+### The self-tests
+
+All ten files of `scripts/tests/` run in the gate. The counts are the `def test_` lines of each file on 2026-12-02, 303 in all, which is the sum that the run of 2026-12-02 recorded above.
+
+| File | Tests | Step | Tests the script |
+| --- | --- | --- | --- |
+| `test_check_suppressions.py` | 41 | 5 | `scripts/check_suppressions.py` |
+| `test_check_licences.py` | 52 | 6 | `scripts/check_licences.py` |
+| `test_check_licence_texts.py` | 23 | 6 | `scripts/check_licence_texts.py`, which the image's build runs |
+| `test_html_to_text.py` | 20 | 6 | `deploy/html_to_text.py` |
+| `test_merge_images.py` | 13 | 7 | `deploy/merge_images.py` |
+| `test_fetch_image.py` | 16 | 7 | `deploy/fetch_image.py` |
+| `test_deploy_scripts.py` | 7 | 7 | `deploy/build.sh` and `scripts/test-install.sh` |
+| `test_browser_test.py` | 62 | 7 | `scripts/browser_test.py` |
+| `test_check_generated_types.py` | 25 | 11 | `scripts/check_generated_types.py` |
+| `test_with_test_database.py` | 44 | 14 | `scripts/with-test-database.sh` |
+
+### The workflows
+
+`.github/workflows/` holds three files. None runs: Q had CI switched off on GitHub on 2026-11-28 ([[ci-paused-on-github]]). The files say what each does once Q turns CI on again. Whether the switch on GitHub is still off was not checked from here.
+
+| File | Is set to start on | Does |
+| --- | --- | --- |
+| `rust.yml`, "Rust gate" | A push to `main`, a pull request | On `ubuntu-24.04`, at most 15 minutes: installs the pinned toolchain, `cargo-deny` through `scripts/ci-install-cargo-deny.sh`, and `nsh` at the version of `app/nsh.json`; then `./scripts/lint.sh` |
+| `advisories.yml`, "Security advisories" | A push to `main` or a pull request that changes `Cargo.lock`, `deny.toml`, `scripts/ci-install-cargo-deny.sh`, `scripts/lint.sh` or the workflow; every day at 06:23 UTC; by hand | `cargo-deny --locked --workspace check advisories`. Not part of the gate. While CI is off, run that command by hand when dependencies change |
+| `install.yml`, "Install test" | A push to `main`, a pull request; by hand | `./scripts/test-install.sh --browser docker`, at most 60 minutes. Not part of the gate. While CI is off, `scripts/test-install-in-linux.sh` runs the same command in an `ubuntu:24.04` container ([[deploy]], [[browser-test-of-the-install]]) |
+
+Each workflow takes `actions/checkout` at one pinned commit, without keeping its credentials, and may only read the repository.
 
 ## Key decisions
 
@@ -226,6 +305,7 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
 - The self-test's Ctrl-C tests (`test_ctrl_c_which_reaches_the_script_and_the_command` and `test_sigint_to_the_script_alone` in `scripts/tests/test_with_test_database.py`) fail when the run is started as a background job without job control, by the coordinator's report. Claude's reading of why: a shell without job control starts a background job with SIGINT ignored, and the script and its command inherit that. Run the self-tests in the foreground, or through the gate. Found on 2026-11-30.
 - **A signal self-test failed once under load.** On 2026-12-01, in the Linux container, `test_ctrl_backslash_which_reaches_the_script_and_the_command` (`scripts/tests/test_with_test_database.py`) failed: the script did not end within the test's 30 seconds after Ctrl-\. Two reviewing agents were using the machine at the time, and the same commit had passed the gate on the Mac. After a signal the script signals its command, waits at most 10 seconds, kills what is left and removes the server. Claude's reading, not proven: on a busy machine those steps, and Docker's calls among them, took longer than the test allows. Whether the failure comes back on a quiet machine is recorded with the rerun. If it does, it is a defect of the script or of the test's limit, and is fixed before the next step.
 - The database script needs `python3` beside bash.
+- The header of `scripts/lint.sh` says the gate "needs five things": rustup, cargo-deny, Python, Docker and nsh. It leaves out Docker's Compose plugin, which step 2 of the same file requires. The table under "Depends on" is the whole list. Found on 2026-12-02, not fixed in that change.
 - Inside a container, the script finds the server only when that container is on Docker's default network.
 - The gate in its present form has never run on GitHub's own runner; CI is paused. The run in an `ubuntu:24.04` container stands in for it.
 - **The Linux check catches what the Mac cannot.** On 2026-11-29 clippy passed on the Mac and failed in the Linux container, in the host tool's helper `mode` (`crates/observatory-cli/src/layout.rs`): the system's number for a file mode is 16 bits on macOS and 32 on Linux, so a conversion was needed on one and useless on the other. The helper now sets the nine permission bits one by one ([[host-tool]]). Run `./scripts/gate-in-linux.sh` before a commit that touches code which talks to the system.

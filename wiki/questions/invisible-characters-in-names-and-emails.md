@@ -12,6 +12,7 @@ sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - app/wording.ts
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"

@@ -13,6 +13,7 @@ sources:
   - docs/prototype/Setup.dc.html
   - crates/observatory-server/src/setup/state.rs
 related:
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[app]]"
   - "[[app-shell]]"

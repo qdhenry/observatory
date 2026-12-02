@@ -10,7 +10,7 @@ paths:
   - crates/observatory-server/tests/database/
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0006_reset_code.sql
   - crates/observatory-server/src/reset.rs
@@ -33,6 +33,9 @@ sources:
   - crates/observatory-server/tests/database/claim.rs
   - crates/observatory-server/tests/database/program.rs
   - crates/observatory-server/src/db/scram.rs
+  - crates/observatory-server/src/cli/admin.rs
+  - crates/observatory-server/src/server.rs
+  - crates/observatory-server/tests/database/tables.rs
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/tests/database/rights.rs
   - crates/observatory-server/tests/database/support.rs
@@ -40,6 +43,9 @@ sources:
   - crates/observatory-server/tests/database/triggers.rs
   - Cargo.toml
 related:
+  - "[[the-record]]"
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
@@ -105,9 +111,9 @@ Step A4 of [[install-and-claim]] built it ([[database-and-the-gate]]), and step 
 | 5 | `migrations/0005_session_use_moves_forward.sql` | E1: a use of a session never moves `last_used_at` back. It replaces the function of the trigger `session_use` in place, and grants nothing ([[setup-state]]) |
 | 6 | `migrations/0006_reset_code.sql` | D4: the table `reset_code`, its nine checks and two indexes, the trigger `reset_code_change`, enabled ALWAYS, and the grants ([[reset-of-the-first-org-admin]]) |
 
-The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). `serve` opens a pool as the application role, `/readyz` checks the database, and the admin commands `prepare`, `migrate` and `setup-code` call `db::prepare`, `db::migrate` and the setup code's functions ([[observatory-server]]). Since step D4 `admin reset-admin` calls `reset::make_code`, as the application role. The install's database container comes from the host tool ([[observatory-cli]]). Was "Only the tests use it today. The settings file, `serve` and `/readyz` ... do not know the database yet" until 2026-11-29.
+The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). `serve` opens a pool as the application role, `/readyz` checks the database, and the admin commands `prepare`, `migrate` and `setup-code` call `db::prepare`, `db::migrate` and the setup code's functions ([[observatory-server]]). Since step D4 `admin reset-admin` calls `reset::make_code`, as the application role. The install's database container comes from the host tool ([[observatory-cli]]). `serve` opens its pool with `db::connect_lazily` (`src/server.rs`), which connects only when a request needs a connection; `admin setup-code` and `admin reset-admin` open theirs with `db::connect` (`src/cli/admin.rs`). Was "Only the tests use it today. The settings file, `serve` and `/readyz` ... do not know the database yet" until 2026-11-29.
 
-**Why migration 4.** `/readyz` and `admin setup-code` compare the migrations that ran with the program's own, so that a database older or newer than the program is named as such. The application role needs to read the versions for that. A database that has not reached migration 4 gives "no right" (42501) for the read, which the server takes to mean that the database is older than the program.
+**Why migration 4.** `/readyz`, `admin setup-code` and, since step D4, `admin reset-admin` compare the migrations that ran with the program's own (`db::schema`), so that a database older or newer than the program is named as such. Was "`/readyz` and `admin setup-code`" until 2026-12-02: the page had not named `admin reset-admin` (`src/cli/admin.rs`). The application role needs to read the versions for that. A database that has not reached migration 4 gives "no right" (42501) for the read, which the server takes to mean that the database is older than the program. A database without sqlx's record of the migrations (42P01) counts as older too.
 
 **Why migration 5.** Migration 1's trigger `session_use` wrote `now()` into `last_used_at` at each use. `now()` is the time at which the use's transaction began, not the time of the use. So a transaction that began before a second use, and changed the row after that use was saved, wrote the earlier time, and the session could end that much too early (never too late). Since migration 5 a use writes `greatest(OLD.last_used_at, now())`. The function keeps its rule word for word, still runs with `search_path = pg_catalog`, keeps its rights (the file's `REVOKE EXECUTE ... FROM PUBLIC` grants nothing), and the file enables the trigger ALWAYS again, as migration 3's rule asks. The server's module `session` holds its own condition to that rule's line ([[observatory-server]]). Step E1 added it, after the review ([[setup-state]]).
 
@@ -131,6 +137,8 @@ The server uses the database since steps C1 and C2 ([[setup-codes-and-claim]]). 
 
 The state between a passkey's two requests is kept in the server's memory, not in a table ([[where-the-passkey-ceremony-state-lives]]).
 
+**Checked on 2026-12-02** (step G2 of [[install-and-claim]]). This page was read line by line against the six migrations, `tests/database/rights.rs`, `src/db.rs` and `src/audit.rs`. The sections "The columns", "Every rule by name", "Indexes that keep no rule" and "The types" are new from that reading. No test and no database ran for it. So what a test proves, and what PostgreSQL does in a session in `replica`, at a rewrite of a table or under a lock, is stated here as the migrations' comments and the tests' names state it, and was not seen again.
+
 ## Responsibilities
 
 - Hold the records of phase 2: the organisation, people, accounts, passkeys, role grants, setup codes, claim tickets, sessions, recovery codes, setup steps, the settings and the audit log; since step D4 also reset codes.
@@ -151,19 +159,21 @@ It deliberately does not:
 | Role | Owns | May | Used by |
 | --- | --- | --- | --- |
 | `observatory_owner` | The database and every object in it | Change the schema | `db::migrate` |
-| `observatory_app` | Nothing | Read and write what each migration grants it, and nothing more | `db::connect`, for the server |
+| `observatory_app` | Nothing | Read and write what each migration grants it, and nothing more | `db::connect_lazily`, for `serve`; `db::connect`, for `admin setup-code` and `admin reset-admin`. Was "`db::connect`, for the server" until 2026-12-02 |
 
-Neither role is a superuser, may make a role or a database, may replicate, may bypass row security, holds another role or is held by one. The application role may make no table, not even a temporary one, and no large object. Each role has a password of 32 to 128 characters, each an ASCII letter, a digit, `-`, `.`, `_` or `~`.
+Neither role is a superuser, may make a role or a database, may replicate, may bypass row security, holds another role or is held by one. The application role may make no table, not even a temporary one, and no large object. `prepare` gives each role the same attributes on every run (`ROLE_ATTRIBUTES` in `db.rs`): `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT -1 VALID UNTIL 'infinity'`. Each role has a password of 32 to 128 characters, each an ASCII letter, a digit, `-`, `.`, `_` or `~`.
 
 ### Order
 
 | Step | Logged in as | What it does |
 | --- | --- | --- |
 | 1. `db::prepare` | A superuser of PostgreSQL, in the database `postgres` | Makes the two roles with their passwords, or sets them right again, and makes the database for the owner. An install does this once |
-| 2. `db::migrate` | `observatory_owner` | Runs the migrations that have not run yet, each in a transaction of its own |
-| 3. `db::connect` | `observatory_app` | Opens a pool of connections for the server |
+| 2. `db::migrate` | `observatory_owner` | Runs the migrations that have not run yet, each in a transaction of its own. sqlx holds an advisory lock of the database meanwhile, so two callers wait for each other. It refuses to go on when a migration that ran has changed since, and when the database has a migration that the program does not know |
+| 3. `db::connect` or `db::connect_lazily` | `observatory_app` | Opens a pool of connections. `connect` logs in at once and fails when it cannot. `connect_lazily` never fails: it logs in when a connection is first needed |
 
-Each step may run again, and then changes nothing it did before. `migrate` and `connect` ask the database which role they are logged in as, and refuse the wrong one. `connect` also refuses an application role that is a superuser or can act as the owner.
+Each step may run again, and then changes nothing it did before. `migrate` and `connect` ask the database which role they are logged in as, and refuse the wrong one. `connect` also refuses an application role that is a superuser or can act as the owner. `connect_lazily` makes the same checks on each new connection, and closes one that fails them.
+
+`prepare` first makes the two verifiers, logs in, and refuses a login that is not a superuser (`DbError::NotSuperuser`) or is to another database than `postgres` (`DbError::NotTheMaintenanceDatabase`). Then it quiets its session and takes the lock. The lock's key is the ASCII text `obs-prep` (`PREPARE_LOCK`).
 
 `prepare` does this, under an advisory lock that it waits for at most 10 seconds:
 
@@ -171,9 +181,9 @@ Each step may run again, and then changes nothing it did before. `migrate` and `
 2. It makes a role that does not exist. A role that exists gets its password and its attributes again, and loses every setting it has, for all databases and for each one.
 3. It takes from every role the right to connect to `postgres` and `template1` and to make temporary tables there.
 4. It makes the database for the owner when it does not exist: from `template0`, in UTF-8, with PostgreSQL's built-in locale `C.UTF-8`, and `C` for `LC_COLLATE` and `LC_CTYPE`. A database that exists must belong to the owner and have that encoding and those locales.
-5. In the database, it takes from every role the right to make a large object.
+5. In the database, on a second connection, it takes from every role the right to run the five functions that make a large object: `lo_create(oid)`, `lo_creat(integer)`, `lo_from_bytea(oid, bytea)`, `lo_import(text)` and `lo_import(text, oid)`.
 
-It never sends a password. It makes each role's SCRAM-SHA-256 verifier itself (`db/scram.rs`) and sends that. Before it does, it gives its own session 19 settings (`db::QUIET_SETTINGS`) that keep its statements out of PostgreSQL's logs and views. sqlx logs no statement of that session either.
+It never sends a password. It makes each role's SCRAM-SHA-256 verifier itself (`db/scram.rs`) and sends that. It makes or changes both roles, and clears their settings, in one transaction. Before it does, it gives its own session 19 settings (`db::QUIET_SETTINGS`) that keep its statements out of PostgreSQL's logs and views. sqlx logs no statement of that session either.
 
 ### The `db` module
 
@@ -182,10 +192,20 @@ It never sends a password. It makes each role's SCRAM-SHA-256 verifier itself (`
 | `prepare`, `prepare_waiting` | Step 1. `prepare` waits `PREPARE_WAIT` (10 seconds) for another preparation |
 | `migrate` | Step 2 |
 | `connect` | Step 3. A pool of at most the number of connections given, and at least 1 |
+| `connect_lazily` | The pool of `serve`: the same size, made without a login. Each new connection is checked as `connect` checks its first. A request waits at most `ACQUIRE_WAIT` for a connection |
+| `connection` | One connection of a pool. A failure is `DbError::Connect`, which the API answers with `not_ready` |
+| `schema`, `Schema` | How the migrations that ran compare with the program's: `Current`, `Older` or `Newer`. It reads the column `version` that migration 4 grants. No record (42P01) or no right (42501) is `Older` |
+| `ACQUIRE_WAIT` | 5 seconds |
+| `PREPARE_LOCK` | The key of the advisory lock of `prepare`: the ASCII text `obs-prep` as a number |
+| `QUIET_SETTINGS` | The 19 settings that `prepare` gives its session |
 | `Login::new` | How to log in: server, database, role and password, without TLS. Its `Debug` form hides the password |
 | `Login::from_options` | A login from options that sqlx made, such as a superuser's from a URL |
-| `Password::new` | A password that follows the rules above. Its `Debug` form hides it |
+| `Login::superuser` | The login of a superuser of PostgreSQL to the database `postgres`, without TLS: what `prepare` needs |
+| `Server::new` | Where a PostgreSQL server listens: a host name or an IP address, and a port |
+| `Password::new` | A password that follows the rules above. Its `Debug` form hides it, it has no `Display`, and its memory is wiped when it is dropped |
+| `Password::from_file` | The password in a file. It reads at most `PASSWORD_FILE_BYTES` (1024), takes away one line break at the end (`\n` or `\r\n`), and refuses a folder, a named pipe and a socket. Its error names the file and the fault, never the content |
 | `DatabaseName::new` | A small letter first, then small letters, digits and `_`, at most 63 characters |
+| `DatabaseName::install` | The name `observatory` |
 | `Role::Owner`, `Role::App` | The two roles, and their names |
 | `DbError` | Each fault. The message states the fault, and whoever calls the step adds what to do |
 | `INSTALL_DATABASE` | `observatory`, the database of an install |
@@ -214,6 +234,67 @@ Never print the `PgConnectOptions` that a login is made from: their `Debug` form
 Besides these, the application may connect to the install's database, look into the schema `public`, and run the function `audit_event_details_have_their_form(jsonb)`, which a check of the audit log calls (since migration 2). It holds no other right, here or in `postgres` and `template1`, and neither does `PUBLIC`. Since migration 4 it may also read the column `version` of sqlx's record of the migrations, `_sqlx_migrations`, and no other column of it. The exact list, 55 lines, is `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs`, and a test compares it with the catalog. Migration 5 grants nothing, so the list stays at 55 lines; the test of the versions the application reads now expects `[1, 2, 3, 4, 5]`. Since migration 6 the list has 61 lines: six for `reset_code`. The test knows thirteen tables, and expects the versions `[1, 2, 3, 4, 5, 6]`. Was 55 lines until 2026-12-01. Was 54 lines until 2026-11-29, when migration 4 added that one; was 50 before migration 2 added the three columns and the function. A migration that adds a table, a column grant or a right changes that list in the same change.
 
 Since migration 2 the test also compares the rights to types: the domains and the row type of each table, not the array types. No role but the owner may use a type of the schema, not `PUBLIC` and not the application, and no statement of the application needs that right: a value goes into a column of a domain without it. Migration 2 took USAGE from every type there, and its default rights take it from every type and domain made later. They do not reach the row type of a table made later, so **a migration that makes a table also runs `REVOKE USAGE ON TYPE <table> FROM PUBLIC`**. The test of the rights fails until it does.
+
+### The columns
+
+Every column of each table, in the order of its migration. The table above says which of them the application may write.
+
+| Table | Columns |
+| --- | --- |
+| `organisation` | `id`, `name` (`plain_name`), `created_at` |
+| `person` | `id`, `organisation_id`, `name` (`plain_name`), `email`, `created_at` |
+| `account` | `id`, `person_id`, `emergency` (false by default), `created_at` |
+| `passkey` | `id`, `account_id`, `credential_id` (bytes), `credential` (jsonb), `created_at` |
+| `role_grant` | `id`, `person_id`, `role` (`person_role` since migration 2, text before), `granted_by` (may be empty), `granted_at` |
+| `setup_code` | `id`, `code_hash`, `made_at`, `expires_at`, `wrong_tries` (0 by default), `cancelled_at`, `cancelled_because`, `used_at`, `used_by` |
+| `claim_ticket` | `id`, `setup_code_id`, `token_hash` (bytes), `made_at`, `expires_at` |
+| `session` | `id`, `account_id`, `token_hash` (bytes), `started_at`, `last_used_at`, `expires_at` |
+| `recovery_code` | `id`, `account_id`, `code_hash`, `made_at`, `used_at` |
+| `reset_code` | `id`, `account_id`, `code_hash`, `made_at`, `expires_at`, `wrong_tries` (0 by default), `cancelled_at`, `cancelled_because`, `used_at` |
+| `setup_step` | `step` (the primary key), `state`, `changed_by`, `changed_at` |
+| `setting` | `one_row` (the primary key, always true), `single_sign_on_works` (false by default) |
+| `audit_event` | `id` (a whole number of 64 bits that the database always gives), `at`, `action`, `flagged` (false by default), `actor`, `person_id`, `target_kind`, `target_id`, `details` (jsonb, `{}` by default); since migration 2 `acting_as` (`person_role`), `way_in`, `request_id` |
+
+Every `id` but the audit event's is a UUID that the database makes with `gen_random_uuid()`, and is the primary key. Every time is a `timestamptz`. A time that a row is made with has the default `now()`, or `now()` plus the table's interval for an expiry. A time that marks something done (`cancelled_at`, `used_at`) starts empty, and a trigger writes it.
+
+### Every rule by name
+
+Each rule that a migration names, by table. A primary key has no name in a migration, so it has the name that PostgreSQL gives it; this page does not state those names, because no database was read for it. The rules of `audit_event` are in "The audit log" below.
+
+| On | Checks | Rows that must exist (foreign keys) | Rules of one (unique) |
+| --- | --- | --- | --- |
+| `plain_name` (type) | `plain_name_length`, `plain_name_has_no_space_at_the_ends`, `plain_name_has_no_control_character` | | |
+| `person_role` (type, migration 2) | `person_role_known` | | |
+| `organisation` | | | `organisation_one_per_install` |
+| `person` | `person_email_has_its_form` | `person_organisation_exists` | `person_email_unique` |
+| `account` | | `account_person_exists` | `account_one_per_person`, `account_one_emergency` |
+| `passkey` | `passkey_credential_id_length`, `passkey_credential_is_an_object` | `passkey_account_exists` | `passkey_credential_id_unique` |
+| `role_grant` | `role_grant_known_role` until migration 2 dropped it for `person_role_known` | `role_grant_person_exists`, `role_grant_granter_exists` | `role_grant_once_per_person` (on the person and the role), `role_grant_one_by_the_claim` |
+| `setup_code` | `setup_code_hash_is_argon2id`, `setup_code_lasts_at_most_24_hours`, `setup_code_wrong_tries_in_range` (0 to 30), `setup_code_cancelled_at_30_wrong_tries`, `setup_code_known_cancel_reason`, `setup_code_cancel_has_its_reason`, `setup_code_cancelled_after_it_was_made`, `setup_code_use_has_its_person`, `setup_code_used_before_it_expires`, `setup_code_used_or_cancelled` | `setup_code_user_exists` | `setup_code_one_open`, `setup_code_used_once` |
+| `claim_ticket` | `claim_ticket_token_hash_is_sha256`, `claim_ticket_lasts_at_most_30_minutes` | `claim_ticket_code_exists` | `claim_ticket_token_hash_unique` |
+| `session` | `session_token_hash_is_sha256`, `session_lasts_at_most_7_days` (168 hours), `session_used_while_it_lasts` | `session_account_exists` | `session_token_hash_unique` |
+| `recovery_code` | `recovery_code_hash_is_argon2id`, `recovery_code_used_after_it_was_made` | `recovery_code_account_exists` | |
+| `reset_code` (migration 6) | `reset_code_hash_is_argon2id`, `reset_code_lasts_at_most_24_hours`, `reset_code_wrong_tries_in_range` (0 to 30), `reset_code_cancelled_at_30_wrong_tries`, `reset_code_known_cancel_reason`, `reset_code_cancel_has_its_reason`, `reset_code_cancelled_after_it_was_made`, `reset_code_used_before_it_expires`, `reset_code_used_or_cancelled` | `reset_code_account_exists` | `reset_code_one_open` |
+| `setup_step` | `setup_step_known_step` (`setup_code`, `account`), `setup_step_known_state` (`done`) | `setup_step_person_exists` | |
+| `setting` | `setting_one_row` | | |
+
+Seven more rules are kept by triggers and have no object of their own: `setup_code_closed_for_good`, `setup_code_wrong_tries_only_rise`, `session_has_ended`, `recovery_code_used_for_good`, `reset_code_closed_for_good`, `reset_code_keeps_what_it_was_made_with` and `reset_code_wrong_tries_only_rise`. The audit log's triggers keep an eighth, `audit_event_kept_for_good`. See "Triggers".
+
+### Indexes that keep no rule
+
+| Index | On | For |
+| --- | --- | --- |
+| `passkey_account` | `passkey (account_id)` | The passkeys of an account |
+| `session_account` | `session (account_id)` | The sessions of an account |
+| `recovery_code_account` | `recovery_code (account_id)` | The codes of an account |
+| `reset_code_account` (migration 6) | `reset_code (account_id)` | The codes of an account |
+| `audit_event_action_at` (migration 2) | `audit_event (action, at)` | The counts of the audit log; see "The audit log" |
+
+The indexes that keep a rule of one are in "Rules of one" below.
+
+### The types
+
+Two, both domains over text: `plain_name` (migration 1), for the names of people and companies, and `person_role` (migration 2), for `role_grant.role` and `audit_event.acting_as`. PostgreSQL also makes a row type with each table. No role but the owner may use any of them.
 
 ### Times the database gives
 
@@ -251,7 +332,7 @@ Intervals are written in hours or minutes, never in days: a day in PostgreSQL fo
 
 The three of migration 1. Each runs before an update of a row, for every role, with `search_path = pg_catalog`. Each breach raises SQLSTATE 23514 with the rule's name as the constraint. Since migration 3 each fires ALWAYS: also in a session whose `session_replication_role` is `replica`, the setting with which a superuser turns ordinary triggers off. Was "They have PostgreSQL's ordinary setting, not ALWAYS, so they do not fire in a session whose `session_replication_role` is `replica`, which a superuser may set." until 2026-11-29. The audit log's triggers are below.
 
-**Every trigger and rule fires ALWAYS.** The schema has seven triggers, three of migration 1, three of the audit log and, since migration 6, `reset_code_change`, and no rule. Was six until 2026-12-01. A later migration that makes a trigger or a rule makes it ALWAYS in the same file (`ALTER TABLE ... ENABLE ALWAYS TRIGGER ...`). The test `every_trigger_and_rule_of_the_schema_fires_always` fails until it does.
+**Every trigger and rule fires ALWAYS.** The schema has seven triggers, three of migration 1, three of the audit log and, since migration 6, `reset_code_change`, and no rule. Was six until 2026-12-01. A later migration that makes a trigger or a rule makes it ALWAYS in the same file (`ALTER TABLE ... ENABLE ALWAYS TRIGGER ...`). The test `every_trigger_and_rule_of_the_schema_fires_always` fails until it does; it also counts the seven triggers.
 
 **What `replica` still turns off: the foreign keys.** PostgreSQL keeps a foreign key with triggers of its own, which a session in `replica` skips. Such a session can write a row that points at a row that does not exist, or remove a row that others point at. Only a superuser may change those triggers, and the owner, which runs the migrations, is none, so no migration can make them fire ALWAYS. A check, NOT NULL, a unique index and the rule of a domain rest on no trigger, and still hold.
 
@@ -262,9 +343,9 @@ Only a superuser may set `session_replication_role`, or a role to which a superu
 | `setup_code_change` | Any change of a used or cancelled code (`setup_code_closed_for_good`). Wrong tries that fall or rise by more than one (`setup_code_wrong_tries_only_rise`) | `cancelled_at` and `used_at` as `now()` |
 | `session_use` | A use of a session that has ended, at `expires_at` or after 12 hours without use (`session_has_ended`) | `last_used_at` as the later of its old value and `now()`, since migration 5. Was "`last_used_at` as `now()`" until 2026-11-29 |
 | `recovery_code_use` | Any change of a used code (`recovery_code_used_for_good`) | `used_at` as `now()` |
-| `reset_code_change` (migration 6) | Any change of a used or cancelled code (`reset_code_closed_for_good`). A change of its account, hash, time or expiry (`reset_code_keeps_what_it_was_made_with`). Wrong tries that fall or rise by more than one (`reset_code_wrong_tries_only_rise`) | `cancelled_at` and `used_at` as `now()` |
+| `reset_code_change` (migration 6) | Any change of a used or cancelled code (`reset_code_closed_for_good`). A change of its id, account, hash, time or expiry (`reset_code_keeps_what_it_was_made_with`; the page did not name the id until 2026-12-02). Wrong tries that fall or rise by more than one (`reset_code_wrong_tries_only_rise`) | `cancelled_at` and `used_at` as `now()` |
 
-Checks worth knowing beside them: a setup code is cancelled in the same change as its 30th wrong try, with the reason `too_many_wrong_tries` (`setup_code_cancelled_at_30_wrong_tries`); a code cannot be used once it has expired (`setup_code_used_before_it_expires`); a cancel names its reason, `replaced` or `too_many_wrong_tries`; a hash of a code must be Argon2id; a token's digest is 32 bytes. A reset code has the same checks under its own names (`reset_code_cancelled_at_30_wrong_tries`, `reset_code_used_before_it_expires`, `reset_code_known_cancel_reason`, `reset_code_hash_is_argon2id`), and one more: a code is used or cancelled, never both (`reset_code_used_or_cancelled`).
+Checks worth knowing beside them: a setup code is cancelled in the same change as its 30th wrong try, with the reason `too_many_wrong_tries` (`setup_code_cancelled_at_30_wrong_tries`); a code cannot be used once it has expired (`setup_code_used_before_it_expires`); a cancel names its reason, `replaced` or `too_many_wrong_tries`; a hash of a code must be Argon2id; a token's digest is 32 bytes. A reset code has the same checks under its own names (`reset_code_cancelled_at_30_wrong_tries`, `reset_code_used_before_it_expires`, `reset_code_known_cancel_reason`, `reset_code_hash_is_argon2id`), and both kinds of code are used or cancelled, never both (`setup_code_used_or_cancelled`, `reset_code_used_or_cancelled`). Was "and one more: a code is used or cancelled, never both (`reset_code_used_or_cancelled`)" until 2026-12-02: the setup code has had the same check since migration 1. The one check that a setup code has and a reset code has not is `setup_code_use_has_its_person`, because a reset code names no person. The trigger of a setup code has no rule like `reset_code_keeps_what_it_was_made_with`: there the missing column rights alone stop the application.
 
 Names of people and companies have the type `plain_name`: 1 to 200 characters, no white space at either end, and no control character, line or paragraph separator, or character that turns the direction of the text. The joiners U+200C and U+200D are allowed.
 
@@ -317,7 +398,7 @@ An event written before migration 2 has its three new columns empty, which says 
 
 The rules of migration 2 that are checked on old events pass on them all the same: a test of an empty column is unknown, and a check passes when its test is unknown. `person_role_known` replaces migration 1's check `role_grant_known_role` on `role_grant.role`, which no longer exists.
 
-A name in the details, and a word as a value, is a small ASCII letter, then small letters, digits and `_`, at most 63 characters, and neither `before` nor `after`. An id is a UUID with hyphens and small letters. The function `audit_event_details_have_their_form(jsonb)` checks this. It runs with `search_path = pg_catalog`, is IMMUTABLE, and only the application and the owner may run it: a check runs a function with the rights of the role that writes the row.
+A name in the details, and a word as a value, is a small ASCII letter, then small letters, digits and `_`, at most 63 characters, and neither `before` nor `after`. An id is a UUID with hyphens and small letters. The function `audit_event_details_have_their_form(jsonb)` checks this. It is written in SQL, runs with `search_path = pg_catalog`, is IMMUTABLE and PARALLEL SAFE, and only the application and the owner may run it: a check runs a function with the rights of the role that writes the row.
 
 **Triggers.** No role may change or remove an event: not the application, not the owner, not a superuser.
 
@@ -329,9 +410,11 @@ A name in the details, and a word as a value, is a small ASCII letter, then smal
 
 Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the rule `audit_event_kept_for_good`. The function runs with `search_path = pg_catalog`, and nobody may run it. The triggers are enabled ALWAYS, so they fire also when `session_replication_role` is `replica`. A statement that changes no row passes. The application meets "no right" (42501) before any trigger, as it has no right to update, delete or truncate an event.
 
-**Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period. Step C1 no longer counts with it: Q dropped the setup code's limit of 5 wrong tries in 15 minutes on 2026-11-29 ([[setup-code-wrong-try-limit]]). A limit of wrong sign-ins (step D2) may use it. Since step D2 it serves the count of the refused sign-ins of one account in 24 hours (`audit::count_on_within`, which adds the target to the condition); a test reads the plan of that statement and finds the index in it. Was "such as the wrong setup codes of the last 15 minutes (step C1)" until 2026-11-29.
+**Index.** `audit_event_action_at` on `(action, at)`, for a count of one action in a recent period. Step C1 no longer counts with it: Q dropped the setup code's limit of 5 wrong tries in 15 minutes on 2026-11-29 ([[setup-code-wrong-try-limit]]). A limit of wrong sign-ins (step D2) may use it. Since step D2 it serves the count of the refused sign-ins of one account in 24 hours (`audit::count_on_within`, which adds the target to the condition); a test reads the plan of that statement and finds the index in it. It also serves two more statements of the module `audit`, both for the sign-in (`src/sign_in.rs`; added to this page on 2026-12-02): `count_by_a_visitor_on_within`, the count of the refused emergency sign-ins of one account, and `recorded_in_request_within`, whether an event of one action came from one request. No index holds the request's id. `audit::count_within`, the count without a target, is called by the tests alone. Every one of these reads the table `ONLY`, without child tables. Was "such as the wrong setup codes of the last 15 minutes (step C1)" until 2026-11-29.
 
 **The actions written so far.** Since steps C1 and C2: `setup_code.wrong_try` (a visitor, on the code; the facts `wrong_tries` and `cancelled`; flagged for the 30th, which cancels the code), `setup_code.made` (a command, on the new code; the fact `replaced` names a code it cancelled) and `claim_ticket.issued` (a visitor, on the ticket; the fact `setup_code`). Since step D1 (2026-11-30): `install.claimed` (the new person, in no role, on the account; the ids `setup_code`, `claim_ticket`, `organisation`, `passkey`, `role_grant` and `session`, the word `role`, the number `algorithm`, and the flags `emergency`, `backup_eligible` and `backed_up`; flagged) and `install.claim_lost` (a visitor, on the claim ticket; the fact `setup_code`; flagged), by Q's decision ([[first-account-decisions]]). Both are flagged by the server; neither is in the rule `audit_event_always_flagged_action_is_flagged`, so no migration was needed. Since step D2 (2026-12-01): `account.signed_in` (the person, in no role, on the account; the ids `passkey`, `session` and, when one was ended, `ended_session`; the flag `backed_up`; not flagged), `account.sign_in_refused` (a visitor, on the account; the id `passkey` and the word `reason`; flagged; at most 10 for one account in any 24 hours), `account.signed_out` (the person, in no role, on the account; the id `session`; not flagged), and `account.emergency_sign_in` (a visitor, on the account; the id `passkey` and the word `reason`, `recovery_code_needed`; always flagged, by the database's rule), for a passkey of the emergency account that passed while single sign-on works ([[sign-in-and-out]]). The three new actions are names in the program's list; none is in the rule `audit_event_always_flagged_action_is_flagged`, so no migration was needed. Since step D3 (2026-12-01): `account.emergency_sign_in` is also written for a sign-in with a recovery code that passes (the person, in no role, on the account; the facts of `account.signed_in`, the id `recovery_code` and the number `recovery_codes_left`), and a refused one may have the reason `recovery_code_wrong` or `not_finished`, and the flag `later_refusals_not_recorded` on the last one recorded in a period; at most 10 refused ones of one account are recorded in any 24 hours, by Q's decision ([[emergency-rule-and-reset-decisions]]). Since step D4 (2026-12-01): `account.reset` (always flagged, by the database's rule; once from the server by a command when a reset code is made, with the word `stage`, `code_made`, and the ids `reset_code` and `replaced`; once from a visitor when the code is used, with `passkey_replaced`, the ids `reset_code` and `passkey`, the numbers `passkeys_removed`, `sessions_ended` and `algorithm`, and the flags `backup_eligible` and `backed_up`; on the account both times) and the new action `reset_code.wrong_try` (a visitor, on the code; the facts `wrong_tries` and `cancelled`; flagged for the 30th). `reset_code.wrong_try` is a name in the program's list, and `reset_code` a tenth target kind; neither needed a change of the audit log's rules. The one other action of the program's list, `setting.changed`, is written by a later step. Was "The other two actions of the program's list, `account.reset` and `setting.changed`, are written by later steps" until 2026-12-01. Was "The other three actions of the program's list, `account.emergency_sign_in`, `account.reset` and `setting.changed`, are written by later steps" until 2026-12-01. Was "The other four actions of the program's list are written by later steps" until 2026-11-30.
+
+**The program's lists, as checked on 2026-12-02.** `audit::Action` has twelve actions: `setup_code.wrong_try`, `setup_code.made`, `claim_ticket.issued`, `install.claimed`, `install.claim_lost`, `account.signed_in`, `account.sign_in_refused`, `account.signed_out`, `account.emergency_sign_in`, `account.reset`, `reset_code.wrong_try` and `setting.changed`. Two are always flagged, `account.emergency_sign_in` and `account.reset`, and they are the two that the rule `audit_event_always_flagged_action_is_flagged` names. `audit::TargetKind` has ten kinds, one for each table whose rows have a UUID id: `organisation`, `person`, `account`, `passkey`, `role_grant`, `setup_code`, `claim_ticket`, `session`, `recovery_code` and `reset_code`. `audit::PersonRole` has one role, `org_admin`. The paragraph above holds against these lists.
 
 **Adding to the audit log later.** Migration 2's comments say how:
 
@@ -355,7 +438,7 @@ Each calls `audit_event_refuse_change()`, which raises SQLSTATE 23514 with the r
 | 23503 | A row that points at a row that does not exist |
 | 42501 | The role has no right to the statement |
 
-Every rule and index has a name, so the error names the rule it broke. Since step C2 the server turns five names into the API's error codes, when a race breaks them: `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1, `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`, so that no answer a client crafts is `internal` (was five names until 2026-11-30). Every other rule means `internal`. SQLSTATE classes 08, 53 and 57P, 40001, 40P01 and 42P01 mean `not_ready`, and 55P03 (a lock waited for too long) means `busy`, or `passkey_busy` in the claim of step D1, or `sign_in_busy` in a sign-in of step D2 ([[observatory-server]]).
+Every rule and index has a name, so the error names the rule it broke. Since step C2 the server turns five names into the API's error codes, when a race breaks them: `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1, `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`, so that no answer a client crafts is `internal` (was five names until 2026-11-30). Every other rule means `internal`. SQLSTATE classes 08, 53 and 57P, 40001, 40P01 and 42P01 mean `not_ready`, and 55P03 (a lock waited for too long) means `busy`, or `passkey_busy` in the claim of step D1, or `sign_in_busy` in a sign-in of step D2 ([[observatory-server]]). Since step D4 a reset maps three names itself (`src/reset.rs`): `reset_code_used_before_it_expires` and `reset_code_closed_for_good` mean `reset_code_expired`, for a code that ended while the reset ran, and `passkey_credential_id_unique` means `passkey_refused`. A lock waited for too long means `passkey_busy` there.
 
 ### The environment
 
@@ -364,7 +447,7 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 ## Depends on
 
 - PostgreSQL 19. The gate's tests use the image `postgres:19.0-trixie`, pinned by its digest in `scripts/with-test-database.sh` ([[back-end-gate]]). The install's database container uses the same image, pinned by the same digest, in the container file that the host tool writes since step B2 ([[observatory-cli]]). It sits on an internal network only, publishes no port, and has its superuser's password from a file. Since step B3 the install starts it, then runs `admin prepare` and `admin migrate` in the one-off `admin` container ([[images-and-start]]); was "step B3 starts it" until 2026-11-29. Was "The install's database container comes in step B" until 2026-11-29.
-- `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate`, `uuid` and `json`. Was without `json` until 2026-11-29: step A5 added it, to write and read the details of an audit event; `Cargo.lock` did not change. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier.
+- `sqlx` 0.9.1 with `postgres`, `runtime-tokio`, `migrate`, `uuid` and `json`. Was without `json` until 2026-11-29: step A5 added it, to write and read the details of an audit event; `Cargo.lock` did not change. `base64`, `getrandom`, `hmac` and `sha2` make the password verifier. `zeroize` wipes a password from memory.
 - [[observatory-server]]: the `db` module is part of the server crate.
 
 ## Key decisions
@@ -391,6 +474,8 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - The owner can change the audit log's definition, for example turn a trigger off, and a superuser can do anything. Nothing shows it afterwards ([[when-the-audit-chain-is-sealed]]). So the owner's password must stay with the one command that migrates. Was "Until step A5, the owner can change and delete audit events. After A5 too, the owner can turn a trigger off, so the owner's password must stay with the one command that migrates." until 2026-11-29: since A5, no role can change or delete an event.
 - A superuser session with `session_replication_role` set to `replica` skips the foreign keys, and no migration can change that (see "Triggers"). Every trigger of the schema fires ALWAYS since migration 3. Was "The three triggers of migration 1 are not ALWAYS, so a superuser session with `session_replication_role` set to `replica` turns them off. The audit log's are ALWAYS. Making the three ALWAYS needs a new migration. Weighed in [[audit-log-choices]], choice 17." until 2026-11-29, when migration 3 fixed it.
 - A comment of migration 1 says "Step A5 adds the trigger that refuses a change or a delete from every role." It is out of date. Migration 1 cannot be edited: sqlx refuses a migration that changed after it ran.
+- A comment of migration 2, above the index `audit_event_action_at`, still names "the wrong setup codes of the last 15 minutes for the whole install (step C1, `observatory_server::audit::count_within`)". Q dropped that limit on 2026-11-29, and only the tests call `count_within`. Migration 2 cannot be edited either. Found on 2026-12-02.
+- The comment above `RIGHTS_OF_THE_APPLICATION` in `tests/database/rights.rs` says in its last sentence that sqlx's record of the migrations "has no line, because the application has no right to it". The list has had the line `column public._sqlx_migrations.version: SELECT` since migration 4, and the same comment says so higher up. The list is right; the sentence is out of date. Found on 2026-12-02, not fixed in that change.
 - No audit event can be deleted, also once its time is up: [[when-old-audit-events-are-removed]].
 - A person named in any audit event can never be deleted: the foreign key refuses it, and the event cannot change ([[removing-a-person-named-in-the-audit-log]]).
 - A person may act in no role in an audit event; the spec does not say whether that is right ([[a-person-acting-in-no-role]]). Nothing checks that a person holds the role they act in, or that a target exists.

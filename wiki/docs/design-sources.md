@@ -10,12 +10,13 @@ covers:
   - docs/spec/
   - docs/prototype/
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/README.md
   - docs/spec/
   - docs/prototype/
 related:
+  - "[[spec-changes-after-phase-2]]"
   - "[[functional-spec]]"
   - "[[product-facts]]"
   - "[[emergency-rule-and-reset-decisions]]"
@@ -39,3 +40,5 @@ It holds:
 - Prototype
 - Refreshing the copies
 - Setup and onboarding
+
+Since 2026-12-02 `docs/proposals/` holds a third proposal, `spec-changes-after-phase-2/`, which `docs/README.md` does not list yet: [[spec-changes-after-phase-2]] points to it. Step G2, which wrote it, was not to edit `docs/README.md`.

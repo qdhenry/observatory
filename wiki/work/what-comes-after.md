@@ -42,6 +42,8 @@ sources:
   - git show 995065b
   - git diff main..b8df454
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[what-comes-after-choices]]"
   - "[[app-tests-in-a-real-browser]]"

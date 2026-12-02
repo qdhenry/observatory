@@ -12,6 +12,8 @@ sources:
   - crates/observatory-server/migrations/0006_reset_code.sql
   - crates/observatory-server/tests/database/reset.rs
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[reset-choices]]"

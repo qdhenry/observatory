@@ -12,6 +12,7 @@ sources:
   - app/
   - https://www.w3.org/TR/WCAG22/#text-spacing
 related:
+  - "[[phase-2-open-points]]"
   - "[[setup-code-screen-choices]]"
   - "[[setup-code-screen]]"
   - "[[what-to-report-to-nsh]]"

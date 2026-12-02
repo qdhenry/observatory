@@ -11,6 +11,7 @@ sources:
   - crates/observatory-server/src/session.rs
   - crates/observatory-server/src/setup/state.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[setup-state]]"
   - "[[setup-state-choices]]"

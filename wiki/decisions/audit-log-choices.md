@@ -19,6 +19,7 @@ sources:
   - Cargo.toml
   - docs/spec/functional-spec.md
 related:
+  - "[[phase-2-open-points]]"
   - "[[first-account-decisions]]"
   - "[[first-account-choices]]"
   - "[[install-and-claim]]"

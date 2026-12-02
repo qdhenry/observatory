@@ -19,6 +19,7 @@ sources:
   - app/setup/ResetScreen.tsx
   - app/setup/SignedIn.tsx
 related:
+  - "[[phase-2-open-points]]"
   - "[[first-account-choices]]"
   - "[[install-and-claim]]"
   - "[[first-account-with-a-passkey]]"

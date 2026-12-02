@@ -14,6 +14,7 @@ sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/tests/database/rights.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-host-name-after-the-claim]]"
   - "[[install-and-claim]]"
   - "[[database]]"

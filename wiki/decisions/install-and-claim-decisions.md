@@ -19,6 +19,7 @@ sources:
   - https://crates.io/api/v1/crates/webauthn-rs
   - scripts/lint.sh
 related:
+  - "[[install-guide]]"
   - "[[first-account-decisions]]"
   - "[[first-account-choices]]"
   - "[[first-account-with-a-passkey]]"

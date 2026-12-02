@@ -10,6 +10,8 @@ updated: 2026-11-28
 sources:
   - intent/first-release/intent.md
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[intent-first-release]]"
   - "[[licence-texts-in-what-we-ship]]"

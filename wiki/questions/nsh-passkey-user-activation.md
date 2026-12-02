@@ -11,6 +11,8 @@ sources:
   - https://nsh.dev/llms.txt
   - https://www.w3.org/TR/webauthn-3/
 related:
+  - "[[passkey-trial-through-nsh]]"
+  - "[[install-guide]]"
   - "[[first-account-with-a-passkey]]"
   - "[[what-to-report-to-nsh]]"
   - "[[install-and-claim]]"

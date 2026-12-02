@@ -8,8 +8,10 @@ paths:
   - Cargo.toml
 owner: Q
 created: 2026-11-28
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
+  - crates/observatory-server/Cargo.toml
+  - crates/observatory-server/tests/serve.rs
   - crates/observatory-server/src/recovery.rs
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/src/api/reset.rs
@@ -52,6 +54,9 @@ sources:
   - crates/observatory-server/src/cli/admin.rs
   - crates/observatory-server/src/files.rs
 related:
+  - "[[the-record]]"
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
@@ -125,6 +130,8 @@ The server is the program a company runs. It serves the web app and the API, app
 
 Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]). Step D2 added signing in with that passkey and out again, the route that says who is signed in, and the module `sign_in` ([[sign-in-and-out]]). Step D3 added the emergency rule's second proof, a recovery code, and the module `recovery` ([[emergency-rule]]). Step D4 added the reset of the first org admin, with the module `reset`, the admin command `reset-admin`, two routes and migration 6 ([[reset-of-the-first-org-admin]]).
 
+Step G2 checked this page line by line against the code on 2026-12-02, at the end of phase 2. Each value that the check changed keeps its old value beside it, as "was … until 2026-12-02". The last entry of "Known issues" lists what the check could not prove.
+
 ## Responsibilities
 
 - Read its settings and start listening.
@@ -174,7 +181,7 @@ It deliberately does not:
 
 **`serve` checks the passkeys' host at its start** (since step D1, [[first-account-with-a-passkey]]). It stops with exit status 2 when no passkey can be made at `public_address` ("The server cannot make passkeys at …; set public_address in the settings file … to an https address with a host name that browsers take as it is."), and when the stored passkeys were made for another host ("The install's passkeys were made for …, and the public address is …; a passkey works for its own host alone, so set public_address in the settings file … to an address with the host …. A port may change."). It waits at most 1 second for the database to compare them; a database that does not answer by then is compared by `/readyz`. Since step D4 the second sentence goes on: "To keep the new host, run observatory reset-admin, start the server again within the 24 hours of its code, and make a new passkey with the code at the new address." And the passkeys of an account that has an open reset code which has not expired are left out of the comparison (`passkey::relying_party_ids`). So the install's host may change after the claim by one order only: change the address, then reset; see "The reset of the first org admin". Was "So the install's host cannot change after the claim" until 2026-12-01 ([[install-host-name-after-the-claim]]).
 
-**The two probes** (`src/cli/probe.rs`, since step B3) connect to `listen` on the machine itself (`0.0.0.0` becomes `127.0.0.1`, `[::]` becomes `[::1]`; port 0 is refused), and send `Host` with the authority of `public_address`, so the API's check of the address passes. They allow 2 seconds to connect and write, and 8 seconds from the request to the last byte of the answer, as one deadline, so a slow trickle cannot hold them; at most 64 KiB, and no `transfer-encoding`. They read no password file and write no log line. Exit status 0 when the server answered (and, for `healthcheck`, is ready), 1 when it is not ready or did not answer, 2 when the settings file cannot be used. Their sentences: "The server is not ready: /readyz answered … (…); its log line "the server is not ready" says why.", "The server is not ready, so it cannot say whether the install is claimed; its log line "the server is not ready" says why.", and "The server does not answer at … (…); check that it runs, and that listen in the settings file … is its address."
+**The two probes** (`src/cli/probe.rs`, since step B3) connect to `listen` on the machine itself (`0.0.0.0` becomes `127.0.0.1`, `[::]` becomes `[::1]`; port 0 is refused), and send `Host` with the authority of `public_address`, so the API's check of the address passes. They allow 2 seconds to connect and write, and 8 seconds from the request to the last byte of the answer, as one deadline, so a slow trickle cannot hold them; at most 64 KiB, and no `transfer-encoding`. They read no password file and write no log line. Exit status 0 when the server answered (and, for `healthcheck`, is ready), 1 when it is not ready or did not answer, 2 when the settings file cannot be used. Their sentences: "The server is not ready: /readyz answered … (…); its log line "the server is not ready" says why.", "The server is not ready, so it cannot say whether the install is claimed; its log line "the server is not ready" says why.", and "The server does not answer at … (…); check that it runs, and that listen in the settings file … is its address." Added on 2026-12-02, from the code: these are three of seven sentences. The other four are for a `listen` that ends in `:0` ("… lets the system choose the port (listen ends in :0), so a probe cannot know it; set the port in listen."), for an answer that did not finish within the 8 seconds, for an answer that is not the server's, and, for `status`, for any other answer than 200 and `not_ready` ("The server answered /api/v1/status with … (…); check public_address in [server] of the settings file …."). `status` ends with 0 only for an answer 200 that holds the status of an install; every other answer is 1. A probe that cannot write its line to standard output ends with 1.
 
 An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Since step B3 the host tool runs `prepare` and `migrate` in the one-off `admin` container, and `setup-code` with `docker compose exec` in the running server ([[observatory-cli]]). Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line. `reset-admin` runs later, when the first org admin has lost the passkey; since step D4 the host tool runs it in the one-off container `reset`, which has no log ([[observatory-cli]]).
 
@@ -190,9 +197,17 @@ An install runs the admin commands in the order `prepare`, `migrate`, `setup-cod
 | --- | --- |
 | 0 | `serve` stopped after a stop signal, or an admin command did its work. Also after `--help` and `--version` |
 | 2 | The command is wrong, or the settings file or a password file cannot be used. Since step D1 also when `serve` can make no passkey at `public_address`, or the install's passkeys were made for another host |
-| 1 | Anything else: the port is in use, the system gives too few files or threads, the database cannot be reached, the install is claimed and `setup-code` refuses, the install is not claimed and `reset-admin` refuses (since step D4), or the database's migrations are not this program's |
+| 1 | Anything else: the port is in use, the system gives too few files or threads, the database cannot be reached, the install is claimed and `setup-code` refuses, the install is not claimed and `reset-admin` refuses (since step D4), or the database's migrations are not this program's. Also when a probe finds the server not ready or not answering (since step B3; added to this table on 2026-12-02), when the logs cannot be started, and when a new code cannot be written to standard output |
 
-Every failure is one plain sentence on standard error, after `error: `, that says what to do. Standard output carries only the log lines, the texts of `--help` and `--version`, and the code that `admin setup-code` or `admin reset-admin` prints.
+Every failure is one plain sentence on standard error, after `error: `, that says what to do. For a wrong command line the sentence is clap's, followed by the usage. Standard output carries only the log lines, the texts of `--help` and `--version`, the code that `admin setup-code` or `admin reset-admin` prints, and the one line of a probe. Was "and the code that `admin setup-code` or `admin reset-admin` prints" until 2026-12-02: the line of a probe was missing.
+
+Added on 2026-12-02, from the code and `--help`:
+
+- `--superuser` of `admin prepare` has the default `postgres`. Every other option of every command is required, but for `--port`.
+- `help` is a command too, at each level: `observatory-server help` and `observatory-server admin help` print what `--help` prints.
+- `serve` first asks the system for 16 open files at once (`FILES_TO_START`), and gives them back. It allows the start of its worker threads 10 seconds (`RUNTIME_START_LIMIT`). Each failure is exit status 1, with a sentence.
+- `admin setup-code` and `admin reset-admin` open a pool of one connection, and close it at their end.
+- A code that is made but cannot be printed stays saved. Nobody knows it, and the next run replaces it.
 
 ### Settings file
 
@@ -212,6 +227,23 @@ TOML. `crates/observatory-server/settings.example.toml` is the example, and a te
 The table `[database]` is required: a file without it is refused, also by `serve`. A key the server does not know is an error. The file is read once, at the start. It holds no secret: the superuser's and the owner's passwords are in no setting.
 
 The settings file and a password file are opened first, without waiting, and the opened file is checked: a folder, a named pipe and a socket are refused. A sentence about a refused value never shows a value that holds `@`, and never the value of `password_file`, where a password could have been typed by mistake.
+
+Added on 2026-12-02, from `src/settings.rs`, `src/files.rs` and `src/db.rs`. These checks were missing from the page:
+
+| Key or file | Check |
+| --- | --- |
+| The settings file | At most 1 MiB (`MAX_FILE_BYTES`), and UTF-8 text. A device is read like a file: `/dev/null` is an empty file |
+| `[server]`, `[log]`, `[database]` | Each must be a table. A list in the place of one is an error |
+| `listen` | Port 0 is taken, and lets the system choose the port. The probes refuse such a file |
+| `public_address` | May end in one `/`, and has no path. The host is kept in small letters: labels of 1 to 63 letters, digits and `-`, at most 253 characters in all. A port is 1 to 65535. `http` is taken for the host `localhost` alone |
+| `web_app` | A whole path, one that starts at the root. Whether the folder holds `index.html` is checked when `serve` starts |
+| `[database] host` | At most 253 characters. A host name may have `_` in a label. The value is never shown in a sentence |
+| `[database] port` | 1 to 65535: 0 is refused |
+| `[database] name` | By the rules of `DatabaseName`: at most 63 characters ([[database]]) |
+| `[database] password_file` | A whole path. A value of any other type gets the same sentence, which never shows the value |
+| A password file | At most 1024 bytes (`PASSWORD_FILE_BYTES`). It holds a password of 32 to 128 characters, each an ASCII letter, a digit, `-`, `.`, `_` or `~`, with at most one line break at its end |
+
+`serve --local` uses built-in settings in place of a file: `listen` is `127.0.0.1` and the port, `public_address` is `http://localhost` with the port, and it has no `web_app` and no database.
 
 ### HTTP
 
@@ -237,7 +269,9 @@ The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and,
 
 A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Since step D2: 64 bytes for the body `{}` of the sign-in's options and of the sign-out (`NO_FIELDS_BODY`), and 16 KiB for a sign-in's answer (`SIGN_IN_BODY`). Since step D4: 1024 bytes for a reset code (`RESET_OPTIONS_BODY`), and 32 KiB for a reset code with its new passkey (`RESET_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
 
-Every answer of the routes of the API, and every error answer, carries `cache-control: no-store`. Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
+Every answer of the routes of the API, and every error answer, carries `cache-control: no-store`. The answers of `/healthz` and `/readyz` carry it too (added on 2026-12-02, from `health` in `src/http.rs`). Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
+
+A handler may take 30 seconds (`REQUEST_TIMEOUT`); after that the answer is `timeout`. A handler that stops on a program fault is answered `internal`. An error answer keeps the headers that were set further in, such as `allow` on a 405.
 
 **The routes of the API need the database.** A server without one, as `serve --local` runs, answers them with `not_ready`.
 
@@ -294,10 +328,12 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 | `sign_in_busy` | 503 | The sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held, or 65,536 sign-ins passed in the last 10 minutes. Nothing was written. Since step D2 |
 | `recovery_code_required` | 401 | The passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too, and the request had none. The page asks for new options, and the person uses the passkey again, with a code. Since step D2. Was "Until step D3 the server takes none, so this account cannot sign in then" until 2026-12-01 |
 | `recovery_code_wrong` | 403 | The passkey passed, the account needs a recovery code, and the one of the request is wrong, was used already or replaced, or has not the form of a code. One code for all of them, so that no answer tells which. Nothing counts these tries. Since step D3 |
+| `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all. Since step D2 |
 | `reset_code_malformed` | 422 | A reset: what was typed has not the form of a reset code, which is a setup code's. It is no wrong try. Since step D4 |
 | `reset_code_wrong` | 403 | A reset: the code is not the open one. It is a wrong try, and the 30th cancels the code. Since step D4 |
 | `reset_code_expired` | 410 | A reset: no reset code is open, or the open one has expired: none was made, it was used, it expired after 24 hours, or it was cancelled after 30 wrong tries. A code that was replaced is a wrong code, as the code that replaced it is open. Since step D4 |
-| `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all. Since step D2 |
+
+The table has the order of `error::ERRORS` since 2026-12-02: until then the row of `not_signed_in` stood last, and in the list it stands before the three codes of a reset.
 
 Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 31 codes since steps D3 and D4 (was 27 earlier on 2026-12-01, after step D2; 22 until 2026-12-01, and 13 until 2026-11-30). The two routes of a reset also answer the four codes of a passkey, `passkey_expired`, `passkey_refused`, `passkey_not_discoverable` and `passkey_busy`, where "claim ticket" and "claim" read as "reset code" and "reset"; and `not_found` while the install is not claimed. Since step D4 two more rules of the database turn into a code when a race breaks them, in `src/reset.rs`: `reset_code_used_before_it_expires` and `reset_code_closed_for_good` mean `reset_code_expired`.
 
@@ -349,7 +385,7 @@ Every answer of the web app, its errors included, carries these headers; the ser
 | `cross-origin-opener-policy` | `same-origin` |
 | `cross-origin-resource-policy` | `same-origin` |
 
-`tests/web_app.rs` has 16 tests of these rules, among them that `/healthz` carries no content policy.
+`tests/web_app.rs` has 14 tests of these rules, among them that `/healthz` carries no content policy. Was "16 tests" until 2026-12-02: the file holds 14 test functions today, and `src/http/site.rs` has 3 more of its own. A path with a `%` that is not followed by two hex digits is read as it is, and bytes that are not UTF-8 after the decoding read as U+FFFD.
 
 ### Setup codes and the claim ticket
 
@@ -729,9 +765,21 @@ One JSON object per line on standard output.
 - The server logs the path only. It never logs a query string, a header or a body, because later steps send setup codes and tokens in those places.
 - One thread writes all the log lines. A reader of the logs that stops reading holds a request up for at most 20 milliseconds, once. After that, lines wait in a queue of 1 MiB, and lines that do not fit are dropped. Nothing is said about a dropped line.
 
+Added on 2026-12-02, from `src/http.rs`, `src/cli.rs`, `src/server.rs` and `src/logging.rs`. These lines and rules were missing from the page:
+
+- Every line has `timestamp`, `level`, `message` and `target`, the module that wrote it. The other fields stand at the top level, beside `message`.
+- The path in a log line is cut at 2048 bytes (`LOGGED_PATH_BYTES`) and the method at 32 (`LOGGED_METHOD_BYTES`), and `…` follows the part that is kept. A control character, U+2028 and U+2029 are written as their escapes, such as `\u{85}`, so one request is one line.
+- `serve` writes `settings loaded` at the level `DEBUG`, with the fields `listen`, `public_address`, `web_app`, `database` (host, port and name, or `none`) and `log_level`. The settings hold no secret.
+- An error answer that did not come from `ApiError`, such as a request that an axum extractor refused, writes `an error answer did not come from the error type and was given a code` at the level `DEBUG`, with the fields `status` and `code`.
+- When requests are still open 8 seconds after a stop signal, the server writes `requests were still open when the time to finish ran out; they are cut off` at the level `WARN`, with the field `waited_ms`, before `stopped`.
+- At its stop the server waits at most 1 second (`LONGEST_WAIT`) for the queue of log lines.
+- A `sign_in_busy` answer writes no line of its own.
+
 ### Stopping
 
 SIGTERM and Ctrl-C stop the server. It takes no new connections, lets open requests finish for at most 8 seconds, and ends with status 0. Whatever starts the server must give it at least 10 seconds to stop; the install's container file sets that.
+
+Added on 2026-12-02, from `src/server.rs` and `src/cli.rs`: from the signal on, `/readyz` answers 503. Requests that are still open after the 8 seconds (`SHUTDOWN_GRACE`) are cut off, with a warning in the log, and the status is still 0. A second signal during the wait changes nothing. The server then waits at most 1 more second for its last log lines. The handlers of the signals are installed before the port is opened.
 
 ### The database
 
@@ -741,11 +789,12 @@ Since step C2 the program uses the database. Was "The settings file, `serve` and
 
 - `serve` opens a pool of at most 10 connections as the application role, with `db::connect_lazily`: a connection is made only when one is needed, so the server starts while the database cannot be reached, and `/readyz` says so. A request waits at most 5 seconds for a connection. Each new connection is closed again unless it is the application role, not a superuser, and unable to act as the owner.
 - `db::schema` compares the migrations that ran with the program's own: current, older or newer. `/readyz`, `admin setup-code` and `admin migrate` use it.
-- `Password::from_file` reads a password file: one line, opened without waiting, at most 1024 bytes.
+- `Password::from_file` reads a password file: one line, opened without waiting, at most 1024 bytes. The password itself has 32 to 128 characters (added on 2026-12-02; see "Settings file").
+- The list `MIGRATIONS` in `src/db.rs` names the six files, and a test holds the folder and the list to each other. Migration 1 makes twelve tables and migration 6 one, `reset_code`: thirteen in all (checked on 2026-12-02).
 
 ### The audit log
 
-The module `audit` holds the one function that writes an audit event, `record`, and three that read. Step A5 built it ([[audit-log]]); its choices are in [[audit-log-choices]], and the table's rules in [[database]].
+The module `audit` holds the one function that writes an audit event, `record`, and six that read: `read_after`, `count_within`, `count_on_within`, `count_by_a_visitor_on_within`, `recorded_in_request_within` and `table_faults`. Was "and three that read" until 2026-12-02: steps D2 and D3 and the fixes of 2026-12-01 added three, as the table of functions below already said. Step A5 built it ([[audit-log]]); its choices are in [[audit-log-choices]], and the table's rules in [[database]].
 
 **An event.** The types hold only events that the database takes. A command with a request id, a visitor in a role, or the server sending a request to the API does not compile.
 
@@ -766,6 +815,8 @@ Make an event with `Event::new(action, origin)`, then add `.on(target)`, `.flag(
 | `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.signed_in`, `account.sign_in_refused` and `account.signed_out` (D2, since 2026-12-01), `account.emergency_sign_in` (always flagged; since step D2 it records a refused attempt of the emergency account whose passkey passed, and since step D3 also a sign-in with a recovery code, from the person), `account.reset` (D4, always flagged; recorded when a reset code is made and when it is used, since 2026-12-01), `reset_code.wrong_try` (D4, since 2026-12-01), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
 | `PersonRole` | `org_admin` | A role here and in the database's type `person_role`, in one change |
 | `TargetKind` | The ten tables whose rows have a `uuid` id: `reset_code` since step D4 (was nine until 2026-12-01) | A kind for each new such table. A test holds the two lists to each other |
+
+`Action` holds twelve actions, and two of them are always flagged: `account.emergency_sign_in` and `account.reset` (counted in `src/audit.rs` on 2026-12-02). The claim flags `install.claimed` and `install.claim_lost` itself, the sign-in `account.sign_in_refused`, and the 30th wrong try of a code its own event.
 
 Each of the three types is made from one list. A name of the wrong form stops the build. An always-flagged action is flagged by `Event::new`, and nothing unflags it.
 
@@ -794,7 +845,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 ## Depends on
 
 - The https front (Caddy), in an install. See [[install-and-claim]].
-- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files.
+- Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files. Added on 2026-12-02, from the crate's `Cargo.toml`: the crate also names `thiserror` 2.0.21 (the error types), `tower` (the layers), `tracing-subscriber` (the JSON lines) and `serde_json` directly; the probes read the server's JSON answers with `serde_json`. Since step D2, `hmac` and `sha2` also sign the cookie of a sign-in's options.
 - Since step D1: `webauthn-rs` 0.6.2 and `webauthn-rs-proto` 0.6.2 (passkeys), with no OpenSSL. Since step D2 `webauthn-rs` has two features, and neither brings a crate: `conditional-ui`, for the sign-in with no typed name, and `danger-allow-state-serialisation`, which lets the state of a sign-in's options be written as JSON for the signed cookie. The danger in its name is a state that a client may change; the signature refuses one. `attestation` stays off. Was "with no feature" until 2026-12-01. They bring `webauthn-rs-core`, `webauthn-attestation-ca` and `crypto-glue`; all five are under MPL-2.0 ([[deploy]]). `webauthn-authenticator-rs` 0.6.2, with its feature `softpasskey`, for the tests only.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects since step C2.
 - The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, `reset-admin` in the one-off container `reset`, which has no log (since step D4), and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
@@ -869,3 +920,16 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - The rule "no secret in an audit event" rests on review as well as on the types (see "The audit log").
 - The three examples that must not compile name no error code, because the stable rustdoc of the pinned toolchain, 1.99.1, does not check one. Each passes for any error.
 - The known issues of the database are listed in [[database]].
+- Found by the check of 2026-12-02 (step G2), and not fixed, because the record changes no code. Five comments in the code are behind the code:
+  - `src/cli.rs`, lines 3 to 12: the list of commands in the module documentation has no line for `admin reset-admin`. The table below it has one.
+  - `settings.example.toml`, line 5: "The admin commands read the same file: admin prepare, admin migrate and admin setup-code." leaves out `admin reset-admin` and the two probes.
+  - `src/http.rs`, lines 464 to 471: the documentation of `readyz` lists three checks. The function also checks the migrations and the passkeys' host, as the module documentation says.
+  - `src/server.rs`, the "Errors" part of the documentation of `run`: it leaves out the two failures of the passkeys' host, `NoRelyingParty` and `OtherRelyingParty`.
+  - `src/error.rs`, the documentation of `LOCK_NOT_AVAILABLE`: it names the try of a setup code, the claim and the sign-in. The reset sets a lock wait too, and answers `passkey_busy`.
+- What the check of 2026-12-02 could not prove. It read the code and ran `--help`; it ran no test, no gate and no server.
+  - The measured numbers on this page: the 40,000 and 130,000 requests a second, the 2 milliseconds after the start, "about 700 characters" of a sign-in's cookie, "about one kilobyte" of a state, and "about a millisecond" of a sign-in's time.
+  - The HTTP library's own answers (400, 431, 414) and the types of the web app's files. `tests/serve.rs` and `tests/web_app.rs` hold them; the check read the tests and did not run them.
+  - That Chrome loads the packaged app with no violation of the content policy.
+  - The rules, triggers and rights of the database, which [[database]] describes. The check counted the tables and the migrations only.
+  - The counts of choices on the decision pages under "Key decisions" (50, 56, 40, 47 and 52).
+  - What the host tool and the container file do with the server: the 10 seconds to stop, the containers `admin` and `reset`, and the health check ([[observatory-cli]], [[deploy]]).

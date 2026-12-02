@@ -10,6 +10,7 @@ updated: 2026-11-29
 sources:
   - docs/spec/functional-spec.md
 related:
+  - "[[phase-2-open-points]]"
   - "[[functional-spec]]"
   - "[[when-old-audit-events-are-removed]]"
   - "[[audit-log]]"

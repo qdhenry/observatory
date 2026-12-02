@@ -23,6 +23,8 @@ sources:
   - crates/observatory-server/migrations/0004_versions_for_the_server.sql
   - git log f996dc2..e14c633
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[setup-code-screen-choices]]"
   - "[[first-account-choices]]"
   - "[[setup-code-screen]]"

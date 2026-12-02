@@ -31,6 +31,7 @@ sources:
   - git show de82dd5
   - app/setup/shownAgain.ts
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[sign-in-screen]]"
   - "[[emergency-rule]]"

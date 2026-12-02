@@ -12,6 +12,8 @@ sources:
   - crates/observatory-server/src/http.rs
   - crates/observatory-cli/templates/
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"

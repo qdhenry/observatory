@@ -22,6 +22,7 @@ sources:
   - crates/observatory-cli/templates/Caddyfile
   - git log f996dc2..e14c633
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[host-tool]]"
   - "[[observatory-cli]]"

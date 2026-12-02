@@ -11,6 +11,8 @@ sources:
   - crates/observatory-cli/src/checks.rs
   - crates/observatory-cli/src/layout.rs
 related:
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[observatory-cli]]"
   - "[[host-tool]]"

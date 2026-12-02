@@ -14,6 +14,7 @@ sources:
   - .github/workflows/rust.yml
   - .github/workflows/advisories.yml
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[licence-check-in-the-gate]]"
   - "[[security-advisories-ci-job]]"

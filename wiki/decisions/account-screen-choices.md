@@ -27,6 +27,7 @@ sources:
   - app/config.test.ts
   - git log fc64453..8f4f9a5
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[account-screen]]"
   - "[[sign-in-and-out]]"

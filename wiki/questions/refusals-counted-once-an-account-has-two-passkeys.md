@@ -12,6 +12,7 @@ sources:
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/tests/database/sign_in.rs
 related:
+  - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"

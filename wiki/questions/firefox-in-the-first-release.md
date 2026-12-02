@@ -10,6 +10,9 @@ updated: 2026-11-29
 sources:
   - wiki/questions/nsh-passkey-user-activation.md
 related:
+  - "[[passkey-trial-through-nsh]]"
+  - "[[phase-2-open-points]]"
+  - "[[install-guide]]"
   - "[[install-and-claim]]"
   - "[[nsh-passkey-user-activation]]"
   - "[[account-screen]]"

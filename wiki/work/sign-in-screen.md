@@ -56,6 +56,7 @@ sources:
   - app/wording.ts
   - git log main..de82dd5
 related:
+  - "[[passkey-trial-through-nsh]]"
   - "[[install-and-claim]]"
   - "[[sign-in-screen-choices]]"
   - "[[emergency-rule]]"
