@@ -344,7 +344,6 @@ describe("the passkey alone", () => {
     expect(app.accessibility("id:sign-in")).toMatchObject({ name: words.signIn.send, busy: false });
     expect(app.shows("id:recovery-code")).toBe(false);
     expect(app.shows("id:sign-in-problem")).toBe(false);
-    expect(app.texts()).not.toContain(words.screens.notBuilt);
   });
 
   test("the press signs in with the options the server holds, and the app lands where the server says: the vault's page, its heading focused, with who is signed in", async () => {
@@ -1280,6 +1279,79 @@ describe("how it looks", () => {
         await app.waitFor("id:sign-out-problem");
         expect(app.texts()).toContain(words.signedIn.as(LONG_NAME, LONG_EMAIL));
         await fits(app, width, ["id:sign-out"]);
+      });
+
+      test(`the vault's page at ${width} points wide, in the ${scheme} theme (step F5): three steps in order, two done and one that waits, how to come back, then Sign out and who is signed in`, async () => {
+        const { app } = await openSignedIn({ width, height: TALL, colorScheme: scheme });
+        await app.waitFor("id:signed-in-as");
+        const { setupCode, account, vault } = words.after;
+        // Everything the page says, in the order a person reads it. It says nothing of a part that is not built.
+        const texts = app.texts();
+        const read = [
+          words.screens.vault.title,
+          words.screens.vault.line,
+          setupCode.name,
+          setupCode.text,
+          account.name,
+          account.text,
+          vault.name,
+          vault.text,
+          words.after.untilThen,
+          words.signedIn.signOut,
+          words.signedIn.as(NAME, EMAIL),
+        ];
+        expect(texts.filter((text) => read.includes(text))).toEqual(read);
+        expect(texts.some((text) => /not built/i.test(text))).toBe(false);
+        // The rows stand one under the other, each with its mark at its left: a tick for the two done, a dash for the vault.
+        const rows = ["id:step-setup-code", "id:step-account", "id:step-vault"].map((row) => app.layout(row)!);
+        expect(rows[0]!.y + rows[0]!.height).toBeLessThanOrEqual(rows[1]!.y);
+        expect(rows[1]!.y + rows[1]!.height).toBeLessThanOrEqual(rows[2]!.y);
+        expect(app.shows("id:step-setup-code >> id:mark-done")).toBe(true);
+        expect(app.shows("id:step-account >> id:mark-done")).toBe(true);
+        expect(app.shows("id:step-vault >> id:mark-later")).toBe(true);
+        expect(app.shows("id:step-vault >> id:mark-done")).toBe(false);
+        // The list is as wide as a form's card at most, and the lines under it are no wider.
+        const list = app.layout("id:steps-so-far")!;
+        expect(list.width).toBeLessThanOrEqual(560);
+        expect(app.layout("id:until-then")!.width).toBeLessThanOrEqual(560);
+        expect(app.layout("id:screen-line")!.width).toBeLessThanOrEqual(720);
+        // Sign out comes after what the page says, and "Signed in as" after the button, so the button never moves.
+        const button = app.layout("id:sign-out")!;
+        const who = app.layout("id:signed-in-as")!;
+        expect(button.y).toBeGreaterThan(app.layout("id:until-then")!.y);
+        expect(who.y > button.y || who.x >= button.x + button.width).toBe(true);
+        await fits(app, width, ["id:sign-out", "id:theme"]);
+      });
+
+      test(`a step that this page has no screen for, at ${width} points wide, in the ${scheme} theme: the page says to reload, and keeps Sign out`, async () => {
+        const { app } = await openApp({ width, height: TALL, colorScheme: scheme, fake: { state: state({ signed_in: true, organisation_name: COMPANY, next_step: "model_choice" }) } });
+        await app.waitFor("id:signed-in-as");
+        expect(app.texts()).toContain(words.screens.later.title);
+        expect(app.texts()).toContain(words.screens.later.noScreen);
+        expect(app.shows("id:steps-so-far")).toBe(false);
+        await fits(app, width, ["id:sign-out"]);
+      });
+
+      test(`a note at ${width} points wide, in the ${scheme} theme, is no wider than the card under it, and starts at the card's left edge`, async () => {
+        const { app } = await openSignedIn({ width, height: TALL, colorScheme: scheme });
+        await app.press("id:sign-out");
+        await app.waitFor("id:sign-in-notice");
+        await app.waitFor(`text:${words.screens.signIn.signedOut}`);
+        const note = app.layout("id:sign-in-notice")!;
+        expect(note.width).toBeLessThanOrEqual(560);
+        expect(note.x).toBe(app.layout("id:screen-line")!.x);
+      });
+
+      test(`the sign-in's card at ${width} points wide, in the ${scheme} theme, stands as far under its button as over it: an empty line takes no room`, async () => {
+        const { app } = await openSignIn({ width, height: TALL, colorScheme: scheme });
+        const button = app.layout("id:sign-in")!;
+        const line = app.layout("id:screen-line")!;
+        const lost = app.layout("id:sign-in-lost")!;
+        const over = button.y - (line.y + line.height);
+        // Under the button at 390 points stands the line that says what the press does, which wraps there.
+        const note = app.layout(`text:${words.signIn.note}`)!;
+        const under = lost.y - Math.max(button.y + button.height, note.y + note.height);
+        expect(under).toBe(over);
       });
     }
   }

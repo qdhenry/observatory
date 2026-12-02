@@ -18,6 +18,7 @@
 // goes, and announces the error when the focus is in the field already (see `FieldHandle`).
 
 import {
+  platform,
   setAccessibilityFocus,
   signal,
   Text,
@@ -86,6 +87,12 @@ export function TextField(props: TextFieldProps) {
   let input: InputRef | undefined;
   let focused = false;
   const invalid = () => props.error !== null;
+  // A browser's email field has no selection: `setSelectionRange` throws for `<input type="email">`
+  // (HTML), which NSH 0.7.2 draws for `keyboardType="email-address"`, and NSH's page stops for good
+  // on that throw ("RefCell already borrowed"). Found in step F5, in Chrome: the return key in
+  // step 2's first field, and an email that the server refused, each ended the page. So an email
+  // field in a browser takes the focus and no selection; the browser puts the caret at its end.
+  const selects = () => !(platform.os === "web" && props.keyboardType === "email-address");
 
   props.onHandle?.({
     focusAndSelect: () => {
@@ -93,14 +100,14 @@ export function TextField(props: TextFieldProps) {
         if (input === undefined) return;
         input.focus();
         setAccessibilityFocus(input);
-        input.setSelection(0, props.value.length);
+        if (selects()) input.setSelection(0, props.value.length);
       }, 0);
     },
     focus: () => {
       setTimeout(() => {
         if (input === undefined) return;
         input.focus();
-        input.setSelection(props.value.length, props.value.length);
+        if (selects()) input.setSelection(props.value.length, props.value.length);
       }, 0);
     },
     hasFocus: () => focused,

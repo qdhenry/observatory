@@ -73,6 +73,8 @@ const FAILURES: [string, string][] = [
   ["a reset code checked more than 5 minutes ago", words.reset.stale],
   ["a reset whose answer was lost, and whose code no longer works since", words.reset.maybeSaved],
   ["a sign-out after which the server says the browser is signed in", words.signedIn.still],
+  // Step F5: a step that this page has no screen for.
+  ["a next step that this page has no screen for", words.screens.later.noScreen],
 ];
 
 describe("error codes", () => {
@@ -131,6 +133,12 @@ describe("the other words", () => {
   test("every line a person reads on the screens is plain", () => {
     const lines = [
       words.desktop.line,
+      words.desktop.open,
+      words.desktop.where,
+      words.after.setupCode.text,
+      words.after.account.text,
+      words.after.vault.text,
+      words.after.untilThen,
       words.shell.saved,
       words.problems.searchLog,
       words.problems.same,
@@ -176,6 +184,10 @@ describe("the other words", () => {
       words.reset.check,
       words.reset.create,
       words.signedIn.signOut,
+      words.after.setupCode.name,
+      words.after.account.name,
+      words.after.vault.name,
+      words.after.stepsLabel,
     ]) {
       expect([label, /^[A-Z][a-z]+( [a-z]+){0,2}$/.test(label)]).toEqual([label, true]);
     }
@@ -369,6 +381,61 @@ describe("the other words", () => {
   test("step 1's line is true for a person sent back to it: the code works until the first account is made, within 24 hours", () => {
     expect(words.screens.setupCode.line).toContain("24 hours, until the first account is made");
     expect(words.screens.setupCode.line).not.toContain("works once");
+  });
+});
+
+describe("what comes after step 2 (step F5)", () => {
+  /** Every sentence of the vault's page and of the desktop notice. */
+  const after = [
+    words.screens.vault.title,
+    words.screens.vault.line,
+    words.after.setupCode.text,
+    words.after.account.text,
+    words.after.vault.text,
+    words.after.untilThen,
+  ];
+  const desktop = [words.desktop.title, words.desktop.line, words.desktop.open, words.desktop.where];
+
+  test("the vault's page says that two steps are done, that the vault is not in this version, and how to come back", () => {
+    expect(words.screens.vault.title).toBe("The first two steps of setup are done");
+    expect(words.screens.vault.line).toContain("the vault, comes with a later version of Observatory.");
+    // Each step's sentence starts with where the step stands, in words: the mark only adds a picture.
+    expect(words.after.setupCode.text.startsWith("Done. ")).toBe(true);
+    expect(words.after.account.text.startsWith("Done. ")).toBe(true);
+    expect(words.after.vault.text.startsWith("Not in this version. ")).toBe(true);
+    expect(words.after.vault.text).toContain("where Observatory keeps keys and passwords");
+    expect(words.after.account.text).toContain("passkey");
+    expect(words.after.untilThen).toContain("Nothing is lost");
+    expect(words.after.untilThen).toContain("open the server's address in your browser and sign in with your passkey.");
+  });
+
+  test("neither page promises what is not built, names a date, or says that something is not built yet", () => {
+    for (const text of [...after, ...desktop, words.screens.later.line, words.screens.later.noScreen]) {
+      // No date and no time: no year, no month, no "soon", no "next week".
+      const dated = /\b(20\d\d|soon|shortly|next (week|month|year|release)|coming|weeks?|months?|quarter|will)\b/i;
+      expect([text, dated.test(text)]).toEqual([text, false]);
+      expect([text, /not built/i.test(text)]).toEqual([text, false]);
+      expect([text, JARGON.test(text)]).toEqual([text, false]);
+    }
+    // The vault's page does not say that setup goes on: in this version it does not.
+    for (const text of after) expect([text, /goes on/.test(text)]).toEqual([text, false]);
+  });
+
+  test("the desktop notice says that the app cannot sign in, points to a web browser, and names no address of its own", () => {
+    expect(words.desktop.title).toBe("Set up Observatory in your browser");
+    expect(words.desktop.line).toContain("cannot sign in yet");
+    expect(words.desktop.open).toContain("Open the server's address in a web browser");
+    // The app does not know the address in phase 2: no sentence holds one, and one says where to find it.
+    for (const text of desktop) expect([text, /https?:|localhost|\.example|\d+\.\d+/.test(text)]).toEqual([text, false]);
+    expect(words.desktop.where).toContain("The install printed the address on the server.");
+    expect(words.desktop.where).toContain("ask whoever runs the server");
+    // One word for one thing: "version", as the vault's page says it.
+    for (const text of [...after, ...desktop]) expect([text, /\brelease\b/i.test(text)]).toEqual([text, false]);
+  });
+
+  test("a step that this page has no screen for says to reload, and names no button", () => {
+    expect(words.screens.later.noScreen).toContain("Reload the page");
+    expect(words.screens.later.noScreen).not.toContain(words.problems.retry);
   });
 });
 

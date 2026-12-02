@@ -827,6 +827,8 @@ describe("the server's answers to the claim", () => {
     await app.press("id:sign-in");
     await app.waitFor("id:screen-next-step");
     expect(fake.signIns.map((credential) => credential.challenge)).toEqual(["make#sign-in"]);
+    // The line comes with the server's answer: in a browser (`--target web`) a moment after the page.
+    await app.waitFor("id:signed-in-as");
     expect(app.texts()).toContain(words.signedIn.as(NAME, EMAIL));
   });
 

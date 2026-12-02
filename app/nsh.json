@@ -6,6 +6,9 @@
   "nsh": "=0.7.2",
   "appearance": "light",
   "theme": "theme.json",
+  "icon": {
+    "web": "assets/icon.png"
+  },
   "capabilities": {
     "network": {
       "hosts": []

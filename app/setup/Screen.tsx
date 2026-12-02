@@ -4,6 +4,9 @@
 // so a keyboard or screen reader user starts at the top of what changed, as the prototype does.
 // The heading is a stop of Tab only until it loses the focus, as `tabindex="-1"` makes a heading
 // on a web page: Tab then goes on to the screen's first control, and never comes back to it.
+//
+// The line under the heading is 720 points wide at most, about 100 characters, so that it stays
+// readable on a wide window (step F5).
 
 import { signal, Text, View, type JSX, type ViewRef } from "nsh";
 import { Head } from "nsh/web";
@@ -37,7 +40,7 @@ export function Screen(props: ScreenProps) {
         </Text>
         <If when={props.line}>
           {(line) => (
-            <Text web={{ element: "p" }} class="text-[15px] leading-normal text-subtle">
+            <Text web={{ element: "p" }} testID="screen-line" class="max-w-[720px] text-[15px] leading-normal text-subtle">
               {line()}
             </Text>
           )}
