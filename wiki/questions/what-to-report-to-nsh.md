@@ -23,6 +23,8 @@ related:
   - "[[nsh-passkey-user-activation]]"
   - "[[account-screen]]"
   - "[[account-screen-choices]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - nsh

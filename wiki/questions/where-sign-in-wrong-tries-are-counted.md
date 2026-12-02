@@ -12,6 +12,8 @@ sources:
   - wiki/plans/install-and-claim.md
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/audit.rs
+  - crates/observatory-server/src/recovery.rs
+  - crates/observatory-server/src/reset.rs
 related:
   - "[[install-and-claim]]"
   - "[[database]]"
@@ -25,6 +27,12 @@ related:
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
   - "[[request-limit-at-the-front]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
+  - "[[reset-code-cancelled-after-30-wrong-tries]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - database
   - sign-in
@@ -67,3 +75,10 @@ The proposed answer, part by part:
 Why no count stands between a person and a sign-in, as the module documentation of `src/sign_in.rs` gives it: a passkey cannot be guessed, since a wrong try is a signature that the stored key does not take. A limit that refused an account's sign-ins after some wrong tries would let anyone who learned its credential id and account id keep the only org admin out, which is what Q dropped the setup code's limit in a period for ([[setup-code-wrong-try-limit]]). So D2 bounds what a caller who is not signed in can make the server hold, do and write, and leaves a flood of requests to the front ([[request-limit-at-the-front]]).
 
 One point is open beyond phase 2: the count is of the account but ordered by the passkey's lock, which holds only while an account has one passkey ([[refusals-counted-once-an-account-has-two-passkeys]]).
+
+**Added on 2026-12-01, by steps D3 and D4.** Part 1 of the table left a wrong recovery code and a wrong reset code to those steps. Each built a proposed answer, and the question stays `open` for them too.
+
+| Wrong try | What counts, and where | Standing |
+| --- | --- | --- |
+| A wrong recovery code (D3, [[emergency-rule]]) | Nothing counts it, and no number of wrong codes ends a code or closes the account. What is bounded is what is written: at most 10 refused emergency sign-ins of one account are recorded in any 24 hours, counted from the audit log with `audit::count_by_a_visitor_on_within` | The cap is **Q's decision of 2026-12-01** ([[emergency-rule-and-reset-decisions]]). That no tries are counted is proposed: choices 27 to 29 of [[emergency-rule-choices]] |
+| A wrong reset code (D4, [[reset-of-the-first-org-admin]]) | The code's own row counts it, in `reset_code.wrong_tries`. The 30th cancels the code. No limit in a period | Proposed: choice 17 of [[reset-choices]]. What it costs is open ([[reset-code-cancelled-after-30-wrong-tries]]) |

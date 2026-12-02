@@ -43,6 +43,13 @@ related:
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
   - "[[first-admin-after-the-claim]]"
   - "[[reading-the-setup-state-is-no-use-of-the-session]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - server
   - passkeys

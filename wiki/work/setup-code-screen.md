@@ -74,6 +74,7 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
   - "[[account-screen]]"
+  - "[[sign-in-screen]]"
 tags:
   - app
   - setup

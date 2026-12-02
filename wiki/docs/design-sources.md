@@ -18,6 +18,7 @@ sources:
 related:
   - "[[functional-spec]]"
   - "[[product-facts]]"
+  - "[[emergency-rule-and-reset-decisions]]"
 tags:
   - design
   - prototype

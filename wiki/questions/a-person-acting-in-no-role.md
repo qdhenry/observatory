@@ -13,6 +13,7 @@ sources:
   - crates/observatory-server/src/audit.rs
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/sign_in.rs
+  - crates/observatory-server/src/reset.rs
 related:
   - "[[install-and-claim]]"
   - "[[audit-log]]"
@@ -26,6 +27,9 @@ related:
   - "[[first-account-decisions]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
 tags:
   - audit
   - roles
@@ -55,4 +59,4 @@ If the answer is that a person always acts in a role, a new rule can require it 
 
 ## Answer
 
-Not answered. The builds propose, and Q has accepted none of it yet: for D1 (2026-11-30), the claim's event records the new person in no role; for D2 (2026-12-01), a sign-in and a sign-out record the person in no role, and a refused sign-in comes from a visitor (see above). The question stays open for D3's successful emergency sign-in, and for Q's word on D1 and D2. Was "For D1 only … The question stays open for D2 and D3, and for Q's word on D1" until 2026-12-01.
+Not answered. The builds propose, and Q has accepted none of it yet: for D1 (2026-11-30), the claim's event records the new person in no role; for D2 (2026-12-01), a sign-in and a sign-out record the person in no role, and a refused sign-in comes from a visitor (see above). For D3 (2026-12-01), a sign-in with a recovery code that passes records the person in no role, and a refused attempt comes from a visitor ([[emergency-rule-choices]], choices 32 and 33). For D4 (2026-12-01), no person acts at all: the code is made by the server, by a command, and whoever uses it is a visitor, because they proved only the code ([[reset-choices]], choice 36). The question stays open for Q's word on D1, D2, D3 and D4. Was "The question stays open for D3's successful emergency sign-in, and for Q's word on D1 and D2" until 2026-12-01, when D3 was built. Was "For D1 only … The question stays open for D2 and D3, and for Q's word on D1" until 2026-12-01.

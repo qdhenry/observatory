@@ -55,6 +55,7 @@ related:
   - "[[sign-in-choices]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - install
   - sign-in

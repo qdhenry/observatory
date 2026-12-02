@@ -36,6 +36,9 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[sign-in-and-out]]"
   - "[[account-screen]]"
+  - "[[emergency-rule]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[sign-in-screen]]"
 tags:
   - ci
   - github

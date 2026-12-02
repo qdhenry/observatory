@@ -10,6 +10,13 @@ owner: Q
 created: 2026-11-29
 updated: 2026-12-01
 sources:
+  - app/setup/SignInScreen.tsx
+  - app/setup/signInFlow.ts
+  - app/setup/ResetScreen.tsx
+  - app/setup/resetFlow.ts
+  - app/setup/SignedIn.tsx
+  - app/setup/holding.ts
+  - app/api/signIn.ts
   - app/setup/AccountScreen.tsx
   - app/setup/accountFlow.ts
   - app/setup/problems.ts
@@ -77,6 +84,14 @@ related:
   - "[[licences-of-the-nsh-runtime]]"
   - "[[images-and-start-choices]]"
   - "[[reading-the-setup-state-is-no-use-of-the-session]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[reset-options-held-by-two-browsers]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - nsh
@@ -88,13 +103,14 @@ tags:
 
 The app is what a person sees: setup, sign-in, and later every screen of Observatory. It is one NSH app, written in TSX, that runs in the browser and as a macOS app (`PRODUCT.md`, [[product-facts]]). In an install the server serves the browser app at its root, on the API's own address, since step B3 ([[images-and-start]], [[observatory-server]]). Was "the server will serve the browser app on the API's own address (step B3)" until 2026-11-29.
 
-Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]). Step F3 built step 2's form, the first account, and the page host script that makes its passkey ([[account-screen]]).
+Step F1 of [[install-and-claim]] built its shell ([[app-shell]]). Was "the NSH starter counter" until 2026-11-29. Step E1 replaced the app's own proposal of the setup state with the server's generated type ([[setup-state]]). Step F2 built step 1's form, the setup code ([[setup-code-screen]]). Step F3 built step 2's form, the first account, and the page host script that makes its passkey ([[account-screen]]). Step F4 built the sign-in, with the recovery code and the reset code, and the sign-out ([[sign-in-screen]]).
 
 ## Responsibilities
 
-- Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2, and step 2, the account, since step F3; the sign-in and the next step are placeholders that steps F4 and F5 fill. Was "the other three landing screens are placeholders that steps F3 to F5 fill" until 2026-12-01. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
+- Ask the server where setup stands, and open the matching screen. Step 1, the setup code, is a form since step F2, and step 2, the account, since step F3; the sign-in is a screen since step F4, and the next step is a placeholder that step F5 fills. Was "the sign-in and the next step are placeholders that steps F4 and F5 fill" until step F4, on 2026-12-01. Was "the other three landing screens are placeholders that steps F3 to F5 fill" until 2026-12-01. Was "The four landing screens are placeholders that steps F2 to F5 fill" until 2026-11-30.
 - Take the setup code, and send it as the server reads it (step F2).
 - Take the person's name, work email and the company's name, make a passkey through the page host script, and send it, which creates the first account (step F3).
+- Sign a person in with the passkey, and with a recovery code when the server asks for one; make a new passkey with a reset code; say who is signed in, and sign the person out (step F4).
 - Hold every sentence a person reads, and turn the server's error codes into sentences.
 - Call the server through one client, whose every request ends in one of six outcomes.
 - Carry the theme, light and dark, and the two fonts.
@@ -104,7 +120,7 @@ It deliberately does not:
 
 - Take a sentence from the server. The server sends codes ([[observatory-server]]).
 - Reach any host but the origin that served the page.
-- Reach the page it runs in, but for the three passkey functions that `nsh.json` grants by name (since step F3).
+- Reach the page it runs in, but for the four passkey functions that `nsh.json` grants by name (three since step F3; four since step F4, with `passkey.get`).
 
 ## Interfaces
 
@@ -113,23 +129,24 @@ It deliberately does not:
 | Path | Holds |
 | --- | --- |
 | `App.tsx` | The entry. In a browser it opens setup; the macOS app shows the desktop notice |
-| `nsh.json` | The app's configuration: `nsh` pinned at `=0.7.2`, light by default, the theme file, and no network host. Since step F3 also `web.host`, which names the page host script, and `capabilities.host`, which grants three names of it. The id is still `com.example.observatory` |
+| `nsh.json` | The app's configuration: `nsh` pinned at `=0.7.2`, light by default, the theme file, and no network host. Since step F3 also `web.host`, which names the page host script, and `capabilities.host`, which grants three names of it; four since step F4. The id is still `com.example.observatory` |
 | `theme.json` | The design tokens, light and dark |
 | `wording.ts` | Every sentence a person reads |
 | `api/client.ts` | The one module that calls the server |
 | `api/claim.ts` | `getStatus` and `claim`, the calls of setup's first step; since step F2 also `prepareCode`, `codeReading` and `LONGEST_TYPED` |
 | `api/account.ts` | `requestOptions` and `createAccount`, the calls of setup's second step; `lightCheck`, `trimmed`, `LONGEST` and `NEW_OPTIONS_BEFORE_SECONDS`. Since step F3 |
-| `api/passkeys.ts` | The app's side of the page host script: `pagePasskeys`, the three names, and the eight outcomes. Since step F3 |
-| `web/host.js`, `web/host.d.ts` | The page host script: the part that runs in the page itself, outside NSH, and makes passkeys; and its types. Since step F3 |
+| `api/passkeys.ts` | The app's side of the page host script: `pagePasskeys`, the three names, and the eight outcomes. Since step F3. Since step F4: four names, with `get`, and nine outcomes, with `signed` |
+| `api/signIn.ts` | The calls of the sign-in, the sign-out and the reset: `requestSignInOptions`, `signIn`, `getMe`, `signOut`, `requestResetOptions` and `resetPasskey`; `LONGEST_RECOVERY_CODE`. Since step F4 |
+| `web/host.js`, `web/host.d.ts` | The page host script: the part that runs in the page itself, outside NSH, and makes passkeys; and its types. Since step F3. Since step F4 it also asks a passkey for its answer to a sign-in |
 | `api/setup-code-reading.json` | How a typed setup code is read: its characters and 51 cases, which the server's tests and the app's both check. Since 2026-11-30 |
 | `api/setupState.ts` | The reader of `GET /api/v1/setup`, the names of the ten steps, and the landing rules. It imports the generated `SetupState` (since step E1; was "The app's proposal for `GET /api/v1/setup`" until 2026-11-29) |
 | `api/generated/` | TypeScript types made from the server's Rust types. Never edited by hand |
-| `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen`, and the screens. Since step F3: `AccountScreen.tsx` (step 2's form), `accountFlow.ts` (what step 2 does, apart from how it looks) and `problems.ts` (the sentence for a problem of a request) |
+| `setup/` | `SetupApp` (asking and landing), `SetupShell` (the bar), `Screen`, and the screens. Since step F3: `AccountScreen.tsx` (step 2's form), `accountFlow.ts` (what step 2 does, apart from how it looks) and `problems.ts` (the sentence for a problem of a request). Since step F4: `SignInScreen.tsx` and `signInFlow.ts` (the sign-in), `ResetScreen.tsx` and `resetFlow.ts` (the reset), `SignedIn.tsx` (who is signed in, and the sign-out), `holding.ts` (what the three flows that use a passkey share), and `shownAgain.ts` (the signal that the page is shown again) |
 | `ui/` | Buttons, the status line, moving the focus and announcing, the appearance, the fonts; since step F2 the field (`TextField.tsx`) and the sentence with a command (`Sentence.tsx`) |
 | `desktop/DesktopNotice.tsx` | The macOS app's notice |
 | `assets/fonts/` | DM Sans and DM Mono, with their licence texts |
 | `testing/` | Entries that only tests open, with an `nsh.json` of their own. Since step F3: `fakePasskeys.js`, a stand-in for the page host script that never touches a real authenticator, and `no-host/`, a test app that reaches step 2 where passkeys cannot be made |
-| `*.test.ts`, `*.test.tsx` | The app's tests: 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
+| `*.test.ts`, `*.test.tsx` | The app's tests: 456 on the joined branch of steps D3, D4 and F4 on 2026-12-01 (`a7f3fbc`), in the gate on Q's Mac. Was 304 after steps D2 and F3 and the review's fixes on 2026-12-01 (`8f4f9a5`), by the coordinator's count; 285 on the joined branch before the fixes (`369fdac`). Was 179 on the joined branch of steps D1 and F2 on 2026-11-30, by the coordinator's count (was 100 after step E1 on 2026-11-29, and 93 after F1 the same day) |
 
 ### Theme and fonts
 
@@ -150,7 +167,7 @@ Each has its `OFL.txt` beside it (`OFL-DMSans.txt`, `OFL-DMMono.txt`), under Q's
 
 `wording.ts` holds every sentence, in English, in plain words, with one word for one thing: "Observatory" is the product, "the server" is where it runs, "this page" is the app in the browser, "id" is the request's id, and "Try again" is the button. Every sentence of a failure names what to do.
 
-`errorSentences` has one sentence for each of the server's 27 error codes (was 22 until 2026-12-01, when step D2 added five for the sign-in; was 13 until 2026-11-30, when step D1 added nine for step 2). Its type requires every code of the generated `ErrorCode`, so a code without a sentence fails `nsh check app`; `wording.test.ts` fails a sentence that does not name its fix. A code the app does not know gets a safe sentence that says to reload the page, with the request's id.
+`errorSentences` has one sentence for each of the server's 31 error codes (was 27 earlier on 2026-12-01, before steps D3 and D4 added four for the recovery code and the reset; was 22 until 2026-12-01, when step D2 added five for the sign-in; was 13 until 2026-11-30, when step D1 added nine for step 2). Its type requires every code of the generated `ErrorCode`, so a code without a sentence fails `nsh check app`; `wording.test.ts` fails a sentence that does not name its fix. A code the app does not know gets a safe sentence that says to reload the page, with the request's id.
 
 **To add an error code:** one line in the server's `ApiError`, then `python3 -I scripts/check_generated_types.py --write`, then one sentence in `errorSentences`.
 
@@ -160,9 +177,9 @@ Each has its `OFL.txt` beside it (`OFL-DMSans.txt`, `OFL-DMMono.txt`), under Q's
 - One thing has one word: no "Observatory server", "the backend", "reply", "retry" or "identifier".
 - Whole, short sentences, without jargon such as "error code" or "request id"; no two failures read the same.
 - A label has one to three words; what is said while waiting ends in an ellipsis.
-- A sentence about a field names the form's button: "Continue" at step 1, "Create a passkey" (`words.account.send`) at step 2. A problem that trying again can help names "Try again"; one that it cannot does not.
+- A sentence about a field names the form's button: "Continue" at step 1, "Create a passkey" (`words.account.send`) at step 2, and since step F4 "Sign in" (`words.signIn.send`) at the sign-in and "Check the code" (`words.reset.check`) at the reset. A problem that trying again can help names "Try again"; one that it cannot does not.
 - A command to type stands between backticks, in pairs, and is `observatory` and a subcommand, such as `` `observatory setup-code` ``. `ui/Sentence.tsx` shows it in DM Mono.
-- A sentence promises nothing that is not built: `claimed_by_you` promises no sign-in. The server signs a person in since step D2, but the app's sign-in screen is step F4; F4 changes the sentence. Was "`claimed_by_you` promises no sign-in, which step D2 builds" until 2026-12-01. Step 2's own words promise none either, and a test holds them to it.
+- A sentence promises nothing that is not built. Since step F4 built the sign-in, `claimed_by_you` says to sign in with the passkey just made. Until 2026-12-01 this rule read: `claimed_by_you` promises no sign-in. The server signs a person in since step D2, but the app's sign-in screen is step F4; F4 changes the sentence. Was "`claimed_by_you` promises no sign-in, which step D2 builds" until 2026-12-01. Step 2's own words promise none either, and a test holds them to it.
 - The sentences of the sign-in (step D2) name "Try again" where trying again can help, and never say whether a passkey exists.
 
 The nine sentences of step 2's codes (step D1) are written for step F3's form, under these rules ([[first-account-with-a-passkey]]).
@@ -174,6 +191,14 @@ Changed with step F3 on 2026-12-01 ([[account-screen]]):
 - A button reads "Try again" only under a sentence that says to press Try again (`namesRetry` in `setup/accountFlow.ts`), so the wording file decides both.
 
 The five sentences of the sign-in's codes (step D2) are written for step F4's screen ([[sign-in-and-out]]).
+
+Changed with step F4 on 2026-12-01 ([[sign-in-screen]]); the file's comments keep each old wording:
+
+- `claimed_by_you` reads "Your account was created, but this page did not get the server's answer, so you are not signed in. Reload the page, then sign in with the passkey you just made." It ended "Keep the passkey you just made: the account has no other. Reload the page to see where setup stands." until then.
+- `recovery_code_required` reads "While single sign-on works, this account needs a code from its recovery kit as well as the passkey. Type one of the codes, then press Sign in." It ended "This version of the server cannot take one yet. Ask whoever runs the server to update it." until then.
+- Four new sentences, for `recovery_code_wrong`, `reset_code_malformed`, `reset_code_wrong` and `reset_code_expired`. Each is a field's error. The first three name their form's button; `reset_code_expired` names the command that makes a new code, `observatory reset-admin`. None says Try again.
+- The sign-in's note after step 2 says "Sign in with the passkey you just made", and the line beside step 2's button says "signs you in", as the prototype does. Both promised no sign-in until then.
+- `namesRetry` is in `setup/holding.ts` since then; the bullet above names its old place.
 
 ### The client
 
@@ -192,7 +217,7 @@ It reads at most 64 KiB of a body. A reader that throws counts as a wrong shape.
 
 ### Generated types
 
-The server's request and answer types, and its error codes, are made into TypeScript by `ts-rs` 12 and kept in `app/api/generated/`: `Status.ts`, `ClaimRequest.ts`, `ClaimAnswer.ts`, `ErrorBody.ts`, `ErrorDetail.ts`, `ErrorCode.ts`, `SetupState.ts` (since step E1), `AccountOptionsRequest.ts`, `AccountOptions.ts`, `AccountRequest.ts` and `AccountAnswer.ts` (since step D1; the passkey's options and credential are `Record<string, unknown>`), `NoFields.ts`, `SignInOptions.ts`, `SignInRequest.ts`, `SignInAnswer.ts` and `Me.ts` (since step D2; no screen reads them yet, step F4's will), `errorCodes.ts` (the list of every code, which a test writes), and `setupStateRows.ts` (the JSON of the four rows of `GET /api/v1/setup` as the server writes them, which a test writes, since step E1). The app reads the server's JSON through them, so a Rust field that is renamed fails `nsh check app`.
+The server's request and answer types, and its error codes, are made into TypeScript by `ts-rs` 12 and kept in `app/api/generated/`: `Status.ts`, `ClaimRequest.ts`, `ClaimAnswer.ts`, `ErrorBody.ts`, `ErrorDetail.ts`, `ErrorCode.ts`, `SetupState.ts` (since step E1), `AccountOptionsRequest.ts`, `AccountOptions.ts`, `AccountRequest.ts` and `AccountAnswer.ts` (since step D1; the passkey's options and credential are `Record<string, unknown>`), `NoFields.ts`, `SignInOptions.ts`, `SignInRequest.ts`, `SignInAnswer.ts` and `Me.ts` (since step D2; step F4's screens read them since 2026-12-01, and `SignInRequest` has the optional `recovery_code` since step D3), `ResetOptionsRequest.ts` and `ResetRequest.ts` (since step D4), `errorCodes.ts` (the list of every code, which a test writes), and `setupStateRows.ts` (the JSON of the four rows of `GET /api/v1/setup` as the server writes them, which a test writes, since step E1). The app reads the server's JSON through them, so a Rust field that is renamed fails `nsh check app`.
 
 `ts-rs` is a dev-dependency of the server, and only its tests derive the types, so no program that ships holds it. A type takes part with one line:
 
@@ -323,19 +348,97 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 
 **When the page comes back** (`setup/SetupApp.tsx`). The app asks where setup stands when the page is shown again. That ask is the app's own, so it never costs the person their place: when it fails, a screen of setup that stands stays as it is; while step 2 has the prompt open or waits for the server, it is not made, and an answer that comes then is dropped; a screen's note stays while its screen stays, also over a problem screen.
 
+### The sign-in
+
+`setup/SignInScreen.tsx` and `setup/signInFlow.ts`, since step F4 ([[sign-in-screen]]). Its choices are proposed in [[sign-in-screen-choices]]. The server's side is in [[observatory-server]], under "Signing in and out".
+
+**The screen.** The heading "Sign in to go on with setup", the line "Setup is saved on the server. Sign in with your passkey to go on where you stopped.", a boxed note when how the person came here needs saying, one button, "Sign in", with the line "Your browser asks for the passkey you made for this install." beside it, and under the card "Is the passkey lost? Run `observatory reset-admin` on the server for a reset code." with the button "I have a reset code". Screen 18 of the prototype has no sign-in of its own, so the screen follows its steps 1 and 2. The button is never disabled.
+
+| Rule | Value |
+| --- | --- |
+| A browser without passkeys | The flow first asks the page whether this browser can use passkeys. One that cannot says so at once, and asks the server for nothing |
+| When the options are asked for | From the moment the screen shows; one request at a time. From the moment a request goes out, none are held until its answer comes: new options replace the browser's cookie |
+| How long options are held | While more than 300 of their seconds are left, on two clocks; new ones are fetched before that (`holding.ts`) |
+| The press | Calls the page host script first, with nothing awaited before it, and only with fresh options. Without them it asks no passkey: it asks for options and says so |
+| A prompt that the person closed | Sent nothing: the options held are used again |
+| The browser's prompt | 330 seconds (`PROMPT_LIMIT_MS`), then the flow closes it |
+| After every answer of the server | New options at once: a passkey that passed used them up |
+| Another tab that asked for options | Replaced this page's cookie. This page's sign-in then answers `sign_in_expired`, and the page asks again |
+
+**The recovery code.** The field "Recovery code" is shown once the server answers `recovery_code_required`, with that sentence as its error. Its hint: "It has 16 letters and digits, such as ABCD-1234-EFGH-5678, and works once. Your browser asks for the passkey again when you press Sign in." The next press sends a new answer of the passkey together with the code, as typed; the server cleans it. The flow refuses only what the server would refuse for sure, counted as the server counts it (`prepareCode` of `api/claim.ts`): a field with nothing left once white space and unseen characters are dropped, and one with more than 64 characters left (`LONGEST_RECOVERY_CODE`). The flow remembers every code that the server refused, by what the server reads from it (`codeReading`), for as long as the screen stands; a text that reads as one of them shows its error again at the press, and neither the passkey nor the server is asked: each try of a code is another prompt of the browser and a flagged event of the audit log. The code and the refused readings are kept in the page's memory only, and let go once the person is signed in or the screen goes. In an install the field never shows in phase 2, because nothing turns the rule on.
+
+| What happened | Shown | The focus |
+| --- | --- | --- |
+| The server asks for a recovery code, or refuses one | The field, with its error | The field |
+| A press with the field empty, or too long | The field's error | The field |
+| The prompt was closed, ran out of time, or the browser gave no answer | The line under the button | Stays |
+| Any other problem: of the server, the network, the browser, the passkey | A problem above the button; "Try again" only under a sentence that says to press it. The newest thing shown decides, so two sentences never name two buttons: a problem of options that the flow fetched by itself waits while an error of the field stands, and a problem that answers the person's own press takes the error's place | The button |
+| The server signed the person in, and then says this browser is not signed in | A problem: the browser did not keep the sign-in (`words.signIn.notKept`) | The button |
+| Signed in | The page the server names | Its heading |
+| "I have a reset code", and back | The reset, or the sign-in | Its heading |
+
+**The notes of the sign-in**, each a boxed line that stays until another screen opens: an install claimed already (`claimedAlready`, `claimedFirst`), an account made without a session (`createdNotSignedIn`), a session that ended (the sentence of `not_signed_in`), a sign-out ("You are signed out."), and a reset just done (`resetDone`).
+
+### The reset
+
+`setup/ResetScreen.tsx` and `setup/resetFlow.ts`, since step F4. The sign-in opens it in its own place when the person presses "I have a reset code". The server's side is in [[observatory-server]], under "The reset of the first org admin".
+
+**The screen.** The heading "Create a new passkey with a reset code", the line "Use this when the first org admin's passkey is lost. The new passkey takes the place of the old one.", the line "Run `observatory reset-admin` on the server for a reset code. The code works once, within 24 hours.", one field, "Reset code", one button, and under the card "Back to sign-in".
+
+| Rule | Value |
+| --- | --- |
+| The one button | It reads "Check the code", and "Create a passkey" exactly while the flow holds options, checked less than 5 minutes ago, for the code as the field holds it |
+| The first press | Sends the code (`POST /api/v1/reset/options`); the server's answer brings the options of the new passkey |
+| The second press | Calls the page host script in the same turn, then sends the code again with the new passkey (`POST /api/v1/reset`) |
+| The code | Read like a setup code: `prepareCode` and `codeReading` of `api/claim.ts`. The flow refuses only an empty field and a text longer than the server reads |
+| A refused code | The server's three answers about the code are the field's error. A refused code typed back is not sent again while it reads the same: each wrong try counts toward the 30 that cancel the code |
+| A change of the field | To another reading: the options held are dropped |
+| A checked code goes stale | When 300 seconds of the options are left, the flow drops them; the button reads "Check the code" again, and the line says why. The flow does not check again by itself |
+| Options that come with 300 seconds or fewer | The code ends too soon: the field says to run `observatory reset-admin` for a new code |
+| After a problem that is not about the code | The flow checks the code again at once, without a word, so that the next press can make the passkey |
+| The page is shown again (`setup/shownAgain.ts`) | The options held are dropped, and the flow checks the code again by itself before the button may make a passkey. The button reads "Check the code" until that check passes, and a press meanwhile waits for it. A code that the check finds used is the field's error. A prompt that is open then is left open; closed without a passkey, it leads to the same check. Why: two tabs can each hold options for one code, and the server cannot take back options that it answered ([[reset-options-held-by-two-browsers]]) |
+| A reset got no answer that the page could read, and the code no longer works since | The server may have saved the new passkey. A problem says so (`words.reset.maybeSaved`), and the focus goes to "Back to sign-in": the person tries the new passkey first, and runs `observatory reset-admin` again only if that fails |
+| While it works | The field is read-only, the button is busy, another press does nothing, and the way back is closed |
+| Done | Nobody is signed in. The sign-in opens again, with the note `words.screens.signIn.resetDone` |
+
+The code goes to the server in the bodies of its two requests, and nowhere else: not to the page's address, its storage or a log.
+
+### Who is signed in, and the sign-out
+
+`setup/SignedIn.tsx`, since step F4: the last lines of the page that a signed-in person sees, which in phase 2 is the vault page. It shows the button "Sign out" and, after it, "Signed in as <name>, <work email>.": after the button, so that the button does not move under a press when the answer comes.
+
+- The page asks `GET /api/v1/me` once, as it appears. It is a use of the session.
+- An answer of `not_signed_in` means the session ended: the app asks where setup stands, and lands on the sign-in, whose note says why. Any other failure of that request shows nothing.
+- "Sign out" ends the session (`POST /api/v1/sign-out`). The app then asks where setup stands, and lands on the sign-in with the note "You are signed out." One sign-out runs at a time. A session that ended meanwhile counts as signed out.
+- A problem is shown above the button, which takes the focus and reads "Try again" where the sentence says to press it.
+
+### What the passkey flows share
+
+`setup/holding.ts`, since step F4. Step 2's flow, the sign-in's and the reset's hold the server's options before the press by the same rules.
+
+| Item | What it is |
+| --- | --- |
+| `isFresh`, `remainingMs`, `freshForMs` | Whether more than the 300 seconds of the browser's prompt are left of what came with `expires_in_seconds`, counted on the wall clock and the page's monotonic clock, whichever has run further |
+| `PROMPT_LIMIT_MS`, `promptLimit` | 330 seconds for the browser's answer to a passkey, then the form closes the prompt |
+| `namesRetry` | Whether a sentence says to press Try again. A form's button reads "Try again" under such a sentence and under no other |
+
+`setup/shownAgain.ts` is beside it: `onShownAgain` calls a function when the page is shown again after it was hidden, and after the computer woke from sleep. The app asks where setup stands on it, and the reset checks its code again.
+
 ### The page host script
 
-`web/host.js` and `api/passkeys.ts`, since step F3. NSH has no passkey API, so the page itself makes the passkey, outside NSH. **The app reaches the page only through the exact names that `capabilities.host` grants, and calls it in the same turn as the press.**
+`web/host.js` and `api/passkeys.ts`, since step F3; since step F4 with a fourth name, `passkey.get`, for the sign-in. NSH has no passkey API, so the page itself makes the passkey and asks it for its answer, outside NSH. **The app reaches the page only through the exact names that `capabilities.host` grants, and calls it in the same turn as the press.**
 
 | Name | Takes | Answers |
 | --- | --- | --- |
 | `passkey.supported` | Nothing | `{"supported":true}` when this browser can make passkeys here: a secure context, with `PublicKeyCredential` and `navigator.credentials.create` |
-| `passkey.create` | `{"options":…}`, what `POST /api/v1/setup/account/options` answers as `options` | `{"outcome":"created","credential":…}`, with what `PublicKeyCredential.toJSON()` gives; or another outcome |
-| `passkey.cancel` | Nothing | `{"cancelled":true}` when a passkey was being made |
+| `passkey.create` | `{"options":…}`, what `POST /api/v1/setup/account/options` answers as `options`, and since step F4 also what `POST /api/v1/reset/options` answers | `{"outcome":"created","credential":…}`, with what `PublicKeyCredential.toJSON()` gives; or another outcome |
+| `passkey.get` | `{"options":…}`, what `POST /api/v1/sign-in/options` answers as `options`. Since step F4 | `{"outcome":"signed","credential":…}`, the browser's answer as `toJSON()` gives it, which `POST /api/v1/sign-in` takes; or another outcome. It passes no `mediation` |
+| `passkey.cancel` | Nothing | `{"cancelled":true}` when a passkey was being made or, since step F4, asked for |
 
 | The browser | `outcome` |
 | --- | --- |
-| Made the passkey | `created` |
+| Made the passkey (`passkey.create`) | `created` |
+| Gave the passkey's answer (`passkey.get`, since step F4) | `signed` |
 | `NotAllowedError`: the person closed the prompt, or it timed out | `cancelled` |
 | `AbortError`: `passkey.cancel` stopped it | `aborted` |
 | `InvalidStateError`: the device holds a passkey it was told to leave out | `exists` |
@@ -351,7 +454,7 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 - One passkey is made at a time: a new request stops the one under way.
 - Nothing of the options or the passkey is logged, or kept once the call answers.
 - The app's side never throws: a refusal of NSH's is an outcome. Without a page, as in the macOS app, every passkey is `unsupported`.
-- For the sign-in, step F4 adds a function that calls `navigator.credentials.get` with no `mediation`, and its name to the grant.
+- Built in step F4 on 2026-12-01: `passkey.get` calls `navigator.credentials.get` with no `mediation`, and its name is in the grant. One function of the script serves both calls. A browser without `PublicKeyCredential.parseRequestOptionsFromJSON` gets the options read by hand. The note read, until then: "For the sign-in, step F4 adds a function that calls `navigator.credentials.get` with no `mediation`, and its name to the grant."
 
 ### Accessibility
 
@@ -363,10 +466,11 @@ The app tells a sentence (moves the focus, or announces where the focus is alrea
 - The field and the button of step 1 are at least 44 points high at 390 and at 1440 points wide; a test holds it. Since step F3 the same holds for step 2's three fields and its button.
 - Step 2's button is never disabled, so a keyboard always reaches it, and a press always says what it does (since step F3).
 - A form of several fields says in words that all are needed, as NSH has no "required" state (since step F3).
+- The sign-in's and the reset's buttons are never disabled either, and each has the problem it answers as its hint, so that the focus coming to the button reads the problem too (since step F4).
 
 ### Capabilities
 
-The app that ships (`app/nsh.json`) grants no network host and no application right: the browser app talks to its own origin, which needs no grant, and the macOS app's standard menu quits without the right. Since step F3 it grants the page host three names, and no other: `"host": ["passkey.supported", "passkey.create", "passkey.cancel"]`, with `"web": {"host": "./web/host.js"}`. Was "grants no network host and no application right" alone until 2026-12-01. The test entries in `app/testing/` have an `nsh.json` of their own, which grants `observatory.test` alone, a name that no DNS answers (RFC 6761), and since step F3 the same three names, with `fakePasskeys.js` as the page host; `app/testing/no-host/` names no page host. `config.test.ts` holds the files to these rules: the app that ships reaches no host but the page's own, and may call only the page's three passkey functions.
+The app that ships (`app/nsh.json`) grants no network host and no application right: the browser app talks to its own origin, which needs no grant, and the macOS app's standard menu quits without the right. Since step F3 it grants the page host three names, and no other: `"host": ["passkey.supported", "passkey.create", "passkey.cancel"]`, with `"web": {"host": "./web/host.js"}`. Since step F4 it grants four: `"host": ["passkey.supported", "passkey.create", "passkey.get", "passkey.cancel"]`, and `config.test.ts` holds the app that ships to the four. Was "grants no network host and no application right" alone until 2026-12-01. The test entries in `app/testing/` have an `nsh.json` of their own, which grants `observatory.test` alone, a name that no DNS answers (RFC 6761), and since step F3 the same three names, with `fakePasskeys.js` as the page host; `app/testing/no-host/` names no page host. `config.test.ts` holds the files to these rules: the app that ships reaches no host but the page's own, and may call only the page's three passkey functions.
 
 ### How development reaches a real server
 
@@ -402,6 +506,8 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - [[first-account-choices]]: the choices of step D1. The fields go with the options request (choice 32), which shapes step F3's form. Proposed.
 - [[account-screen-choices]]: the 46 choices of step F3: the page host script, the options held before the press, the press and its answers, leaving and coming back, the form and the words. Proposed, for review before phase 2 ends.
 - [[sign-in-choices]] and [[sign-in-options-in-a-signed-cookie]]: the server's sign-in, which step F4's screen calls.
+- [[sign-in-screen-choices]]: the 53 choices of step F4: the fourth page host function, the sign-in's options and press, the recovery code, the reset in the sign-in's place, who is signed in and the sign-out, and the shared rules. Proposed, for review before phase 2 ends.
+- [[emergency-rule-choices]] and [[reset-choices]]: the server's side of the recovery code and the reset, which the screens follow. Proposed. [[emergency-rule-and-reset-decisions]]: Q's decisions of 2026-12-01.
 
 ## Known issues
 
@@ -412,13 +518,17 @@ Since step B3 an install gives the packaged app and the API on one origin, so th
 - What NSH's browser runtime holds has no licence texts in what ships ([[licences-of-the-nsh-runtime]]).
 - Seen in a browser on 2026-11-29, on a real local install: the page asks for `/favicon.ico` and gets 404, and NSH's runtime logs "Unrecognized feature: 'web-share'". No content-policy violation was logged ([[images-and-start]]).
 - Development against a real server needs a proxy on one origin, which nobody has committed yet ([[dev-server-for-the-app]]).
-- Fixed in part on 2026-12-01 by step F3: step 2 is its form. The sign-in and the vault page are still placeholders; steps F4 and F5 build them. So a person whose session ended cannot sign in through the app yet, though the server signs in since step D2 ([[first-admin-after-the-claim]]). Until 2026-12-01 this read: "Fixed in part on 2026-11-30 by step F2: step 1 is its form. Step 2, the sign-in and the vault page are still placeholders; steps F3 to F5 build them." The known issue read, until 2026-11-30: "The four landing screens are placeholders. Steps F2 to F5 build their forms."
+- Fixed in part on 2026-12-01 by step F4: the sign-in is its screen, with the reset and the sign-out ([[sign-in-screen]]). The vault page is still a placeholder; step F5 builds it. Earlier that day this read: Fixed in part on 2026-12-01 by step F3: step 2 is its form. The sign-in and the vault page are still placeholders; steps F4 and F5 build them. So a person whose session ended cannot sign in through the app yet, though the server signs in since step D2 ([[first-admin-after-the-claim]]). Until 2026-12-01 this read: "Fixed in part on 2026-11-30 by step F2: step 1 is its form. Step 2, the sign-in and the vault page are still placeholders; steps F3 to F5 build them." The known issue read, until 2026-11-30: "The four landing screens are placeholders. Steps F2 to F5 build their forms."
 - NSH 0.7.2 keeps a pointer to a removed input with the text it held, keeps the last announcement in a live region, draws every pressable view as a button, and has no way to tie a label to an input, nor a `name`, `id` or "required" on one. The app works around what it can ([[what-to-report-to-nsh]]).
 - What no test reads was checked by hand in Chrome in step F2: the field's `aria-invalid`, the selection of its text, that a click on the button leaves the focus in the field, the button's hint, and what stays in the page's memory. A test named "(headless only)" proves nothing under `--target web`.
 - The prototype's list of setup's steps is not shown, until a server reports each step's state ([[setup-code-screen-choices]], choice 27).
 - No passkey of a real device has been made through step 2's screen yet: the tests use a stand-in for the page host script. Firefox is not tried ([[firefox-in-the-first-release]]).
-- The page host script has no function for a sign-in yet; step F4 adds it.
-- The app has no place to sign out yet, though the server has the route since step D2.
+- Fixed on 2026-12-01 by step F4: the page host script has `passkey.get`. The known issue read, until then: "The page host script has no function for a sign-in yet; step F4 adds it."
+- Fixed on 2026-12-01 by step F4: the vault page has "Sign out". The known issue read, until then: "The app has no place to sign out yet, though the server has the route since step D2."
+- The recovery code's field cannot be reached in an install: nothing in phase 2 turns the emergency rule on. It has run against a faked server only.
+- Two pages can each hold a reset's options for one code. The reset's screen checks its code again when the page is shown again; two devices, or two tabs, that make their passkeys at the same moment remain a stated limit, recovered by `observatory reset-admin` ([[reset-options-held-by-two-browsers]]).
+- Fixed on 2026-12-01, after a review of step F4 (in `de82dd5`): a reset that the server saved, whose answer the page lost, did not say to try the sign-in; a field's error and a problem could name two buttons; and a refused recovery code was sent again when only its spacing or case changed ([[sign-in-screen]]).
+- No passkey of a real device has been used with the sign-in or the reset, and Safari and Firefox are not tried with them.
 - The app id is still `com.example.observatory`. It is set before the app is packaged for release.
 - `nsh test app --target web` needs a Chrome, and has not been tried on Linux. The passkey button is unproven in Firefox ([[nsh-passkey-user-activation]]).
 - The test entries in `app/testing/` cannot load the fonts of `app/assets/`, because an app may import only files inside its own folder. Their texts use the system font.

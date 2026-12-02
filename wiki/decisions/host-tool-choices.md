@@ -34,6 +34,7 @@ related:
   - "[[images-and-start]]"
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
+  - "[[reset-choices]]"
 tags:
   - install
   - host-tool

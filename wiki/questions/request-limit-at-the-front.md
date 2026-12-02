@@ -19,6 +19,7 @@ related:
   - "[[observatory-server]]"
   - "[[observatory-cli]]"
   - "[[setup-code-wrong-try-limit]]"
+  - "[[reset-code-cancelled-after-30-wrong-tries]]"
 tags:
   - security
   - install

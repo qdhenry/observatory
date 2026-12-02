@@ -17,6 +17,9 @@ related:
   - "[[install-and-claim]]"
   - "[[setup-and-onboarding-decisions]]"
   - "[[spec-q11-secrets-vaults-supported]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
 tags:
   - vault
   - recovery

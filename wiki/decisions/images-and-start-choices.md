@@ -44,6 +44,7 @@ related:
   - "[[server-image-pinned-by-the-host-tool]]"
   - "[[install-proven-on-x86-64]]"
   - "[[setup-state]]"
+  - "[[reset-choices]]"
 tags:
   - install
   - build

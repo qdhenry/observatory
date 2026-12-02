@@ -84,6 +84,8 @@ related:
   - "[[local-trial-cookies-shared-across-ports]]"
   - "[[server-route-to-the-internet]]"
   - "[[ci-paused-on-github]]"
+  - "[[host-name-change-through-the-host-tool]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - install
   - build

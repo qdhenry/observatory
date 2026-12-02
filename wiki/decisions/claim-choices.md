@@ -41,6 +41,8 @@ related:
   - "[[setup-state]]"
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
 tags:
   - server
   - setup

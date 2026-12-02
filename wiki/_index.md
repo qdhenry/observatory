@@ -3,15 +3,19 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-01
-**Total Pages**: 119
+**Total Pages**: 130
 
 ## Plans (2)
 
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases · in-progress
 
-## Decisions (22)
+## Decisions (26)
 
+- [[emergency-rule-and-reset-decisions|The emergency rule and the reset: Q's decisions of 2026-12-01]] — Refused emergency sign-ins are recorded up to 10 for one account in 24 hours; a reset keeps the unused recovery codes; a design hook exception for a snapshot of the prototype · accepted
+- [[emergency-rule-choices|The emergency rule and recovery codes: choices made in step D3]] — 40 choices in five groups; one row is Q's own decision and one the coordinating session's, the rest for Q to review before phase 2 ends · proposed
+- [[reset-choices|The reset of the first org admin: choices made in step D4]] — 47 choices in six groups; one row is Q's own decision and one the coordinating session's, the rest for Q to review before phase 2 ends · proposed
+- [[sign-in-screen-choices|The sign-in screen, the reset's screen and the sign-out: choices made in step F4]] — 53 choices in six groups, for Q to review before phase 2 ends · proposed
 - [[sign-in-options-in-a-signed-cookie|A sign-in's options live in a signed cookie, not in the server's memory]] — Q's decision of 2026-12-01, of four options: a flood of requests for options takes nobody's options away · accepted
 - [[sign-in-choices|Sign in and out: choices made in step D2]] — 52 choices in seven groups; three rows are Q's own decision, the rest for Q to review before phase 2 ends · proposed
 - [[account-screen-choices|Step 2 of setup, the first account's screen: choices made in step F3]] — 46 choices in five groups, for Q to review before phase 2 ends · proposed
@@ -35,8 +39,11 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (15)
+## Work (18)
 
+- [[emergency-rule|The emergency rule: recovery codes, and the second proof of the emergency account]] — Step D3 of phase 2: the module `recovery`, both proofs in one sign-in, no tries counted, one flagged event per attempt up to Q's cap · done
+- [[reset-of-the-first-org-admin|The reset of the first org admin: a one-time code and a new passkey]] — Step D4 of phase 2: migration 6, two routes, `observatory reset-admin` in a container that logs nowhere, rename then reset · done
+- [[sign-in-screen|The app's sign-in: the passkey, the recovery code, the reset code and the sign-out]] — Step F4 of phase 2: the sign-in's screen, the reset in its place, who is signed in, and `passkey.get`, the fourth page host function · done
 - [[sign-in-and-out|Sign in with a passkey and out again, and who is signed in]] — Step D2 of phase 2: four routes, the options' state in a signed cookie, one code for every failure of the passkey, the bounds in place of a limit on wrong tries, three audit actions · done
 - [[account-screen|Step 2 of setup: the first account's screen]] — Step F3 of phase 2: the form, the page host script that makes the passkey, the options held before the press, and six stuck states fixed · done
 - [[first-account-with-a-passkey|The first account, made with a passkey]] — Step D1 of phase 2: the two routes of step 2, the passkey checks, the claim's transaction, `install.claimed` and `install.claim_lost`
@@ -62,15 +69,19 @@
 
 ## Components (6)
 
-- [[deploy|deploy: the build of the images, the host tools and the licence texts]] — The build file's stages and pins, what `deploy/build.sh` writes, how to install from it, the licence file and its limits, the install test · active
-- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the containers it writes, the start step by step, `status` and `setup-code` · active
-- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the server's setup state and the landings, step 1's and step 2's forms, the page host script for passkeys, capabilities, and known gaps · active
-- [[observatory-server|observatory-server: the server]] — Command line with the admin commands and the probes, settings file, the API's routes and 27 error codes (was 13 in this line until 2026-12-01), where setup stands, the web app, setup codes and the claim ticket, the first account and its passkey, signing in and out, sessions and cookies, readiness, logs, stopping, the database and audit modules · active
-- [[database|The database: tables, rights, rules and roles]] — The twelve tables, the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
+- [[deploy|deploy: the build of the images, the host tools and the licence texts]] — The build file's stages and pins, what `deploy/build.sh` writes, how to install from it, the service `reset` of the container file, the licence file and its limits, the install test · active
+- [[observatory-cli|observatory-cli: the host tool]] — Commands, checks, the certificate, the files and the five containers it writes, the start step by step, `status`, `setup-code` and `reset-admin` (was "`status` and `setup-code`" in this line until 2026-12-01) · active
+- [[app|app: the NSH front end]] — Structure, theme and fonts, wording, the client, generated types, the server's setup state and the landings, step 1's and step 2's forms, the sign-in, the reset and the sign-out, the page host script for passkeys, capabilities, and known gaps · active
+- [[observatory-server|observatory-server: the server]] — Command line with the admin commands and the probes, settings file, the API's routes and 31 error codes (was 27 earlier on 2026-12-01, and 13 in this line until that day), where setup stands, the web app, setup codes and the claim ticket, the first account and its passkey, signing in and out, recovery codes, the reset of the first org admin, sessions and cookies, readiness, logs, stopping, the database and audit modules · active
+- [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed · active
 
-## Questions (70)
+## Questions (74)
 
+- [[reset-code-cancelled-after-30-wrong-tries|Should a reset code be cancelled after 30 wrong tries, when a stranger can use each one up?]] · open
+- [[host-name-change-through-the-host-tool|Can observatory install --rewrite-files change an install's host name, so that the rename-then-reset order works through the host tool?]] · open
+- [[reset-admin-on-an-install-written-before-the-reset-service|What does observatory reset-admin do on an install whose files were written before the reset service existed?]] · open
+- [[reset-options-held-by-two-browsers|What happens when two browsers hold a reset's options for one code, and is the stated limit enough?]] · open
 - [[request-limit-at-the-front|Should the https front limit requests per client address?]] · open
 - [[refusals-counted-once-an-account-has-two-passkeys|How are refused sign-ins counted once an account has two passkeys?]] · open
 - [[install-host-name-after-the-claim|What does a company do that must change its install's host name after the claim?]] · open

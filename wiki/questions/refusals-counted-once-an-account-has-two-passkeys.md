@@ -19,6 +19,9 @@ related:
   - "[[observatory-server]]"
   - "[[database]]"
   - "[[audit-log]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
 tags:
   - sign-in
   - audit
@@ -42,3 +45,4 @@ Which step that is, is not planned yet. A reset (step D4) replaces the account's
 
 ## Answer
 
+Not answered. Added on 2026-12-01, by step D3 ([[emergency-rule]]): a second count now rests on the same order. The cap of 10 recorded refused emergency sign-ins of one account in any 24 hours, which Q decided ([[emergency-rule-and-reset-decisions]]), is counted under the lock of the passkey's row, as the count of refused passkeys is. So the step that first gives an account a second passkey must order both counts by the account. Step D4's reset does not change this: it replaces the account's passkeys with one.

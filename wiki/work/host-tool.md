@@ -53,6 +53,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
   - "[[images-and-start]]"
+  - "[[host-name-change-through-the-host-tool]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - install
   - host-tool

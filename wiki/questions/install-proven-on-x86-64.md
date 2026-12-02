@@ -24,6 +24,9 @@ related:
   - "[[github-actions-startup-failure]]"
   - "[[sign-in-and-out]]"
   - "[[account-screen]]"
+  - "[[emergency-rule]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[sign-in-screen]]"
 tags:
   - install
   - build

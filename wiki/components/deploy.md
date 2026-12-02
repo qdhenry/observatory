@@ -10,7 +10,7 @@ paths:
   - scripts/test-install.sh
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - deploy/Dockerfile
   - deploy/build.sh
@@ -51,6 +51,9 @@ related:
   - "[[server-image-pinned-by-the-host-tool]]"
   - "[[install-proven-on-x86-64]]"
   - "[[repository-public-date]]"
+  - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - build
   - install
@@ -154,6 +157,20 @@ The install checks only the images file. Since 2026-11-29 `build.sh` ends by say
 
 To take a local trial down: `docker compose --file <folder>/compose.yaml down`, with `--volumes` to remove its data, and `sudo` in front when root made it ([[observatory-cli]]).
 
+### The service `reset` of the container file
+
+Since step D4, on 2026-12-01, the container file that the host tool writes for an install has five services (was four): the https front, the server, the database, the one-off `admin`, and a second one-off, `reset` ([[reset-of-the-first-org-admin]], [[observatory-cli]]). The build did not change for it: `reset` runs the server's image, which holds `admin reset-admin` since that step.
+
+| Part | Value |
+| --- | --- |
+| What it runs | `observatory-server admin reset-admin`, which prints the reset code of the first org admin, when `observatory reset-admin` calls it. Nothing else starts it: it is under the profile `admin`, and `restart` is `"no"` |
+| Its image | The server's, with `pull_policy: never`, as every service has |
+| What it holds | The settings, and the application's password alone. The one-off `admin` holds all three passwords |
+| Its rights | The server's user, a read-only file system, every capability dropped, `no-new-privileges`, the network `database` only |
+| Its log | None: `logging: driver: none`. Docker writes what a container with a log prints into the container's log file, and the reset code must reach no log. Every other service logs with the driver `local` |
+
+To try a reset on a local trial: `cargo run -p observatory-cli -- reset-admin --dir <folder>`, then open the printed address, press "I have a reset code" at the sign-in, and enter the printed code. A trial whose files were written before step D4 has no service `reset`; write its files again with `--rewrite-files` first ([[reset-admin-on-an-install-written-before-the-reset-service]]).
+
 ### The file of licence texts
 
 `THIRD-PARTY-LICENCES.txt` is in the image at `/usr/share/observatory/` and beside the tools. In order, it holds:
@@ -194,7 +211,7 @@ It is check 2.1 of the plan in its automated form, which step B4 runs. It runs a
 3. Through the front: `/readyz` is ready; `/` is the page with its content policy and `no-cache`; every script and style sheet the page names, and `nsh.*.wasm` asked for with brotli, answer with their types and the year-long cache; `GET /api/v1/status` is `{"claimed":false}`; `GET /api/v1/setup` is the first row exactly. It loads the files; it does not run them.
 4. Sends the printed code to `POST /api/v1/setup/claim` with an `Origin` and a cookie jar; `GET /api/v1/setup` then gives the second row with the ticket's cookie, and the first without it.
 5. Runs `observatory status`.
-6. Checks that no log of the containers and no health check result holds the code, in three forms.
+6. Checks that no log of the containers and no health check result holds the code, in three forms. Since step D4 a real install can print a second secret, the reset code. The install test does not run `observatory reset-admin` yet, so it does not search for one; step G1 does, and must search Docker's log files for the one-off containers too.
 7. Checks the image's licence file with `scripts/check_licence_texts.py`.
 
 On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with `docker compose ... down --remove-orphans --volumes` and removes the folder. `--keep` leaves the trial running and prints how to take it down; `--keep-volumes` keeps the volumes.
@@ -227,6 +244,8 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 ## Known issues
 
 - The licence file cannot cover what NSH's browser runtime holds, because NSH publishes no licences for it ([[licences-of-the-nsh-runtime]]).
+- The install test (`scripts/test-install.sh`) does not run `observatory reset-admin`. That the reset code reaches no log is held by a test of the host tool's container file, and by what the builder of the fix observed on Docker 29.7.2; no script checks it against a real install yet. Found on 2026-12-01.
+- An install whose files were written before step D4 has no service `reset` ([[reset-admin-on-an-install-written-before-the-reset-service]]).
 - The host tool pins Caddy and PostgreSQL, but not the server image it was built with. Someone who replaces both the images file and `SHA256SUMS` gets a tampered server image installed ([[server-image-pinned-by-the-host-tool]]).
 - Only the arm64 build has been run, on Q's Mac. The x86-64 host tool and image have been built and loaded, not run ([[install-proven-on-x86-64]]).
 - The page's cache relies on each file's etag and time. A reproducible build with fixed file times would break it (`src/http/site.rs`, [[observatory-server]]).

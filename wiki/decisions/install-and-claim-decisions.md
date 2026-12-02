@@ -38,6 +38,8 @@ related:
   - "[[where-the-reset-code-is-stored]]"
   - "[[host-tool-choices]]"
   - "[[observatory-cli]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - onboarding
   - install

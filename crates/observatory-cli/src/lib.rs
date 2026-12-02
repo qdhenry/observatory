@@ -3,11 +3,12 @@
 //! A company runs it on its own Linux server, as root: `sudo observatory install`. It checks
 //! the server, asks two things (the hostname, and how to get the https certificate), and writes
 //! the install's files into `/etc/observatory/`: the server's settings, the container file, the
-//! https front's file, and the database passwords. The container file has four services: the
-//! https front, the server, the database, and a one-off `admin` for the server's own commands.
+//! https front's file, and the database passwords. The container file has five services: the
+//! https front, the server, the database, a one-off `admin` for the server's own commands, and a
+//! one-off `reset`, which prints a reset code and writes no log.
 //! Then it starts Observatory ([`start`]) and prints the address and the first setup code.
-//! `observatory status` and `observatory setup-code` look after the running install
-//! ([`running`]).
+//! `observatory status`, `observatory setup-code` and `observatory reset-admin` look after the
+//! running install ([`running`]).
 //!
 //! The program holds no database or passkey code. For work on the database it calls the server
 //! program inside a container: the one-off `admin`, or the running server.

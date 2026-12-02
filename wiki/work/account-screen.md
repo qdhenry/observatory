@@ -81,6 +81,8 @@ related:
   - "[[invisible-characters-in-names-and-emails]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - setup

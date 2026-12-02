@@ -39,6 +39,7 @@ related:
   - "[[text-spacing-in-nsh]]"
   - "[[account-screen]]"
   - "[[account-screen-choices]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - setup

@@ -31,6 +31,7 @@ related:
   - "[[account-screen]]"
   - "[[sign-in-choices]]"
   - "[[account-screen-choices]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - server
   - passkeys

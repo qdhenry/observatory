@@ -10,6 +10,12 @@ owner: Q
 created: 2026-11-28
 updated: 2026-12-01
 sources:
+  - crates/observatory-server/src/recovery.rs
+  - crates/observatory-server/src/reset.rs
+  - crates/observatory-server/src/api/reset.rs
+  - crates/observatory-server/src/http/reset.rs
+  - crates/observatory-server/migrations/0006_reset_code.sql
+  - crates/observatory-server/tests/database/reset.rs
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/http/sign_in.rs
   - crates/observatory-server/tests/database/sign_in.rs
@@ -94,6 +100,16 @@ related:
   - "[[server-route-to-the-internet]]"
   - "[[dev-server-for-the-app]]"
   - "[[account-screen-choices]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
+  - "[[host-name-change-through-the-host-tool]]"
+  - "[[reset-choices]]"
+  - "[[reset-code-cancelled-after-30-wrong-tries]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[reset-options-held-by-two-browsers]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - server
   - rust
@@ -104,7 +120,7 @@ tags:
 
 The server is the program a company runs. It serves the web app and the API, applies the rules for claiming and signing in, and keeps the audit log and the database code. In an install it runs in a container, behind the https front. Was "It will serve the web app" until 2026-11-29.
 
-Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]). Step D2 added signing in with that passkey and out again, the route that says who is signed in, and the module `sign_in` ([[sign-in-and-out]]).
+Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-skeleton]]), the database module that step A4 added ([[database-and-the-gate]]), the audit module that step A5 added ([[audit-log]]), setup's first step, which steps C1 and C2 added ([[setup-codes-and-claim]]): the setup code, the claim ticket, the admin commands and two routes of the API. Was "It has no product feature yet" until 2026-11-29. Step E1 added the route that says where setup stands, and the modules `session` and `cookie` ([[setup-state]]). Step B3 added serving the web app and the two probes `healthcheck` and `status`, and the image that holds it ([[images-and-start]], [[deploy]]). Step D1 added the first account, made with a passkey in the transaction that claims the install, and the module `passkey` ([[first-account-with-a-passkey]]). Step D2 added signing in with that passkey and out again, the route that says who is signed in, and the module `sign_in` ([[sign-in-and-out]]). Step D3 added the emergency rule's second proof, a recovery code, and the module `recovery` ([[emergency-rule]]). Step D4 added the reset of the first org admin, with the module `reset`, the admin command `reset-admin`, two routes and migration 6 ([[reset-of-the-first-org-admin]]).
 
 ## Responsibilities
 
@@ -121,9 +137,11 @@ Today it is the skeleton that step A3 of [[install-and-claim]] built ([[server-s
 - Make the first org admin's account with a passkey, and claim the install with it, through the API, in the module `setup::account` (step D1).
 - Check a new passkey against Web Authentication for the install's address, and keep the state between a passkey's two requests, in the module `passkey` (step D1).
 - Sign a person in with a passkey and out again, and say who is signed in, through the API, in the module `sign_in` (step D2). It also bounds what a caller who is not signed in can make the server hold, do and write.
+- Make, read and use up recovery codes, the emergency account's second proof while single sign-on works, in the module `recovery` (step D3). Phase 2 has no route that makes them: phase 3 calls `recovery::make_set` for the recovery kit.
+- Make a reset code, check it, and replace the first org admin's passkeys with a new one, in the module `reset` (step D4).
 - Start, find, use and end sessions, in the module `session` (step E1). Since step D1 the claim starts a session. Since step D2 a sign-in starts one and ends the browser's earlier one, a sign-out ends one, and `GET /api/v1/me` uses one. Was "Since step D1 the claim starts a session; no other route calls it but the setup state's, which only reads" until 2026-12-01, and "No route calls it yet but the setup state's, which only reads" until 2026-11-30.
 - Serve the packaged web app at its root, from the setting `web_app` (step B3).
-- Make and migrate the database, and make a setup code, through its admin commands.
+- Make and migrate the database, and make a setup code or, since step D4, a reset code, through its admin commands. Was "and make a setup code" until 2026-12-01.
 - Ask the running server whether it is ready and whether it is claimed, through `healthcheck` and `status` (step B3).
 
 It deliberately does not:
@@ -144,31 +162,34 @@ It deliberately does not:
 | `observatory-server admin prepare --config <file> --superuser-password-file <file> --owner-password-file <file> [--superuser <name>]` | Makes the roles and the database, as PostgreSQL's superuser (`postgres` unless `--superuser` names another), logged in to the database `postgres`. It sets the passwords of the owner and of the application, whose password comes from the settings |
 | `observatory-server admin migrate --config <file> --owner-password-file <file>` | Runs the migrations as the owner role, `observatory_owner`. Refuses a database that a newer program migrated |
 | `observatory-server admin setup-code --config <file>` | Logs in as the application role, as `serve` does. Cancels the open setup code with the reason `replaced`, makes a new one, and prints it on standard output once, as `XXXX-XXXX` and a line break, and nothing else |
+| `observatory-server admin reset-admin --config <file>` | Logs in as the application role, as `setup-code` does. It needs the settings and the database alone: the server need not run. Cancels the open reset code with the reason `replaced`, makes a new one for the first org admin's account, and prints it on standard output once, as `XXXX-XXXX` and a line break, and nothing else. It changes no passkey and no session: the code does, when it is used. Since step D4 |
 | `observatory-server healthcheck --config <file>` | Asks the running server's `/readyz`, at the address of `listen` on this machine. Prints `ready`. The container file's health check runs it. Since step B3 |
 | `observatory-server status --config <file>` | Asks the running server's `GET /api/v1/status` the same way. Prints `claimed` or `not claimed`. The host tool runs it with `docker compose exec`. Since step B3 |
 | `observatory-server --version` | Prints the name and the version |
 
 `serve` takes exactly one of `--config` and `--local`, and `--port` only with `--local`. With a settings file whose `web_app` folder holds no `index.html`, `serve` stops with exit status 2: "The web app's folder … holds no index.html; set web_app in [server] of the settings file … to the folder that nsh package app --target web wrote." (since step B3).
 
-**`serve` checks the passkeys' host at its start** (since step D1, [[first-account-with-a-passkey]]). It stops with exit status 2 when no passkey can be made at `public_address` ("The server cannot make passkeys at …; set public_address in the settings file … to an https address with a host name that browsers take as it is."), and when the stored passkeys were made for another host ("The install's passkeys were made for …, and the public address is …; a passkey works for its own host alone, so set public_address in the settings file … to an address with the host …. A port may change."). It waits at most 1 second for the database to compare them; a database that does not answer by then is compared by `/readyz`. So the install's host cannot change after the claim ([[install-host-name-after-the-claim]]).
+**`serve` checks the passkeys' host at its start** (since step D1, [[first-account-with-a-passkey]]). It stops with exit status 2 when no passkey can be made at `public_address` ("The server cannot make passkeys at …; set public_address in the settings file … to an https address with a host name that browsers take as it is."), and when the stored passkeys were made for another host ("The install's passkeys were made for …, and the public address is …; a passkey works for its own host alone, so set public_address in the settings file … to an address with the host …. A port may change."). It waits at most 1 second for the database to compare them; a database that does not answer by then is compared by `/readyz`. Since step D4 the second sentence goes on: "To keep the new host, run observatory reset-admin, start the server again within the 24 hours of its code, and make a new passkey with the code at the new address." And the passkeys of an account that has an open reset code which has not expired are left out of the comparison (`passkey::relying_party_ids`). So the install's host may change after the claim by one order only: change the address, then reset; see "The reset of the first org admin". Was "So the install's host cannot change after the claim" until 2026-12-01 ([[install-host-name-after-the-claim]]).
 
 **The two probes** (`src/cli/probe.rs`, since step B3) connect to `listen` on the machine itself (`0.0.0.0` becomes `127.0.0.1`, `[::]` becomes `[::1]`; port 0 is refused), and send `Host` with the authority of `public_address`, so the API's check of the address passes. They allow 2 seconds to connect and write, and 8 seconds from the request to the last byte of the answer, as one deadline, so a slow trickle cannot hold them; at most 64 KiB, and no `transfer-encoding`. They read no password file and write no log line. Exit status 0 when the server answered (and, for `healthcheck`, is ready), 1 when it is not ready or did not answer, 2 when the settings file cannot be used. Their sentences: "The server is not ready: /readyz answered … (…); its log line "the server is not ready" says why.", "The server is not ready, so it cannot say whether the install is claimed; its log line "the server is not ready" says why.", and "The server does not answer at … (…); check that it runs, and that listen in the settings file … is its address."
 
-An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Since step B3 the host tool runs `prepare` and `migrate` in the one-off `admin` container, and `setup-code` with `docker compose exec` in the running server ([[observatory-cli]]). Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line.
+An install runs the admin commands in the order `prepare`, `migrate`, `setup-code`. Since step B3 the host tool runs `prepare` and `migrate` in the one-off `admin` container, and `setup-code` with `docker compose exec` in the running server ([[observatory-cli]]). Each may run again: `prepare` and `migrate` then change nothing they did before, and `setup-code` replaces the open code. The superuser's and the owner's passwords are in no setting, so `serve` never holds them. No admin command writes a log line. `reset-admin` runs later, when the first org admin has lost the passkey; since step D4 the host tool runs it in the one-off container `reset`, which has no log ([[observatory-cli]]).
 
 `admin setup-code` refuses:
 
-- once the install is claimed, with a sentence that names `observatory reset-admin`. Since 2026-11-30 it says that the first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (`observatory reset-admin`); until then it said the admin signs in with the passkey made at the claim, a sign-in that step D2 builds;
+- once the install is claimed, with a sentence that names `observatory reset-admin`. Since 2026-11-30 it says that the first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (`observatory reset-admin`); until then it said the admin signs in with the passkey made at the claim, a sign-in that step D2 builds. Since step D4, on 2026-12-01, it says: "The install is claimed already, so it needs no setup code: its first org admin's account exists. If that admin has lost the passkey, run observatory reset-admin for a code that makes a new one.";
 - when some migrations have not run, with a sentence that says to run `admin migrate` first;
 - when a newer program migrated the database, with a sentence that says this program is the older one.
+
+`admin reset-admin` refuses for the same two faults of the migrations, and until the install is claimed: "The install is not claimed yet, so it has no first org admin to reset; claim it in the browser with the setup code, and run observatory setup-code for a new one."
 
 | Exit status | Meaning |
 | --- | --- |
 | 0 | `serve` stopped after a stop signal, or an admin command did its work. Also after `--help` and `--version` |
 | 2 | The command is wrong, or the settings file or a password file cannot be used. Since step D1 also when `serve` can make no passkey at `public_address`, or the install's passkeys were made for another host |
-| 1 | Anything else: the port is in use, the system gives too few files or threads, the database cannot be reached, the install is claimed and `setup-code` refuses, or the database's migrations are not this program's |
+| 1 | Anything else: the port is in use, the system gives too few files or threads, the database cannot be reached, the install is claimed and `setup-code` refuses, the install is not claimed and `reset-admin` refuses (since step D4), or the database's migrations are not this program's |
 
-Every failure is one plain sentence on standard error, after `error: `, that says what to do. Standard output carries only the log lines, the texts of `--help` and `--version`, and the code that `admin setup-code` prints.
+Every failure is one plain sentence on standard error, after `error: `, that says what to do. Standard output carries only the log lines, the texts of `--help` and `--version`, and the code that `admin setup-code` or `admin reset-admin` prints.
 
 ### Settings file
 
@@ -201,15 +222,17 @@ The settings file and a password file are opened first, without waiting, and the
 | `POST /api/v1/setup/account/options` | Takes `{"name":"…","email":"…","organisation_name":"…"}` and the claim ticket's cookie. Answers 200 `{"options":{…},"expires_in_seconds":…}`, the options of a new passkey. Else an error answer: see "The first account and its passkey". Since step D1 |
 | `POST /api/v1/setup/account` | Takes `{"credential":{…}}`, the browser's new passkey, and the claim ticket's cookie. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the claim ticket's: the install is claimed. Else an error answer. Since step D1 |
 | `POST /api/v1/sign-in/options` | Takes `{}`. Answers 200 `{"options":{…},"expires_in_seconds":600}`, the options of a sign-in, and sets the cookie that carries their signed state: see "Signing in and out". Since step D2 |
-| `POST /api/v1/sign-in` | Takes `{"credential":{…}}`, the browser's answer, and the options' cookie. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the options'. Else an error answer. Since step D2 |
+| `POST /api/v1/sign-in` | Takes `{"credential":{…}}`, the browser's answer, and the options' cookie; since step D3 also `"recovery_code":"…"`, when the account needs one. Answers 200 `{"session_expires_in_seconds":604800}`, sets the session's cookie and clears the options'. Else an error answer. Since step D2 |
 | `GET /api/v1/me` | 200 `{"name":"…","email":"…","organisation_name":"…","roles":["org_admin"]}` for a signed-in browser, as a use of its session; `not_signed_in` for any other. Since step D2 |
 | `POST /api/v1/sign-out` | Takes `{}`. Answers 204 and clears the session's cookie; the browser's session is ended, if it had one. Since step D2 |
+| `POST /api/v1/reset/options` | Takes `{"code":"K7QM-4XPA"}`, a reset code as typed. Answers 200 `{"options":{…},"expires_in_seconds":…}`, the options of a new passkey for the first org admin's account. No cookie. See "The reset of the first org admin". Since step D4 |
+| `POST /api/v1/reset` | Takes `{"code":"…","credential":{…}}`, the code again and the browser's new passkey. Answers 200 `{}`: the account's earlier passkeys and sessions are gone. No session and no cookie. Since step D4 |
 | Any other path, with `web_app` set | A file of the web app, or an error answer: see "The web app". Since step B3 |
 | Anything else | An error answer |
 
-The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Since step D1 also `AccountOptionsRequest`, `AccountOptions`, `AccountRequest` and `AccountAnswer`; `options` and `credential` are the passkey library's types, which the TypeScript types give as `Record<string, unknown>`. Since step D2 also `NoFields` (the body `{}`), `SignInOptions`, `SignInRequest`, `SignInAnswer` and `Me`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
+The JSON types are in `src/api.rs`: `Status`, `ClaimRequest`, `ClaimAnswer` and, since step E1, `SetupState`. Since step D1 also `AccountOptionsRequest`, `AccountOptions`, `AccountRequest` and `AccountAnswer`; `options` and `credential` are the passkey library's types, which the TypeScript types give as `Record<string, unknown>`. Since step D2 also `NoFields` (the body `{}`), `SignInOptions`, `SignInRequest`, `SignInAnswer` and `Me`. Since step D3 `SignInRequest` has the optional field `recovery_code`, of the type `TypedRecoveryCode`, which hides itself from `Debug` and is wiped when dropped. Since step D4 also `ResetOptionsRequest` and `ResetRequest`, in `src/api/reset.rs`; the answers to the reset's two routes are `AccountOptions` and `NoFields`. Each refuses a key it does not know. The app reads them through TypeScript types made from them ([[app]]).
 
-A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Since step D2: 64 bytes for the body `{}` of the sign-in's options and of the sign-out (`NO_FIELDS_BODY`), and 16 KiB for a sign-in's answer (`SIGN_IN_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
+A request body is JSON, of the type `application/json`, and each route that takes one sets its own limit: 1024 bytes for the claim (`LARGEST_BODY`), 8 KiB for the fields of step 2 (`ACCOUNT_OPTIONS_BODY`), and 32 KiB for a new passkey (`ACCOUNT_BODY`). Since step D2: 64 bytes for the body `{}` of the sign-in's options and of the sign-out (`NO_FIELDS_BODY`), and 16 KiB for a sign-in's answer (`SIGN_IN_BODY`). Since step D4: 1024 bytes for a reset code (`RESET_OPTIONS_BODY`), and 32 KiB for a reset code with its new passkey (`RESET_BODY`). Was "The route of the claim takes at most 1024 bytes (`LARGEST_BODY`, set on that route)" until 2026-11-30. Any other body is `bad_request`, and the reason is not logged, because it can quote the body.
 
 Every answer of the routes of the API, and every error answer, carries `cache-control: no-store`. Every answer has the header `x-request-id`. The server makes the id; an id sent by the caller is dropped.
 
@@ -229,7 +252,7 @@ The two health addresses check neither. A server without a database checks nothi
 - The database answers within 5 seconds, as the application role.
 - The migrations that ran on it are exactly this program's. The reason says to run `admin migrate` when some have not run, and that this program is older than the database when a newer program migrated it.
 - Its audit log's table is as migrated: `audit::table_faults` finds nothing. A database that was not migrated fails this too.
-- Every stored passkey was made for the host of `public_address` (since step D1). The reason names both hosts, and says to set the public address back to the passkeys' host.
+- Every stored passkey was made for the host of `public_address` (since step D1). The reason names both hosts, and says to set the public address back to the passkeys' host, or, since step D4, to run `observatory reset-admin` for a new passkey at this host. Since step D4 the passkeys of an account with an open reset code that has not expired are left out.
 
 Otherwise it answers 503 `not_ready`, and writes one log line at the level `WARN`, `the server is not ready`, whose field `reason` says which failed. A stop writes no such line.
 
@@ -266,10 +289,14 @@ Every error answer has this body, and nothing may keep a copy of it (`cache-cont
 | `sign_in_expired` | 410 | The browser's cookie holds no sign-in options that this server signed and that still work, or the answer is for other options than its newest: a passkey that passed used them, they ran out after 10 minutes, newer options replaced them, or the server restarted. Since step D2 |
 | `sign_in_refused` | 403 | The passkey did not sign the person in. One code for every failure after the options were found, so that no answer tells whether a passkey, an account or a user handle exists. Since step D2 |
 | `sign_in_busy` | 503 | The sign-in waited 5 seconds for the lock of the passkey, which another sign-in or a reset held, or 65,536 sign-ins passed in the last 10 minutes. Nothing was written. Since step D2 |
-| `recovery_code_required` | 401 | The passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too. Until step D3 the server takes none, so this account cannot sign in then. Since step D2 |
+| `recovery_code_required` | 401 | The passkey passed, and the account is the emergency account while single sign-on works, so it needs a recovery code too, and the request had none. The page asks for new options, and the person uses the passkey again, with a code. Since step D2. Was "Until step D3 the server takes none, so this account cannot sign in then" until 2026-12-01 |
+| `recovery_code_wrong` | 403 | The passkey passed, the account needs a recovery code, and the one of the request is wrong, was used already or replaced, or has not the form of a code. One code for all of them, so that no answer tells which. Nothing counts these tries. Since step D3 |
+| `reset_code_malformed` | 422 | A reset: what was typed has not the form of a reset code, which is a setup code's. It is no wrong try. Since step D4 |
+| `reset_code_wrong` | 403 | A reset: the code is not the open one. It is a wrong try, and the 30th cancels the code. Since step D4 |
+| `reset_code_expired` | 410 | A reset: no reset code is open, or the open one has expired: none was made, it was used, it expired after 24 hours, or it was cancelled after 30 wrong tries. A code that was replaced is a wrong code, as the code that replaced it is open. Since step D4 |
 | `not_signed_in` | 401 | A request that acts for a person, from a browser that is not signed in: no session cookie, a session the server does not know, or one that ended after 12 hours without use or 7 days in all. Since step D2 |
 
-Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 27 codes since step D2 (was 22 until 2026-12-01, and 13 until 2026-11-30).
+Each code has exactly one status. The list `error::ERRORS` pairs them, in the order of the variants of `ApiError`; it is the only place that does. A handler returns `ApiError` and never writes the body itself. Five rules of the database turn into codes when a race breaks them (`error::RULES`): `organisation_one_per_install`, `setup_code_used_once`, `account_one_emergency` and `role_grant_one_by_the_claim` mean `already_claimed`, and `setup_code_used_before_it_expires` means `setup_code_expired`. Since step D1 there are seven (was five until 2026-11-30): `passkey_credential_id_length` and `passkey_credential_id_unique` mean `passkey_refused`. They stand behind the checks of the module `passkey`, so that no answer a client crafts is `internal`. The list has 31 codes since steps D3 and D4 (was 27 earlier on 2026-12-01, after step D2; 22 until 2026-12-01, and 13 until 2026-11-30). The two routes of a reset also answer the four codes of a passkey, `passkey_expired`, `passkey_refused`, `passkey_not_discoverable` and `passkey_busy`, where "claim ticket" and "claim" read as "reset code" and "reset"; and `not_found` while the install is not claimed. Since step D4 two more rules of the database turn into a code when a race breaks them, in `src/reset.rs`: `reset_code_used_before_it_expires` and `reset_code_closed_for_good` mean `reset_code_expired`.
 
 **A new code is one line in `ApiError` and one sentence in `app/wording.ts`.** The app's type check fails until the sentence is there ([[app]]). A new type of a request or an answer takes the one derive line that `typescript` in `src/lib.rs` shows, and `python3 -I scripts/check_generated_types.py --write` then writes its TypeScript type. Each field's doc on such a type is one line, which `ts-rs` copies into the TypeScript.
 
@@ -438,7 +465,7 @@ Every other refusal records no event; a refused passkey is a log line. A browser
 
 **The stored passkey** is `{"form":1,"relying_party_id":"…","library":"webauthn-rs 0.6","passkey":{…}}` in `passkey.credential` ([[database]]). `passkey::relying_party_ids` reads the relying parties back, for `serve` and `/readyz`.
 
-**For later steps.** Step D4 can use `RelyingParty` and `passkey::Ceremonies`, with a key of its own. Was "Steps D2 and D4" until 2026-12-01: step D2 uses `RelyingParty`, but keeps its state in a signed cookie, not in `Ceremonies`.
+**For later steps.** Built in step D4 on 2026-12-01: the reset uses `RelyingParty::start_registration` with the account's existing id, and `passkey::Ceremonies` with a key made from the open reset code's id. The note read, until then: Step D4 can use `RelyingParty` and `passkey::Ceremonies`, with a key of its own. Was "Steps D2 and D4" until 2026-12-01: step D2 uses `RelyingParty`, but keeps its state in a signed cookie, not in `Ceremonies`.
 
 ### Signing in and out
 
@@ -477,19 +504,22 @@ Was "in the server's memory, at most 4096 states, the oldest giving way" in the 
 | # | When | The answer | Recorded |
 | --- | --- | --- | --- |
 | 1 | `Host` or `Origin` is not the public address | `wrong_host` or `wrong_origin` | — |
-| 2 | The body is not `{"credential":{…}}` of an assertion, or is over 16 KiB | `bad_request`; the state is not used | — |
+| 2 | The body is not `{"credential":{…}}` of an assertion, with or without the text `recovery_code` (since step D3), or is over 16 KiB | `bad_request`; the state is not used | — |
 | 3 | The server has no database | `not_ready` | — |
 | 4 | No cookie of a sign-in's options; one that this server did not sign, as after a restart; one that ran out, also while the sign-in waited for a connection or a lock; or one whose answer passed already | `sign_in_expired` | — |
 | 5 | The client data cannot be read, is no sign-in's, is for another challenge, names a frame, or the answer names no account | `sign_in_expired` for another challenge, `sign_in_refused` for the rest | A log line |
 | 6 | No passkey has the credential id under the account of the user handle | `sign_in_refused` | A log line |
 | 7 | The passkey fails a check of section 7.2 of Web Authentication Level 3 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most 10 for one account in 24 hours |
-| 8 | The proofs are not all given (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in` |
-| 9 | The transaction waited 5 seconds for a lock, or the memory of answers that passed is full | `sign_in_busy`; nothing is written | — |
-| 10 | Otherwise | 200 `{"session_expires_in_seconds":604800}`; the session's cookie is set and the options' cleared | The event `account.signed_in` |
+| 8 | The account needs a recovery code, and the request has none (`every_proof`) | `recovery_code_required` | A log line, and the flagged event `account.emergency_sign_in`, at most 10 refused ones for one account in 24 hours |
+| 9 | The account needs a recovery code, and the one of the request is wrong, used already, replaced, or not of a code's form | `recovery_code_wrong` | As row 8 |
+| 10 | The transaction waited 5 seconds for a lock, or the memory of answers that passed is full | `sign_in_busy`; nothing of the sign-in is written | For the emergency account, once its passkey passed: the flagged event `account.emergency_sign_in` with the reason `not_finished`, within the bound of row 8. Else nothing |
+| 11 | Otherwise | 200 `{"session_expires_in_seconds":604800}`; the session's cookie is set and the options' cleared | The event `account.signed_in`; for a sign-in with a recovery code, the flagged event `account.emergency_sign_in` in its place |
+
+The table has eleven rows since step D3. Until 2026-12-01 it had ten: row 8 read "The proofs are not all given (`every_proof`) | `recovery_code_required` | The flagged event `account.emergency_sign_in`", there was no row for a wrong code, and a busy sign-in recorded nothing.
 
 `credential` is what `PublicKeyCredential.toJSON()` gives for the passkey that answered: `id`, `rawId`, `type`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`, `response.userHandle` and `clientExtensionResults`. Members the server does not use, such as `authenticatorAttachment`, may be there.
 
-**The transaction.** Rows 6 to 10 run in one transaction at READ COMMITTED that waits at most 5 seconds for a lock: find the passkey by its credential id and its account, and lock its row (`FOR UPDATE`); check that no answer to these options passed already, and the answer against the passkey; then, for a refusal, count and record its event; for an answer that passed, remember its challenge and, once every proof is given, write the passkey's new counter and flag BS, end the browser's earlier session, start the new one, and record `account.signed_in`; commit. The lock of the passkey's row orders every sign-in with one passkey, so the stored counter never goes back. Once the transaction has begun, the sign-in runs to its end in a task of its own, also when the browser goes away. The session's cookie is set after the commit.
+**The transaction.** Rows 6 to 11 (was 6 to 10 until 2026-12-01) run in one transaction at READ COMMITTED that waits at most 5 seconds for a lock: find the passkey by its credential id and its account, and lock its row (`FOR UPDATE`); check that no answer to these options passed already, and the answer against the passkey; then, for a refusal, count and record its event; for an answer that passed, remember its challenge, check the recovery code of an account that needs one and use it up (`recovery::use_up`, since step D3) and, once every proof is given, write the passkey's new counter and flag BS, end the browser's earlier session, start the new one, and record the sign-in; commit. The lock of the passkey's row orders every sign-in with one passkey, so the stored counter never goes back. Once the transaction has begun, the sign-in runs to its end in a task of its own, also when the browser goes away. The session's cookie is set after the commit.
 
 **The checks of the answer.** The documentation of `src/passkey.rs` maps each of the 25 steps of section 7.2 to the library or to the module. `RelyingParty::identify` runs before the database is asked anything: the client data is UTF-8 JSON without a byte order mark, of the type `webauthn.get`, for the options' challenge, with no `crossOrigin: true` and no `topOrigin`, and the user handle is the 16 bytes of an account's id. The library checks the origin, the relying party, that the person was present and verified, the signature, the backup flags (BE must be as stored; BS may change) and the signature counter (when the answer's or the stored one is not 0, the answer's must be greater). A refusal is one word of `passkey::SignInRefused`, never a fault. A stored passkey whose `form` this program does not write is a fault, `internal`.
 
@@ -497,9 +527,23 @@ Was "in the server's memory, at most 4096 states, the oldest giving way" in the 
 
 **The browser's earlier session.** A sign-in ends the session whose cookie the browser sends, in the same transaction, whoever's it was; the event names it (`ended_session`).
 
-**The emergency rule.** `every_proof` is the one place that decides whether every proof of a sign-in has passed, once the passkey has. Today the passkey is every proof, except for the account with the emergency mark while the setting `single_sign_on_works` is on: that sign-in is refused with `recovery_code_required`, and records `account.emergency_sign_in` in its own transaction. The counter is not written then. Step D3 builds the recovery code there. Phase 2 has no way to turn the setting on but the tests.
+**The emergency rule** (since step D3, [[emergency-rule]]; its choices are proposed in [[emergency-rule-choices]]). `every_proof` is the one place that decides whether every proof of a sign-in has passed, once the passkey has. The passkey is every proof, except for the account with the emergency mark while the setting `single_sign_on_works` is on: that account needs an unused recovery code too. Phase 2 has no way to turn the setting on but the tests, and no way to make recovery codes but `recovery::make_set`.
 
-**No limit on wrong tries; bounds instead.** No count refuses a sign-in: a passkey cannot be guessed, and such a limit would let a stranger keep the only org admin out ([[setup-code-wrong-try-limit]]). What a caller who is not signed in can cause is bounded: a request for options keeps nothing; an answer needs a cookie that this server signed, then costs at most one check of a signature and one transaction of a few statements; and the audit log takes at most 10 refusals for one account in any 24 hours (`RECORDED_REFUSALS`, `RECORDED_REFUSALS_WITHIN`), counted with `audit::count_on_within` under the lock of the passkey's row. Beyond that, and for a refusal that names no known account, a refusal is a log line only. The count is of the account, and an account has one passkey in phase 2 ([[refusals-counted-once-an-account-has-two-passkeys]]). Proposed ([[where-sign-in-wrong-tries-are-counted]]). A flood of requests is the front's or the network's to stop ([[request-limit-at-the-front]]).
+| Part | Value |
+| --- | --- |
+| Both proofs, in one request | The passkey's answer and the recovery code come together. The session starts only after both passed, in the transaction that uses the code up: a fault after the use leaves the code unused, and no session |
+| The passkey first | The code is looked at only once the passkey passed every check. A caller without the passkey learns nothing of the rule |
+| After `recovery_code_required` | The options are used: they work once for a passkey that passes. The page asks for new options, and the person uses the passkey again, now with a code |
+| One answer for every code that does not pass | `recovery_code_wrong`: a wrong code, one that was used or replaced, and a text that is no code |
+| A code for an account that needs none | Ignored, and not used up |
+| The counter and the flag BS | Written only once every proof has passed |
+| Every attempt is one flagged event, up to the cap of refused ones | `account.emergency_sign_in`. A sign-in with a code records it in place of `account.signed_in`, always. A refused attempt records it too, but at most 10 of one account in any 24 hours (`RECORDED_EMERGENCY_REFUSALS`), by Q's decision of 2026-12-01 ([[emergency-rule-and-reset-decisions]]). The last one recorded carries the flag `later_refusals_not_recorded`. Beyond the cap a refused attempt is a log line only |
+| An attempt that did not finish | Once the emergency account's passkey has passed, a sign-in that ends busy or in a fault saves nothing in its transaction. It records one event afterwards, on the pool, with the reason `not_finished`, within the same cap; beyond the cap it writes the log line of a refusal with that word. Before it records, it asks whether the audit log holds an event of this request's id already (`audit::recorded_in_request_within`): a commit whose answer was lost has saved the sign-in's own event, and one attempt is one event |
+| No tries are refused for their number | The cap bounds what is written, not what is tried: the 11th wrong code is checked as the first was, and the right code signs in |
+
+Until 2026-12-01 this paragraph read: "Today the passkey is every proof, except for the account with the emergency mark while the setting `single_sign_on_works` is on: that sign-in is refused with `recovery_code_required`, and records `account.emergency_sign_in` in its own transaction. The counter is not written then. Step D3 builds the recovery code there."
+
+**No limit on wrong tries; bounds instead.** No count refuses a sign-in: a passkey cannot be guessed, and such a limit would let a stranger keep the only org admin out ([[setup-code-wrong-try-limit]]). What a caller who is not signed in can cause is bounded: a request for options keeps nothing; an answer needs a cookie that this server signed, then costs at most one check of a signature and one transaction of a few statements; and the audit log takes at most 10 refusals for one account in any 24 hours (`RECORDED_REFUSALS`, `RECORDED_REFUSALS_WITHIN`), counted with `audit::count_on_within` under the lock of the passkey's row. Beyond that, and for a refusal that names no known account, a refusal is a log line only. The count is of the account, and an account has one passkey in phase 2 ([[refusals-counted-once-an-account-has-two-passkeys]]). Proposed ([[where-sign-in-wrong-tries-are-counted]]). A flood of requests is the front's or the network's to stop ([[request-limit-at-the-front]]). Since step D3 a refused emergency sign-in has a bound of its own, 10 in the same period, counted in the same way with `audit::count_by_a_visitor_on_within`; a sign-in that passed is always recorded.
 
 **The events of a sign-in and a sign-out.**
 
@@ -507,14 +551,119 @@ Was "in the server's memory, at most 4096 states, the oldest giving way" in the 
 | --- | --- | --- | --- |
 | `account.signed_in` | The person, through the API, in no role; the account | The ids `passkey`, `session`, and `ended_session` when one was ended; the flag `backed_up` | No |
 | `account.sign_in_refused` | A visitor; the account | The id `passkey`; the word `reason` | Yes |
-| `account.emergency_sign_in` | A visitor; the account | The id `passkey`; the word `reason`, `recovery_code_needed` | Always |
+| `account.emergency_sign_in`, refused | A visitor; the account | The id `passkey`; the word `reason`: `recovery_code_needed`, `recovery_code_wrong` or `not_finished` (the last two since step D3); on the last one recorded in the period, the flag `later_refusals_not_recorded` | Always |
+| `account.emergency_sign_in`, signed in (since step D3) | The person, in no role; the account | The facts of `account.signed_in`; the id `recovery_code` of the row it used up; the number `recovery_codes_left` | Always |
 | `account.signed_out` | The person, in no role; the account | The id `session` | No |
 
-No event holds a challenge, a credential, a signature, a token or a typed value.
+No event holds a challenge, a credential, a signature, a token, a recovery code or a typed value: the id of a recovery code is the id of its row.
 
 **`POST /api/v1/sign-out`** takes the body `{}`. It removes the session of the browser's cookie with `session::end`, whether or not it had ended, and records `account.signed_out` when it removed one, in one transaction. The answer is 204 with the session's cookie cleared, also when the browser had no session. A page of another site cannot make the browser sign out: the route takes `POST` alone, the address check refuses another `Origin`, and the browser does not send the cookie, `SameSite=Strict`, with a request that another site starts.
 
 **`GET /api/v1/me`** uses the session (`session::use_live`, on a connection of the pool, as a statement of its own), so the session lasts 12 more hours, never beyond its 7 days. Then it reads the person's name, work email, company and roles, the roles in the order of their names. A browser without a live session gets `not_signed_in`.
+
+### Recovery codes
+
+The module `recovery` (`src/recovery.rs`, since step D3, [[emergency-rule]]). Its choices are proposed in [[emergency-rule-choices]]. **Read the module documentation of `src/recovery.rs` before you change how a code is made, found or checked. A code that was made under older Argon2 parameters must keep working.**
+
+| Part | Value |
+| --- | --- |
+| A code | 16 symbols of the setup code's alphabet, shown in four groups, such as `K7QM-4XPA-9D2H-TR5W`: 80 random bits. The first 4 symbols find it; the other 12 prove it |
+| What a person types | Read as a setup code is, with the same functions; at most 64 characters once white space and unseen characters are dropped |
+| A set | `make_set` makes ten codes (`CODES_IN_A_SET`), no two with the same finding part, under an advisory lock (`MAKE_LOCK`). A new set ends every unused code of the account, by writing it as used: the application may not delete a code |
+| The hash | Argon2id, version 19, as a PHC string, of all 16 symbols. A new code takes `recovery::PARAMETERS`: 19 MiB, 2 passes, 1 lane, the recovery code's own constant |
+| The salt | The first 16 bytes of the SHA-256 of a fixed text, the account's id and the finding part. So a typed code tells the server which salt its stored hash has |
+| Finding a code | One statement finds the account's unused code whose hash has that salt, the fifth part of the PHC string, and locks its row. The cost in the hash is not compared |
+| Checking a code | With the cost that its own hash names, when that lies between `LOWEST` (19 MiB, 2 passes, 1 lane) and `HIGHEST` (256 MiB, 16 passes, 4 lanes), on a thread that may wait. A row outside the bounds is a fault, `internal`, not a wrong code |
+| Using a code up | `use_up` writes the time of the use, in the sign-in's transaction. The trigger `recovery_code_use` keeps a used code used |
+
+| Function | What it does |
+| --- | --- |
+| `make_set(transaction, account)` | A new set for the account, in the caller's transaction. It records no audit event and writes no log line: the caller does. Nothing in phase 2 calls it but the tests; phase 3 calls it for the recovery kit |
+| `RecoveryCode::read(typed)`, `Typed::read` | A typed code, or the three things a request can bring: nothing, an unreadable text, a code |
+| `use_up(transaction, account, code)` | The id of the row it used up, or nothing for a code that does not pass |
+| `unused(transaction, account)` | How many unused codes the account has |
+| `RecoveryCode::reveal` | The code's text, for the one caller that shows a new set to its person |
+
+**A code outlives the cost it was made with.** A setup code lives 24 hours, so its hash is checked only at the program's exact cost. A recovery code lies in a kit for years. So a change of `PARAMETERS` needs no migration and ends no code. `LOWEST` must never be raised, and `HIGHEST` never lowered below a cost that codes were made with; a test holds `PARAMETERS` between the two.
+
+**What a wrong code costs.** Only a sign-in whose passkey passed reaches `use_up`. A code whose finding part matches no unused code costs one statement and no hash. A code whose finding part matches costs one check of the hash, under the locks of the passkey's row and the code's row. Nothing counts wrong codes. The time of an answer tells a holder of the passkey whether the first 4 symbols they sent are those of an unused code, and nothing of the other 12.
+
+**No secret in a log.** A `RecoveryCode` hides itself from `Debug`, has no `Display`, and is wiped when dropped. No statement takes a code: the lookup binds the salt of a hash.
+
+### The reset of the first org admin
+
+The module `reset` (`src/reset.rs`, `src/api/reset.rs`, `src/http/reset.rs`, since step D4, [[reset-of-the-first-org-admin]]). Its choices are proposed in [[reset-choices]]. **Read the module documentation of `src/reset.rs` before you change a reset. The reset code reaches no log.**
+
+Someone on the server runs `admin reset-admin`, which prints a code once. The person types it in the browser and makes a new passkey, in two requests. A reset starts no session and sets no cookie: the person then signs in with the new passkey, so every rule of the sign-in holds after a reset too.
+
+**The code.** A reset code has a setup code's form, and the same type, `SetupCode`, makes, reads, hashes and checks it. The table `reset_code` holds its Argon2id hash, gives it its time and its 24 hours, and keeps at most one code open ([[database]]). It names the account that it resets: the first org admin's.
+
+**A request, in order.** Both requests check the code first, in the same way.
+
+| # | When | The answer | A wrong try? |
+| --- | --- | --- | --- |
+| 1 | What was typed has not the form of a code | `reset_code_malformed` | No |
+| 2 | The request waited 10 seconds for its turn (`QUEUE_WAIT`) | `passkey_busy` | No: the code is not checked |
+| 3 | The install is not claimed | `not_found` | No |
+| 4 | No code is open, or the open code has expired | `reset_code_expired` | No |
+| 5 | The code is wrong | `reset_code_wrong` | Yes: the event `reset_code.wrong_try`, and `wrong_tries` rises. The 30th cancels the code |
+| 6 | The code is right | The request goes on | No |
+
+`POST /api/v1/reset/options` goes on, still in its turn:
+
+| # | When | The answer |
+| --- | --- | --- |
+| 7 | A reset is under way | `passkey_busy` |
+| 8 | The code is no longer open: a reset used it, or it was replaced, since row 6 read it | `reset_code_expired` |
+| 9 | Otherwise | 200 with the options |
+
+`POST /api/v1/reset` goes on:
+
+| # | When | The answer |
+| --- | --- | --- |
+| 10 | No options wait for the code: they were used, they ran out, or the server restarted | `passkey_expired`, or `passkey_busy` while a reset is under way |
+| 11 | The new passkey fails a check of the module `passkey` | `passkey_refused` or `passkey_not_discoverable`, and one word in the log |
+| 12 | In the transaction, the code is no longer open | `reset_code_expired` |
+| 13 | The transaction waited 5 seconds for a lock (`LOCK_WAIT`) | `passkey_busy`; nothing is written |
+| 14 | Otherwise | 200 `{}` |
+
+**What a caller learns.** Rows 1 to 5 come before anything of the account is read, and say only whether the install is claimed and whether a reset code is open. That a reset is under way (rows 7 and 10) is told only to a caller whose code passed row 6. The options of row 9 carry the account's id, the person's name and their work email, as a passkey shows them. No answer names a passkey.
+
+**The limit: 30 wrong tries of a code**, and no limit in a period, as for a setup code ([[setup-code-wrong-try-limit]]). A wrong try in either request counts. The server checks one code at a time, in the turns of `reset::Resets`; once a check has its turn, it runs in a task of its own to its end. A stranger can use a code up with 30 wrong tries, and can tell when a code is open, because rows 4 and 5 differ ([[reset-code-cancelled-after-30-wrong-tries]]).
+
+**The state between the two requests** waits in the server's memory, in `passkey::Ceremonies` inside `Resets`. Its key is made from the open code's id, so one code holds one state, and new options replace the earlier ones. At most one state waits (`ROOM`). A state is used once, waits at most 600 seconds and never past the end of the code, and a restart loses it ([[where-the-passkey-ceremony-state-lives]]).
+
+**No options once a reset has begun.** The new passkey is made for the account's existing id, so its user handle stays the same, and a device that held the earlier passkey replaces it with the new one. Options that are answered while a reset runs, or after it, would lock the person out: the browser would make a second passkey, which the device keeps in place of the one that the reset stores. Three rules keep that from happening, and all three hang on the turn:
+
+- A reset counts itself under way while it still holds the turn of its code's check, and until its task has ended.
+- Options keep their turn from the check of their code until their state is kept, so no reset begins in between.
+- Options ask again whether the code is open, after they saw that no reset is under way.
+
+The count of resets under way is this server's own; a second server process would not see it. Options that two browsers already hold cannot be taken back ([[reset-options-held-by-two-browsers]]).
+
+**The reset's transaction**, at READ COMMITTED, waiting at most 5 seconds for a lock:
+
+1. Lock the code by its id (`FOR UPDATE`), when it is still open and has not expired.
+2. Delete every passkey of the account. This waits for a sign-in that holds the lock of one.
+3. End every session of the account (`session::end_all_of`).
+4. Store the new passkey.
+5. Mark the code used.
+6. Record the event `account.reset`.
+7. Commit.
+
+A failure at any step rolls everything back: the old passkeys and sessions still work, and the code still works. The state of the options is used up all the same. Two resets at the same moment with one code end with exactly one. A sign-in that waited for a reset that committed finds no passkey, and is `sign_in_refused`. Once its transaction has begun, a reset runs to its end in a task of its own. **A reset leaves the account's recovery codes as they are**, by Q's decision of 2026-12-01 ([[emergency-rule-and-reset-decisions]]).
+
+**The events.**
+
+| Event | Who, and to what | Facts | Flagged |
+| --- | --- | --- | --- |
+| `account.reset`, asked for | The server, by a command; the account | The word `stage`, `code_made`; the id `reset_code`; the id `replaced`, when an open code was cancelled | Always |
+| `account.reset`, happened | A visitor; the account | The word `stage`, `passkey_replaced`; the ids `reset_code` and `passkey`; the numbers `passkeys_removed`, `sessions_ended` and `algorithm`; the flags `backup_eligible` and `backed_up` | Always |
+| `reset_code.wrong_try` | A visitor; the code | The number `wrong_tries`; the flag `cancelled` | For the 30th |
+
+**A renamed install.** The order is: change the address first, then reset. A reset before the rename would make a passkey for the old host. So a passkey of another host stops neither `serve` nor `/readyz` while its account has an open reset code that has not expired (`passkey::relying_party_ids` leaves such passkeys out). `admin reset-admin` needs the database alone, not a running server. The reset at the new address then removes those passkeys. When the code ends unused, `/readyz` is not ready again, and `serve` refuses at its next start, until a new code is made. Proven on the server only ([[install-host-name-after-the-claim]], [[host-name-change-through-the-host-tool]]).
+
+**No secret in a log.** The typed code goes into no statement and no log line. `ResetOptionsRequest` and `ResetRequest` hide the code from `Debug` and wipe it when dropped. A refused passkey is told by one word. `admin reset-admin` prints the code on standard output, which the host tool reads from a container that has no log ([[observatory-cli]]).
 
 ### Sessions
 
@@ -541,8 +690,8 @@ The module `session` (`src/session.rs`, since step E1, [[setup-state]]). Its cho
 | D2, a sign-in | `end` of the browser's earlier session, if it sends one, then `start`, in the sign-in's transaction. Was `start` alone until 2026-12-01 | `SessionCookie::set`, after the commit |
 | D2, a route that acts for the person: `GET /api/v1/me` | `use_live`, on the pool | — |
 | D2, a sign-out | `end`, in the sign-out's transaction | `SessionCookie::clear`, also when no session was ended |
-| D3, the emergency sign-in | `start`, only after both proofs: the passkey and, while single sign-on works, a recovery code | `SessionCookie::set` |
-| D4, a reset | `end_all_of`, in the reset's transaction | — |
+| D3, the emergency sign-in | `start`, only after both proofs: the passkey and, while single sign-on works, a recovery code. Built on 2026-12-01, in the sign-in's own transaction, which also uses the code up | `SessionCookie::set`, after the commit |
+| D4, a reset | `end_all_of`, in the reset's transaction. Built on 2026-12-01. It starts no session | No cookie |
 
 **A use holds the row.** A use changes the session's row, so it holds the row's lock until its transaction ends, and another use of the same session waits. So a route calls `use_live` on the pool, where the statement is a transaction of its own, and not inside a longer transaction of the request. None of these functions records an audit event: the act's own event does. Since step D1 the claim calls `start` in its transaction, and sends `SessionCookie::set` after the commit; no other route called them until step D2. Since step D2 the sign-in, the sign-out and `GET /api/v1/me` call them, as the table says. Was "no other route calls them yet" until 2026-12-01, and "No route calls them yet" until 2026-11-30.
 
@@ -571,7 +720,8 @@ One JSON object per line on standard output.
 - `/readyz` writes `the server is not ready` at the level `WARN`, with the field `reason`, each time it is not ready, except after a stop has begun. Since step C2.
 - A new passkey that fails a check writes `a new passkey was refused` at the level `WARN`, with the field `reason`: one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `algorithm`, `attestation`, `not_discoverable`, `malformed`, `taken` or `other`). It holds nothing the browser sent. Since step D1.
 - No line of the passkey library or its crypto crate is written, at any level: every target that starts with `webauthn` or `crypto_glue` is turned off (`logging::SILENT_TARGETS`). At `debug` and `trace` the library writes the challenge, its state and the browser's whole answer, and its warnings quote parts of an answer. Since step D1.
-- A sign-in whose passkey's answer is refused writes `a sign-in was refused` at the level `WARN`, with the fields `reason`, one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `backup`, `signature`, `counter`, `user_handle`, `unknown`, `malformed` or `other`), and `recorded`, whether the audit log took an event. It holds nothing the browser sent. Since step D2.
+- A sign-in whose passkey's answer is refused writes `a sign-in was refused` at the level `WARN`, with the fields `reason`, one word of the check (`challenge`, `origin`, `relying_party`, `user_presence`, `user_verification`, `backup`, `signature`, `counter`, `user_handle`, `unknown`, `malformed` or `other`), and `recorded`, whether the audit log took an event. It holds nothing the browser sent. Since step D2. Since step D3 the same line is written for a sign-in whose passkey passed and which was refused for its recovery code, with the reason `recovery_code_needed` or `recovery_code_wrong`; and for an emergency sign-in that did not finish beyond the cap of recorded refusals, with the reason `not_finished` and `recorded` false. The sign-in's task keeps the request's span, so the line names the request also when it is written after the browser went away.
+- A reset's new passkey that fails a check writes `the new passkey of a reset was refused` at the level `WARN`, with the field `reason`, one word of the check, and nothing the browser sent. Since step D4.
 - An event of a lost race that cannot be recorded writes `a request failed on a fault`, with the task `record a lost claim`; the answer is the same. Since step D1.
 - The server logs the path only. It never logs a query string, a header or a body, because later steps send setup codes and tokens in those places.
 - One thread writes all the log lines. A reader of the logs that stops reading holds a request up for at most 20 milliseconds, once. After that, lines wait in a queue of 1 MiB, and lines that do not fit are dropped. Nothing is said about a dropped line.
@@ -582,7 +732,7 @@ SIGTERM and Ctrl-C stop the server. It takes no new connections, lets open reque
 
 ### The database
 
-The library has a module `db` with three steps: `db::prepare` as a superuser of PostgreSQL, `db::migrate` as the owner role `observatory_owner`, and `db::connect` as the application role `observatory_app`. The first migration is `crates/observatory-server/migrations/0001_install_and_claim.sql`, with twelve tables, each with its own rights for the application role. The second, `0002_audit_log.sql`, adds the audit log's rules (step A5). The third, `0003_triggers_always_on.sql`, makes the three triggers of the first fire ALWAYS (also step A5). The fourth, `0004_versions_for_the_server.sql`, lets the application role read which migrations have run (step C2). [[database]] describes the roles, the tables, their rights and their rules.
+The library has a module `db` with three steps: `db::prepare` as a superuser of PostgreSQL, `db::migrate` as the owner role `observatory_owner`, and `db::connect` as the application role `observatory_app`. The first migration is `crates/observatory-server/migrations/0001_install_and_claim.sql`, with twelve tables, each with its own rights for the application role. The second, `0002_audit_log.sql`, adds the audit log's rules (step A5). The third, `0003_triggers_always_on.sql`, makes the three triggers of the first fire ALWAYS (also step A5). The fourth, `0004_versions_for_the_server.sql`, lets the application role read which migrations have run (step C2). The fifth, `0005_session_use_moves_forward.sql`, keeps a session's last use from moving back (step E1). The sixth, `0006_reset_code.sql`, adds the table of reset codes (step D4). [[database]] describes the roles, the tables, their rights and their rules.
 
 Since step C2 the program uses the database. Was "The settings file, `serve` and `/readyz` do not know the database yet" until 2026-11-29.
 
@@ -610,9 +760,9 @@ Make an event with `Event::new(action, origin)`, then add `.on(target)`, `.flag(
 
 | Type | Phase 2 holds | A later step adds |
 | --- | --- | --- |
-| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.signed_in`, `account.sign_in_refused` and `account.signed_out` (D2, since 2026-12-01), `account.emergency_sign_in` (D3, always flagged; since step D2 it records a passkey of the emergency account that passed while its second proof cannot be given), `account.reset` (D4, always flagged), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
+| `Action` | `setup_code.wrong_try` (C1), `setup_code.made` (C1), `claim_ticket.issued` (C2), `install.claimed` (D1), `install.claim_lost` (D1, since 2026-11-30), `account.signed_in`, `account.sign_in_refused` and `account.signed_out` (D2, since 2026-12-01), `account.emergency_sign_in` (always flagged; since step D2 it records a refused attempt of the emergency account whose passkey passed, and since step D3 also a sign-in with a recovery code, from the person), `account.reset` (D4, always flagged; recorded when a reset code is made and when it is used, since 2026-12-01), `reset_code.wrong_try` (D4, since 2026-12-01), `setting.changed`. The two of C1 and C2 came on 2026-11-29 | Its actions in the one list that makes the type. An always-flagged action also goes into the database's rule, in a new migration |
 | `PersonRole` | `org_admin` | A role here and in the database's type `person_role`, in one change |
-| `TargetKind` | The nine tables whose rows have a `uuid` id | A kind for each new such table. A test holds the two lists to each other |
+| `TargetKind` | The ten tables whose rows have a `uuid` id: `reset_code` since step D4 (was nine until 2026-12-01) | A kind for each new such table. A test holds the two lists to each other |
 
 Each of the three types is made from one list. A name of the wrong form stops the build. An always-flagged action is flagged by `Event::new`, and nothing unflags it.
 
@@ -628,11 +778,13 @@ The rule "no secret in the audit log" still rests on review: `String::leak` make
 | `read_after(executor, after, at_most)` | The events after the id `after`, or from the first, in the order of their ids: at most `at_most`, each a `Recorded` or an `Unreadable` with its id and why. An event written before migration 2, or of a form this program does not write, is unreadable, and the read goes on |
 | `count_within(executor, action, within)` | How many events of `action` are after `now() - within`, by the database's clock. Its statement, `COUNT_WITHIN`, uses the index `audit_event_action_at` |
 | `count_on_within(executor, action, target, within)` | `count_within` for one target. Its statement, `COUNT_ON_WITHIN`, uses the same index. The sign-in counts the refusals of one account with it. Since step D2 |
+| `count_by_a_visitor_on_within(executor, action, target, within)` | `count_on_within` for the events of a visitor alone. Its statement, `COUNT_BY_A_VISITOR_ON_WITHIN`, uses the same index. The sign-in counts the refused emergency sign-ins of one account with it: a refused one and one that signed the person in share an action, and only the refused one comes from a visitor. Since step D3 |
+| `recorded_in_request_within(executor, action, request_id, within)` | Whether the audit log holds an event of `action` from the request `request_id`, in the period. Its statement, `RECORDED_IN_REQUEST_WITHIN`, reads the events of the action in the period through the same index, and looks at each one's request id; no index holds the request's id. It sees only events of transactions that have been saved. Added with the fixes of 2026-12-01 |
 | `table_faults(executor)` | The changes of the table, since migration 2, that let events be hidden, added or dropped without an error: `RowSecurity`, `Rule`, `ChildTable`, `Unlogged`, `Triggers`, `Function`. Empty when the table is as migrated. Any role may run it, so `/readyz` can (step C2) |
 
 The reads and the count read `ONLY audit_event`, without the rows of a child table. None of the functions writes a log line, and the statements that sqlx logs hold no value of an event.
 
-**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Built in D2 on 2026-12-01: the sign-in counts the recorded refusals of one account with `count_on_within`, under the lock of the passkey's row, and records the refusal in that transaction; the count bounds what is written, and refuses no sign-in. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in. Since step D1 the one such event of the claim is `install.claim_lost`, for a lost race; a refused passkey records none (Q's decision of 2026-11-30, [[first-account-decisions]]).
+**Where to record an event.** In the transaction of the act it records, so that both are saved or neither is. A wrong setup code (step C1): lock the code, check the hash, record the wrong try, raise `wrong_tries`, and commit, all in one transaction. The next request waits for the lock, and reads the raised count. Was "lock the code, count with `count_within`, record the wrong try ..." until 2026-11-29, when Q dropped the limit in a period; C1 counts nothing with `count_within` now. A limit of wrong sign-ins (step D2) may follow that example. Built in D2 on 2026-12-01: the sign-in counts the recorded refusals of one account with `count_on_within`, under the lock of the passkey's row, and records the refusal in that transaction; the count bounds what is written, and refuses no sign-in. Record on the pool, after the transaction has ended, only the event of an act whose transaction rolled back, such as a failed claim or a refused emergency sign-in. Since step D3 an emergency sign-in that did not finish records its event so, with the reason `not_finished`; one that was refused for its code records its event in its own transaction, which commits. Since step D1 the one such event of the claim is `install.claim_lost`, for a lost race; a refused passkey records none (Q's decision of 2026-11-30, [[first-account-decisions]]).
 
 **The order of the events.** An id is taken when an event is written, not when its transaction commits, and a rolled-back transaction leaves a gap. So `read_after` gives every event once only to a reader that reads after every writer has ended: the tests, and the checks of step D3. A reader of a live log needs a lock that writers take, or a mark of what is visible; phase 2 builds neither.
 
@@ -642,7 +794,7 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - Third-party crates: `axum` and `tokio` (web server), `tower-http` (request id, time limit, catching faults), `tracing` (logs), `clap` (command line), `toml` and `serde` (settings). Since step A4: `sqlx` 0.9.1 (the database), and `base64`, `getrandom`, `hmac` and `sha2`, which make the password verifier of a database role. Since step A5, `sqlx` has its feature `json`, for the details of an audit event; it brings `serde` and `serde_json`, which `axum` uses already, and `Cargo.lock` did not change. They are declared once, in `[workspace.dependencies]` in the root `Cargo.toml`. Since steps C1 and C2: `argon2` 0.6.0 (the setup code's hash), `libc` 0.2.191 (one constant, `O_NONBLOCK`) and `zeroize` 1.9.2 (wiping secrets). Since step F1, `ts-rs` 12.0.1 for the tests only, so the program holds none of it. Since step B3, `tower-http` has its feature `fs`, which serves the web app's files.
 - Since step D1: `webauthn-rs` 0.6.2 and `webauthn-rs-proto` 0.6.2 (passkeys), with no OpenSSL. Since step D2 `webauthn-rs` has two features, and neither brings a crate: `conditional-ui`, for the sign-in with no typed name, and `danger-allow-state-serialisation`, which lets the state of a sign-in's options be written as JSON for the signed cookie. The danger in its name is a state that a client may change; the signature refuses one. `attestation` stays off. Was "with no feature" until 2026-12-01. They bring `webauthn-rs-core`, `webauthn-attestation-ca` and `crypto-glue`; all five are under MPL-2.0 ([[deploy]]). `webauthn-authenticator-rs` 0.6.2, with its feature `softpasskey`, for the tests only.
 - PostgreSQL 19, through the module `db` ([[database]]). Was "From step A4: PostgreSQL" until 2026-11-29: step A4 built the module, and the program itself connects since step C2.
-- The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
+- The host tool `observatory` ([[observatory-cli]]) writes the server's settings file and runs its admin commands in the install's containers: `prepare` and `migrate` in the one-off `admin` container, `setup-code` and `status` with `docker compose exec` in the running server, `reset-admin` in the one-off container `reset`, which has no log (since step D4), and `healthcheck` as the container's health check (since step B3; was "(step B3)" until 2026-11-29).
 - The packaged web app and the image, both built by `deploy/Dockerfile` ([[deploy]]), since step B3.
 - The app ([[app]]) reads the API's JSON through TypeScript types made from `src/api.rs` and `src/error.rs`.
 - Its tests of the database need the gate's throwaway PostgreSQL: `./scripts/with-test-database.sh cargo test` ([[back-end-gate]]).
@@ -659,6 +811,9 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - [[first-account-choices]]: the 56 choices of step D1: the passkey, the state between the requests, the claim's transaction. Proposed, for review before phase 2 ends, apart from Q's three decisions of 2026-11-30 ([[first-account-decisions]]).
 - [[setup-code-screen-choices]]: choices 10 and 11 give the server's reading of a typed code since 2026-11-30. Proposed.
 - [[sign-in-options-in-a-signed-cookie]]: Q's decision of 2026-12-01: the state of a sign-in's options lives in a signed cookie, never in the server's memory.
+- [[emergency-rule-and-reset-decisions]]: Q's decisions of 2026-12-01: refused emergency sign-ins are recorded up to 10 for one account in any 24 hours, and a reset keeps the unused recovery codes.
+- [[emergency-rule-choices]]: the 40 choices of step D3: the code and a set, the hash and how a code is found, the rule in a sign-in, the events. Proposed, for review before phase 2 ends, apart from Q's decision.
+- [[reset-choices]]: the 47 choices of step D4: the code and its table, the routes, the limit of 30 wrong tries, the state, the transaction and the events, a renamed install, the command. Proposed, for review before phase 2 ends, apart from Q's decision.
 - [[sign-in-choices]]: the 52 choices of step D2: the routes, the options, the checks, the transaction, the bounds, the events and the codes. Proposed, for review before phase 2 ends, apart from Q's decision.
 
 ## Known issues
@@ -692,9 +847,15 @@ The reads and the count read `ONLY audit_event`, without the rows of a child tab
 - The states of step 2's passkey options live in the server's memory: a restart loses them, and a second server process would not see them ([[where-the-passkey-ceremony-state-lives]]). Since step D2 a sign-in's state is in a signed cookie instead; a restart ends those too, as the key is new, and a second server process would not take the first one's cookies.
 - A sign-out that a browser sends at the same moment as a sign-in, from another tab, can clear the cookie of the session that the sign-in just started, when its answer comes last. That session then lives on the server with no browser that knows it, until it ends after 12 hours without use. Found by a review on 2026-12-01, and stated in `src/sign_in.rs`.
 - The count of recorded refusals is of the account, but ordered by the lock of the passkey's row: right while an account has one passkey ([[refusals-counted-once-an-account-has-two-passkeys]]).
-- The emergency account cannot sign in while `single_sign_on_works` is on, until step D3 builds the recovery code. Phase 2 turns the setting on only in tests.
+- Fixed on 2026-12-01 by step D3: the emergency account signs in with its passkey and a recovery code while `single_sign_on_works` is on ([[emergency-rule]]). The known issue read, until then: "The emergency account cannot sign in while `single_sign_on_works` is on, until step D3 builds the recovery code. Phase 2 turns the setting on only in tests." What is left: no install can turn the setting on or make a set of recovery codes, so the rule has run in tests only; phase 3 does both.
 - The https front has no rate limit. A flood of requests is the front's or the network's to stop ([[request-limit-at-the-front]]).
-- The install's host name cannot change after the claim: `serve` refuses to start ([[install-host-name-after-the-claim]]).
+- Changed on 2026-12-01 by step D4: the install's host name may change after the claim by one order, rename and then reset; without an open reset code `serve` still refuses to start. It is proven on the server only, and it gives only the first org admin a new passkey ([[install-host-name-after-the-claim]], [[host-name-change-through-the-host-tool]]). The known issue read, until then: "The install's host name cannot change after the claim: `serve` refuses to start."
+- A stranger can use up each reset code with 30 wrong tries, and can tell when a code is open; someone on the server then makes a new one with `observatory reset-admin` ([[reset-code-cancelled-after-30-wrong-tries]]).
+- Options of a reset that two browsers already hold cannot be taken back. Two devices that reset at the same moment remain a stated limit, recovered by `observatory reset-admin` ([[reset-options-held-by-two-browsers]]).
+- The state of a reset's options, and the count of resets under way, live in the server's memory, as step 2's state does: a restart loses the state, and a second server process would see neither.
+- The audit log is silent about refused emergency sign-ins beyond 10 of one account in 24 hours, by Q's decision; the 10th event says so, and the server's log has a line for each ([[emergency-rule-and-reset-decisions]]).
+- The time of an answer tells a holder of the emergency account's passkey whether the first 4 symbols of a recovery code they sent are those of an unused code ([[emergency-rule-choices]], choice 29).
+- Fixed on 2026-12-01, after a review of the fixes (in `de82dd5`): an emergency sign-in whose commit answer was lost could leave two events, and one that did not finish beyond the cap left no log line ([[emergency-rule]]). What is left: a commit that is still under way on the database when the server asks is not seen, and then leaves two events; and a sign-in that was saved while its answer was lost leaves a session that no browser knows, which ends after 12 hours without use.
 - Names take zero-width characters and direction marks, and nothing is normalised ([[invisible-characters-in-names-and-emails]]).
 - No passkey of a real device has been sent to the routes of step 2 yet, nor to the sign-in's: the tests use a software passkey, and the end-to-end run a virtual one.
 - Fixed on 2026-11-30: the doc comment of `Action::InstallClaimed` in `src/audit.rs` lists the facts `backup_eligible` and `backed_up` too. The known issue read, until 2026-11-30: "The doc comment of `Action::InstallClaimed` in `src/audit.rs` leaves out the facts `backup_eligible` and `backed_up`, which the claim records; `src/setup/account.rs` has the full list. Found on 2026-11-30, not fixed, because the record changes no code."

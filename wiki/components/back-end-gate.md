@@ -60,6 +60,9 @@ related:
   - "[[nsh-cli-on-linux-ci]]"
   - "[[sign-in-and-out]]"
   - "[[account-screen]]"
+  - "[[emergency-rule]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[sign-in-screen]]"
 tags:
   - gate
   - ci
@@ -113,6 +116,8 @@ The gate does not check security advisories, because that needs the network: `ca
 **The gate's result after the four small fixes, on 2026-11-30**, on the branch `integrate-d1-f2`, on Q's Mac and, through `./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64, as the coordinator relayed it: 665 cargo tests, 13 in the step of the generated types, 179 app tests and 239 self-tests of the scripts (41 of the suppression check, 52 of the licence check, 23 of the licence texts' check, 20 of `html_to_text.py`, 13 of `merge_images.py`, 16 of `fetch_image.py`, 5 of the shell scripts, 25 of the generated types' check, 44 of the database script). The licence texts' check has one test more, as its test of `deploy/about.toml` is split in two ([[deploy]]); the database script one more, for a Docker that cannot tell its time. By the coordinator's report, the builder ran the database script's self-test 25 times under load and in pairs; the old timing tests failed 5 of 5 under the same load. x86-64 is not proven.
 
 **The gate's result after steps D2 and F3, on 2026-12-01**, on the branch `sign-in-and-account-screen` at commit `369fdac`, before the signed-cookie change, on Q's Mac, as the coordinator relayed it: 285 app tests, and cargo tests of 173, 5, 3, 180, 24, 220, 29, 1, 4, 9, 33, 14, 1 and 3. The counts of the generated types' step and of the scripts' self-tests were not relayed. The gate on the later commit `8f4f9a5`, on the Mac and on Linux, is recorded in [[sign-in-and-out]] and [[account-screen]].
+
+**The gate's result after steps D3, D4 and F4, on 2026-12-01**, on the branch `emergency-reset-and-sign-in` at commit `a7f3fbc`, on Q's Mac, as the coordinator relayed it: 456 app tests, 20 in the step of the generated types (was 18), and cargo tests of 179, 4, 3, 204, 24, 247, 30, 1, 4, 9, 33, 14, 1 and 3 per file. The count of the scripts' self-tests was not relayed. **The Linux run on that commit failed** (`./scripts/gate-in-linux.sh`, in the `ubuntu:24.04` container on Linux for arm64): one self-test of `scripts/with-test-database.sh`, `test_ctrl_backslash_which_reaches_the_script_and_the_command`, failed because the script did not end within 30 seconds. The machine was busy with two reviewers at the time. Everything before that self-test passed. It is run again after the fixes; the result of that run is recorded in [[emergency-rule]], [[reset-of-the-first-org-admin]] and [[sign-in-screen]].
 
 ## Interfaces
 
@@ -205,6 +210,7 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
 - Three kinds of Docker call have no time limit: the first `docker version`, the image's look-up and download, and the removal of old stopped containers. A Docker that stops answering there holds the gate.
 - A run killed by SIGKILL leaves a stopped container for at least two minutes, by Docker's clock (since 2026-11-30).
 - The self-test's Ctrl-C tests (`test_ctrl_c_which_reaches_the_script_and_the_command` and `test_sigint_to_the_script_alone` in `scripts/tests/test_with_test_database.py`) fail when the run is started as a background job without job control, by the coordinator's report. Claude's reading of why: a shell without job control starts a background job with SIGINT ignored, and the script and its command inherit that. Run the self-tests in the foreground, or through the gate. Found on 2026-11-30.
+- **A signal self-test failed once under load.** On 2026-12-01, in the Linux container, `test_ctrl_backslash_which_reaches_the_script_and_the_command` (`scripts/tests/test_with_test_database.py`) failed: the script did not end within the test's 30 seconds after Ctrl-\. Two reviewing agents were using the machine at the time, and the same commit had passed the gate on the Mac. After a signal the script signals its command, waits at most 10 seconds, kills what is left and removes the server. Claude's reading, not proven: on a busy machine those steps, and Docker's calls among them, took longer than the test allows. Whether the failure comes back on a quiet machine is recorded with the rerun. If it does, it is a defect of the script or of the test's limit, and is fixed before the next step.
 - The database script needs `python3` beside bash.
 - Inside a container, the script finds the server only when that container is on Docker's default network.
 - The gate in its present form has never run on GitHub's own runner; CI is paused. The run in an `ubuntu:24.04` container stands in for it.

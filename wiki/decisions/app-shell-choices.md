@@ -43,6 +43,7 @@ related:
   - "[[setup-state-choices]]"
   - "[[how-a-server-says-setup-is-finished]]"
   - "[[account-screen-choices]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - nsh

@@ -50,6 +50,10 @@ related:
   - "[[sign-in-choices]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[reset-options-held-by-two-browsers]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - server
   - passkeys

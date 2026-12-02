@@ -24,6 +24,12 @@ related:
   - "[[sign-in-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
   - "[[request-limit-at-the-front]]"
+  - "[[emergency-rule]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
+  - "[[reset-choices]]"
+  - "[[reset-code-cancelled-after-30-wrong-tries]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - install
   - sign-in

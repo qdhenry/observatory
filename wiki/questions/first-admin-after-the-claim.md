@@ -13,6 +13,11 @@ sources:
   - crates/observatory-server/src/http.rs
   - app/setup/screens.tsx
   - app/wording.ts
+  - crates/observatory-server/src/reset.rs
+  - crates/observatory-server/src/recovery.rs
+  - app/setup/SignInScreen.tsx
+  - app/setup/ResetScreen.tsx
+  - app/setup/SignedIn.tsx
 related:
   - "[[first-account-choices]]"
   - "[[install-and-claim]]"
@@ -26,6 +31,11 @@ related:
   - "[[account-screen]]"
   - "[[sign-in-choices]]"
   - "[[account-screen-choices]]"
+  - "[[emergency-rule]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - sign-in
   - passkeys
@@ -59,3 +69,17 @@ Updated on 2026-12-01, after steps D2 and F3: the table's rows say what changed.
 
 ## Answer
 
+Not answered by Q, and overtaken by the build: on 2026-12-01 steps D3, D4 and F4 closed the gaps that the question asks about ([[emergency-rule]], [[reset-of-the-first-org-admin]], [[sign-in-screen]]). The status stays `open` until Q says whether anything must still be said to a person, and until the checks in a real browser are recorded.
+
+What a person can do after the claim, since 2026-12-01. Each row was different until then; the table above keeps the earlier state.
+
+| After the claim | Since 2026-12-01 |
+| --- | --- |
+| Sign in again, in another browser or after the session ends | In the app: the sign-in screen is built. Was "through the API only" |
+| Sign out | In the app: "Sign out" on the page of a signed-in person. Was "through the API only" |
+| Pass the emergency rule's second proof | Built: the passkey and a recovery code, sent together. In an install the rule never runs yet, because phase 2 cannot turn single sign-on on or hand out codes; phase 3 does. Was "the emergency account is refused" |
+| Recover a lost passkey | `observatory reset-admin` prints a code, and the sign-in's "I have a reset code" makes a new passkey with it. Was "not possible" |
+| Change the install's host name | By one order: rename, then reset ([[install-host-name-after-the-claim]]). Proven on the server only. Was "not possible" |
+| Add a second passkey or a second admin | Still not possible. Phase 3 |
+
+So a claimed trial is no longer a dead end once its session ends. What is left to say to a person is small: the reset's screen and the host tool both say what a reset code does and how long it works. No passkey of a real device has been used with any of it.

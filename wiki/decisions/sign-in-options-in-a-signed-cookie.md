@@ -30,6 +30,8 @@ related:
   - "[[first-account-choices]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[account-screen-choices]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - server
   - passkeys

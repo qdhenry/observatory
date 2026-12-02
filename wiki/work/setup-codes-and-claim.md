@@ -71,6 +71,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[onboarding-flow]]"
   - "[[setup-state]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - server
   - setup

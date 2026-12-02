@@ -85,6 +85,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[sign-in-and-out]]"
   - "[[account-screen]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - server
   - setup

@@ -13,6 +13,7 @@ sources:
   - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/sign_in.rs
+  - crates/observatory-server/src/reset.rs
 related:
   - "[[install-and-claim]]"
   - "[[database]]"
@@ -25,6 +26,9 @@ related:
   - "[[sign-in-options-in-a-signed-cookie]]"
   - "[[sign-in-and-out]]"
   - "[[sign-in-choices]]"
+  - "[[reset-choices]]"
+  - "[[reset-of-the-first-org-admin]]"
+  - "[[reset-options-held-by-two-browsers]]"
 tags:
   - database
   - passkeys
@@ -60,7 +64,7 @@ Answered in part. The status stays `open`, because two of the three steps still 
 | --- | --- | --- |
 | D2, the sign-in | In the browser, in a cookie that the server signs | **Answered by Q on 2026-12-01** ([[sign-in-options-in-a-signed-cookie]]) |
 | D1, the passkey of step 2 | In the server's memory | Proposed: choice 24 of [[first-account-choices]], not yet accepted by Q |
-| D4, the new passkey after a reset | Not decided | Open. Only a person with a reset code can ask for those options, as only a browser with a claim ticket can ask for D1's |
+| D4, the new passkey after a reset | In the server's memory, since 2026-12-01 | Proposed: choices 22 to 24 of [[reset-choices]], not yet accepted by Q. Was "Not decided. Open" until 2026-12-01 |
 
 **The sign-in (step D2), since 2026-12-01.** The server keeps no state of a sign-in that has not passed. The state travels in the cookie `__Host-observatory-sign-in` (`observatory-sign-in` on http), as JSON with an HMAC-SHA-256 under 32 random bytes that the server makes at its first use and never writes. A restart makes new bytes, so older cookies are refused, and a second server process would not take the first one's. Options work once for a passkey that passes: the server remembers the digests of such challenges, at most 65,536, until the options end. The first build of D2 kept the state in memory, at most 4096 states, the oldest giving way; a review found that a flood of requests for options then kept everyone from signing in, and Q chose the cookie of four options ([[sign-in-and-out]]). Of the three places in the table above, this is the third, with its cost met another way: the key is a secret, but it is in no file, because it lives only as long as the server's process.
 
@@ -86,3 +90,13 @@ Its limits:
 | The memory has a bound, not a fairness rule | 32 browsers with tickets of the open code can fill it; a 33rd gets `passkey_busy` until a state ends |
 
 For D4: `passkey::Ceremonies` is generic over its state, and can be used with a key of its own (the plan's note at D4). Was "For D2 and D4" until 2026-12-01: D2 does not use it. `Ceremonies::keep_dropping_the_oldest`, which D2's first build added, is gone since 2026-12-01.
+
+**Step D4, since 2026-12-01** ([[reset-of-the-first-org-admin]]). The state of a reset's options waits in the server's memory, in `passkey::Ceremonies`, as step D1's does. It is choices 22 to 24 of [[reset-choices]], **proposed, not yet accepted by Q**.
+
+- Its key is made from the open reset code's id, not from a token of the browser: a reset has no cookie. One code holds one state, and new options replace the earlier ones.
+- At most one state waits (`reset::ROOM`), because one code is open at a time.
+- Only the holder of a correct code can ask for options, so the flood that moved the sign-in's state into a cookie does not reach it.
+- A state is used once, waits at most 600 seconds and never past the end of the code, and a restart loses it.
+- Beside the state, the server's memory holds the count of resets under way, which keeps options from being answered once a reset has begun. A second server process would see neither. One more limit follows from it: options that two browsers already hold cannot be taken back ([[reset-options-held-by-two-browsers]]).
+
+The question stays `open` until Q accepts choice 24 of [[first-account-choices]] and choices 22 to 24 of [[reset-choices]].

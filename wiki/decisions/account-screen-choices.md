@@ -43,6 +43,8 @@ related:
   - "[[what-to-report-to-nsh]]"
   - "[[first-admin-after-the-claim]]"
   - "[[firefox-in-the-first-release]]"
+  - "[[sign-in-screen]]"
+  - "[[sign-in-screen-choices]]"
 tags:
   - app
   - setup

@@ -53,6 +53,8 @@ related:
   - "[[setup-codes-and-claim]]"
   - "[[sign-in-and-out]]"
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
+  - "[[emergency-rule]]"
+  - "[[reset-of-the-first-org-admin]]"
 tags:
   - database
   - audit

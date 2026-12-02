@@ -38,6 +38,8 @@ related:
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
   - "[[sign-in-choices]]"
+  - "[[emergency-rule-and-reset-decisions]]"
+  - "[[emergency-rule-choices]]"
 tags:
   - database
   - audit

@@ -73,6 +73,7 @@ related:
   - "[[back-end-gate]]"
   - "[[ci-paused-on-github]]"
   - "[[sign-in-and-out]]"
+  - "[[emergency-rule]]"
 tags:
   - server
   - app
