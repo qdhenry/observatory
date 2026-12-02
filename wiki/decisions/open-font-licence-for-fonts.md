@@ -7,7 +7,7 @@ decided-date: 2026-11-29
 decided-by: Q
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - CLAUDE.md
   - PRODUCT.md
@@ -21,6 +21,7 @@ related:
   - "[[app-shell-choices]]"
   - "[[images-and-start]]"
   - "[[deploy]]"
+  - "[[fonts-in-the-app-test-entries]]"
 tags:
   - licences
   - app

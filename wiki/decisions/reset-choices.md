@@ -64,6 +64,7 @@ related:
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
   - "[[second-passkey-for-one-account]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
 tags:
   - server
   - host-tool

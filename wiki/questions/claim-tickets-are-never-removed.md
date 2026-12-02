@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/setup/ticket.rs
@@ -23,6 +23,7 @@ related:
   - "[[observatory-server]]"
   - "[[database]]"
   - "[[setup-state]]"
+  - "[[small-choices-left-by-phase-2]]"
 tags:
   - server
   - database

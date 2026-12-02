@@ -420,3 +420,17 @@
 - Links both ways: each page that a new page names links back, through its `related` list.
 - Found against the brief: the server knows two steps of setup, not ten (the ten names are in `app/api/setupState.ts`); the first admin's account carries the emergency mark since the claim, so only the setting turns on in phase 3; no run exists for a locked vault to stop; `app/` has no Admin page; NSH's documentation, read that day, has a link scheme and no Keychain.
 - Not checked: the licences of six candidate crates that are not in this machine's cargo registry, and of the OpenBao and HashiCorp Vault images; the vaults' present versions; whether the pinned Caddy can limit requests; which version the pages at nsh.dev describe; whether the live spec changed since revision 123. No gate, no Docker and no install was run.
+
+## 2026-12-02 — work — The leftovers of phase 2: every known issue sorted, five fixed
+
+- Created: `work/phase-2-leftovers.md`: every known issue, follow-up and open question of phase 2 in one of four kinds (5 fixed with tests, 15 not provable on this machine, 64 choices that are Q's, 49 no fault after all), each with its source page.
+- Code, each with its test: a command stays on one line in a sentence of the app (`app/ui/Sentence.tsx`); root on a machine without a program `sudo` is not told to type `sudo` (`crates/observatory-cli/src/system.rs`, `checks.rs`); a sign-in whose task ends without an answer after the emergency account's passkey passed records its attempt (`crates/observatory-server/src/sign_in.rs`); a date as the value of `listen` is called "date or time" (`src/settings.rs`); the database script's self-test takes Ctrl-C when it runs as a background job (`scripts/tests/test_with_test_database.py`).
+- Created, three questions with their options: `wrong-reset-code-while-a-reset-holds-the-code`, `fonts-in-the-app-test-entries`, `small-choices-left-by-phase-2` (ten rows).
+- `docs/phase-2-open-points.md`: three lines in part 4, six in part 5, a correction in part 6 (19 of the 20 faults in comments were fixed), and a part 8.
+- `components/app.md`, `observatory-cli.md`, `observatory-server.md`, `back-end-gate.md`, `database.md`, `deploy.md`: each fixed issue says so, with its old words kept; each issue that is now asked of Q links its question; `deploy.md` no longer says that the Linux install test was last run before the fixes of `3bfa6df`.
+- `questions/what-to-report-to-nsh.md`: gaps 10 (no `whitespace-nowrap` on a part of a text) and 11 (two apps cannot share a font file).
+- Stale follow-ups marked done, old words kept: the placeholders of six work pages, and nine lines in `what-comes-after`, `reset-of-the-first-org-admin`, `app-shell`, `host-tool`, `account-screen`, `sign-in-screen`, `server-skeleton` and `the-record`.
+- `_index.md`: four new pages, 160 in all (was 156). Links both ways through the `related` lists.
+- Outside the wiki: `CLAUDE.md`, "Wording": a command stays on one line, and which test proves it.
+- `questions/app-tests-in-a-real-browser.md`, a note: under `nsh test --target web` a delayed route sometimes never answers until the page gets an input; one test of step 1 now delays by 200 ms (was 400).
+- Not fixed, and why: the wrong reset code under a held lock, and the fonts of the test entries, each need a choice that is Q's.

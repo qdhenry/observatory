@@ -167,6 +167,7 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[directory-import-source-and-scope]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - onboarding
   - first-release

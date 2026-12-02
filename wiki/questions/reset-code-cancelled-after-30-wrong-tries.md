@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/migrations/0006_reset_code.sql
@@ -23,6 +23,7 @@ related:
   - "[[database]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
   - "[[where-the-reset-code-is-stored]]"
+  - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
 tags:
   - sign-in
   - security

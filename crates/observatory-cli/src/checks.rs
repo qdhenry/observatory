@@ -25,7 +25,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 
 use crate::cli::Failure;
-use crate::system::{PortState, Ran, RunError, System, UserIds, Writable, needs_sudo};
+use crate::system::{PortState, Ran, RunError, System, UserIds, Writable, needs_sudo, sudo_for_root_only};
 use crate::templates::SERVER_USER;
 use crate::terminal::Terminal;
 use crate::{Quoted, on_one_line};
@@ -182,7 +182,7 @@ pub fn docker(system: &dyn System, terminal: &mut dyn Terminal) -> Result<(), Fa
         )),
     })?;
     let Some(engine) = ran.succeeded.then(|| engine(&ran.stdout)).flatten() else {
-        return Err(docker_failed(&ran));
+        return Err(docker_failed(system, &ran));
     };
     let version = on_one_line(&engine.version);
     let Some(numbers) = version_numbers(&engine.version) else {
@@ -222,11 +222,12 @@ pub fn docker(system: &dyn System, terminal: &mut dyn Terminal) -> Result<(), Fa
 }
 
 /// The sentence for a failed `docker info`, read from what it wrote to standard error.
-fn docker_failed(ran: &Ran) -> Failure {
+fn docker_failed(system: &dyn System, ran: &Ran) -> Failure {
     match docker_fault(&ran.stderr) {
-        DockerFault::NotRunning => Failure::failed(
-            "Docker is installed but not running; start it (sudo systemctl start docker on most Linux servers), then run the install again.",
-        ),
+        DockerFault::NotRunning => Failure::failed(format!(
+            "Docker is installed but not running; start it ({}systemctl start docker on most Linux servers), then run the install again.",
+            sudo_for_root_only(system)
+        )),
         DockerFault::NoPermission => Failure::failed(
             "This user may not use Docker; run the install with sudo in front, or add the user to the group docker.",
         ),
@@ -532,7 +533,7 @@ pub fn ports(system: &dyn System, terminal: &mut dyn Terminal, ports: Ports, our
         match running.iter().find(|container| container.publishes(port)) {
             Some(container) if container.is(ours) => held_by_ours = true,
             Some(container) => return Err(port_in_use_by_container(ports, port, &container.name)),
-            None if taken_on.is_some() => return Err(port_in_use(ports, port)),
+            None if taken_on.is_some() => return Err(port_in_use(system, ports, port)),
             None => {}
         }
     }
@@ -553,10 +554,11 @@ pub fn ports(system: &dyn System, terminal: &mut dyn Terminal, ports: Ports, our
 }
 
 /// The sentence for a port that a program outside Docker holds.
-fn port_in_use(ports: Ports, port: u16) -> Failure {
+fn port_in_use(system: &dyn System, ports: Ports, port: u16) -> Failure {
     match ports {
         Ports::Install => Failure::failed(format!(
-            "Port {port} is in use by another program on this server; stop that program (sudo ss -ltnp 'sport = :{port}' shows which), then run the install again."
+            "Port {port} is in use by another program on this server; stop that program ({}ss -ltnp 'sport = :{port}' shows which), then run the install again.",
+            sudo_for_root_only(system)
         )),
         Ports::Local(_) => Failure::failed(format!(
             "Port {port} of this machine is in use by another program; stop that program, or choose another port with --port."

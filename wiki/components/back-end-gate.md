@@ -92,6 +92,8 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[keys-and-sign-in]]"
   - "[[licences-of-what-phase-3-adds]]"
+  - "[[phase-2-leftovers]]"
+  - "[[small-choices-left-by-phase-2]]"
 tags:
   - gate
   - ci
@@ -265,7 +267,7 @@ The CI workflow `.github/workflows/rust.yml` installs `cargo-deny` and `nsh` (si
 
 ### The self-tests
 
-All ten files of `scripts/tests/` run in the gate. The counts are the `def test_` lines of each file on 2026-12-02, 303 in all, which is the sum that the run of 2026-12-02 recorded above.
+All ten files of `scripts/tests/` run in the gate. The counts are the `def test_` lines of each file on 2026-12-02, 305 since the sweep of 2026-12-02 added two to the database script's ([[phase-2-leftovers]]); was 303 in all, which is the sum that the run of 2026-12-02 recorded above.
 
 | File | Tests | Step | Tests the script |
 | --- | --- | --- | --- |
@@ -302,9 +304,9 @@ Each workflow takes `actions/checkout` at one pinned commit, without keeping its
 
 ## Known issues
 
-- Three kinds of Docker call have no time limit: the first `docker version`, the image's look-up and download, and the removal of old stopped containers. A Docker that stops answering there holds the gate.
+- ([[small-choices-left-by-phase-2]], row 8.) Three kinds of Docker call have no time limit: the first `docker version`, the image's look-up and download, and the removal of old stopped containers. A Docker that stops answering there holds the gate.
 - A run killed by SIGKILL leaves a stopped container for at least two minutes, by Docker's clock (since 2026-11-30).
-- The self-test's Ctrl-C tests (`test_ctrl_c_which_reaches_the_script_and_the_command` and `test_sigint_to_the_script_alone` in `scripts/tests/test_with_test_database.py`) fail when the run is started as a background job without job control, by the coordinator's report. Claude's reading of why: a shell without job control starts a background job with SIGINT ignored, and the script and its command inherit that. Run the self-tests in the foreground, or through the gate. Found on 2026-11-30.
+- The self-test's Ctrl-C tests (`test_ctrl_c_which_reaches_the_script_and_the_command` and `test_sigint_to_the_script_alone` in `scripts/tests/test_with_test_database.py`) fail when the run is started as a background job without job control, by the coordinator's report. Claude's reading of why: a shell without job control starts a background job with SIGINT ignored, and the script and its command inherit that. Run the self-tests in the foreground, or through the gate. Found on 2026-11-30. Fixed on 2026-12-02 ([[phase-2-leftovers]]): the self-test takes SIGINT and SIGQUIT again when it was started with them ignored (`take_signals_as_a_terminal_starts_a_command`), so the script and its command get the system's default for both, as from a terminal. Two tests without Docker hold it, in the class `StartedAsABackgroundJob`: one proves that an ignored signal is handed on, the other that a program started after the self-test's file is loaded takes both signals.
 - **A signal self-test failed once under load.** On 2026-12-01, in the Linux container, `test_ctrl_backslash_which_reaches_the_script_and_the_command` (`scripts/tests/test_with_test_database.py`) failed: the script did not end within the test's 30 seconds after Ctrl-\. Two reviewing agents were using the machine at the time, and the same commit had passed the gate on the Mac. After a signal the script signals its command, waits at most 10 seconds, kills what is left and removes the server. Claude's reading, not proven: on a busy machine those steps, and Docker's calls among them, took longer than the test allows. Whether the failure comes back on a quiet machine is recorded with the rerun. If it does, it is a defect of the script or of the test's limit, and is fixed before the next step.
 - The database script needs `python3` beside bash.
 - **A database test failed once under load, and is fixed.** On 2026-12-02, in the Linux container, `claim::thirty_one_wrong_tries_at_the_same_moment_count_30_and_the_31st_finds_the_code_cancelled` (`crates/observatory-server/tests/database/claim.rs`) failed: 19 of the 31 tries were counted and 12 were refused as busy ("left: (19, 0) right: (30, 1)"). The database tests took 121 seconds there, against 70 on Q's Mac, so the 31 turns took longer than the 10 seconds a try waits for its turn (`QUEUE_WAIT`), and the server rightly refused the last ones without counting them. The server was right and the test assumed a fast machine. The test now sends each busy try again, with the others of its round, for at most ten rounds, and still proves that exactly 30 are counted, that the 30th cancels the code and that the 31st finds it cancelled. The change that ran the gate touched only comments of the server ([[the-record]]).

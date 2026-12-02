@@ -82,6 +82,26 @@ assert "\nLEFTOVER_SECONDS=$((2 * START_SECONDS))\n" in SCRIPT_TEXT, "the self-t
 # A command that dies by Ctrl-\ may write a core file into its folder. None is wanted.
 resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
 
+
+
+def take_signals_as_a_terminal_starts_a_command() -> None:
+    """Take Ctrl-C and Ctrl-\\ again in this process, when it was started with them ignored.
+
+    A shell without job control starts a background job with SIGINT and SIGQUIT ignored, and a
+    program hands an ignored signal on to every program it starts. The script under test and its
+    command would then never hear the Ctrl-C of the two tests that send one, and the tests
+    failed (found on 2026-11-30, when the self-test ran as a background job). A terminal starts
+    a command with both signals taken, and `Run` promises that. So this process takes them
+    again: a program that it starts then gets the system's default for both.
+    """
+    if signal.getsignal(signal.SIGINT) is signal.SIG_IGN:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+    if signal.getsignal(signal.SIGQUIT) is signal.SIG_IGN:
+        signal.signal(signal.SIGQUIT, signal.SIG_DFL)
+
+
+take_signals_as_a_terminal_starts_a_command()
+
 # The sentences of the script. A test compares whole sentences, so a change of the wording is
 # a change of this list. The first is the plan's wording (wiki/plans/install-and-claim.md).
 NOT_RUNNING_IN_THE_GATE = "Start Docker, then run the gate again.\n"
@@ -635,6 +655,36 @@ class TheImage(ScriptCase):
         pins = re.findall(r'^POSTGRES_IMAGE="(postgres:19\.\d+-[a-z]+@sha256:[0-9a-f]{64})"$', SCRIPT_TEXT, re.M)
         self.assertEqual(len(pins), 1, "the script must pin the image in exactly one line")
         self.assertEqual(SCRIPT_TEXT.count("postgres:19"), 1, "the image must be named in that line only")
+
+
+class StartedAsABackgroundJob(unittest.TestCase):
+    """The self-test started with Ctrl-C and Ctrl-\\ ignored, as a shell without job control starts
+    a background job, still starts its programs with both signals taken."""
+
+    # What a program started by the self-test sees: whether each signal is ignored there.
+    SEEN = "import signal; print(signal.getsignal(signal.SIGINT) is signal.SIG_IGN, signal.getsignal(signal.SIGQUIT) is signal.SIG_IGN)"
+
+    def seen_by_a_started_program(self, before: str) -> str:
+        """Run a Python with both signals ignored that runs `before` and then starts a program."""
+        inner = f"import subprocess, sys\n{before}\nsubprocess.run([sys.executable, '-I', '-c', {self.SEEN!r}], check=True)"
+        command = 'trap "" INT QUIT; exec "$0" -I -c "$1"'
+        result = subprocess.run(["sh", "-c", command, sys.executable, inner], capture_output=True, text=True, check=False)
+        self.assertEqual((result.returncode, result.stderr), (0, ""), result)
+        return result.stdout
+
+    def test_a_program_started_with_both_signals_ignored_hands_that_on(self) -> None:
+        # This is the fault's cause, and proves that the next test can fail.
+        self.assertEqual(self.seen_by_a_started_program("pass"), "True True\n")
+
+    def test_the_self_test_takes_both_signals_again_before_it_starts_a_program(self) -> None:
+        load = (
+            "import importlib.util\n"
+            f"spec = importlib.util.spec_from_file_location('self_test', {str(Path(__file__).resolve())!r})\n"
+            "module = importlib.util.module_from_spec(spec)\n"
+            "sys.modules['self_test'] = module\n"
+            "spec.loader.exec_module(module)"
+        )
+        self.assertEqual(self.seen_by_a_started_program(load), "False False\n")
 
 
 class TheArguments(ScriptCase):

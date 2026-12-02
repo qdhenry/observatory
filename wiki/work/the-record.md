@@ -38,6 +38,7 @@ related:
   - "[[deploy]]"
   - "[[back-end-gate]]"
   - "[[keys-and-sign-in]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - first-release
   - docs
@@ -141,7 +142,7 @@ The heading read "Faults found in the code, not fixed" until 2026-12-02, and the
 
 What was wrong for a person: `checks::project` names `docker compose --file <other folder>/compose.yaml down` for containers that another folder made. A user who is not root, as in a trial with `--local`, got it without `sudo` also when root owns that other folder, whose container file such a user cannot read. `install.rs` names a command of Docker alone, so the user alone was the right rule there, and its sentence is unchanged; the start's rule (`Containers::new`) is unchanged too and calls the same function. Tests, on the faked machine: `a_named_command_needs_sudo_when_root_runs_the_tool_or_owns_the_folder_it_reads` and `the_command_that_removes_the_other_containers_has_sudo_when_root_runs_or_owns_that_folder` (`src/checks/tests.rs`), and the notice about earlier data as root (`src/start/tests.rs`). The fake has `root_owns_folder` for a folder that root owns while another user runs the tool.
 
-Left as it is: root who has no `sudo` program, as on a minimal server, still reads `sudo` in these sentences. The tool cannot tell from the user alone how the person became root, and the start has named its commands so since step B3.
+Left as it is: root who has no `sudo` program, as on a minimal server, still reads `sudo` in these sentences. The tool cannot tell from the user alone how the person became root, and the start has named its commands so since step B3. Fixed later on 2026-12-02 by the sweep ([[phase-2-leftovers]]): the tool now asks whether the machine has a program `sudo`, and root on a machine without one reads none.
 
 Found while the Linux gate ran for these fixes, and fixed: the database test `claim::thirty_one_wrong_tries_at_the_same_moment_count_30_and_the_31st_finds_the_code_cancelled` failed once in the container, where 12 of its 31 tries waited longer than the server's 10 seconds and were refused as busy. The test now sends a busy try again; [[back-end-gate]], "Known issues", has the message and the reason.
 

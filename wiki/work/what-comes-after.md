@@ -25,7 +25,7 @@ refs:
   - app/setup/SignInScreen.test.tsx
   - app/setup/AccountScreen.test.tsx
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/screens.tsx
   - app/setup/Screen.tsx
@@ -67,6 +67,8 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
   - "[[browser-test-of-the-install]]"
+  - "[[phase-2-leftovers]]"
+  - "[[small-choices-left-by-phase-2]]"
 tags:
   - app
   - setup
@@ -199,12 +201,12 @@ No cold review of this step is on record.
 
 - Q reviews [[what-comes-after-choices]] before the phase ends.
 - New open question: [[app-tests-in-a-real-browser]].
-- The coordinator fills the three placeholders above.
-- Not fixed: at 390 points wide, `observatory reset-admin` wraps at its hyphen.
-- Found while this record was written, not fixed, because this record changes no code: a problem's sentence still runs 165 characters to a line at 1440 wide. The caps of this step cover a note and the line under a heading only.
-- `/favicon.ico` itself still answers 404. No page of the app asks for it.
+- Done: the three placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the three placeholders above."
+- Fixed on 2026-12-02 ([[phase-2-leftovers]]): a command stays on one line ([[app]], "Known issues"). The line read, until then: "Not fixed: at 390 points wide, `observatory reset-admin` wraps at its hyphen."
+- Found while this record was written, not fixed, because this record changes no code: a problem's sentence still runs 165 characters to a line at 1440 wide. The caps of this step cover a note and the line under a heading only. Fixed on 2026-12-01 (`9ebd973`): a problem's message is 560 points wide at most ([[app]], "Known issues"); noted here on 2026-12-02.
+- `/favicon.ico` itself still answers 404. No page of the app asks for it ([[small-choices-left-by-phase-2]], row 3).
 - The macOS app has the system's icon until Observatory has a logo. Then replace `app/assets/icon.png` and remove `app/assets/icon.py`, as the script's own comment says.
 - Step G1 must not look for the vault page's old title; the plan's note at G1 says what to assert on. Done in G1 on 2026-12-01 ([[browser-test-of-the-install]]): the test asserts on "Sign out" and on "Signed in as" with the typed name and work email, and on no title or row. It did not take up two other points of that note: it does not press the return key in step 2's first field, and it does not check `/favicon.ico`. Both were added on 2026-12-02 (`3bfa6df`).
-- Step G2: `README.md` and the spec's copies. The plan's note at G2 says which.
+- Step G2: `README.md` and the spec's copies. The plan's note at G2 says which. Done on 2026-12-02 by step G2 ([[the-record]]): `README.md` is current, and the spec's changes are a proposal for Q.
 - The comparison with screen 18 of the prototype is not on record; see Verification.
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

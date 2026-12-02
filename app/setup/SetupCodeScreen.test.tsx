@@ -341,9 +341,11 @@ describe("answers about the code: the error is with the field, which takes the f
       await app.press("id:send-code");
       await app.waitFor("id:setup-code-error");
       expect(fake.codes).toHaveLength(1);
-      expect(app.texts()).toContain(plain(sentence));
+      // In a browser a command that would be cut starts a line of its own (ui/Sentence.tsx): the
+      // space before it is then a line break, so the sentence is compared with its spaces as one.
+      expect(app.texts().map((text) => text.replace(/\s+/g, " "))).toContain(plain(sentence));
       // The error comes first in what is read after the field's name, then the hint.
-      expect(description(app)).toBe(`${plain(sentence)} ${HINT}`);
+      expect(description(app).replace(/\s+/g, " ")).toBe(`${plain(sentence)} ${HINT}`);
       expect(app.value("id:setup-code")).toBe(typed);
       expect(await focusIsInTheField(app)).toBe(true);
       expect(app.shows("id:setup-code-problem")).toBe(false);
@@ -533,7 +535,11 @@ describe("answers that are not about the code: a problem under the field, which 
   });
 
   test("no problem or error of the last answer stays on screen while the server checks the next try", async () => {
-    const { app } = await openStep1(inTurn(BUSY, slow(WRONG, 400), slow(BUSY, 400)));
+    // The wrong answer waits 200 ms, was 400 until 2026-12-02. In `nsh test --target web` a delayed
+    // route sometimes never answers until the page gets an input (see the note at `setupDelay`):
+    // with 400 ms this test stopped at "Checking…" after a change to ui/Sentence.tsx that changed
+    // nothing of this screen, and a press on any button let the answer through.
+    const { app } = await openStep1(inTurn(BUSY, slow(WRONG, 200), slow(BUSY, 400)));
     await app.type("id:setup-code", `${CODE}\n`);
     await app.waitFor("id:setup-code-problem");
     await app.press("id:send-code");

@@ -133,8 +133,9 @@
 //!   until that day. An answer sent a second time is no attempt: its options were used.
 //! - **An attempt that did not finish is recorded too.** Once the passkey of the emergency account
 //!   has passed, the sign-in can still end without an answer about the code: the memory of answers
-//!   that passed is full, a wait for a lock ran out, a statement failed, or the commit did. The
-//!   transaction then saves nothing, also no event. So the sign-in records one afterwards, in a
+//!   that passed is full, a wait for a lock ran out, a statement failed, the commit did, or the
+//!   sign-in's task ended without an answer, as when it panicked (since 2026-12-02; until then a
+//!   task that panicked left no event). The transaction then saves nothing, also no event. So the sign-in records one afterwards, in a
 //!   transaction of its own on the pool, with the reason `not_finished`, as a refused attempt
 //!   within the same cap. Beyond the cap it is a log line only, as every refused attempt is: the
 //!   line of a refusal, with the word `not_finished` and `recorded` false, written where that
@@ -820,9 +821,38 @@ pub async fn finish(
     // From here on the sign-in is the task's. Dropping its handle, as a request that goes away or
     // runs out of time does, leaves the task running to its end. It keeps the request's span, so
     // that a line it writes names the request.
-    let to_the_end = async move { sign_in_to_the_end(&pool, &checks, attempt).await };
-    let task = tokio::spawn(to_the_end.instrument(Span::current()));
-    task.await.map_err(|_| Fault::Task)?
+    //
+    // The task and this function share `passed`: the task writes there that the emergency
+    // account's passkey passed, so that this function knows it also when the task ends without
+    // an answer.
+    let passed = Arc::new(OnceLock::new());
+    let (in_the_task, for_the_task) = (pool.clone(), Arc::clone(&passed));
+    let to_the_end = async move { sign_in_to_the_end(&in_the_task, &checks, attempt, &for_the_task).await };
+    let recording = |passed, error| async move { record_that_it_did_not_finish(&pool, passed, error).await };
+    Box::pin(in_a_task(to_the_end.instrument(Span::current()), &passed, recording)).await
+}
+
+/// Runs the sign-in `work` in a task of its own and gives back what it ended with.
+///
+/// A task that ends without an answer, as when it panicked, is the fault [`Fault::Task`]. Its
+/// transaction was dropped, so it saved nothing, also no event. When the task had written into
+/// `passed` by then that the passkey of the emergency account passed, the attempt has to leave an
+/// event all the same: `record` then records it, as for every emergency sign-in that did not
+/// finish ([`record_that_it_did_not_finish`]), and gives the error that the request ends with.
+/// Until 2026-12-02 such a sign-in left no event.
+async fn in_a_task<W, R, F>(work: W, passed: &OnceLock<PassedPasskey>, record: R) -> Result<SignedIn, SignInError>
+where
+    W: Future<Output = Result<SignedIn, SignInError>> + Send + 'static,
+    R: FnOnce(PassedPasskey, SignInError) -> F,
+    F: Future<Output = SignInError>,
+{
+    match tokio::spawn(work).await {
+        Ok(ended) => ended,
+        Err(_) => match passed.get() {
+            Some(passed) => Err(record(*passed, Fault::Task.into()).await),
+            None => Err(Fault::Task.into()),
+        },
+    }
 }
 
 /// What checks a sign-in's answer: the relying party, and the sealer that knows which options were
@@ -834,11 +864,15 @@ struct Checks {
 
 /// The work of [`finish`] in its task: the sign-in in its transaction, and then, for an emergency
 /// sign-in whose passkey passed and which did not finish, the event that says so.
-async fn sign_in_to_the_end(pool: &PgPool, checks: &Checks, attempt: Attempt) -> Result<SignedIn, SignInError> {
-    let mut passed = None;
+async fn sign_in_to_the_end(
+    pool: &PgPool,
+    checks: &Checks,
+    attempt: Attempt,
+    passed: &OnceLock<PassedPasskey>,
+) -> Result<SignedIn, SignInError> {
     // The connection of the sign-in goes back to the pool before the event asks for one.
-    let ended = Box::pin(sign_in_on(pool, checks, attempt, &mut passed)).await;
-    match (ended, passed) {
+    let ended = Box::pin(sign_in_on(pool, checks, attempt, passed)).await;
+    match (ended, passed.get().copied()) {
         (Err(error), Some(passed)) if did_not_finish(&error) => {
             Err(Box::pin(record_that_it_did_not_finish(pool, passed, error)).await)
         }
@@ -852,7 +886,7 @@ async fn sign_in_on(
     pool: &PgPool,
     checks: &Checks,
     attempt: Attempt,
-    passed: &mut Option<PassedPasskey>,
+    passed: &OnceLock<PassedPasskey>,
 ) -> Result<SignedIn, SignInError> {
     let mut connection = db::connection(pool).await?;
     let mut transaction = connection.begin().await.map_err(failed("begin a sign-in's transaction"))?;
@@ -1017,7 +1051,7 @@ async fn sign_in_in(
     transaction: &mut PgConnection,
     checks: &Checks,
     attempt: Attempt,
-    passed_passkey: &mut Option<PassedPasskey>,
+    passed_passkey: &OnceLock<PassedPasskey>,
 ) -> Result<Result<SignedIn, Refusal>, SignInError> {
     let Attempt { answer, recovery_code, state, until, account, credential_id, earlier_session, request_id } = attempt;
     wait_for_locks_at_most(transaction, LOCK_WAIT).await?;
@@ -1070,7 +1104,7 @@ async fn check_every_proof(
     checks: &Checks,
     found: &Found,
     given: Given<'_>,
-    passed_passkey: &mut Option<PassedPasskey>,
+    passed_passkey: &OnceLock<PassedPasskey>,
 ) -> Result<Result<Passed, Refusal>, SignInError> {
     let Given { answer, recovery_code, state, until, request_id } = given;
     let challenge = state.challenge_digest();
@@ -1096,11 +1130,11 @@ async fn check_every_proof(
         // A replay, or an answer that came too late: no attempt, and no event.
         Err(NotUsed::Already | NotUsed::Ended) => return Ok(Err(Refusal::Expired)),
         Err(NotUsed::Full) => {
-            *passed_passkey = emergency;
+            note_that_it_passed(passed_passkey, emergency);
             return Ok(Err(Refusal::Busy));
         }
     }
-    *passed_passkey = emergency;
+    note_that_it_passed(passed_passkey, emergency);
     let needed = match Box::pin(every_proof(transaction, found, recovery_code)).await? {
         Proofs::Passkey => return Ok(Ok(Passed { stored, proven, recovery_code: None })),
         Proofs::Both { recovery_code } => {
@@ -1113,6 +1147,15 @@ async fn check_every_proof(
     let passed = PassedPasskey { account: found.account, passkey: found.passkey, request_id };
     let recorded = record_a_refused_emergency_sign_in(transaction, passed, reason).await?;
     Ok(Err(if needed { Refusal::RecoveryCodeNeeded { recorded } } else { Refusal::RecoveryCodeWrong { recorded } }))
+}
+
+/// Writes into `passed` that the passkey `emergency` of the emergency account passed, for the one
+/// who records the attempt when this sign-in does not finish. An account that needs no recovery
+/// code has no `emergency`, and writes nothing. A sign-in writes at most once.
+fn note_that_it_passed(passed: &OnceLock<PassedPasskey>, emergency: Option<PassedPasskey>) {
+    if let Some(emergency) = emergency {
+        passed.get_or_init(|| emergency);
+    }
 }
 
 /// Signs the person of `found` in, once every proof has passed: writes the passkey's new counter
@@ -1398,7 +1441,14 @@ mod tests {
     use base64::Engine;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
-    use super::{LONGEST_SEALED, NotUsed, Refusal, Sealer, SignInCookie, reason};
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    use sqlx::types::Uuid;
+
+    use super::{
+        Fault, LONGEST_SEALED, NotUsed, PassedPasskey, Refusal, Sealer, SignInCookie, SignInError, SignedIn, in_a_task,
+        reason,
+    };
     use crate::error::ApiError;
     use crate::passkey::{self, RelyingParty, SignIn, SignInRefused};
     use crate::settings::PublicAddress;
@@ -1575,5 +1625,75 @@ mod tests {
         let long = format!("observatory-sign-in={}", "A".repeat(LONGEST_SEALED + 1));
         headers.insert(axum::http::header::COOKIE, long.parse().unwrap());
         assert_eq!(SignInCookie::new(false).value_in(&headers), None);
+    }
+
+    /// No answer of a sign-in. A test's task panics on it, as a fault in a sign-in's task would.
+    const fn no_answer() -> Option<Result<SignedIn, SignInError>> {
+        None
+    }
+
+    /// The passkey of an emergency account, as a sign-in writes it once the passkey passed.
+    fn a_passed_passkey() -> PassedPasskey {
+        PassedPasskey { account: Uuid::from_u128(1), passkey: Uuid::from_u128(2), request_id: Uuid::from_u128(3) }
+    }
+
+    /// Runs `work` through `in_a_task`, and gives how it ended and what was handed over to be
+    /// recorded. The recording gives back `sign_in_busy`, so that a test tells its error apart.
+    async fn ended_and_recorded<W>(
+        work: W,
+        passed: &OnceLock<PassedPasskey>,
+    ) -> (Result<SignedIn, SignInError>, Vec<(PassedPasskey, String)>)
+    where
+        W: Future<Output = Result<SignedIn, SignInError>> + Send + 'static,
+    {
+        let recorded = Mutex::new(Vec::new());
+        let record = |passed: PassedPasskey, error: SignInError| {
+            recorded.lock().unwrap().push((passed, error.to_string()));
+            async { SignInError::Refused(Refusal::Busy) }
+        };
+        let ended = in_a_task(work, passed, record).await;
+        (ended, recorded.into_inner().unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_task_that_panics_after_the_emergency_passkey_passed_has_its_attempt_recorded() {
+        let passed = Arc::new(OnceLock::new());
+        let in_the_task = Arc::clone(&passed);
+        let work = async move {
+            in_the_task.get_or_init(a_passed_passkey);
+            no_answer().expect("the task of this test ends here, as a fault in a sign-in would end it")
+        };
+        let (ended, recorded) = ended_and_recorded(work, &passed).await;
+        // What the recording gives is what the request ends with.
+        assert!(matches!(ended, Err(SignInError::Refused(Refusal::Busy))), "{ended:?}");
+        let [(named, error)] = recorded.as_slice() else { unreachable!("one attempt is recorded: {recorded:?}") };
+        assert_eq!(
+            (named.account, named.passkey, named.request_id),
+            (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3))
+        );
+        assert_eq!(error, &Fault::Task.to_string());
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_task_that_panics_before_a_passkey_passed_is_a_fault_and_records_nothing() {
+        let passed = Arc::new(OnceLock::new());
+        let work = async { no_answer().expect("the task of this test ends here, before any passkey passed") };
+        let (ended, recorded) = ended_and_recorded(work, &passed).await;
+        assert!(matches!(ended, Err(SignInError::Fault(Fault::Task))), "{ended:?}");
+        assert!(recorded.is_empty(), "{recorded:?}");
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_task_that_ends_with_an_answer_gives_it_and_the_task_records_nothing_more() {
+        // The task itself records an attempt that did not finish; `in_a_task` adds nothing to it.
+        let passed = Arc::new(OnceLock::new());
+        let in_the_task = Arc::clone(&passed);
+        let work = async move {
+            in_the_task.get_or_init(a_passed_passkey);
+            Err(SignInError::Refused(Refusal::Expired))
+        };
+        let (ended, recorded) = ended_and_recorded(work, &passed).await;
+        assert!(matches!(ended, Err(SignInError::Refused(Refusal::Expired))), "{ended:?}");
+        assert!(recorded.is_empty(), "{recorded:?}");
     }
 }

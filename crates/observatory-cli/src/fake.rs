@@ -102,6 +102,7 @@ pub(crate) struct FakeSystem {
     random: Cell<u64>,
     given: RefCell<Vec<(u64, UserIds)>>,
     roots: HashSet<PathBuf>,
+    sudo: bool,
 }
 
 impl FakeSystem {
@@ -133,12 +134,19 @@ impl FakeSystem {
             random: Cell::new(0x9e37_79b9_7f4a_7c15),
             given: RefCell::new(Vec::new()),
             roots: HashSet::new(),
+            sudo: true,
         }
     }
 
     /// Root owns this folder, whoever runs the tool.
     pub(crate) fn root_owns_folder(mut self, folder: &str) -> Self {
         self.roots.insert(PathBuf::from(folder));
+        self
+    }
+
+    /// The machine has no program `sudo`, as a minimal server. A machine of [`FakeSystem::new`] has one.
+    pub(crate) fn without_sudo(mut self) -> Self {
+        self.sudo = false;
         self
     }
 
@@ -288,6 +296,10 @@ impl System for FakeSystem {
     /// So a test gives the same sentences when root runs it, as in the Linux gate's container.
     fn root_owns(&self, folder: &Path) -> bool {
         self.user.is_root() || self.roots.contains(folder)
+    }
+
+    fn has_sudo(&self) -> bool {
+        self.sudo
     }
 
     fn give(&self, file: &File, owner: UserIds) -> io::Result<()> {

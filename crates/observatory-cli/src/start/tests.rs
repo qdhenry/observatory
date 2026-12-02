@@ -532,6 +532,26 @@ fn a_root_install_names_its_commands_with_sudo() {
 }
 
 #[test]
+fn root_on_a_machine_without_sudo_reads_the_starts_commands_without_it() {
+    let folder = TempFolder::new("start-plain-root");
+    let request = Request {
+        mode: Mode::Server(crate::install::Given {
+            hostname: Some("observatory.example.com".to_owned()),
+            route: Some(crate::install::Route::Automatic),
+            accept_public_logs: true,
+            ..crate::install::Given::default()
+        }),
+        ..trial(folder.path())
+    };
+    let system = FakeSystem::new()
+        .without_sudo()
+        .docker_answers_when(&["compose", "up", "database"], Ok(Ran::failure("boom\n")));
+    let (failure, _) = failed(&system, &request);
+    assert!(failure.sentence.contains("see why with docker compose --file "), "{}", failure.sentence);
+    assert!(!failure.sentence.contains("sudo"), "{}", failure.sentence);
+}
+
+#[test]
 fn a_new_install_beside_the_data_of_an_earlier_one_says_so_and_asks_before_it_goes_on() {
     let earlier = || Ok(Ran::success("observatory-aaaaaaaaaaaa\nobservatory-aaaaaaaaaaaa\nsomething-else\n"));
     let words = ["volume", "ls", "{{.Label \"com.docker.compose.project\"}}"];

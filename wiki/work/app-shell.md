@@ -162,5 +162,5 @@ The fonts came in the same commit, under Q's decision of 2026-11-29 ([[open-font
 - Q reviews [[app-shell-choices]] before step D.
 - New open questions: [[company-name-before-sign-in]] (before E1), [[text-spacing-in-nsh]], [[dev-server-for-the-app]].
 - **Working against a real server.** NSH's development page has no proxy, and the app's paths are relative to the page. So development needs a proxy on one origin in front of both the server and NSH's development server ([[dev-server-for-the-app]]).
-- Step E1 builds `GET /api/v1/setup`; until then a real server answers `not_found` to the app.
+- Step E1 builds `GET /api/v1/setup`; until then a real server answers `not_found` to the app. Done on 2026-11-29 by step E1 ([[setup-state]]); noted here on 2026-12-02.
 - Owed: the first run on GitHub's x86-64 runner after CI returns ([[ci-paused-on-github]]).

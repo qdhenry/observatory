@@ -51,7 +51,7 @@ Q's own run, recorded in the table of [[nsh-passkey-user-activation]]. An automa
 ## Deviations from the plan
 
 - The step's check asked for all three browsers. Firefox is not installed on Q's Mac, and Q dropped it from this step on 2026-11-29. The check was met in two browsers, not three.
-- Safari's rule after the click has expired, with the window in front, was not tried. It matters only if a screen cannot call the page at once from the press.
+- Safari's rule after the click has expired, with the window in front, was not tried. It matters only if a screen cannot call the page at once from the press. Listed in [[phase-2-open-points]], part 5, since 2026-12-02.
 
 ## Follow-ups
 

@@ -84,6 +84,7 @@ related:
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
   - "[[keys-and-sign-in]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - server
   - passkeys
@@ -257,5 +258,5 @@ One choice was made at the joining. The builder of D2 had changed the sentence o
 - Q reviews [[sign-in-choices]] before the phase ends.
 - New open questions from this step: [[request-limit-at-the-front]] and [[refusals-counted-once-an-account-has-two-passkeys]].
 - The plan holds notes for D3, D4, F4 and G1 that this step shapes.
-- The coordinator fills the four placeholders above.
+- Done: the four placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the four placeholders above."
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

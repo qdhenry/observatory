@@ -40,7 +40,7 @@ refs:
   - app/wording.ts
   - app/wording.test.ts
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/AccountScreen.tsx
   - app/setup/AccountScreen.test.tsx
@@ -87,6 +87,7 @@ related:
   - "[[what-comes-after]]"
   - "[[app-tests-in-a-real-browser]]"
   - "[[browser-test-of-the-install]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - app
   - setup
@@ -232,6 +233,6 @@ At the joining (`369fdac`), the sentence of `claimed_by_you` and the sign-in's n
 ## Follow-ups
 
 - Q reviews [[account-screen-choices]] before the phase ends.
-- Step F4 builds the sign-in screen: it changes the sentence of `claimed_by_you` and the note `createdNotSignedIn`, and adds a page host function for `navigator.credentials.get`. The plan's note at F4 has the rest.
-- The coordinator fills the three placeholders above.
+- Step F4 builds the sign-in screen: it changes the sentence of `claimed_by_you` and the note `createdNotSignedIn`, and adds a page host function for `navigator.credentials.get`. The plan's note at F4 has the rest. Done on 2026-12-01 by step F4 ([[sign-in-screen]]); noted here on 2026-12-02.
+- Done: the three placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the three placeholders above."
 - Owed: a passkey of a real device; a run on an x86-64 machine ([[install-proven-on-x86-64]]).

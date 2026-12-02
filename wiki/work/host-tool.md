@@ -194,7 +194,7 @@ The builder fixed the findings and hardened the install in `015c845`:
 ## Follow-ups
 
 - Q reviews [[host-tool-choices]] before step D.
-- Step B3 builds the start, in the order that `install::start` documents. The plan's note at B3 lists it.
+- Step B3 builds the start, in the order that `install::start` documents. The plan's note at B3 lists it. Done on 2026-11-29 by step B3 ([[images-and-start]]); noted here on 2026-12-02.
 - Done on 2026-11-29: **the local trial answered `wrong_host` at `http://127.0.0.1`**, and is fixed (see "Faults found while this record was written"). The follow-up read, until 2026-11-29: "Found while this record was written. The front serves `http://localhost` and `http://127.0.0.1`, but the server's `public_address` is `http://localhost`, and the server refuses a request of the API whose `Host` names another address. So only `http://localhost` works. Step B3 decides: serve `localhost` alone, or accept both. Recorded in [[observatory-cli]] and the plan's note at B3."
 - New open questions: [[docker-variants-the-install-supports]] and [[server-route-to-the-internet]].
 - Owed: the first run on GitHub's x86-64 runner after CI returns ([[ci-paused-on-github]]).

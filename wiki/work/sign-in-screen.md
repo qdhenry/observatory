@@ -39,7 +39,7 @@ refs:
   - app/wording.ts
   - app/wording.test.ts
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/SignInScreen.tsx
   - app/setup/signInFlow.ts
@@ -84,6 +84,8 @@ related:
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
   - "[[browser-test-of-the-install]]"
+  - "[[phase-2-leftovers]]"
+  - "[[fonts-in-the-app-test-entries]]"
 tags:
   - app
   - sign-in
@@ -247,8 +249,8 @@ The coordinating session joined F4 with the two server steps in `a7f3fbc`. The c
 ## Follow-ups
 
 - Q reviews [[sign-in-screen-choices]] before the phase ends.
-- Step F5 builds the vault page, which now holds "Signed in as …" and Sign out. Its screenshots must show them. The test entries in `app/testing/` do not load DM Mono, so a screenshot of a test entry shows a code field in the system's font; take F5's screenshots from the packaged app.
+- Step F5 builds the vault page, which now holds "Signed in as …" and Sign out. Its screenshots must show them. The test entries in `app/testing/` do not load DM Mono, so a screenshot of a test entry shows a code field in the system's font; take F5's screenshots from the packaged app. Step F5 did so on 2026-12-01 ([[what-comes-after]]). Whether the test entries should load the fonts is asked of Q since 2026-12-02 ([[fonts-in-the-app-test-entries]]).
 - Step G1 can drive the sign-in, the sign-out and a reset through the screens. The plan holds the paths.
 - New open question: [[reset-options-held-by-two-browsers]].
-- The coordinator fills the three placeholders above.
+- Done: the three placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the three placeholders above."
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

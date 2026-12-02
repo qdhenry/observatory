@@ -92,6 +92,8 @@ related:
   - "[[reset-of-the-first-org-admin]]"
   - "[[keys-and-sign-in]]"
   - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[phase-2-leftovers]]"
+  - "[[small-choices-left-by-phase-2]]"
 tags:
   - database
   - server
@@ -487,15 +489,15 @@ sqlx takes the defaults of its connect options from `PGHOST`, `PGPORT`, `PGUSER`
 - On a PostgreSQL server that other programs share, `prepare` takes the rights to `postgres` and `template1` from their roles too.
 - A role's verifier is stored in `pg_authid`, and so in the write-ahead log and in backups. It lets PostgreSQL check a password; it does not give the password back.
 - An extension that PostgreSQL loads at its start, such as `pgaudit`, can see every statement by its own means. The install's database container must load none.
-- The application's pool logs the text of each statement at the level `debug`, as sqlx does. Step D2 decides whether that stays. Not decided in D2, on 2026-12-01; still open.
+- The application's pool logs the text of each statement at the level `debug`, as sqlx does. Step D2 decides whether that stays. Not decided in D2, on 2026-12-01; still open, and asked of Q since 2026-12-02 ([[small-choices-left-by-phase-2]], row 1).
 - A password with a newline at its end is refused. `Password::from_file` strips one line break at the end when it reads a password file (since step C2), and the host tool writes each password without one (step B2). Was "Step B2 strips it when it reads a password file" until 2026-11-29.
 - Fixed on 2026-12-01 by step D4: the reset code has its table, `reset_code` (migration 6). Until then this item began "No table holds yet: the reset code of step D4". What follows is the item as it stood. No table holds yet: the reset code of step D4 ([[where-the-reset-code-is-stored]]), the count of wrong sign-in tries ([[where-sign-in-wrong-tries-are-counted]]). Since step D2 the count of refused sign-ins needs no table: it is read from the audit log, as a proposed choice. The index `audit_event_action_at` exists, and no limit of the setup code uses it since Q dropped the limit in a period ([[setup-code-wrong-try-limit]]). Was "serves the setup code's limit of 5 wrong tries in 15 minutes" until 2026-11-29; was "No index serves the setup code's limit ...; step C1 adds one on `audit_event (action, at)`." before step A5 added it.
 - The passkey ceremony's state has no table: since step D1 it waits in the server's memory, as a proposed choice ([[where-the-passkey-ceremony-state-lives]]). Since step D2 a sign-in's state is in a signed cookie, by Q's decision; it has no table either.
 - The count of refused sign-ins is ordered by the lock of the passkey's row, which is right while an account has one passkey ([[refusals-counted-once-an-account-has-two-passkeys]]). Since step D3 the count of refused emergency sign-ins rests on the same lock.
 - A recovery code is found by `split_part(code_hash, '$', 5)` over the account's unused codes, read through the index `recovery_code_account`. An account has ten unused codes at most in a set, so no index on the salt exists.
-- A recovery code that a new set replaced is stored as used, with the time of the replacing: the table cannot tell a used code from a replaced one.
+- A recovery code that a new set replaced is stored as used, with the time of the replacing: the table cannot tell a used code from a replaced one ([[small-choices-left-by-phase-2]], row 10).
 - A stranger can raise the wrong tries of each reset code to 30, which cancels it ([[reset-code-cancelled-after-30-wrong-tries]]).
-- Used and cancelled reset codes are never removed; each run of `admin reset-admin` adds a row. Was listed among "No table holds yet" until 2026-11-30.
+- Used and cancelled reset codes are never removed; each run of `admin reset-admin` adds a row ([[small-choices-left-by-phase-2]], row 6). Was listed among "No table holds yet" until 2026-11-30.
 - Names take zero-width characters and direction marks, and nothing is normalised to NFC, so two emails that look the same can be two rows of `person_email_unique`. It matters once invites exist ([[invisible-characters-in-names-and-emails]]).
 - A passkey written before step D1's shape would have no `relying_party_id`; `relying_party_ids` reads it as the empty host, which no public address matches. No such passkey exists: D1 is the first step that writes one.
 - Fields of the spec's records that the tables leave out: "invited by" and "end date" of a Local account (phase 3), and the sealed chain of the audit log ([[when-the-audit-chain-is-sealed]]). Was "... and "acting as what", "where it came from" and "before and after" of an audit record, with its sealed chain" until 2026-11-29: step A5 added the three, by Q's answer to [[audit-record-where-it-came-from]].

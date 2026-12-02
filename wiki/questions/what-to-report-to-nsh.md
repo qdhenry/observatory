@@ -33,6 +33,8 @@ related:
   - "[[app-tests-in-a-real-browser]]"
   - "[[keys-and-sign-in]]"
   - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
+  - "[[phase-2-leftovers]]"
+  - "[[fonts-in-the-app-test-entries]]"
 tags:
   - app
   - nsh
@@ -59,6 +61,8 @@ Each gap costs the app a workaround, and some cannot be worked around. Two were 
 | 7 | NSH does not re-wrap text whose spacing a person widens (WCAG 2.2, 1.4.12) | Nothing can be done in the app ([[text-spacing-in-nsh]]) | F1 |
 | 8 | NSH publishes no licences for what its browser runtime holds | The shipped licence file says so in its first lines ([[licences-of-the-nsh-runtime]]) | B3 |
 | 9 | A field with `keyboardType="email-address"` is drawn on the web as `<input type="email">`. A browser throws when such a field is given a selection (`setSelectionRange`), so `setSelection` on it throws, and NSH's page stops for good on that throw ("RefCell already borrowed"). In step 2, the return key in the first field, and an email that the server refused, each ended the page | Since 2026-12-01 an email field in a browser takes the focus and no selection; the browser puts the caret at its end (`app/ui/TextField.tsx`) | F5 |
+| 10 | A part of a text (a `<Text>` inside a `<Text>`) takes no `whitespace-nowrap`, in a headless run and in Chromium alike, and a line may end after a hyphen. So a command such as `observatory reset-admin` was cut after "reset-" on a narrow window. A view inside the text keeps it whole, but NSH's accessibility tree then reads the sentence as "Run ￼ on it." and the command after it | `ui/Sentence.tsx` reads the laid-out lines (`onTextLayout`) and puts a line break before a command that is cut. A command wider than the line still wraps where NSH wraps it ([[phase-2-leftovers]]) | Sweep of 2026-12-02 |
+| 11 | An app may import only files inside its own folder, also through a symbolic link. Two apps of one repository, as the app and its test entries, cannot share a font file | The test entries show the system's font ([[fonts-in-the-app-test-entries]]) | F4, tried again on 2026-12-02 |
 
 Gaps 3 to 5 bear on every form of steps F3 and F4. Gap 7 stands against `PRODUCT.md`'s commitment to WCAG 2.2 AA. Gap 8 bears on what the first release ships.
 

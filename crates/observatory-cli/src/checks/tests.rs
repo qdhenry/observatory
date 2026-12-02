@@ -314,6 +314,47 @@ fn a_named_command_needs_sudo_when_root_runs_the_tool_or_owns_the_folder_it_read
 }
 
 #[test]
+fn root_on_a_machine_without_sudo_is_never_told_to_type_sudo() {
+    let folder = Path::new("/etc/observatory");
+    // Root needs no sudo, and a command that starts with it would fail there.
+    let root = FakeSystem::new().without_sudo();
+    assert!(!needs_sudo(&root, None));
+    assert!(!needs_sudo(&root, Some(folder)));
+    // Another user still needs root's rights for a folder that root owns, whatever the machine has.
+    let person =
+        FakeSystem::new().without_sudo().running_as(UserIds::new(501, 20)).root_owns_folder("/etc/observatory");
+    assert!(needs_sudo(&person, Some(folder)));
+    assert!(!needs_sudo(&person, None));
+
+    // The check of the project: the command that removes another folder's containers.
+    let other = FakeSystem::new().without_sudo().docker_answers("ps --all", Ok(Ran::success("/srv/other-install\n")));
+    let sentence = project(&other, &mut FakeTerminal::silent(), &ours(), true).unwrap_err().sentence;
+    assert!(sentence.contains("(docker compose --file \"/srv/other-install\"/compose.yaml down)"), "{sentence}");
+    assert!(!sentence.contains("sudo"), "{sentence}");
+
+    // Docker stopped, and a port that another program holds: the hints name a command for root.
+    let stopped = FakeSystem::new().without_sudo().docker_answers(
+        "info",
+        Ok(Ran::failure(
+            "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
+        )),
+    );
+    assert_eq!(
+        docker(&stopped, &mut FakeTerminal::silent()),
+        Err(failed(
+            "Docker is installed but not running; start it (systemctl start docker on most Linux servers), then run the install again."
+        ))
+    );
+    let taken = FakeSystem::new().without_sudo().port_taken("[::]:443");
+    assert_eq!(
+        ports(&taken, &mut FakeTerminal::silent(), Ports::Install, &ours()),
+        Err(failed(
+            "Port 443 is in use by another program on this server; stop that program (ss -ltnp 'sport = :443' shows which), then run the install again."
+        ))
+    );
+}
+
+#[test]
 fn the_command_that_removes_the_other_containers_has_sudo_when_root_runs_or_owns_that_folder() {
     let sentence = |system: FakeSystem| {
         let system = system.docker_answers("ps --all", Ok(Ran::success("/srv/other-install\n")));

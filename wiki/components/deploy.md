@@ -72,6 +72,8 @@ related:
   - "[[install-and-claim-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[licences-of-what-phase-3-adds]]"
+  - "[[phase-2-leftovers]]"
+  - "[[small-choices-left-by-phase-2]]"
 tags:
   - build
   - install
@@ -341,8 +343,8 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 - The workflow `.github/workflows/install.yml` has never run: CI is paused ([[ci-paused-on-github]]). Nothing runs the browser test unless a person runs the install test with it ([[browser-test-in-the-gate-or-with-the-install-test]]).
 - A second `observatory install --rewrite-files` makes every container anew, and their earlier logs are gone. The browser test searches before that run for this reason ([[logs-lost-at-a-second-install-run]]).
 - Fixed on 2026-12-02 (`3bfa6df`): each reading of the health check results has a running number, the test presses the return key in step 2's first two fields, and it checks the page's declared icon and that no request answers 404. The known issue read, until then: "Found while step G1 was recorded on 2026-12-02, not fixed: the browser test keeps its readings of the health check results by the name of their moment, and its four sign-ins share one name. So the readings after the first three sign-ins are replaced before the search. And the test does not press the return key in step 2's first field or check `/favicon.ico`, which the plan's note asked for ([[browser-test-of-the-install]])."
-- `scripts/test-install-in-linux.sh` was last run at `7095c6f`, before the fixes of `3bfa6df`. On the Mac the install test with the browser test passed with them ([[browser-test-of-the-install]]).
-- The Chromium image that the browser test pins is raised by hand. Nothing checks its age.
+- Done on 2026-12-02: the run of `scripts/test-install-in-linux.sh` on `3bfa6df` passed ([[browser-test-of-the-install]], "Follow-ups" and "Verification"). This line read, until the sweep of 2026-12-02 corrected it ([[phase-2-leftovers]]): "`scripts/test-install-in-linux.sh` was last run at `7095c6f`, before the fixes of `3bfa6df`. On the Mac the install test with the browser test passed with them."
+- The Chromium image that the browser test pins is raised by hand. Nothing checks its age ([[small-choices-left-by-phase-2]], row 5).
 - What the check of this page on 2026-12-02 could not prove, because it ran no Docker, no build, no install test and no self-test: what a real `target/deploy/` holds; the built file of licence texts; the number of checks that the browser test prints; every sentence here that tells what a run did or observed; and that the workflow's checkout commit is v7.0.1. Those sentences stand as they were written. No fault was found in `deploy/`, the scripts or the workflow, or in their comments.
 - The page's cache relies on each file's etag and time. A reproducible build with fixed file times would break it (`src/http/site.rs`, [[observatory-server]]).
 - Since step F5 (2026-12-01) `app/nsh.json` names an icon for the browser app, so the site that the `web-app` stage packs holds icon files too: by the comment in `app/config.test.ts`, `nsh package --target web` resizes `app/assets/icon.png` to 32, 180, 192 and 512 pixels. The icon is this project's own drawing, so the file of licence texts needs no entry for it. The files' names in the packed site were not read when this was written ([[what-comes-after]]).

@@ -3,7 +3,7 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-02
-**Total Pages**: 156
+**Total Pages**: 160
 
 ## Plans (3)
 
@@ -42,8 +42,9 @@
 - [[five-additions-accepted|Five additions accepted on 2026-11-27]] — The five additions to the spec, with their evidence and Q's seven decisions · accepted
 - [[setup-and-onboarding-decisions|Setup and onboarding: decisions of 2026-11-28]] — 20 decisions and 8 follow-ups by Q, plus 12 points awaiting Q's review · accepted
 
-## Work (22)
+## Work (23)
 
+- [[phase-2-leftovers|The leftovers of phase 2: every known issue sorted, and five fixed]] — A sweep on 2026-12-02 of every known issue, follow-up and open question of phase 2, sorted into four kinds: 5 fixed with tests, 15 not provable on this machine, 64 choices that are Q's, 49 no fault after all · done
 - [[the-record|The record of phase 2]] — Step G2 of phase 2: the install guide, six component pages checked against the code with 28 corrections, the plan's Outcome, the spec's changes as a proposal, and the page of what waits for Q; no code changed · done
 - [[passkey-trial-through-nsh|The passkey trial through NSH's page host script]] — Step A2 of phase 2: a passkey is made and used through the page host script in Chrome and Safari; Firefox not tried. Written on 2026-12-02 from the question page · done
 - [[browser-test-of-the-install|The browser test of the installed product]] — Step G1 of phase 2: a real Chromium goes through the claim, the first account, the sign-in, a second claim and a reset of an installed trial, and no code, token, challenge or credential id of the run is in anything the install wrote; proven locally, not in CI · done
@@ -86,8 +87,11 @@
 - [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself; since 2026-12-02 every column, rule, index and type, checked against the six migrations · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts`; checked against the scripts on 2026-12-02, with each missing tool's sentence and the ten self-test files · active
 
-## Questions (90)
+## Questions (93)
 
+- [[wrong-reset-code-while-a-reset-holds-the-code|What does a caller with a wrong reset code hear while a reset holds the code's row longer than the lock wait?]] · open
+- [[fonts-in-the-app-test-entries|Should the app's test entries load the app's fonts, and how?]] · open
+- [[small-choices-left-by-phase-2|Which of the small limits that phase 2 left should be changed?]] · open
 - [[licences-of-what-phase-3-adds|What do the licence rules allow for each crate and image that phase 3 would add?]] · open
 - [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] — extended on 2026-12-02 for phase 3, with whose certificates the server trusts; its own line stays below · open
 - [[who-starts-and-looks-after-the-vault|Does Observatory start and look after the bundled vault, or only talk to one, and where is its own access to a vault kept?]] · open

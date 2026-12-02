@@ -693,8 +693,11 @@ impl Settings {
                 ));
             }
         }
-        Self::deserialize(toml::Deserializer::from(document))
-            .map_err(|error| invalid(error.span().map(|span| span.start), &in_the_words_of_the_file(error.message())))
+        Self::deserialize(toml::Deserializer::from(document)).map_err(|error| {
+            let at = error.span().map(|span| span.start);
+            let message = in_the_words_of_the_file(error.message());
+            invalid(at, &a_map_in_the_words_of_the_file(&message, at.and_then(|at| text.get(at..))))
+        })
     }
 }
 
@@ -725,6 +728,25 @@ fn in_the_words_of_the_file(message: &str) -> String {
         || message.strip_prefix("unknown field ").map(|key_and_expected| format!("unknown key {key_and_expected}"));
     let missing = || message.strip_prefix("missing field ").map(|key| format!("the key {key} is missing"));
     unknown().or_else(missing).unwrap_or_else(|| message.to_owned())
+}
+
+/// The message with serde's word "map" replaced by what the file holds at the fault, where the
+/// message is about a value of the wrong type: "date or time" for a date or a time, and "table"
+/// for a table on one line. `value` is the file's text from the fault on.
+///
+/// The TOML reader hands a date on as a map with one key of its own, so `listen = 2026-01-01`
+/// gave "invalid type: map, expected an IP address and a port" until 2026-12-02: a word that the
+/// file and its example never use, for a value that is no table. A date or a time starts with a
+/// digit, and a table on one line with `{`. Any other message is returned as it is.
+fn a_map_in_the_words_of_the_file(message: &str, value: Option<&str>) -> String {
+    let Some(rest) = message.strip_prefix("invalid type: map,") else {
+        return message.to_owned();
+    };
+    match value.and_then(|value| value.chars().next()) {
+        Some(first) if first.is_ascii_digit() => format!("invalid type: date or time,{rest}"),
+        Some('{') => format!("invalid type: table,{rest}"),
+        _ => message.to_owned(),
+    }
 }
 
 /// When the fault at the byte `at` is in the value of a key whose value is text in quotes
@@ -891,7 +913,7 @@ mod tests {
     use std::os::unix::net::UnixListener;
     use std::process;
 
-    use super::{PublicAddress, Settings, on_one_line, value_without_quotes};
+    use super::{PublicAddress, Settings, a_map_in_the_words_of_the_file, on_one_line, value_without_quotes};
 
     #[test]
     fn a_public_address_is_https_and_a_host_name_or_http_localhost() {
@@ -1089,6 +1111,30 @@ mod tests {
         assert_eq!(asks_for_quotes("server = { \"listen\" = 0.0.0.0:8080 }\n"), None);
     }
 
+    #[test]
+    fn a_map_is_named_by_what_the_file_holds_there() {
+        let map = "invalid type: map, expected an IP address and a port";
+        assert_eq!(
+            a_map_in_the_words_of_the_file(map, Some("2026-01-01\n")),
+            "invalid type: date or time, expected an IP address and a port"
+        );
+        assert_eq!(
+            a_map_in_the_words_of_the_file(map, Some("07:32:00")),
+            "invalid type: date or time, expected an IP address and a port"
+        );
+        assert_eq!(
+            a_map_in_the_words_of_the_file(map, Some("{ a = 1 }")),
+            "invalid type: table, expected an IP address and a port"
+        );
+        // Nothing known stands there, or the message is another one: it stays as it is.
+        assert_eq!(a_map_in_the_words_of_the_file(map, None), map);
+        assert_eq!(a_map_in_the_words_of_the_file(map, Some("")), map);
+        assert_eq!(
+            a_map_in_the_words_of_the_file("invalid type: integer `3`, expected x", Some("3")),
+            "invalid type: integer `3`, expected x"
+        );
+    }
+
     /// A date in the place of `[server]` or `[log]`, in each of the four forms that TOML has.
     /// The sentence names the table that is expected, as for every other wrong value there.
     #[test]
@@ -1101,6 +1147,11 @@ mod tests {
             sentence.replace(&format!("{path:?}"), "FILE")
         };
         for date in ["1979-05-27", "1979-05-27T07:32:00Z", "1979-05-27T07:32:00", "07:32:00"] {
+            // A date as the value of a key whose value is text: the sentence said "map" until 2026-12-02.
+            assert_eq!(
+                sentence(&format!("[server]\nlisten = {date}\n")),
+                "The settings file FILE has a mistake at line 2, column 10: invalid type: date or time, expected an IP address and a port in quotes, such as \"0.0.0.0:8080\"."
+            );
             assert_eq!(
                 sentence(&format!("server = {date}\n")),
                 "The settings file FILE has a mistake at line 1, column 10: invalid type: date or time, expected the table [server]."

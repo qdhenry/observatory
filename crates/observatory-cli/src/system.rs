@@ -187,6 +187,10 @@ pub trait System {
     /// Whether root owns `folder`. A folder that cannot be read is not root's.
     fn root_owns(&self, folder: &Path) -> bool;
 
+    /// Whether this machine has a program `sudo` that the user who runs the tool can start: a
+    /// file of that name, which may be run, in a folder of `PATH`. A minimal server has none.
+    fn has_sudo(&self) -> bool;
+
     /// Gives the open file to this user and group. Only root may do this.
     ///
     /// # Errors
@@ -210,14 +214,38 @@ pub trait System {
 ///
 /// | The command | Needs `sudo` when |
 /// |---|---|
-/// | Uses Docker only, as `docker volume ls` (`folder` is `None`) | Root runs the tool. A person who typed `sudo` for the tool may not be allowed to use Docker without it; any other user has just used Docker through the tool, so needs none |
-/// | Also reads the files of an install's `folder`, as `docker compose --file` and `observatory status` do | Root runs the tool, or root owns the folder: its files are then closed to every other user |
+/// | Uses Docker only, as `docker volume ls` (`folder` is `None`) | Root runs the tool, on a machine that has `sudo`. A person who typed `sudo` for the tool may not be allowed to use Docker without it; any other user has just used Docker through the tool, so needs none |
+/// | Also reads the files of an install's `folder`, as `docker compose --file` and `observatory status` do | Root runs the tool, on a machine that has `sudo`; or another user runs it and root owns the folder: its files are then closed to every other user |
 ///
 /// So a user who is not root but may use Docker gets no `sudo` for a folder of their own, and gets
 /// it for a folder that root owns.
+///
+/// Root on a machine without a program `sudo` ([`System::has_sudo`]), as on a minimal server,
+/// gets none: such a person did not become root through `sudo`, so they are root when they type
+/// the next command too, and a command that starts with `sudo` would fail there with "command not
+/// found". Until 2026-12-02 root was always told to type `sudo`.
 #[must_use]
 pub fn needs_sudo(system: &dyn System, folder: Option<&Path>) -> bool {
-    system.user().is_root() || folder.is_some_and(|folder| system.root_owns(folder))
+    if system.user().is_root() {
+        return system.has_sudo();
+    }
+    folder.is_some_and(|folder| system.root_owns(folder))
+}
+
+/// `sudo ` for a command that only root may run and that a sentence names, as `systemctl start
+/// docker`; nothing for root on a machine without a program `sudo`, who needs none and has none.
+#[must_use]
+pub fn sudo_for_root_only(system: &dyn System) -> &'static str {
+    if system.user().is_root() && !system.has_sudo() { "" } else { "sudo " }
+}
+
+/// Whether one of `folders` holds a file `sudo` that may be run. `folders` is the value of
+/// `PATH`; an empty part of it is skipped, and so is a part that is not a whole path.
+fn sudo_in(folders: &std::ffi::OsStr) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::env::split_paths(folders).filter(|folder| folder.is_absolute()).any(|folder| {
+        fs::metadata(folder.join("sudo")).is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
+    })
 }
 
 /// The real machine.
@@ -259,6 +287,14 @@ impl System for Host {
     fn root_owns(&self, folder: &Path) -> bool {
         use std::os::unix::fs::MetadataExt;
         fs::metadata(folder).is_ok_and(|metadata| metadata.uid() == 0)
+    }
+
+    fn has_sudo(&self) -> bool {
+        // Without a `PATH` a shell looks in its own default folders; these are the usual ones.
+        std::env::var_os("PATH").map_or_else(
+            || sudo_in("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".as_ref()),
+            |path| sudo_in(&path),
+        )
     }
 
     fn give(&self, file: &File, owner: UserIds) -> io::Result<()> {
@@ -505,7 +541,8 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{
-        PortState, RunError, Step, Writable, account_in, folder_rule, open_to_others, port_state, run_limited, writable,
+        PortState, RunError, Step, Writable, account_in, folder_rule, open_to_others, port_state, run_limited, sudo_in,
+        writable,
     };
     use crate::fake::TempFolder;
 
@@ -533,6 +570,31 @@ mod tests {
         let tmp = [step("/", 0, 0o40755), step("/tmp", 0, 0o41777)];
         assert_eq!(folder_rule(&tmp, false), None);
         assert_eq!(folder_rule(&tmp, true), Some(Writable::OpenToOthers(PathBuf::from("/tmp"))));
+    }
+
+    #[test]
+    fn sudo_is_found_only_as_a_file_that_may_be_run_in_a_folder_of_the_path() {
+        let temporary = TempFolder::new("sudo");
+        let (empty, held, closed) =
+            (temporary.path().join("empty"), temporary.path().join("bin"), temporary.path().join("closed"));
+        for folder in [&empty, &held, &closed] {
+            fs::create_dir(folder).unwrap();
+        }
+        fs::write(held.join("sudo"), "#!/bin/sh\n").unwrap();
+        fs::set_permissions(held.join("sudo"), fs::Permissions::from_mode(0o755)).unwrap();
+        // A file of that name which may not be run is no program.
+        fs::write(closed.join("sudo"), "").unwrap();
+        fs::set_permissions(closed.join("sudo"), fs::Permissions::from_mode(0o644)).unwrap();
+        // A folder of that name is none either.
+        fs::create_dir(empty.join("other")).unwrap();
+        fs::create_dir(empty.join("other").join("sudo")).unwrap();
+        let path = |folders: &[&std::path::Path]| std::env::join_paths(folders).unwrap();
+        assert!(sudo_in(&path(&[&empty, &held])));
+        assert!(!sudo_in(&path(&[&empty, &closed, &empty.join("other")])));
+        assert!(!sudo_in(&path(&[&temporary.path().join("missing")])));
+        // An empty PATH, an empty part of it, and a part that is no whole path name no folder.
+        assert!(!sudo_in("".as_ref()));
+        assert!(!sudo_in(":bin:.".as_ref()));
     }
 
     #[test]

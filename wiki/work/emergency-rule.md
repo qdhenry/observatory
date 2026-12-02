@@ -67,6 +67,7 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[recovery-kit-shown-once]]"
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - server
   - sign-in
@@ -217,5 +218,5 @@ The coordinating session joined the three branches on `emergency-reset-and-sign-
 - Phase 3 calls `recovery::make_set` to hand out the kit, records the event of that itself, and is the first way to turn `single_sign_on_works` on. The plan holds the note.
 - The screen that shows the audit log, in a later phase, must say what `later_refusals_not_recorded` means.
 - The count of refused attempts is ordered by the lock of the passkey's row ([[refusals-counted-once-an-account-has-two-passkeys]]).
-- The coordinator fills the three placeholders above.
+- Done: the three placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the three placeholders above."
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

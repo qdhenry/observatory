@@ -97,6 +97,8 @@ related:
   - "[[browser-test-of-the-install]]"
   - "[[recovery-kit-shown-once]]"
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[phase-2-leftovers]]"
+  - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
 tags:
   - server
   - host-tool
@@ -282,6 +284,6 @@ D3 and D4 conflicted in `src/error.rs`, `src/lib.rs`, the sign-in's tests and th
 - Q reviews [[reset-choices]] before the phase ends.
 - New open questions from this step: [[reset-code-cancelled-after-30-wrong-tries]], [[host-name-change-through-the-host-tool]], [[reset-admin-on-an-install-written-before-the-reset-service]] and [[reset-options-held-by-two-browsers]].
 - The install guide of step G2 must give the order "rename, then reset", and say that a reset code works once, within 24 hours.
-- Found while this record was written, not fixed, because this work changes no code: the crate documentation of the host tool (`crates/observatory-cli/src/lib.rs`) still says that the container file has four services. It has five.
-- The coordinator fills the three placeholders above.
+- Found while this record was written, not fixed, because this work changes no code: the crate documentation of the host tool (`crates/observatory-cli/src/lib.rs`) still says that the container file has four services. It has five. Fixed on 2026-12-01: `src/lib.rs` names the five services ([[observatory-cli]], "Known issues"); noted here on 2026-12-02.
+- Done: the three placeholders are filled; "Verification" holds the gates' results. Checked on 2026-12-02 by the sweep ([[phase-2-leftovers]]). The line read, until then: "The coordinator fills the three placeholders above."
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

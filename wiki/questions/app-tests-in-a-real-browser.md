@@ -27,6 +27,8 @@ related:
   - "[[browser-test-choices]]"
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[keys-and-sign-in]]"
+  - "[[fonts-in-the-app-test-entries]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - app
   - nsh
@@ -66,6 +68,8 @@ Every test file of the app in a real browser, and the three older faults: done o
 **Since step G1, on 2026-12-01** ([[browser-test-of-the-install]]). The browser test of the installed product exists. As the last row of the table says, it drives the paths of the installed product and not every state: it does not press the return key in step 2's first field, though the plan's note at G1 asked for one press. So this question stands. The gate does not run that test either; a sister question asks where it should run ([[browser-test-in-the-gate-or-with-the-install-test]]). One of its options, a second gate before a merge, would give both browser runs one home.
 
 **Since 2026-12-02** (`3bfa6df`). The browser test now presses the return key in step 2's first two fields, and requires the focus in the next field, the heading still there, and the next field taking typing. Run against a trial of the app from before step F5, that check failed, as it should. So the fault of step F5 would now be caught by the install test with the browser test. The test still drives paths and not every state, and the gate does not run it, so this question stays open.
+
+**Found on 2026-12-02, by the sweep of the leftovers ([[phase-2-leftovers]]).** Under `nsh test --target web`, a route that the test delays sometimes never answers until the page gets an input. The test "no problem or error of the last answer stays on screen while the server checks the next try" (`app/setup/SetupCodeScreen.test.tsx`) delayed an answer by 400 ms, and stopped at "Checking…" after `app/ui/Sentence.tsx` changed. The page was not stopped: both requests had been sent, and a press on the theme's button let the answer through. Whether the test passed followed the file's text, not what the file does: the old code with the new comment and two unused functions passed, and code that does exactly what the old code did failed, each two times out of two. With a delay of 200 ms the test passes. A note in the same file already said that a route delayed by more than about a second never answers there. So a delayed route in a browser run is not reliable, and nobody knows the rule. This is a fault of the test runner or of the stand-in for the server, as far as the sweep could tell; it did not run the installed product in a browser that day, where a real server answers. It is one more reason why a browser run of the tests needs an owner.
 
 ## Answer
 

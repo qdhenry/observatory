@@ -23,7 +23,7 @@ refs:
   - scripts/tests/test_check_suppressions.py
   - scripts/lint.sh
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - https://docs.rs/axum/0.8.9/axum/
   - https://docs.rs/tower-http/0.7.1/tower_http/
@@ -37,6 +37,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[database-and-the-gate]]"
   - "[[back-end-gate]]"
+  - "[[phase-2-leftovers]]"
 tags:
   - server
   - rust
@@ -102,8 +103,8 @@ Not committed when this page was written; the commit that adds this page carries
 ## Follow-ups
 
 - [[server-skeleton-choices]] stayed proposed at first, by Q's choice of 2026-11-29. Q accepted all ten later the same day, with corrections to choices 1 and 6.
-- Step B2: the container file must give the server at least 10 seconds to stop.
+- Step B2: the container file must give the server at least 10 seconds to stop. Done by step B2 ([[observatory-cli]]); noted here on 2026-12-02.
 - Step A4 adds the database to `/readyz` and to the settings file. Not done in A4 (2026-11-29, [[database-and-the-gate]]): step C1 adds the database's settings, and step C2 the pool and the check of `/readyz`.
 - Found in A4 on 2026-11-29: `sqlx` turns on the `log` feature of `tracing`, which pushed `write_error_body` and `serve` over the limit for a stack frame. Their log lines moved into small functions of their own, behaviour unchanged. An x86-64 container on Q's Mac runs under an emulator, and two tests of `tests/binary.rs` fail there for reasons of the emulator; the helper `healthz_on` now tries an interrupted read again.
 - Known limits are listed in [[observatory-server]]. Two are worth a look when the product is under load or its start is scripted: the cost of writing each request's log line before the request ends, and a stop signal in the first 2 milliseconds.
-- A date as the value of `listen` still gives a sentence that says "map". Nothing else is known to be open.
+- A date as the value of `listen` still gives a sentence that says "map". Nothing else is known to be open. Fixed on 2026-12-02 ([[phase-2-leftovers]]): the sentence says "date or time" (`a_map_in_the_words_of_the_file` in `src/settings.rs`, with two tests).

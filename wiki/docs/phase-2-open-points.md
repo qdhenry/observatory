@@ -17,6 +17,10 @@ sources:
   - docs/proposals/spec-changes-after-phase-2/README.md
 related:
   - "[[the-record]]"
+  - "[[fonts-in-the-app-test-entries]]"
+  - "[[small-choices-left-by-phase-2]]"
+  - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
+  - "[[phase-2-leftovers]]"
   - "[[a-person-acting-in-no-role]]"
   - "[[account-screen-choices]]"
   - "[[app]]"
@@ -151,6 +155,7 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 | [[browser-test-in-the-gate-or-with-the-install-test]] | Nothing runs the browser test unless a person does, while CI is off | Where it runs |
 | [[app-tests-in-a-real-browser]] | Two real faults reached `main` unseen by the headless tests | Whether the gate runs the app's tests in a browser |
 | [[first-admin-after-the-claim]] | Overtaken by the build | Close it, or say what must still be said to a person |
+| [[wrong-reset-code-while-a-reset-holds-the-code]] | A caller with a wrong reset code gets `passkey_busy` while a reset holds the code's row past the lock wait, against the module's own documentation. Added on 2026-12-02 | Which of three answers such a caller gets |
 
 **They stand before the first release.**
 
@@ -163,6 +168,8 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 | [[first-release-test-process]] | No process is named for our own test | The process |
 | [[docker-variants-the-install-supports]] | Rootless Docker, remapped ids and the snap package are refused | Whether that stays |
 | [[local-trial-cookies-shared-across-ports]] | Other programs on `localhost` can read a trial's cookies | Whether the install warns |
+| [[small-choices-left-by-phase-2]] | Ten small limits on the component pages that nobody had asked Q about: SQL in the `debug` log, a stop signal in the first 2 milliseconds, `/favicon.ico`, silent `prepare` and `migrate`, the Chromium pin's age, reset codes never removed, sessions no browser knows, Docker calls without a time limit, a doubled `.gitignore`, replaced recovery codes. Added on 2026-12-02 | Each row: change it, or keep it as a stated limit |
+| [[fonts-in-the-app-test-entries]] | The app's test entries show the system's font, and NSH refuses the import that would load the app's. Added on 2026-12-02 | Copy the font files, ask NSH, or leave it |
 
 **Built as a proposal; accepting the choices page closes them.**
 
@@ -202,12 +209,22 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 | The emergency rule in a real install | Nothing in phase 2 turns it on or hands out codes | Phase 3 |
 | The host name change through the host tool | Never run | The run named in part 4 |
 | The screens against screen 18 of the prototype | Step F5 measured 140 shots, and recorded no shot-by-shot comparison ([[what-comes-after]]) | Q looks at the screens |
+| `nsh test app --target web` on Linux | It needs a Chrome, and was run on the Mac only ([[app]], [[back-end-gate]]). Added on 2026-12-02 | One run in a Linux container or on CI's runner, once [[app-tests-in-a-real-browser]] is decided |
+| Safari's rule once the time after a click has run out | The trial of step A2 did not try it ([[passkey-trial-through-nsh]]). It matters only if a screen cannot call the page at once from the press. Added on 2026-12-02 | The same hand run as for Safari above, with a wait before the passkey prompt |
+| The installed product in a browser after the fix of 2026-12-02 to the app's sentences | The install test with the browser test was not run on that change; the app's own tests passed in Chromium ([[phase-2-leftovers]]). Added on 2026-12-02 | `scripts/test-install.sh --browser-test`, about 20 minutes with the build |
+| A command kept on one line, outside Chromium | The fix of 2026-12-02 was proven in Chromium, from 320 to 1440 points wide ([[phase-2-leftovers]]). Safari and Firefox were not tried, and no screen reader was used | The same hand run, at a phone's width |
+| The measured numbers and the observed sentences on the component pages | Step G2 read the code and ran nothing; each page lists under "Known issues" what its check could not prove ([[observatory-server]], [[observatory-cli]], [[app]], [[deploy]]). The gate of 2026-12-02 proves the tests and their counts only. Added on 2026-12-02 | A run of `scripts/test-install.sh --browser-test`, and a load test for the server's numbers |
+| The signal self-test that failed once under load | `test_ctrl_backslash_which_reaches_the_script_and_the_command` failed once on 2026-12-01 on a busy machine ([[back-end-gate]]). [[phase-2-leftovers]] says whether it came back in the runs of 2026-12-02. Added on 2026-12-02 | More runs on a quiet machine; a failure there is a defect of the script or of the test's limit |
 
 ### 6. Small things that are Q's
 
 - The app id in `app/nsh.json` is still the generated `com.example.observatory`. Set the real one before the app is packaged for release (`PRODUCT.md`, "Not decided").
-- The faults in code comments that step G2 found and did not fix, because the record changes no code. They are listed under "Known issues" on [[observatory-server]], [[observatory-cli]], [[app]], [[database]] and [[back-end-gate]], and in the log entry of 2026-12-02.
+- The faults in code comments that step G2 found and did not fix, because the record changes no code. They are listed under "Known issues" on [[observatory-server]], [[observatory-cli]], [[app]], [[database]] and [[back-end-gate]], and in the log entry of 2026-12-02. Corrected on 2026-12-02: 19 of the 20 were fixed later that day ([[the-record]]). The one left is the comment of migration 2, which cannot be edited: a migration that has run stays as it is. Nothing here waits for Q.
 
 ### 7. Phase 3 is planned, as a draft
 
 Added on 2026-12-02. The plan of phase 3 is [[keys-and-sign-in]], a draft that waits for Q. Its step P0 lists what Q does before building starts. It asks which of the sixteen pages of part 2 to accept first ([[phase-2-choices-that-phase-3-builds-on]]), and it makes two questions of part 4 pressing: [[request-limit-at-the-front]] and [[server-route-to-the-internet]].
+
+### 8. The sweep of the leftovers
+
+Added on 2026-12-02. [[phase-2-leftovers]] sorts every known issue, follow-up and open question of phase 2 into four kinds: fixed now, not provable on this machine, Q's choice, and no fault after all. It fixed five and changed no answer of the API, no sentence in the app, no migration and no dependency. What it added to this page: three lines in part 4 ([[wrong-reset-code-while-a-reset-holds-the-code]], [[small-choices-left-by-phase-2]], [[fonts-in-the-app-test-entries]]), six lines in part 5, and the correction in part 6.
