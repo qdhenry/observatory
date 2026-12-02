@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/SetupCodeScreen.tsx
   - app/setup/SetupCodeScreen.test.tsx
@@ -31,6 +31,8 @@ related:
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
   - "[[app-tests-in-a-real-browser]]"
+  - "[[keys-and-sign-in]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
 tags:
   - app
   - nsh
@@ -64,6 +66,8 @@ Added on 2026-12-01, with step F5:
 
 - **Gap 9 is two faults in one.** A selection on an email field cannot work in a browser, so NSH could leave it out there. And one throw of the page's own code should not stop the whole page for good.
 - **Gap 9 reached `main` unseen**, because the gate runs the tests headless, where no browser throws. An existing test of step 2 failed for it only under `nsh test --target web`. This bears on gap 6: a run in a browser passes some tests that it skips, and a headless run passes some that a browser fails. Whether the gate should run both is its own question: [[app-tests-in-a-real-browser]].
+
+Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], found two more gaps in NSH's documentation, read that day: no page documents a way to keep a secret in the Keychain, and no page says how an app with `capabilities` may call a host that a person types at run time. Step F1 of that plan tries both on a Mac, and adds what it finds here ([[macos-app-link-scheme-app-id-and-session-hand-over]]).
 
 ## Answer
 

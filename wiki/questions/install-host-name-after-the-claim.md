@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/src/server.rs
@@ -28,6 +28,8 @@ related:
   - "[[host-name-change-through-the-host-tool]]"
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[keys-and-sign-in]]"
+  - "[[second-passkey-for-one-account]]"
 tags:
   - passkeys
   - install
@@ -53,6 +55,8 @@ So today a renamed install does not start, and its only way back is the old host
 | A procedure with `reset-admin` (step D4): change the address, run `reset-admin`, register a new passkey at the new host. `serve` would have to start while the old passkeys exist, or the reset would remove them first | Every person's passkeys are lost, not only the first admin's, once there are more people (phase 3). D4's design must allow it |
 | Keep the old host as the relying party's id, and serve the new host as a related origin (Web Authentication Level 3 lets a relying party name other origins in a file at `/.well-known/webauthn`) | The old host must stay served for good. Whether `webauthn-rs` 0.6 supports it is not checked |
 | No rename: a renamed install is a new install | The company's records would have to move by hand |
+
+Noted on 2026-12-02: phase 3 is planned, as a draft: [[keys-and-sign-in]]. Its step E2 gives other people passkeys, so the cost named above becomes real: after a rename, only the first org admin gets a new passkey. The plan does not solve it. It asks Q, in its step P0.6, whether it is enough for that phase that the install guide says so.
 
 ## Answer
 

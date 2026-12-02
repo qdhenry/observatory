@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0002_audit_log.sql
   - crates/observatory-server/migrations/0003_triggers_always_on.sql
@@ -41,6 +41,9 @@ related:
   - "[[sign-in-choices]]"
   - "[[emergency-rule-and-reset-decisions]]"
   - "[[emergency-rule-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - database
   - audit

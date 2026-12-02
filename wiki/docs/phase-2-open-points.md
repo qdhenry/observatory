@@ -82,6 +82,8 @@ related:
   - "[[spec-changes-after-phase-2]]"
   - "[[ci-paused-on-github]]"
   - "[[install-proven-on-x86-64]]"
+  - "[[keys-and-sign-in]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - first-release
   - review
@@ -205,3 +207,7 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 
 - The app id in `app/nsh.json` is still the generated `com.example.observatory`. Set the real one before the app is packaged for release (`PRODUCT.md`, "Not decided").
 - The faults in code comments that step G2 found and did not fix, because the record changes no code. They are listed under "Known issues" on [[observatory-server]], [[observatory-cli]], [[app]], [[database]] and [[back-end-gate]], and in the log entry of 2026-12-02.
+
+### 7. Phase 3 is planned, as a draft
+
+Added on 2026-12-02. The plan of phase 3 is [[keys-and-sign-in]], a draft that waits for Q. Its step P0 lists what Q does before building starts. It asks which of the sixteen pages of part 2 to accept first ([[phase-2-choices-that-phase-3-builds-on]]), and it makes two questions of part 4 pressing: [[request-limit-at-the-front]] and [[server-route-to-the-internet]].

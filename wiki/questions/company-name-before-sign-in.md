@@ -6,7 +6,7 @@ status: answered
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - app/api/setupState.ts
   - app/setup/SetupShell.tsx
@@ -22,6 +22,8 @@ related:
   - "[[observatory-server]]"
   - "[[setup-state]]"
   - "[[setup-state-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
 tags:
   - app
   - privacy

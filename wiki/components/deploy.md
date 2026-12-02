@@ -70,6 +70,8 @@ related:
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[ci-paused-on-github]]"
   - "[[install-and-claim-decisions]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
 tags:
   - build
   - install

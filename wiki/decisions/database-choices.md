@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - crates/observatory-server/src/db.rs
@@ -42,6 +42,10 @@ related:
   - "[[claim-choices]]"
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - database
   - gate

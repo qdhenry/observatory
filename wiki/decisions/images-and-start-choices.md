@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - deploy/Dockerfile
   - deploy/build.sh
@@ -49,6 +49,9 @@ related:
   - "[[browser-test-choices]]"
   - "[[repository-public-date]]"
   - "[[first-account-with-a-passkey]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - install
   - build

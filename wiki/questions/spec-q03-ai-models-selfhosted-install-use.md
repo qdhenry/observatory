@@ -6,12 +6,13 @@ status: answered
 priority: P1
 owner:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
   - "[[server-route-to-the-internet]]"
+  - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
 tags:
   - spec-register
   - q3

@@ -8,7 +8,7 @@ owner:
 covers:
   - PRODUCT.md
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - PRODUCT.md
 related:
@@ -21,6 +21,8 @@ related:
   - "[[text-spacing-in-nsh]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
 tags:
   - product
   - design

@@ -6,7 +6,7 @@ status: answered
 priority: P2
 owner: Q
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - https://www.apache.org/licenses/LICENSE-2.0
   - https://opensource.org/license/mit
@@ -27,6 +27,7 @@ related:
   - "[[deploy]]"
   - "[[licences-of-the-nsh-runtime]]"
   - "[[images-and-start-choices]]"
+  - "[[licences-of-what-phase-3-adds]]"
 tags:
   - licence
   - dependencies

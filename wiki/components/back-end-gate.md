@@ -90,6 +90,8 @@ related:
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[app-shell-choices]]"
   - "[[install-proven-on-x86-64]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
 tags:
   - gate
   - ci

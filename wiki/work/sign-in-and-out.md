@@ -35,7 +35,7 @@ refs:
   - app/api/generated/SignInAnswer.ts
   - app/api/generated/Me.ts
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/passkey.rs
@@ -83,6 +83,7 @@ related:
   - "[[reset-of-the-first-org-admin]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - server
   - passkeys

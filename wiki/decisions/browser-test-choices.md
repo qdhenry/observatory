@@ -35,6 +35,8 @@ related:
   - "[[back-end-gate]]"
   - "[[app]]"
   - "[[docker-variants-the-install-supports]]"
+  - "[[keys-and-sign-in]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - install
   - testing

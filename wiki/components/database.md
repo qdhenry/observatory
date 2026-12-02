@@ -90,6 +90,8 @@ related:
   - "[[reset-choices]]"
   - "[[reset-code-cancelled-after-30-wrong-tries]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
 tags:
   - database
   - server

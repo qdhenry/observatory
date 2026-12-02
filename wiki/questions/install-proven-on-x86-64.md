@@ -37,6 +37,7 @@ related:
   - "[[browser-test-choices]]"
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[back-end-gate]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - install
   - build

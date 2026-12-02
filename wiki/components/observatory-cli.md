@@ -61,6 +61,9 @@ related:
   - "[[browser-test-of-the-install]]"
   - "[[logs-lost-at-a-second-install-run]]"
   - "[[install-and-claim-decisions]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
 tags:
   - install
   - host-tool

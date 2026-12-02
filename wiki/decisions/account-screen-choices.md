@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/AccountScreen.tsx
   - app/setup/accountFlow.ts
@@ -47,6 +47,8 @@ related:
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - app
   - setup

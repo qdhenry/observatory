@@ -25,6 +25,8 @@ related:
   - "[[database]]"
   - "[[browser-test-of-the-install]]"
   - "[[logs-lost-at-a-second-install-run]]"
+  - "[[keys-and-sign-in]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
 tags:
   - install
   - host-tool

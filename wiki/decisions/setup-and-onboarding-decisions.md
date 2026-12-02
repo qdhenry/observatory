@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/proposals/onboarding/README.md
 related:
@@ -19,6 +19,14 @@ related:
   - "[[functional-spec]]"
   - "[[five-additions-accepted]]"
   - "[[repository-public-date]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
+  - "[[recovery-kit-shown-once]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
+  - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
 tags:
   - onboarding
   - first-release

@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/src/cli.rs
   - crates/observatory-cli/src/install.rs
@@ -36,6 +36,10 @@ related:
   - "[[images-and-start-choices]]"
   - "[[setup-state-choices]]"
   - "[[reset-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - install
   - host-tool

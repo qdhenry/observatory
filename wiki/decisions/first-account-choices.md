@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/passkey.rs
   - crates/observatory-server/src/setup/account.rs
@@ -56,6 +56,9 @@ related:
   - "[[reset-of-the-first-org-admin]]"
   - "[[reset-options-held-by-two-browsers]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[second-passkey-for-one-account]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - server
   - passkeys

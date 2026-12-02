@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/migrations/0001_install_and_claim.sql
@@ -20,6 +20,10 @@ related:
   - "[[observatory-server]]"
   - "[[account-screen]]"
   - "[[app]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
 tags:
   - database
   - setup
@@ -50,6 +54,8 @@ Changing the rules means a migration of the domain `plain_name` and the rule `pe
 | Refuse format characters (the category Cf) in an email; keep the joiners in names, which some scripts need | Some invisible characters stay in names |
 | Compare emails by a folded form (NFKC and case folding), and store them as typed | A second column or index; a rule to keep in step with Unicode's versions |
 | Leave it as it is | The collisions above, once invites exist |
+
+Noted on 2026-12-02: the phase that brings invites is planned, as a draft: [[keys-and-sign-in]]. Its steps D1 and E1 compare emails, for a person who signs in through the company's sign-in provider and for an invite ([[single-sign-on-people-accounts-roles-and-sessions]], [[how-an-invite-link-reaches-a-person]]). An answer before those steps saves a second migration of the same rules.
 
 ## Answer
 

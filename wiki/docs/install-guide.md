@@ -63,6 +63,8 @@ related:
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[ci-paused-on-github]]"
+  - "[[keys-and-sign-in]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
 tags:
   - install
   - how-to

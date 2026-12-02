@@ -25,6 +25,7 @@ related:
   - "[[when-old-audit-events-are-removed]]"
   - "[[removing-a-person-named-in-the-audit-log]]"
   - "[[a-person-acting-in-no-role]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - spec
 ---

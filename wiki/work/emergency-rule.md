@@ -29,7 +29,7 @@ refs:
   - app/api/generated/errorCodes.ts
   - app/wording.ts
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/recovery.rs
   - crates/observatory-server/src/sign_in.rs
@@ -64,6 +64,9 @@ related:
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[keys-and-sign-in]]"
+  - "[[recovery-kit-shown-once]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
 tags:
   - server
   - sign-in

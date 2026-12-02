@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - https://www.w3.org/TR/webauthn-3/
   - https://chromium.googlesource.com/chromium/src/+/main/components/webauthn/core/browser/webauthn_security_utils.cc
@@ -43,6 +43,12 @@ related:
   - "[[reset-of-the-first-org-admin]]"
   - "[[what-comes-after-choices]]"
   - "[[deploy]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
+  - "[[single-sign-on-libraries-and-saml-in-the-first-release]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
 tags:
   - onboarding
   - install

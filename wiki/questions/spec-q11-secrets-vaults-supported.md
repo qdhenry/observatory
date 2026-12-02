@@ -6,12 +6,13 @@ status: answered
 priority:
 owner:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
 related:
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[functional-spec]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
 tags:
   - spec-register
   - q11

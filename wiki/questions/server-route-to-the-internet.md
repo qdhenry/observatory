@@ -3,10 +3,10 @@ title: "Which phase gives the server a route to the internet, and how?"
 type: question
 project: observatory
 status: open
-priority: P3
+priority: P1
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/templates/compose.yaml
   - intent/first-release/intent.md
@@ -20,6 +20,11 @@ related:
   - "[[observatory-server]]"
   - "[[spec-q03-ai-models-selfhosted-install-use]]"
   - "[[images-and-start]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - install
   - architecture
@@ -43,5 +48,38 @@ A route out changes what a fault in the server can reach. The ways to open one d
 | The model runs on the server, in a container of its own on an internal network | Nothing outside |
 
 Which models a self-hosted install uses, and where they run, is the spec's question Q03 ([[spec-q03-ai-models-selfhosted-install-use]]). The intent's "self-hosted" constraint also bears on it: today the automatic route's notice says which outside calls the install makes, and a route for the server would add one.
+
+### Added on 2026-12-02, for phase 3
+
+Phase 3 is the phase that needs the route: its plan, [[keys-and-sign-in]], cannot build step A2 without the answer, and five more steps rest on A2. The priority is P1 since that day (was P3 until 2026-12-02).
+
+The table above was written for AI models alone. Phase 3 has four kinds of host to reach, and they are not all on the internet:
+
+| Host | Where it is | When the server calls it |
+| --- | --- | --- |
+| The bundled vault | A container of the install, on an internal network | Always. It needs no route out |
+| The company's own vault | Usually inside the company's network, not on the internet | Whenever a secret is read or written |
+| The model provider | On the internet for Anthropic; anywhere for an OpenAI-compatible service, also inside the network | At the test of step 4, and from phase 4 on |
+| The company's sign-in provider, and its directory if one is read | Usually on the internet; sometimes inside | At every sign-in through it |
+
+So "the model runs on the server" no longer closes the question: single sign-on alone needs a call out. And "named hosts" now means hosts that an org admin types in setup, after the install has written its files.
+
+| Way | What it lets through | Cost or risk |
+| --- | --- | --- |
+| The server joins a network with a way out; the server's one client calls only the hosts saved in setup | In the network: everything. In the program: the saved hosts | The least to build. The limit is kept by the program that the limit is meant to guard against; a fault that makes the server call a typed address is stopped, a server that an attacker runs code in is not |
+| A proxy container on the way out, which lets named hosts through | The named hosts, kept by something that is not the server | The stronger wall. Someone must give the proxy its list after setup: the host tool, by a command on the server, each time an org admin changes a provider. If the server could write the list, the wall would be the server's own again. One more image to pin, ship and license |
+| The first way now, the second later | As the first | States the limit honestly in the install guide, and leaves the container file ready for a proxy |
+
+A second point belongs here: **whose certificates the server trusts** for these calls. A company with its own certificate authority has a vault and a sign-in provider whose certificates no public list holds.
+
+| Option | Cost or risk |
+| --- | --- |
+| The public authorities that the server's image carries, and nothing else | A company's own vault or provider behind its own authority cannot be reached |
+| Those, and a file of the company's own authorities that `observatory install` takes, as it takes the company's certificate for the front | One more question at install, for the companies that need it. The file is no secret |
+| An org admin uploads the authority in setup | No command on the server. A signed-in org admin can then make the server trust any authority, and the server would have to keep the file somewhere it can write |
+
+The intent's self-hosted constraint, by its reason: every outside call is named before it is made. The install's notice names three today; each row of the first table that leaves the network is a new line of that notice, and step 4 of setup already must say what goes to the model provider.
+
+Claude's recommendation, for Q to accept or change: the first way for this phase, said plainly in the install guide, with the container file laid out so that a proxy can be added; and the company's own authorities as a file that the install takes.
 
 ## Answer

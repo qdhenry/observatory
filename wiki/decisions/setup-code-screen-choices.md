@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - app/setup/SetupCodeScreen.tsx
   - app/setup/SetupCodeScreen.test.tsx
@@ -42,6 +42,8 @@ related:
   - "[[account-screen-choices]]"
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - app
   - setup

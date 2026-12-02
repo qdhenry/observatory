@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - https://crates.io/crates/foldhash
   - https://spdx.org/licenses/Zlib.html
@@ -32,6 +32,8 @@ related:
   - "[[images-and-start-choices]]"
   - "[[deploy]]"
   - "[[licences-of-the-nsh-runtime]]"
+  - "[[keys-and-sign-in]]"
+  - "[[licences-of-what-phase-3-adds]]"
 tags:
   - licence
   - dependencies

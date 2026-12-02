@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/src/start.rs
   - crates/observatory-cli/src/templates.rs
@@ -20,6 +20,7 @@ related:
   - "[[images-and-start]]"
   - "[[images-and-start-choices]]"
   - "[[repository-public-date]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - install
   - security

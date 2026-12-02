@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/src/passkey.rs
@@ -27,6 +27,7 @@ related:
   - "[[observatory-server]]"
   - "[[host-tool]]"
   - "[[images-and-start]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - install
   - host-tool

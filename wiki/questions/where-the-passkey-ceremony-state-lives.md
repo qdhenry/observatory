@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner:
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - https://docs.rs/webauthn-rs/0.6.2/webauthn_rs/
@@ -30,6 +30,8 @@ related:
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[reset-options-held-by-two-browsers]]"
+  - "[[keys-and-sign-in]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
 tags:
   - database
   - passkeys
@@ -56,6 +58,8 @@ Each place has a cost:
 | A table | A new migration, with its grants and its lines in the test of the rights. An expiry from the database's clock, and the browser's token stored as its digest, as the claim ticket and the session are |
 | The server's memory | Lost when the server restarts, and wrong as soon as more than one server process runs |
 | The browser, signed or sealed by the server | A key on the server, which is a secret: choice 11 of [[install-and-claim-technical-choices]] puts secrets in files only root can read |
+
+Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], has a fourth user of the answer: an invited person makes a passkey (step E2). Many invited people may do so in one hour, so the room of 32 states that step D1 gives the claim is too small for it; the step proposes its own room and key. The state of a sign-in through the company's sign-in provider is planned as a signed cookie, after [[sign-in-options-in-a-signed-cookie]].
 
 ## Answer
 

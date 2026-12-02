@@ -6,7 +6,7 @@ status: open
 priority:
 owner:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0001_install_and_claim.sql
@@ -17,6 +17,8 @@ related:
   - "[[database]]"
   - "[[database-choices]]"
   - "[[database-and-the-gate]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
 tags:
   - spec-register
   - q16

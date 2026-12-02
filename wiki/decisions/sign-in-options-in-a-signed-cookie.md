@@ -7,7 +7,7 @@ decided-date: 2026-12-01
 decided-by: Q
 supersedes:
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/passkey.rs
@@ -32,6 +32,9 @@ related:
   - "[[account-screen-choices]]"
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-libraries-and-saml-in-the-first-release]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
 tags:
   - server
   - passkeys

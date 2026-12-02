@@ -45,7 +45,7 @@ refs:
   - app/api/generated/ErrorCode.ts
   - app/wording.ts
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/src/api/reset.rs
@@ -95,6 +95,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
   - "[[browser-test-of-the-install]]"
+  - "[[recovery-kit-shown-once]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
 tags:
   - server
   - host-tool

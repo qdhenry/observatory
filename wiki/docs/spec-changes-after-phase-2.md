@@ -21,6 +21,7 @@ related:
   - "[[install-and-claim]]"
   - "[[phase-2-open-points]]"
   - "[[install-guide]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - spec
   - first-release

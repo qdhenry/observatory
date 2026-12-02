@@ -6,11 +6,12 @@ status: answered
 priority: P1
 owner:
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[single-sign-on-libraries-and-saml-in-the-first-release]]"
 tags:
   - spec-register
   - q2

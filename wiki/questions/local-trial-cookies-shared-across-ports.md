@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/cookie.rs
   - crates/observatory-server/src/session.rs
@@ -19,6 +19,7 @@ related:
   - "[[observatory-server]]"
   - "[[observatory-cli]]"
   - "[[images-and-start]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - install
   - security

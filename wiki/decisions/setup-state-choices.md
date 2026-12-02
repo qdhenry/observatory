@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/setup/state.rs
   - crates/observatory-server/src/session.rs
@@ -47,6 +47,10 @@ related:
   - "[[sign-in-choices]]"
   - "[[emergency-rule-choices]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - server
   - app

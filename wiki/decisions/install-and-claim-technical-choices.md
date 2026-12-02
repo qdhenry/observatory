@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - Cargo.toml
   - scripts/lint.sh
@@ -58,6 +58,8 @@ related:
   - "[[account-screen-choices]]"
   - "[[sign-in-options-in-a-signed-cookie]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
 tags:
   - install
   - sign-in

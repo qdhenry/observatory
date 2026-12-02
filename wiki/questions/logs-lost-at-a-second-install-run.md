@@ -21,6 +21,8 @@ related:
   - "[[deploy]]"
   - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
   - "[[spec-q20-audit-records-system-logs-traces]]"
+  - "[[keys-and-sign-in]]"
+  - "[[who-starts-and-looks-after-the-vault]]"
 tags:
   - install
   - logs

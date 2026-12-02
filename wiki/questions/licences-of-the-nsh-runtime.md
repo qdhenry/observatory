@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - deploy/Dockerfile
   - scripts/check_licence_texts.py
@@ -23,6 +23,8 @@ related:
   - "[[dependency-licences-and-advisories]]"
   - "[[app]]"
   - "[[repository-public-date]]"
+  - "[[keys-and-sign-in]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
 tags:
   - licence
   - nsh
@@ -54,5 +56,7 @@ It blocks nothing in phase 2's build: the file states the gap, and the build's c
 Claude's recommendation: Q, or someone Q names, asks NSH's maintainers for the list of crates in `nsh.<digest>.wasm` and the origin and licence of the two `.bin` files, ideally as a file in each release as NSH already does for the JavaScript packages. Until the answer, builds for trials ship with the gap stated; the first public release waits for it.
 
 Since 2026-11-30 this gap is one item of the list of what to report to NSH, with the gaps that step F2 met: [[what-to-report-to-nsh]].
+
+Noted on 2026-12-02: step F4 of [[keys-and-sign-in]] packages the macOS app, which holds NSH's native runtime. That is a second thing that ships with code of NSH's whose licences this page asks about.
 
 ## Answer

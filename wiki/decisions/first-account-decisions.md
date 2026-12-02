@@ -7,7 +7,7 @@ decided-date: 2026-11-30
 decided-by: Q
 supersedes:
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/setup/account.rs
   - crates/observatory-server/src/passkey.rs
@@ -33,6 +33,8 @@ related:
   - "[[sign-in-choices]]"
   - "[[account-screen-choices]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[second-passkey-for-one-account]]"
 tags:
   - server
   - passkeys

@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/setup/state.rs
   - crates/observatory-server/src/api.rs
@@ -23,6 +23,7 @@ related:
   - "[[app-shell-choices]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - setup
   - api
@@ -47,5 +48,7 @@ Step F5 of [[install-and-claim]] builds the vault page that `null` lands on. Bui
 | `null` means finished once the server knows every step | No change to the shape. A server of phase 2 and a finished server of a later phase would give the same answer, and the app could not tell them apart |
 
 Choices 8 and 36 of [[setup-state-choices]] record the present behaviour.
+
+Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], adds `vault`, `ai_model` and `sign_in` to the steps that the server knows (step A3). After step 5, `next_step` is `null` again, and the app shows a page that says the interviews come with a later version. So the question stays as it is, for the phase that builds the last step.
 
 ## Answer

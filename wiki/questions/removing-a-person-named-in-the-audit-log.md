@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - crates/observatory-server/migrations/0002_audit_log.sql
@@ -20,6 +20,11 @@ related:
   - "[[audit-record-where-it-came-from]]"
   - "[[when-old-audit-events-are-removed]]"
   - "[[functional-spec]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
+  - "[[second-passkey-for-one-account]]"
 tags:
   - database
   - audit
@@ -49,5 +54,7 @@ Ways an answer could go, each with a cost:
 - Remove the events first, which meets [[when-old-audit-events-are-removed]].
 
 Phase 2 removes no person. Phase 3 brings invites and end dates, and needs the answer then.
+
+Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], ends an account at its end date and removes no person (step E3). So it builds the first way of the list above, "keep every person named in the log, and mark one who has left as ended", as a proposal, and leaves this question to Q. [[second-passkey-for-one-account]] meets the same rule: a person cannot be invited "as new".
 
 ## Answer

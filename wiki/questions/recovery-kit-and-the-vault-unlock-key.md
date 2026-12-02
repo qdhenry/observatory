@@ -6,7 +6,7 @@ status: answered
 priority: P1
 owner: Q
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - https://openbao.org/docs/configuration/seal/static/
   - https://openbao.org/docs/concepts/seal/
@@ -20,6 +20,9 @@ related:
   - "[[emergency-rule]]"
   - "[[emergency-rule-and-reset-decisions]]"
   - "[[emergency-rule-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
+  - "[[recovery-kit-shown-once]]"
 tags:
   - vault
   - recovery
@@ -57,3 +60,4 @@ Q decided on 2026-11-28: the kit holds a copy of the unlock key, together with t
 
 Recorded in the spec (revision 123: step 3 of the flow and decision O16), in `PRODUCT.md`, in the prototype's vault step, and in [[setup-and-onboarding-decisions]]. Step 3.1 of the [[onboarding-flow|onboarding plan]] is no longer blocked by this.
 
+Noted on 2026-12-02: phase 3 is planned, as a draft: [[keys-and-sign-in]]. What this answer leaves open is asked on three new pages: how the kit is shown once, and how the copy of the unlock key gets into it ([[recovery-kit-shown-once]]); by which mechanism the vault unlocks, and where the key file is ([[vault-versions-and-how-the-bundled-vault-unlocks]]); and who makes the bundled vault ready ([[who-starts-and-looks-after-the-vault]]).

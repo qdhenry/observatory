@@ -17,7 +17,7 @@ refs:
   - README.md
   - CLAUDE.md
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html
   - https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.22.2
@@ -38,6 +38,7 @@ related:
   - "[[database-and-the-gate]]"
   - "[[back-end-gate]]"
   - "[[deploy]]"
+  - "[[licences-of-what-phase-3-adds]]"
 tags:
   - licence
   - gate

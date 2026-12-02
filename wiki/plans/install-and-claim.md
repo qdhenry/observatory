@@ -164,6 +164,9 @@ related:
   - "[[phase-2-open-points]]"
   - "[[spec-changes-after-phase-2]]"
   - "[[passkey-trial-through-nsh]]"
+  - "[[keys-and-sign-in]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - onboarding
   - first-release
@@ -206,6 +209,7 @@ The phase is done when the four checks of the onboarding plan pass:
 - The macOS app's sign-in: phase 3 (Q's decision). In phase 2 the desktop app shows one notice that points to the browser.
 - Single sign-on, invites and other local accounts: phase 3.
   - Found in D3 on 2026-12-01, for phase 3 ([[emergency-rule]]): the recovery codes exist, and nothing in an install makes them. Phase 3 calls `recovery::make_set` to hand out the kit: it makes ten codes, ends the account's unused ones, and gives the ten back to show once. `make_set` records no audit event and writes no log line, so phase 3 records the event of a new kit itself, in the same transaction. Phase 3 is also the first way to turn `single_sign_on_works` on; until then the emergency rule runs in tests only. A reset keeps the unused codes, by Q's decision of 2026-12-01, because phase 2 cannot hand out a new kit; phase 3 decides again once it can ([[emergency-rule-and-reset-decisions]]).
+  - Planned on 2026-12-02: phase 3 has a plan, [[keys-and-sign-in]], a draft that Q has not accepted yet. Its section "What phase 2 leaves for this phase" takes up each note that this plan left for phase 3.
 - A public download address and published images: they wait for [[repository-public-date]]. Phase 2 installs from files built in this repository.
 - Upgrades and backups. The install's layout must not block them.
 

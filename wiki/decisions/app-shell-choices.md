@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - app/nsh.json
   - app/testing/nsh.json
@@ -47,6 +47,8 @@ related:
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - app
   - nsh

@@ -6,7 +6,7 @@ status: open
 priority:
 owner:
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0002_audit_log.sql
@@ -15,6 +15,8 @@ related:
   - "[[audit-log]]"
   - "[[audit-log-choices]]"
   - "[[a-person-acting-in-no-role]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
 tags:
   - spec-register
   - q7

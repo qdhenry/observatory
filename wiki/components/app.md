@@ -114,6 +114,8 @@ related:
   - "[[browser-test-choices]]"
   - "[[install-and-claim-technical-choices]]"
   - "[[invisible-characters-in-names-and-emails]]"
+  - "[[keys-and-sign-in]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
 tags:
   - app
   - nsh

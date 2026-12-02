@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/recovery.rs
   - crates/observatory-server/src/sign_in.rs
@@ -43,6 +43,10 @@ related:
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[app]]"
+  - "[[keys-and-sign-in]]"
+  - "[[recovery-kit-shown-once]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - server
   - sign-in

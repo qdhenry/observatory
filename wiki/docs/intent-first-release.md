@@ -19,6 +19,7 @@ related:
   - "[[first-release-test-process]]"
   - "[[repository-public-date]]"
   - "[[product-facts]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - intent
   - first-release

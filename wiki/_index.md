@@ -3,10 +3,11 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-02
-**Total Pages**: 142
+**Total Pages**: 156
 
-## Plans (2)
+## Plans (3)
 
+- [[keys-and-sign-in|Phase 3: keys and sign-in]] — The vault and the recovery kit, the model provider, single sign-on, local accounts with invites, and the macOS app's sign-in, in 33 lettered steps after a step P0 for Q; written on 2026-12-02, not yet accepted by Q, nothing built · draft
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey. Built except for steps B4 and B5 since 2026-12-02; its Outcome says what exists and what is not proven · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases; phase 2 built except for two steps, not finished (since 2026-12-02) · in-progress
 
@@ -85,8 +86,22 @@
 - [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself; since 2026-12-02 every column, rule, index and type, checked against the six migrations · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts`; checked against the scripts on 2026-12-02, with each missing tool's sentence and the ten self-test files · active
 
-## Questions (77)
+## Questions (90)
 
+- [[licences-of-what-phase-3-adds|What do the licence rules allow for each crate and image that phase 3 would add?]] · open
+- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] — extended on 2026-12-02 for phase 3, with whose certificates the server trusts; its own line stays below · open
+- [[who-starts-and-looks-after-the-vault|Does Observatory start and look after the bundled vault, or only talk to one, and where is its own access to a vault kept?]] · open
+- [[vault-versions-and-how-the-bundled-vault-unlocks|Which vault versions does Observatory support, and how does the bundled vault unlock at a restart?]] · open
+- [[single-sign-on-people-accounts-roles-and-sessions|How does a person from single sign-on map to a person, an account and roles, and what are their session's rules?]] · open
+- [[recovery-kit-shown-once|How is the recovery kit shown once, and what does "once" mean when the page closes midway?]] · open
+- [[sign-in-test-and-turning-single-sign-on-on|What is the sign-in test, what must be proven before single_sign_on_works turns on, and what is the way back?]] · open
+- [[single-sign-on-libraries-and-saml-in-the-first-release|Which libraries do OpenID Connect and SAML use, and is SAML in the first release at all?]] · open
+- [[macos-app-link-scheme-app-id-and-session-hand-over|The macOS app: which link scheme and app id, how is a session handed to it safely, and where is it kept when NSH documents no Keychain?]] · open
+- [[how-an-invite-link-reaches-a-person|Without a mail server, how does a one-time invite link reach a person, how long does it live, and where does the mark of a local account show?]] · open
+- [[model-provider-keys-the-live-test-and-what-leaves-the-server|The model provider's key: what does the live test send and cost, which model does it name, and what leaves the company's server?]] · open
+- [[phase-2-choices-that-phase-3-builds-on|Which of the sixteen proposed choices pages of phase 2 must Q accept before phase 3 builds on them?]] · open
+- [[directory-import-source-and-scope|Where does directory import read people and teams from, and what may an import do?]] · open
+- [[second-passkey-for-one-account|May an account hold two passkeys, and how does a person with a local account get back in after losing one?]] · open
 - [[browser-test-in-the-gate-or-with-the-install-test|Should the browser test of the installed product run in the gate, or stay with the install test?]] · open
 - [[logs-lost-at-a-second-install-run|Should an install keep its containers' logs when observatory install --rewrite-files runs again?]] · open
 - [[app-tests-in-a-real-browser|Should the gate, or a second slower check, run the app's tests in a real browser?]] · open

@@ -50,6 +50,7 @@ related:
   - "[[browser-test-of-the-install]]"
   - "[[browser-test-choices]]"
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
+  - "[[keys-and-sign-in]]"
 tags:
   - ci
   - github

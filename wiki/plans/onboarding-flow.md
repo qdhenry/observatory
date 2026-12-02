@@ -32,6 +32,10 @@ related:
   - "[[spec-changes-after-phase-2]]"
   - "[[emergency-rule-and-reset-decisions]]"
   - "[[setup-code-wrong-try-limit]]"
+  - "[[keys-and-sign-in]]"
+  - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
+  - "[[directory-import-source-and-scope]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
 tags:
   - onboarding
   - first-release
@@ -106,6 +110,8 @@ Check 2.2's work reads "valid once" above. As built, a correct code is not used 
 The spec does not describe everything that phase 2 built. The changes are a proposal for Q: [[spec-changes-after-phase-2]].
 
 ### Phase 3: keys and sign-in
+
+Detailed plan: [[keys-and-sign-in]], a draft written on 2026-12-02 that Q has not accepted yet. Its step P0 lists what Q decides before building starts.
 
 | Step | Work | Check |
 | --- | --- | --- |

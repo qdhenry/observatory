@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/reset.rs
   - crates/observatory-server/tests/database/reset.rs
@@ -24,6 +24,7 @@ related:
   - "[[observatory-server]]"
   - "[[app]]"
   - "[[first-account-choices]]"
+  - "[[second-passkey-for-one-account]]"
 tags:
   - passkeys
   - sign-in

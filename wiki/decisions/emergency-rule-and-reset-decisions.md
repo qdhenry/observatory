@@ -7,7 +7,7 @@ decided-date: 2026-12-01
 decided-by: Q
 supersedes:
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/src/sign_in.rs
   - crates/observatory-server/src/recovery.rs
@@ -38,6 +38,10 @@ related:
   - "[[app]]"
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
   - "[[sign-in-screen-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[recovery-kit-shown-once]]"
+  - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[second-passkey-for-one-account]]"
 tags:
   - server
   - sign-in

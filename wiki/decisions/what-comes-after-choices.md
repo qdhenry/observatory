@@ -7,7 +7,7 @@ decided-date:
 decided-by:
 supersedes:
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/screens.tsx
   - app/setup/Screen.tsx
@@ -42,6 +42,9 @@ related:
   - "[[observatory-server]]"
   - "[[product-facts]]"
   - "[[browser-test-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
+  - "[[phase-2-choices-that-phase-3-builds-on]]"
 tags:
   - app
   - setup

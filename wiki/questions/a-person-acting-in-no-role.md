@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0002_audit_log.sql
@@ -31,6 +31,8 @@ related:
   - "[[emergency-rule]]"
   - "[[emergency-rule-choices]]"
   - "[[reset-choices]]"
+  - "[[keys-and-sign-in]]"
+  - "[[single-sign-on-people-accounts-roles-and-sessions]]"
 tags:
   - audit
   - roles
@@ -57,6 +59,8 @@ Later steps choose the role of each event they write:
   - A refused sign-in (`account.sign_in_refused`), and the emergency account's passkey that passed without its second proof (`account.emergency_sign_in`), come from a visitor, who never acts in a role: nobody was signed in. Choice 42. This also proposes an answer to the D3 note of the plan, whether a failed attempt comes from a person or a visitor.
 
 If the answer is that a person always acts in a role, a new rule can require it for new events, added NOT VALID so that the events already written are left alone. The roles themselves are [[spec-q07-roles-fixed-set-organisation-define]].
+
+Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], adds events in which a signed-in org admin changes something: the vault, the model provider, the sign-in provider, the setting `single_sign_on_works`, an invite, an end date, a new recovery kit. It proposes that the org admin acts as org admin in each, and that a person who signs in through single sign-on does so in no role, as a passkey's sign-in does. Q's word on this question covers them too.
 
 ## Answer
 

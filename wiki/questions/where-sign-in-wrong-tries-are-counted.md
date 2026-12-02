@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner:
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - wiki/plans/install-and-claim.md
@@ -34,6 +34,8 @@ related:
   - "[[reset-choices]]"
   - "[[reset-code-cancelled-after-30-wrong-tries]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[keys-and-sign-in]]"
+  - "[[how-an-invite-link-reaches-a-person]]"
 tags:
   - database
   - sign-in
