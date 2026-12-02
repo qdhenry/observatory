@@ -13,9 +13,13 @@ folder, and OBSERVATORY the host tool that made it.
 The paths, in order. The test finds each field and button in the browser's accessibility tree, by
 its role and its name, so it holds the accessible names too.
 
- 1. Step 1: the textbox "Setup code" takes the code in small letters with a space, and the button
+ 1. The first page load: the page declares its icon, the icon answers 200 with an image type, and
+    nothing asks for /favicon.ico. At the end of the run no request of any page may have been
+    answered 404, but the test's own for its marker.
+    Step 1: the textbox "Setup code" takes the code in small letters with a space, and the button
     "Continue" sends it. The page is closed and opened again: the app lands on step 2.
- 2. Step 2: the textboxes "Your name", "Work email" and "Company name", and one press of the
+ 2. Step 2: the textboxes "Your name", "Work email" and "Company name", with the return key from
+    each of the first two to the next, which must get the focus and take typing; and one press of the
     button "Create a passkey", with a virtual authenticator of the browser (CTAP 2, internal, with
     resident keys and user verification). The app lands on the page of a signed-in person, which
     has "Sign out" and "Signed in as" with the typed name and work email; GET /api/v1/me gives
@@ -192,6 +196,8 @@ BUTTONS = {
     "Check the code": ("reset.check",),
     "Try again": ("problems.retry",),
 }
+# The heading of step 2, which must still be there after the return key.
+HEADINGS = {"Create your account": ("screens.account.title",)}
 # How the sentence of `words.signedIn.as` starts. The sentence goes on with the name and the work email.
 SIGNED_IN_AS = "Signed in as"
 SIGNED_IN_AS_KEY = "signedIn.as"
@@ -575,6 +581,18 @@ def text_of_nodes(nodes: Iterable[dict]) -> str:
     return " ".join(" ".join(texts).split())
 
 
+def focused_node(nodes: Iterable[dict]) -> tuple[str, str] | None:
+    """The role and the name of the node that has the keyboard focus, but for the page itself."""
+    for node in nodes:
+        role = node.get("role", {}).get("value")
+        if node.get("ignored") or role in ("RootWebArea", "WebArea"):
+            continue
+        for held in node.get("properties", []):
+            if held.get("name") == "focused" and held.get("value", {}).get("value") is True:
+                return str(role), str(node.get("name", {}).get("value", ""))
+    return None
+
+
 def find_node(nodes: Iterable[dict], role: str, name: str, starts: bool = False) -> dict | None:
     """The first node of the accessibility tree with this role and name that is not ignored."""
     for node in nodes:
@@ -865,6 +883,46 @@ class Page:
         self.call("Input.dispatchKeyEvent", {"type": "rawKeyDown", **key})
         self.call("Input.dispatchKeyEvent", {"type": "keyUp", **key})
 
+    def return_key(self) -> None:
+        """The return key, in the field that has the focus."""
+        key = {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "nativeVirtualKeyCode": 13}
+        self.call("Input.dispatchKeyEvent", {"type": "keyDown", "text": "\r", "unmodifiedText": "\r", **key})
+        self.call("Input.dispatchKeyEvent", {"type": "keyUp", **key})
+
+    def focused(self) -> tuple[str, str] | None:
+        """The role and the name of the thing that has the keyboard focus, as the accessibility tree says."""
+        return focused_node(self.nodes())
+
+    def wait_for_focus(self, role: str, name: str, after: str, wait: float = 10.0) -> None:
+        end = time.monotonic() + wait
+        while self.focused() != (role, name):
+            if time.monotonic() >= end:
+                found = self.focused()
+                where = f"in the {found[0]} \"{found[1]}\"" if found else "nowhere"
+                raise Failed(f"after {after} the focus is {where}, and not in the {role} \"{name}\".{self.shown()}")
+            self.browser.rest(0.1)
+
+    def not_found(self, but: Iterable[str] = ()) -> list[str]:
+        """The requests of the page that were answered 404, but those of the paths `but`."""
+        return [
+            f"{request['method']} {request['path']}"
+            for request in self.requests.values()
+            if request["status"] == 404 and request["path"] not in but
+        ]
+
+    def icons(self) -> list[tuple[str, int, str]]:
+        """The icons that the page declares: the address of each, with the status and the type that it answers with."""
+        script = (
+            "Promise.all([...document.querySelectorAll('link[rel~=\"icon\"]')].map(async (link) => {"
+            " const answer = await fetch(link.href, {cache: 'no-store'});"
+            " return [link.href, answer.status, answer.headers.get('content-type') || '']; }))"
+            ".then((found) => JSON.stringify(found))"
+        )
+        result = self.call("Runtime.evaluate", {"expression": script, "awaitPromise": True, "returnByValue": True})
+        if "exceptionDetails" in result:
+            raise Failed("the page could not ask for the icon that it declares.")
+        return [(address, status, kind) for address, status, kind in json.loads(result["result"]["value"])]
+
     # The device.
 
     def held(self) -> list[str]:
@@ -1136,6 +1194,16 @@ CAME_AND_WENT = " of a container that came and went "
 HEALTH_WORDS = "accepting connections"
 
 
+def keep_readings(kept: dict[str, bytes], results: Mapping[str, bytes], moment: str) -> None:
+    """Adds one reading of each container's health check results to `kept`, under a name of its own.
+
+    The name carries a running number: the test reads at one moment more than once, as after each
+    of its sign-ins, and a later reading must not take the place of an earlier one.
+    """
+    for container, result in results.items():
+        kept[f"{HEALTH}{container}, reading {len(kept) + 1} ({moment})"] = result
+
+
 def is_log_file(file: str) -> bool:
     """Whether a file of Docker's folder of a container is one of its log files."""
     return file.startswith("local-logs/") or "-json.log" in file
@@ -1154,6 +1222,7 @@ class Run:
         self.one_off_marker = "g1-one-off-marker-" + random_source.token_hex(12)
         self.caught: dict[str, bytes] = {}
         self.health: dict[str, bytes] = {}
+        self.pages: list[Page] = []
         # How many answers with options the test waited for: each gave one challenge at least.
         self.sign_in_options = 0
         self.other_options = 0
@@ -1163,14 +1232,40 @@ class Run:
         return self.browser.call("Target.createBrowserContext")["browserContextId"]
 
     def open(self, context: str, device: Device) -> Page:
-        return Page(self.browser, context, device, self.install.address, self.secrets)
+        page = Page(self.browser, context, device, self.install.address, self.secrets)
+        self.pages.append(page)
+        return page
+
+    def expect_the_icon(self, page: Page) -> None:
+        """The first page load: the page declares its icon, the icon is an image, and nothing asked for /favicon.ico."""
+        page.settle()
+        icons = page.icons()
+        if not icons:
+            raise Failed("the page declares no icon; a browser then asks for /favicon.ico, which the server does not have.")
+        for address, status, kind in icons:
+            if status != 200 or not kind.startswith("image/"):
+                raise Failed(f"the icon that the page declares, {address}, answered {status} with the type \"{kind}\", and not 200 with an image.")
+        asked = [request["path"] for request in page.requests.values()]
+        if any(path.split("?")[0] == "/favicon.ico" for path in asked):
+            raise Failed("the first page load asked for /favicon.ico.")
+        missing = page.not_found()
+        if missing:
+            raise Failed("requests of the first page load were answered 404: " + ", ".join(missing))
+        passed(f"The first page load made {len(asked)} requests, none for /favicon.ico and none answered 404; the page's declared icon is an image ({icons[0][2]})")
+
+    def expect_nothing_missing(self) -> None:
+        """No request of any page of the run was answered 404, but the test's own for its marker."""
+        missing = [found for page in self.pages for found in page.not_found(but=(f"/api/v1/{self.marker}",))]
+        if missing:
+            raise Failed("requests of the run were answered 404: " + ", ".join(sorted(set(missing))))
+        requests = sum(len(page.requests) for page in self.pages)
+        passed(f"None of the {requests} requests of the run's {len(self.pages)} pages was answered 404, but the test's own for its marker")
 
     def read_health(self, moment: str) -> None:
         """Keeps the health check results as they are now. Docker keeps the last five of a container:
         about 25 seconds of the database's, and two and a half minutes of the server's. So the test
         reads them at each moment that a secret has just passed, and searches them all at the end."""
-        for name, results in self.install.health().items():
-            self.health[f"{HEALTH}{name}, read {moment}"] = results
+        keep_readings(self.health, self.install.health(), moment)
 
     def expect_signed_in(self, page: Page) -> None:
         """The page of a signed-in person: "Sign out", and "Signed in as" with the typed name and work email."""
@@ -1230,6 +1325,7 @@ class Run:
         say("\n-- Step 1: the setup code")
         page = self.open(first, device)
         page.wait_for("textbox", "Setup code")
+        self.expect_the_icon(page)
         page.type("Setup code", typed_form(code))
         since = page.mark()
         page.press("button", "Continue")
@@ -1247,8 +1343,19 @@ class Run:
         passed("Closed and opened again, the app lands on step 2")
 
         say("\n-- Step 2: the first account, with a passkey")
+        # The return key takes a person from one field to the next. Until step F5 it ended the page
+        # for good in a real browser: the app gave the next field a selection, which the browser
+        # refuses for an email field. So after each return key the focus must be in the next
+        # field, the heading must still be there, and the next field must take what is typed.
         page.type("Your name", PERSON)
+        page.return_key()
+        page.wait_for_focus("textbox", "Work email", "the return key in \"Your name\"")
+        page.wait_for("heading", "Create your account", wait=5)
         page.type("Work email", EMAIL)
+        page.return_key()
+        page.wait_for_focus("textbox", "Company name", "the return key in \"Work email\"")
+        page.wait_for("heading", "Create your account", wait=5)
+        passed("The return key leads from \"Your name\" to \"Work email\" and on to \"Company name\", and the page goes on working")
         since = page.mark()
         page.type("Company name", COMPANY)
         # The app asks for the passkey's options by itself once the person leaves the last field,
@@ -1615,6 +1722,7 @@ class Run:
                 page.settle()
                 self.search_everything("after the second run of the install", admin=True)
             page.close()
+            self.expect_nothing_missing()
         finally:
             self.catcher.stop()
 

@@ -486,6 +486,35 @@ class PageTest(unittest.TestCase):
         self.assertLess(self.browser.calls.index("Network.getResponseBody"), self.browser.calls.index("Target.closeTarget"))
         self.assertNotIn("page", self.browser.listeners)
 
+    def test_the_focus_is_read_from_the_tree_and_the_page_itself_does_not_count(self) -> None:
+        def node(role: str, name: str, focused: bool, ignored: bool = False) -> dict:
+            return {
+                "role": {"value": role}, "name": {"value": name}, "ignored": ignored,
+                "properties": [{"name": "focusable", "value": {"value": True}}, {"name": "focused", "value": {"value": focused}}],
+            }  # fmt: skip
+
+        self.browser.nodes = [node("RootWebArea", "Create your account", True), node("textbox", "Your name", False)]
+        self.assertIsNone(self.page.focused())
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.page.wait_for_focus("textbox", "Work email", "the return key in \"Your name\"", wait=0.05)
+        self.assertIn("the focus is nowhere, and not in the textbox \"Work email\"", str(raised.exception))
+        self.browser.nodes += [node("textbox", "Work email", True, ignored=True), node("textbox", "Company name", True)]
+        self.assertEqual(self.page.focused(), ("textbox", "Company name"))
+        self.page.wait_for_focus("textbox", "Company name", "the return key", wait=0.05)
+        with self.assertRaises(browser_test.Failed) as raised:
+            self.page.wait_for_focus("textbox", "Work email", "the return key", wait=0.05)
+        self.assertIn("the focus is in the textbox \"Company name\"", str(raised.exception))
+
+    def test_the_requests_answered_404_are_listed_but_the_tests_own(self) -> None:
+        self.asked("1", "GET", "/favicon.ico")
+        self.answered("1", 404, "{}")
+        self.asked("2", "GET", "/api/v1/g1-marker-00")
+        self.answered("2", 404, "{}")
+        self.asked("3", "GET", "/api/v1/me")
+        self.answered("3", 401, "{}")
+        self.assertEqual(self.page.not_found(), ["GET /favicon.ico", "GET /api/v1/g1-marker-00"])
+        self.assertEqual(self.page.not_found(but=("/api/v1/g1-marker-00",)), ["GET /favicon.ico"])
+
     def test_the_text_of_a_page_joins_a_sentence_that_stands_on_two_lines(self) -> None:
         def text(name: str, ignored: bool = False) -> dict:
             return {"role": {"value": "StaticText"}, "name": {"value": name}, "ignored": ignored}
@@ -647,6 +676,15 @@ class WordsTest(unittest.TestCase):
                     self.assertEqual(words.get(key), name, f"words.{key} in app/wording.ts is not \"{name}\"")
                     self.assertRegex(screens, rf"\bwords\.{re.escape(key)}\b", f"no screen under app/setup uses words.{key}")
 
+    def test_the_heading_that_the_test_waits_for_is_step_2s(self) -> None:
+        words = words_of_the_app()
+        for name, keys in browser_test.HEADINGS.items():
+            for key in keys:
+                self.assertEqual(words.get(key), name)
+        source = SCRIPT.read_text(encoding="utf-8")
+        for name in re.findall(r'\(\s*"heading", "([^"]+)"', source):
+            self.assertIn(name, browser_test.HEADINGS)
+
     def test_a_renamed_button_is_seen_although_its_old_text_stands_elsewhere_in_the_file(self) -> None:
         # "Create a passkey" is the text of two keys, and a comment quotes "Try again": a search of
         # the whole file for the text would pass after a rename of one of them. The keys do not.
@@ -797,6 +835,19 @@ class PlacesTest(unittest.TestCase):
             sorted(self.install.files()),
             ["the file install.toml of the install's folder", "the file settings.toml of the install's folder"],
         )
+
+    def test_two_readings_of_one_moment_are_both_kept(self) -> None:
+        kept: dict[str, bytes] = {}
+        browser_test.keep_readings(kept, {"t-server-1": b"first", "t-database-1": b"one"}, "after a sign-in")
+        browser_test.keep_readings(kept, {"t-server-1": b"second", "t-database-1": b"two"}, "after a sign-in")
+        browser_test.keep_readings(kept, {"t-server-1": b"third"}, "after the reset")
+        self.assertEqual(len(kept), 5)
+        self.assertEqual(sorted(kept.values()), [b"first", b"one", b"second", b"third", b"two"])
+        self.assertTrue(all(name.startswith(browser_test.HEALTH) for name in kept))
+        self.assertEqual(sum("(after a sign-in)" in name and "t-server-1" in name for name in kept), 2)
+        # A value that only the first reading holds is still found.
+        found = browser_test.search(kept, {"the control": {"as it is": "first"}})
+        self.assertEqual(len(found), 1)
 
     def test_a_log_file_of_docker_is_told_from_its_other_files(self) -> None:
         self.assertTrue(browser_test.is_log_file("local-logs/container.log"))
