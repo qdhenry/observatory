@@ -5,11 +5,17 @@
 # machine as well as on a clean Ubuntu runner.
 #
 #     scripts/test-install.sh [--skip-build] [--keep] [--keep-volumes] [--port <PORT>]
+#                             [--browser-test] [--browser auto|docker|<PATH>]
 #
 #   --skip-build    use what deploy/build.sh wrote before, in target/deploy/
 #   --keep          leave the trial running, and print how to take it down
 #   --keep-volumes  take the containers down, but leave the volumes of the database and the front
 #   --port          the port of the trial on this machine; without it, a free one
+#   --browser-test  also run the browser test of the installed product (step 8), which claims the
+#                   trial; with --keep the trial that is left is claimed
+#   --browser       the browser of that test: auto, a Chrome or Chromium of this machine (the
+#                   default); docker, the pinned Chromium image, which needs Docker for Linux; or
+#                   the path of a Chrome or Chromium. Means --browser-test
 #
 # The steps:
 #
@@ -30,7 +36,13 @@
 #  7. THIRD-PARTY-LICENCES.txt, copied out of the image, names every crate in the list that the
 #     build wrote (target/deploy/compiled-crates.txt, from cargo tree), and holds the fonts'
 #     licences whole (scripts/check_licence_texts.py).
-#  8. The trial is taken down: its containers, its networks and its volumes, and its folder. Also
+#  8. With --browser-test: scripts/browser_test.py drives a real Chromium through the screens of
+#     the trial (step G1 of the plan): the claim, the first account with a virtual passkey, closing
+#     and opening the page at each point, signing out and in, a second claim, and a reset with
+#     observatory reset-admin. It then searches the logs, Docker's log files, the install's folder
+#     and the audit log for the codes, the tokens, the challenges and the credential ids of the run.
+#     The comment at the top of that script has the list.
+#  9. The trial is taken down: its containers, its networks and its volumes, and its folder. Also
 #     after a failure, and after Ctrl-C at any moment: the take-down finds the trial by its record,
 #     or by the label that Docker Compose gives its containers.
 #
@@ -40,6 +52,7 @@
 # reads the oldest version from OLDEST_COMPOSE in crates/observatory-cli/src/checks.rs.
 # On Linux it runs the static host tool that the build wrote. Never as root:
 # a local trial needs no root. The setup code never appears in what the script prints.
+# The browser test needs a Chrome or Chromium on this machine, or --browser docker.
 #
 # In a container that uses the Docker of the machine around it (its socket), the trial's folder
 # must have the same path inside and outside, because Docker mounts the trial's files by their
@@ -58,6 +71,8 @@ build=yes
 keep=no
 keep_volumes=no
 port=""
+browser_test=no
+browser=auto
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) build=no; shift ;;
@@ -68,15 +83,26 @@ while [ $# -gt 0 ]; do
       port=$2
       shift 2
       ;;
+    --browser-test) browser_test=yes; shift ;;
+    --browser)
+      [ $# -ge 2 ] || fail "--browser needs a value: auto, docker, or the path of a Chrome or Chromium."
+      browser=$2
+      browser_test=yes
+      shift 2
+      ;;
     # The comment at the top of this file, whole, without its marks.
     -h | --help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
-    *) fail "scripts/test-install.sh does not know $1; its options are --skip-build, --keep, --keep-volumes and --port." ;;
+    *) fail "scripts/test-install.sh does not know $1; its options are --skip-build, --keep, --keep-volumes, --port, --browser-test and --browser." ;;
   esac
 done
 
 [ "$(id -u)" != 0 ] || fail "the install test runs a local trial, which needs no root; run it as your own user."
 command -v curl >/dev/null 2>&1 || fail "the install test needs curl; install it, then run the test again."
 command -v python3 >/dev/null 2>&1 || fail "the install test needs Python 3.11 or newer as python3; install it, then run the test again."
+# Before the build, which takes minutes: the browser test must have its browser.
+if [ "$browser_test" = yes ]; then
+  python3 -I scripts/browser_test.py --check-browser --browser "$browser" || exit 1
+fi
 # The install's own rule for Docker Compose: OLDEST_COMPOSE in crates/observatory-cli/src/checks.rs,
 # read from there, and a version read as the install reads it (version_numbers there): the digits
 # at the start of each of the first three parts, after a leading v, and 0 for a part without any.
@@ -163,6 +189,10 @@ take_down() {
   local status=$?
   trap - EXIT INT TERM
   project=$(project_of_the_trial)
+  # The two helper containers of the browser test, when it was stopped before it removed them.
+  if [ -n "$project" ] && [ "$browser_test" = yes ]; then
+    docker kill "$project-browser-test" "$project-browser-test-logs" >/dev/null 2>&1 || true
+  fi
   if [ -n "$project" ] && [ "$keep" = no ]; then
     step "Taking the trial down"
     if [ "$keep_volumes" = yes ]; then
@@ -296,5 +326,13 @@ docker cp "$container:/usr/share/observatory/THIRD-PARTY-LICENCES.txt" "$texts" 
 docker rm "$container" >/dev/null
 python3 -I scripts/check_licence_texts.py --texts "$texts" --crates target/deploy/compiled-crates.txt \
   --whole app/assets/fonts/OFL-DMSans.txt --whole app/assets/fonts/OFL-DMMono.txt
+
+# 8. The browser test.
+if [ "$browser_test" = yes ]; then
+  step "The browser test of the installed product"
+  # The code goes to the test on its standard input: a command line can be read by other users.
+  printf '%s\n' "$code" | python3 -I scripts/browser_test.py --dir "$folder" --tool "$tool" \
+    --images "$root/$images" --browser "$browser" --setup-code-on-stdin
+fi
 
 step "The install test passed."

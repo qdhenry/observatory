@@ -1,0 +1,41 @@
+name: Install test
+
+# Builds what an install needs, installs a local trial from it, checks the trial through its
+# front, and drives it in a real browser: steps B4 and G1 of wiki/plans/install-and-claim.md.
+#
+# This is not part of the gate (scripts/lint.sh): it builds the server image, which takes minutes
+# and the network. While CI is paused (wiki/decisions/ci-paused-on-github.md), the same command
+# runs on a developer's machine in an ubuntu:24.04 container: scripts/test-install-in-linux.sh.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Lets a person start the job by hand from the Actions page.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Install a local trial, and drive it in a browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # Pinned to a commit so the action cannot change under us. This commit is v7.0.1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # The runner has Docker running with its buildx and Compose plugins, a user who is not root
+      # and may use Docker, curl, and Python 3.12. On Linux the test runs the static host tool that
+      # the build wrote, so it needs no Rust.
+      #
+      # --browser docker: the browser test runs the Chromium of one image, pinned by its digest
+      # in scripts/browser_test.py (BROWSER_IMAGE), so that the browser does not change with the
+      # runner's own Chrome. Docker downloads it once, and checks it against the digest.
+      - name: Run the install test with the browser test
+        run: ./scripts/test-install.sh --browser docker

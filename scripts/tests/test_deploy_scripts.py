@@ -77,7 +77,29 @@ class HelpTest(unittest.TestCase):
         shown = self.help_of(TEST_INSTALL)
         self.assertEqual(shown, comment_at_the_top(TEST_INSTALL))
         self.assertIn("The steps:\n\n 1. deploy/build.sh builds", shown)
-        self.assertIn(" 8. The trial is taken down", shown)
+        self.assertIn(" 8. With --browser-test: scripts/browser_test.py drives a real Chromium", shown)
+        self.assertIn(" 9. The trial is taken down", shown)
+        self.assertIn("[--browser-test] [--browser auto|docker|<PATH>]", shown)
+
+
+@unittest.skipIf(os.geteuid() == 0, "the install test refuses root before it checks anything else")
+class BrowserCheckTest(unittest.TestCase):
+    def run_test_install(self, *options: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([str(TEST_INSTALL), "--skip-build", *options], capture_output=True, text=True, check=False, cwd=REPO)
+
+    def test_a_browser_that_is_no_file_is_refused_before_anything_is_built_or_installed(self) -> None:
+        ran = self.run_test_install("--browser", "/no/such/browser")
+        self.assertEqual(ran.returncode, 1)
+        self.assertEqual(ran.stderr, "error: --browser names /no/such/browser, which is no file; name a Chrome or Chromium program.\n")
+        self.assertEqual(ran.stdout, "")
+
+    def test_browser_needs_a_value_and_an_unknown_option_names_the_two_new_ones(self) -> None:
+        ran = self.run_test_install("--browser")
+        self.assertEqual(ran.returncode, 1)
+        self.assertIn("--browser needs a value: auto, docker, or the path of a Chrome or Chromium.", ran.stderr)
+        ran = self.run_test_install("--browsers")
+        self.assertEqual(ran.returncode, 1)
+        self.assertIn("its options are --skip-build, --keep, --keep-volumes, --port, --browser-test and --browser.", ran.stderr)
 
 
 @unittest.skipIf(os.geteuid() == 0, "the install test refuses root before it checks Docker Compose")

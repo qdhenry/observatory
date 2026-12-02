@@ -20,6 +20,8 @@ The first features are being built, from the plan in [wiki/plans/install-and-cla
 | `scripts/check_generated_types.py` | Checks that `app/api/generated/` is what the Rust types give; `--write` rewrites it. |
 | `scripts/check_licence_texts.py` | Checks the shipped licence file against the crates that are compiled. The image's build runs it. |
 | `scripts/test-install.sh` | The install test: builds the files, installs a local trial from them, checks it through the front, and takes it down. |
+| `scripts/browser_test.py` | The browser test of the installed product, which the install test runs with `--browser-test`: a real Chromium goes through the claim, the first account, the sign-in and a reset, and then nothing the install wrote may hold a code or a token. |
+| `scripts/test-install-in-linux.sh` | Runs the install test with the browser test in an `ubuntu:24.04` container. |
 | `scripts/with-test-database.sh` | Runs a command beside a throwaway PostgreSQL 19 in Docker, and removes the server afterwards. The gate runs the tests with it. `scripts/with-test-database.py` beside it does the parts that bash cannot do well. |
 | `deny.toml` | The rules for every dependency: the licences it may use, which the gate checks, and the known security advisories, which a separate CI job checks. |
 | `THIRD-PARTY-NOTICES.md` | Names each dependency under MPL-2.0 and where its source is: today the six crates of the passkey library, `webauthn-rs`. `scripts/check_licences.py` writes it. |
@@ -54,6 +56,8 @@ Run these from the repository root.
 | Make a reset code for that trial's first org admin, once the trial is claimed. Open the printed address, press "I have a reset code" at the sign-in, and enter the code. Using it removes that admin's earlier passkeys and sessions | `cargo run -p observatory-cli -- reset-admin --dir <FOLDER>` |
 | Take that trial down and remove its data | `docker compose --file <FOLDER>/compose.yaml down --volumes`, then remove the folder |
 | Run the install test: build, install a trial, check it, take it down. As a user who is not root and may use Docker. `--keep` leaves the trial running | `scripts/test-install.sh` |
+| Run the install test with the browser test. It needs a Chrome or Chromium on this machine; `--browser docker` uses a pinned Chromium image instead, on Linux | `scripts/test-install.sh --browser-test` |
+| Run both in an `ubuntu:24.04` container, as CI will | `scripts/test-install-in-linux.sh` |
 | Rewrite `THIRD-PARTY-NOTICES.md` after an MPL-2.0 crate is added to `deny.toml` or changes version | `python3 -I scripts/check_licences.py --write-notices` |
 | Check the dependencies for known security advisories. This needs the network. When CI is on, it runs this on every change to `Cargo.lock` and once a day | `cargo-deny --locked --workspace check advisories` |
 | Format the back end | `cargo fmt --all` |

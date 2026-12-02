@@ -122,6 +122,12 @@ python3 -I scripts/tests/test_fetch_image.py
 # The help of deploy/build.sh and of scripts/test-install.sh is the whole comment at their top,
 # and the install test takes Docker Compose by the install's own rule (OLDEST_COMPOSE).
 python3 -I scripts/tests/test_deploy_scripts.py
+# The browser test of an installed product (scripts/browser_test.py) runs with the install test
+# (scripts/test-install.sh --browser-test), not here: it needs the image and a browser. Its
+# self-test proves here, without either, that its search finds each form of a secret and never
+# prints one, that it says "Install Chromium" when it finds no browser, that it speaks the
+# DevTools protocol on two pipes, and that the names it looks for are in app/wording.ts.
+python3 -I scripts/tests/test_browser_test.py
 
 step "Clippy"
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
