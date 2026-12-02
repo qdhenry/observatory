@@ -241,7 +241,7 @@ impl Drop for SetupCode {
 impl ZeroizeOnDrop for SetupCode {}
 
 /// Whether `hash` is of Argon2id, version 19, with exactly [`PARAMETERS`].
-fn has_the_parameters(hash: &PasswordHash) -> bool {
+pub(crate) fn has_the_parameters(hash: &PasswordHash) -> bool {
     let (memory, passes, lanes, output) = PARAMETERS;
     hash.algorithm == ARGON2ID_IDENT
         && hash.version == Some(Version::V0x13.into())
@@ -260,7 +260,7 @@ impl fmt::Debug for SetupCode {
 }
 
 /// The hasher with [`PARAMETERS`].
-fn hasher() -> Argon2<'static> {
+pub(crate) fn hasher() -> Argon2<'static> {
     let (memory, passes, lanes, output) = PARAMETERS;
     // The parameters are constants inside Argon2's ranges; a unit test makes them.
     let params = Params::new(memory, passes, lanes, Some(output)).unwrap_or(Params::DEFAULT);
@@ -268,7 +268,7 @@ fn hasher() -> Argon2<'static> {
 }
 
 /// The ASCII character that a wide form of ASCII stands for, and any other character as it is.
-fn narrow(letter: char) -> char {
+pub(crate) fn narrow(letter: char) -> char {
     if ('\u{ff01}'..='\u{ff5e}').contains(&letter) {
         u32::from(letter).checked_sub(WIDE_OFFSET).and_then(char::from_u32).unwrap_or(letter)
     } else {
@@ -278,7 +278,7 @@ fn narrow(letter: char) -> char {
 
 /// Whether `letter` is dropped from what a person typed and not counted: white space, or a
 /// character that shows no letter of its own.
-const fn is_unseen(letter: char) -> bool {
+pub(crate) const fn is_unseen(letter: char) -> bool {
     letter.is_whitespace() || is_format_or_ignorable(letter)
 }
 
@@ -319,12 +319,12 @@ const fn is_format_or_ignorable(letter: char) -> bool {
 
 /// Whether `letter` is a hyphen, a dash or a minus sign, which are dropped from what a person
 /// typed but counted.
-const fn is_a_dash(letter: char) -> bool {
+pub(crate) const fn is_a_dash(letter: char) -> bool {
     matches!(letter, '-' | '\u{2010}'..='\u{2015}' | '\u{2212}' | '\u{fe31}' | '\u{fe32}' | '\u{fe58}' | '\u{fe63}')
 }
 
 /// The symbol that a typed letter stands for, or `None` when it stands for none.
-fn symbol_of(letter: char) -> Option<u8> {
+pub(crate) fn symbol_of(letter: char) -> Option<u8> {
     let capital = u8::try_from(letter.to_ascii_uppercase()).ok()?;
     let symbol = match capital {
         b'O' => b'0',

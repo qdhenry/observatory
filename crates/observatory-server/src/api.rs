@@ -13,7 +13,7 @@
 //! | `POST /api/v1/setup/account/options` | [`AccountOptionsRequest`], at most [`crate::http::ACCOUNT_OPTIONS_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountOptions`] |
 //! | `POST /api/v1/setup/account` | [`AccountRequest`], at most [`crate::http::ACCOUNT_BODY`] bytes, and the cookie of the claim ticket | 200 [`AccountAnswer`], the cookie of the new session, and the claim ticket's cookie cleared |
 //! | `POST /api/v1/sign-in/options` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes | 200 [`SignInOptions`] and the cookie of the sign-in's options, which holds their state under the server's signature |
-//! | `POST /api/v1/sign-in` | [`SignInRequest`], at most [`crate::http::SIGN_IN_BODY`] bytes, and the cookie of the sign-in's options | 200 [`SignInAnswer`], the cookie of the new session, and the cookie of the options cleared |
+//! | `POST /api/v1/sign-in` | [`SignInRequest`], with a recovery code when the account needs one, at most [`crate::http::SIGN_IN_BODY`] bytes, and the cookie of the sign-in's options | 200 [`SignInAnswer`], the cookie of the new session, and the cookie of the options cleared |
 //! | `GET /api/v1/me` | None; the cookie of the session | 200 [`Me`] |
 //! | `POST /api/v1/sign-out` | [`NoFields`], at most [`crate::http::NO_FIELDS_BODY`] bytes; the cookie of the session, when the browser has it | 204, and the session's cookie cleared |
 //!
@@ -350,13 +350,55 @@ impl fmt::Debug for SignInOptions {
     }
 }
 
-/// The body of `POST /api/v1/sign-in`: `{"credential":{...}}`, the browser's answer.
+/// The text of a recovery code as a person typed it, in a [`SignInRequest`]: a string in JSON.
+///
+/// Its `Debug` form hides it, and it is wiped from memory when it is dropped; the bytes of the
+/// request as they came in, which the HTTP library holds, are not.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct TypedRecoveryCode(String);
+
+impl TypedRecoveryCode {
+    /// The typed text `typed`.
+    #[must_use]
+    pub const fn new(typed: String) -> Self {
+        Self(typed)
+    }
+
+    /// The text, for [`crate::recovery::Typed::read`] alone.
+    #[must_use]
+    pub fn as_typed(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Drop for TypedRecoveryCode {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for TypedRecoveryCode {}
+
+impl fmt::Debug for TypedRecoveryCode {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("TypedRecoveryCode(hidden)")
+    }
+}
+
+/// The body of `POST /api/v1/sign-in`: `{"credential":{...}}`, the browser's answer, or
+/// `{"credential":{...},"recovery_code":"K7QM-4XPA-9D2H-TR5W"}` with a recovery code.
 ///
 /// `credential` is what `PublicKeyCredential.toJSON()` gives for the passkey that
 /// `navigator.credentials.get` used with the options: `id`, `rawId`, `type`,
 /// `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
 /// `response.userHandle` and `clientExtensionResults`, bytes as base64 for URLs. Members that the
-/// server does not use, such as `authenticatorAttachment`, may be there. Its `Debug` form hides it.
+/// server does not use, such as `authenticatorAttachment`, may be there.
+///
+/// `recovery_code` is sent after the server answered `recovery_code_required`, with a new answer of
+/// the passkey to new options. A body without it is as valid as before step D3. The server reads
+/// it as [`crate::recovery`] says, and ignores it for an account that needs none. The `Debug` form
+/// of the body hides both.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = crate::typescript::export_to()))]
@@ -365,13 +407,24 @@ pub struct SignInRequest {
     /// The browser's answer, as `PublicKeyCredential.toJSON()` gives it.
     #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
     pub credential: Assertion,
+    /// A recovery code as typed, at most 64 characters. Case, dashes and white space do not matter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional, as = "Option<String>"))]
+    pub recovery_code: Option<TypedRecoveryCode>,
 }
 
 impl SignInRequest {
-    /// The body for the browser's answer `credential`.
+    /// The body for the browser's answer `credential`, with no recovery code.
     #[must_use]
     pub const fn new(credential: Assertion) -> Self {
-        Self { credential }
+        Self { credential, recovery_code: None }
+    }
+
+    /// The body with the recovery code `typed`, as the person typed it.
+    #[must_use]
+    pub fn with_recovery_code(mut self, typed: String) -> Self {
+        self.recovery_code = Some(TypedRecoveryCode::new(typed));
+        self
     }
 }
 
@@ -433,7 +486,10 @@ impl Me {
 
 #[cfg(test)]
 mod tests {
-    use super::{AccountAnswer, AccountOptionsRequest, AccountRequest, ClaimAnswer, ClaimRequest, SetupState, Status};
+    use super::{
+        AccountAnswer, AccountOptionsRequest, AccountRequest, ClaimAnswer, ClaimRequest, SetupState, SignInRequest,
+        Status, TypedRecoveryCode,
+    };
 
     /// The four rows of the plan's table, in its order: what the row is, and the JSON that the
     /// server answers with, which the documentation of [`SetupState`] shows too. The test below
@@ -557,6 +613,40 @@ mod tests {
         );
         for body in ["{}", r#"{"credential":{}}"#, r#"{"credential":null}"#] {
             assert!(serde_json::from_str::<AccountRequest>(body).is_err(), "{body}");
+        }
+    }
+
+    /// A passkey's answer as a browser's `toJSON()` writes it; nothing checks what it holds here.
+    const ASSERTION: &str = r#"{"id":"AQ","rawId":"AQ","type":"public-key","response":{"clientDataJSON":"e30","authenticatorData":"AA","signature":"AA","userHandle":null},"clientExtensionResults":{}}"#;
+
+    #[test]
+    fn a_sign_in_s_body_may_have_a_recovery_code_and_is_as_valid_without_one() {
+        fn is_wiped_on_drop<T: zeroize::ZeroizeOnDrop>() {}
+        is_wiped_on_drop::<TypedRecoveryCode>();
+        let bare: SignInRequest = serde_json::from_str(&format!(r#"{{"credential":{ASSERTION}}}"#)).unwrap();
+        assert_eq!(bare.recovery_code, None);
+        // A body without a code is written without the field, as before step D3.
+        let written = serde_json::to_value(&bare).unwrap();
+        assert_eq!(written.as_object().unwrap().keys().collect::<Vec<_>>(), ["credential"]);
+        let null: SignInRequest =
+            serde_json::from_str(&format!(r#"{{"credential":{ASSERTION},"recovery_code":null}}"#)).unwrap();
+        assert_eq!(null.recovery_code, None);
+        let typed = " k7qm 4xpa-9d2h-tr5w ";
+        let with: SignInRequest =
+            serde_json::from_str(&format!(r#"{{"credential":{ASSERTION},"recovery_code":"{typed}"}}"#)).unwrap();
+        assert_eq!(with.recovery_code.as_ref().map(TypedRecoveryCode::as_typed), Some(typed));
+        let again = SignInRequest::new(with.credential.clone()).with_recovery_code(typed.to_owned());
+        assert_eq!(serde_json::to_value(&again).unwrap().get("recovery_code"), Some(&serde_json::json!(typed)));
+        // Neither the answer nor the code shows in `Debug`.
+        assert_eq!(format!("{with:?}"), "SignInRequest(hidden)");
+        assert_eq!(format!("{:?}", with.recovery_code), "Some(TypedRecoveryCode(hidden))");
+        for body in [
+            format!(r#"{{"credential":{ASSERTION},"recovery_code":12345678}}"#),
+            format!(r#"{{"credential":{ASSERTION},"recovery_code":["K7QM"]}}"#),
+            format!(r#"{{"credential":{ASSERTION},"code":"K7QM-4XPA-9D2H-TR5W"}}"#),
+            r#"{"recovery_code":"K7QM-4XPA-9D2H-TR5W"}"#.to_owned(),
+        ] {
+            assert!(serde_json::from_str::<SignInRequest>(&body).is_err(), "{body}");
         }
     }
 }
