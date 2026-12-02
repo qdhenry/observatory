@@ -5,13 +5,15 @@
 //! code gives (steps C1 and C2); then the first org admin's account, made with a passkey in the
 //! transaction that claims the install and signs the person in (step D1). It tells a browser where
 //! setup stands (step E1). A person signs in with that passkey and out again, and the browser can
-//! ask who is signed in (step D2).
+//! ask who is signed in (step D2). A code made on the server resets the first org admin: with it
+//! that admin registers a new passkey in place of the old ones (step D4).
 //!
 //! The program `observatory-server serve` reads its settings, listens for HTTP requests,
 //! answers two health addresses and the first routes of the API, writes its logs as JSON lines
 //! and stops on SIGTERM or Ctrl-C. In an install it runs in a container behind an https front,
 //! and the install tool writes its settings file. It must not face the internet directly: see
-//! [`http`]. Its `admin` commands prepare and migrate the database, and make a setup code.
+//! [`http`]. Its `admin` commands prepare and migrate the database, and make a setup code or a
+//! reset code.
 //!
 //! | Module | What it holds |
 //! |---|---|
@@ -23,6 +25,7 @@
 //! | [`passkey`] | Passkeys: the checks of Web Authentication for the install's address, and the states of the requests that wait for the browser's answer. |
 //! | [`session`] | Sessions: the token and the cookie of a browser that is signed in, starting a session, and finding one that has not ended. |
 //! | [`sign_in`] | Signing in with a passkey and out again, who is signed in, the place where the emergency rule of step D3 joins, and the bounds on what a caller who is not signed in can cause. |
+//! | [`reset`] | The reset of the first org admin: the one-time code that `admin reset-admin` makes, its limit of 30 wrong tries, and the new passkey that takes the place of the old ones. |
 //! | [`api`] | The JSON shapes of the API's requests and answers, from which the app's types are made. |
 //! | [`http`] | The routes, the layers around them and the request id. |
 //! | [`error`] | The one error type of the HTTP API and the body of an error answer. |
@@ -47,6 +50,7 @@ mod files;
 pub mod http;
 pub mod logging;
 pub mod passkey;
+pub mod reset;
 pub mod server;
 pub mod session;
 pub mod settings;

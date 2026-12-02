@@ -223,7 +223,7 @@ actions! {
     /// constant below checks every name when the program is compiled.
     ///
     /// These are the actions of phase 2, each with the step that first writes it: the five that
-    /// the plan names, two that step C1 added, one of step D1 and three of step D2. A step adds its own in the one
+    /// the plan names, two that step C1 added, one of step D1, three of step D2 and one of step D4. A step adds its own in the one
     /// list that makes this type: the variant, its name, and the
     /// mark `always_flagged` when every event of it is flagged. An action that is always flagged
     /// goes into the rule `audit_event_always_flagged_action_is_flagged` of a new migration too.
@@ -249,8 +249,13 @@ actions! {
         /// the second proof cannot be given yet: the target is the account, from a visitor, with
         /// the id `passkey` and the word `reason` (`recovery_code_needed`).
         EmergencySignIn => "account.emergency_sign_in", always_flagged;
-        /// `account.reset`: `admin reset-admin` made a one-time code to register a new passkey for
-        /// the first org admin. Always flagged (spec decision O19). Step D4.
+        /// `account.reset`: a reset of the first org admin, the target being the account. Always
+        /// flagged (spec decision O19). Step D4 records it twice, and the word `stage` says which:
+        /// `code_made` when `admin reset-admin` made the one-time code, from the server by a command,
+        /// with the id `reset_code` and the id `replaced` of an open code that it cancelled; and
+        /// `passkey_replaced` when the code was used, from a visitor, with the ids `reset_code` and
+        /// `passkey`, the numbers `passkeys_removed`, `sessions_ended` and `algorithm`, and the flags
+        /// `backup_eligible` and `backed_up` (`crate::reset`).
         AccountReset => "account.reset", always_flagged;
         /// `setting.changed`: an org admin changed a setting of the install, with its value before
         /// and after. The first is `single_sign_on_works`, which phase 3 turns on; phase 2 has no
@@ -262,6 +267,10 @@ actions! {
         /// `setup_code.made`: `admin setup-code` made a new setup code, the target. When it
         /// cancelled an open code to do so, the fact `replaced` is that code's id. Step C1.
         SetupCodeMade => "setup_code.made";
+        /// `reset_code.wrong_try`: a visitor typed a wrong reset code, the target. Step D4. The fact
+        /// `wrong_tries` is the code's wrong tries with this one, and `cancelled` says whether this
+        /// try cancelled the code, as the 30th does; that event is flagged.
+        ResetCodeWrongTry => "reset_code.wrong_try";
         /// `install.claim_lost`: a visitor's claim, whose passkey passed its checks, found in its
         /// transaction that another claim had won the race, and wrote nothing. Step D1, by Q's
         /// decision of 2026-11-30. Its target is the claim ticket, and the fact `setup_code` is the
@@ -388,6 +397,8 @@ enum_of_names! {
         Session => "session",
         /// `recovery_code`.
         RecoveryCode => "recovery_code",
+        /// `reset_code`.
+        ResetCode => "reset_code",
     }
 }
 
@@ -1244,7 +1255,7 @@ mod tests {
         assert_eq!(PersonRole::from_name("Org_admin"), None);
         let names: HashSet<&str> = TargetKind::ALL.iter().map(|kind| kind.name()).collect();
         assert_eq!(names.len(), TargetKind::ALL.len());
-        assert_eq!(TargetKind::ALL.len(), 9);
+        assert_eq!(TargetKind::ALL.len(), 10);
         for kind in TargetKind::ALL {
             assert_eq!(TargetKind::from_name(kind.name()), Some(kind));
         }

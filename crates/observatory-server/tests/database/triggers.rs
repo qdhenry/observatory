@@ -47,7 +47,7 @@ async fn every_trigger_and_rule_of_the_schema_fires_always() {
             .fetch_one(&mut superuser)
             .await
             .unwrap();
-        assert_eq!(triggers, 6, "the schema has its triggers");
+        assert_eq!(triggers, 7, "the schema has its triggers");
         // A later migration that makes an ordinary trigger or rule, and forgets to make it ALWAYS,
         // fails this test.
         let mut owner = database.as_owner().await;

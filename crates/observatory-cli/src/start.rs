@@ -91,18 +91,17 @@ pub const UP_LIMIT: Duration = Duration::from_mins(30);
 /// probes, 30 seconds apart and of up to 10 seconds each, before the server is unhealthy.
 pub const WAIT_SECONDS: &str = "300";
 
-/// How long `admin prepare` and `admin migrate` may take.
+/// How long `admin prepare`, `admin migrate` and `admin reset-admin` may take.
 pub const ADMIN_LIMIT: Duration = Duration::from_mins(5);
 
 /// How long a command inside the running server may take: `status` and `admin setup-code`.
 pub const EXEC_LIMIT: Duration = Duration::from_mins(2);
 
-/// How long a setup code works: the database gives each code 24 hours.
+/// How long a setup code and a reset code work: the database gives each code 24 hours.
 pub const CODE_LIFETIME: Duration = Duration::from_hours(24);
 
-/// The last line of an install that finds the install claimed already. It sends nobody to a
-/// sign-in, because step D2 builds that.
-pub const CLAIMED_AT_THE_END: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists, and that admin's passkey is the only way in.";
+/// The last line of an install that finds the install claimed already.
+pub const CLAIMED_AT_THE_END: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists, and observatory reset-admin makes a code for a new passkey if that admin has lost theirs.";
 
 /// The file beside an images file that `deploy/build.sh` writes with the checksums of its files.
 pub const SUMS: &str = "SHA256SUMS";
@@ -672,7 +671,36 @@ pub fn claimed(system: &dyn System, containers: &Containers) -> Result<bool, Str
 /// Fails with the reason when the command fails, or prints something that is not a setup code.
 /// The reason never holds what the command printed on standard output.
 pub fn make_code(system: &dyn System, containers: &Containers) -> Result<Zeroizing<String>, String> {
-    match containers.in_the_server(system, &["admin", "setup-code"]) {
+    printed_code(
+        containers.in_the_server(system, &["admin", "setup-code"]),
+        "the server's setup-code command printed something that is not a setup code",
+    )
+}
+
+/// Makes a new reset code for the first org admin (`observatory-server admin reset-admin`), which
+/// cancels the open one, and gives it back in the form `XXXX-XXXX`.
+///
+/// The command runs in the one-off container `admin`, as `admin prepare` and `admin migrate` do,
+/// and not inside the running server: it needs the database alone, so it also works while the
+/// server does not start, as after a change of the install's host name.
+///
+/// # Errors
+///
+/// Fails with the reason when the command fails, or prints something that is not a code. The
+/// reason never holds what the command printed on standard output.
+pub fn make_reset_code(system: &dyn System, containers: &Containers) -> Result<Zeroizing<String>, String> {
+    let arguments =
+        ["run", "--rm", "--no-deps", "-T", "admin", "admin", "reset-admin", "--config", SETTINGS_IN_CONTAINER];
+    printed_code(
+        containers.compose(system, &arguments, ADMIN_LIMIT),
+        "the server's reset-admin command printed something that is not a reset code",
+    )
+}
+
+/// The code that a command of the server printed on its standard output, or the reason why there
+/// is none: the command failed, or printed `not_a_code`'s case, something that is no code.
+fn printed_code(asked: Result<Ran, RunError>, not_a_code: &str) -> Result<Zeroizing<String>, String> {
+    match asked {
         Ok(ran) => {
             let Ran { succeeded, stdout, stderr } = ran;
             let printed = Zeroizing::new(stdout);
@@ -680,11 +708,7 @@ pub fn make_code(system: &dyn System, containers: &Containers) -> Result<Zeroizi
             if !succeeded {
                 return Err(reason(&Ran { succeeded, stdout: String::new(), stderr }));
             }
-            if is_a_setup_code(line) {
-                Ok(Zeroizing::new(line.to_owned()))
-            } else {
-                Err("the server's setup-code command printed something that is not a setup code".to_owned())
-            }
+            if is_a_setup_code(line) { Ok(Zeroizing::new(line.to_owned())) } else { Err(not_a_code.to_owned()) }
         }
         Err(error) => Err(run_error(&error)),
     }
@@ -709,6 +733,18 @@ pub fn print_code(terminal: &mut dyn Terminal, address: &str, code: &str, now: S
         until(now)
     ));
     terminal.say(&line);
+}
+
+/// Prints the address and the reset code `code`, and what the code does. The line with the code
+/// is wiped once it is written.
+pub fn print_reset_code(terminal: &mut dyn Terminal, address: &str, code: &str, now: SystemTime) {
+    terminal.say("");
+    terminal.say(&format!("Open {address}, and enter this code where the sign-in asks for a reset code:"));
+    terminal.say("");
+    let line = Zeroizing::new(format!("    {code}    works once, and at most until {}", until(now)));
+    terminal.say(&line);
+    terminal.say("");
+    terminal.say("With it the first org admin makes a new passkey. That removes the admin's earlier passkeys and signs the admin out everywhere. Until the code is used, nothing changes.");
 }
 
 /// When a code made at `now` stops working, in UTC, to the minute: `2026-11-30 12:00 UTC`. The

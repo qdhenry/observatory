@@ -1243,7 +1243,7 @@ async fn a_database_with_events_of_the_first_migration_migrates_and_keeps_them_a
             .fetch_all(&mut superuser)
             .await
             .unwrap();
-        assert_eq!(versions, [1, 2, 3, 4, 5]);
+        assert_eq!(versions, [1, 2, 3, 4, 5, 6]);
         // The migration wrote both tables anew, as its header says.
         let files_after: (i64, i64) = sqlx::query_as(files).fetch_one(&mut superuser).await.unwrap();
         assert!(files_after.0 != files_before.0 && files_after.1 != files_before.1, "{files_before:?} {files_after:?}");

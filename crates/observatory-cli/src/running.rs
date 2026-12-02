@@ -1,4 +1,4 @@
-//! The commands for an install that runs: `status` and `setup-code`.
+//! The commands for an install that runs: `status`, `setup-code` and `reset-admin`.
 //!
 //! Each reads the install's record, `install.toml`, for its Compose project and its address,
 //! checks that the folder is the install's own, and calls Docker Compose as the start does
@@ -29,6 +29,26 @@
 //! **`setup-code`** checks that the database and the server run, and that the install is not
 //! claimed, then makes a new setup code inside the running server, which cancels the open one,
 //! and prints it as the install does.
+//!
+//! **`reset-admin`** checks that the database runs, and, when the server runs too, that the
+//! install is claimed. It then makes a new reset code for the first org admin with the server's
+//! `admin reset-admin`, in the one-off container `admin`, which cancels the open one, and prints
+//! the address and the code:
+//!
+//! ```text
+//!
+//! Open http://localhost:8081, and enter this code where the sign-in asks for a reset code:
+//!
+//!     7KQ4-M9TX    works once, and at most until 2026-11-30 12:00 UTC
+//!
+//! With it the first org admin makes a new passkey. That removes the admin's earlier passkeys and signs the admin out everywhere. Until the code is used, nothing changes.
+//!
+//! Any earlier reset code no longer works.
+//! ```
+//!
+//! It needs no running server, so that an install whose host name changed can be reset: the
+//! server refuses to start while a passkey names the old host, until a reset code is open. The
+//! command then ends with the command that starts the server.
 
 use std::path::Path;
 
@@ -190,9 +210,13 @@ fn say_whether_claimed(
     Ok(())
 }
 
-/// The sentence after the claim, until a reset of the first org admin is built (step D4). It sends
-/// nobody to a sign-in, because step D2 builds that.
-pub const CLAIMED: &str = "The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version of observatory.";
+/// The sentence of `setup-code` after the claim. `reset_admin` is the command that resets the
+/// first org admin, as a sentence names it.
+fn claimed(reset_admin: &str) -> Failure {
+    Failure::failed(format!(
+        "The install is claimed already, so it needs no setup code: its first org admin's account exists. If that admin has lost the passkey, run {reset_admin} for a code that makes a new one."
+    ))
+}
 
 /// `observatory setup-code`.
 ///
@@ -217,7 +241,7 @@ pub fn setup_code(system: &dyn System, terminal: &mut dyn Terminal, folder: &Pat
     }
     match start::claimed(system, &containers) {
         Ok(false) => {}
-        Ok(true) => return Err(Failure::failed(CLAIMED)),
+        Ok(true) => return Err(claimed(&containers.tool_hint("reset-admin"))),
         Err(reason) => {
             return Err(Failure::failed(format!(
                 "The server did not say whether the install is claimed ({reason}); see why with {}, then run {again} again.",
@@ -235,6 +259,52 @@ pub fn setup_code(system: &dyn System, terminal: &mut dyn Terminal, folder: &Pat
     terminal.say("");
     terminal.say("Any earlier setup code no longer works.");
     Ok(())
+}
+
+/// `observatory reset-admin`.
+///
+/// # Errors
+///
+/// Fails when the folder holds no install of its own, when the database does not run, when the
+/// install is not claimed, or when the server's command makes no code.
+pub fn reset_admin(system: &dyn System, terminal: &mut dyn Terminal, folder: &Path) -> Result<(), Failure> {
+    let (record, containers) = install_in(system, folder)?;
+    let lines = listed(system, &containers)?;
+    let again = containers.tool_hint("reset-admin");
+    let start_it = containers.compose_hint("up --detach --wait");
+    if !service_line(&lines, "database", "").1 {
+        return Err(Failure::failed(format!(
+            "The database is not running or not healthy, so no reset code can be made; start it with {start_it}, then run {again} again."
+        )));
+    }
+    // The server need not run. When it does, it says whether there is an admin to reset; when it
+    // does not, the server's command says so itself.
+    let server_runs = service_line(&lines, "server", "").1;
+    if server_runs && start::claimed(system, &containers) == Ok(false) {
+        return Err(not_claimed(&record, &containers));
+    }
+    let code = start::make_reset_code(system, &containers).map_err(|reason| {
+        Failure::failed(format!("No reset code was made ({reason}); fix that, then run {again} again."))
+    })?;
+    start::print_reset_code(terminal, &on_one_line(&record.address), &code, system.now());
+    terminal.say("");
+    terminal.say("Any earlier reset code no longer works.");
+    if !server_runs {
+        terminal.say("");
+        terminal.say(&format!(
+            "Observatory's server is not running or not ready; start it with {start_it} before the code is entered."
+        ));
+    }
+    Ok(())
+}
+
+/// The sentence of `reset-admin` for an install that is not claimed.
+fn not_claimed(record: &Record, containers: &Containers) -> Failure {
+    Failure::failed(format!(
+        "The install is not claimed yet, so it has no first org admin to reset: open {} and enter the setup code that the install printed; {} makes a new one.",
+        on_one_line(&record.address),
+        containers.tool_hint("setup-code")
+    ))
 }
 
 #[cfg(test)]

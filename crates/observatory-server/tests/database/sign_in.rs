@@ -1355,3 +1355,7 @@ async fn neither_the_log_nor_the_audit_log_holds_a_challenge_credential_signatur
     })
     .await;
 }
+
+/// The reset of the first org admin (step D4), which uses this module's browser and passkey.
+#[path = "reset.rs"]
+mod reset;

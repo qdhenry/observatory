@@ -6,7 +6,7 @@
 //! passkey, and the server checks it against the state of the first. [`RelyingParty`] makes the
 //! options and checks the answer. The state waits between the two requests in [`Ceremonies`], in
 //! the server's memory. Step D1 makes the first account this way ([`crate::setup::account`]); the
-//! new passkey of step D4 can use the same two parts.
+//! new passkey of a reset is made with the same two parts ([`crate::reset`], step D4).
 //!
 //! A sign-in takes two requests too, with `navigator.credentials.get`: see "Signing in" below.
 //! Step D2 signs a person in this way ([`crate::sign_in`]).
@@ -23,7 +23,8 @@
 //! every address that they take has a relying party; `serve` stops at its start when one has none.
 //! The id of the relying party is stored with each passkey ([`NewPasskey::stored`]), and `serve`
 //! refuses a public address of another host once passkeys exist ([`relying_party_ids`]): every
-//! passkey works for its relying party's id alone.
+//! passkey works for its relying party's id alone. The one way to another host is a reset, after the
+//! address changed ([`crate::reset`]).
 //!
 //! # What a new passkey must be
 //!
@@ -398,14 +399,23 @@ fn curve_fits_algorithm(passkey: &Passkey) -> bool {
 /// The ids of the relying parties that the stored passkeys were made for, sorted, each once:
 /// `[]` before the claim. `serve` compares them with its public address's host at its start.
 ///
+/// The passkeys of an account that has an open reset code which has not expired are left out: the
+/// reset removes them, and `admin reset-admin` is how an install whose host name changed gets a
+/// passkey for its new host ([`crate::reset`]). Once that code ends unused, they count again.
+///
 /// # Errors
 ///
 /// Fails when the statement fails.
 pub async fn relying_party_ids<'c>(executor: impl PgExecutor<'c>) -> Result<Vec<String>, DbError> {
-    sqlx::query_scalar("SELECT DISTINCT coalesce(credential->>'relying_party_id', '') FROM passkey ORDER BY 1")
-        .fetch_all(executor)
-        .await
-        .map_err(|source| DbError::Statement { task: "read the relying parties of the passkeys", source })
+    sqlx::query_scalar(
+        "SELECT DISTINCT coalesce(p.credential->>'relying_party_id', '') FROM passkey p
+         WHERE NOT EXISTS (SELECT FROM reset_code r WHERE r.account_id = p.account_id
+                           AND r.used_at IS NULL AND r.cancelled_at IS NULL AND r.expires_at > now())
+         ORDER BY 1",
+    )
+    .fetch_all(executor)
+    .await
+    .map_err(|source| DbError::Statement { task: "read the relying parties of the passkeys", source })
 }
 
 impl fmt::Debug for RelyingParty {

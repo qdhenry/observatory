@@ -98,6 +98,11 @@ impl Files {
         run(&["admin".as_ref(), "setup-code".as_ref(), "--config".as_ref(), self.settings.path().as_os_str()])
     }
 
+    /// `admin reset-admin` with these files.
+    fn reset_admin(&self) -> Output {
+        run(&["admin".as_ref(), "reset-admin".as_ref(), "--config".as_ref(), self.settings.path().as_os_str()])
+    }
+
     /// `serve --config` with these files.
     fn serve(&self) -> Running {
         Running::start(&["serve".as_ref(), "--config".as_ref(), self.settings.path().as_os_str()])
@@ -359,10 +364,72 @@ async fn admin_setup_code_refuses_once_the_install_is_claimed_and_names_reset_ad
             outputs(&refused),
             (
                 String::new(),
-                "error: The install is claimed already, so it needs no setup code: its first org admin's account exists, that admin's passkey is the only way in, and a reset of that admin comes with a later version (observatory reset-admin).\n".to_owned()
+                "error: The install is claimed already, so it needs no setup code: its first org admin's account exists. If that admin has lost the passkey, run observatory reset-admin for a code that makes a new one.\n".to_owned()
             )
         );
         assert!(setup::is_claimed(&database.app).await.unwrap());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn admin_reset_admin_refuses_until_the_install_is_claimed_then_prints_a_code_and_replaces_the_open_one() {
+    with_database(async |database| {
+        let files = Files::new(database, database.name(), "info", None);
+        let refused = files.reset_admin();
+        assert_eq!(refused.status.code(), Some(1));
+        assert_eq!(
+            outputs(&refused),
+            (
+                String::new(),
+                "error: The install is not claimed yet, so it has no first org admin to reset; claim it in the browser with the setup code, and run observatory setup-code for a new one.\n".to_owned()
+            )
+        );
+        let rows: i64 = query_scalar("SELECT count(*) FROM reset_code").fetch_one(&database.app).await.unwrap();
+        assert_eq!(rows, 0);
+
+        // The first org admin's account is the one with the emergency mark.
+        let (_, account) = person_with_account(&database.app).await;
+        let first = printed_code(&files.reset_admin());
+        let open = || {
+            sqlx::query_as::<_, (sqlx::types::Uuid, String, sqlx::types::Uuid)>(
+                "SELECT id, code_hash, account_id FROM reset_code WHERE used_at IS NULL AND cancelled_at IS NULL",
+            )
+            .fetch_one(&database.app)
+        };
+        let (first_id, hash, of) = open().await.unwrap();
+        assert_eq!(first.matches(&hash).ok(), Some(true));
+        assert_eq!(of, account);
+        let second = printed_code(&files.reset_admin());
+        assert_ne!(first, second);
+        let (second_id, hash, _) = open().await.unwrap();
+        assert_eq!(second.matches(&hash).ok(), Some(true));
+        let replaced: Vec<sqlx::types::Uuid> =
+            query_scalar("SELECT id FROM reset_code WHERE cancelled_because = 'replaced'")
+                .fetch_all(&database.app)
+                .await
+                .unwrap();
+        assert_eq!(replaced, [first_id]);
+        // Each run records the flagged event of a reset that was asked for, from the command.
+        let asked: Vec<_> = audit::read_after(&database.app, None, 100)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|recorded| recorded.event.action() == Action::AccountReset)
+            .collect();
+        assert_eq!(asked.len(), 2);
+        for (recorded, code) in asked.iter().zip([first_id, second_id]) {
+            assert_eq!(recorded.event.origin(), Origin::Command);
+            assert!(recorded.event.is_flagged());
+            assert_eq!(recorded.event.target().map(audit::Target::id), Some(account));
+            let facts = recorded.event.details().facts();
+            assert_eq!(facts.get(&audit::Name::new("reset_code")), Some(&audit::Value::Id(code)));
+            assert_eq!(facts.get(&audit::Name::new("stage")), Some(&audit::Value::Word(audit::Name::new("code_made"))));
+        }
+        // The command changed no passkey and no session, and printed nothing but the code.
+        let (stdout, stderr) = outputs(&files.reset_admin());
+        assert_eq!((stdout.len(), stderr.as_str()), (10, ""));
     })
     .await;
 }

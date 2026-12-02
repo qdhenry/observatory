@@ -24,7 +24,7 @@
 //! | [`record`] | `install.toml`, the record of an install, and the install's own Compose project. |
 //! | [`templates`] | The texts of the files, filled with the answers. |
 //! | [`start`] | The start: the images, the containers, the database, and the first setup code. |
-//! | [`running`] | The commands for an install that runs: `status` and `setup-code`. |
+//! | [`running`] | The commands for an install that runs: `status`, `setup-code` and `reset-admin`. |
 //! | [`system`] | What the host tool asks of the machine, behind a trait that the tests fake. |
 //! | [`terminal`] | What the host tool says and asks, behind a trait that the tests fake. |
 //!

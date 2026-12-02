@@ -133,6 +133,22 @@ async fn the_routes_of_the_api_without_a_database_are_not_ready() {
     assert_error(&call(app(), get("/api/v1/me")).await, ApiError::NotReady);
 }
 
+/// The two routes of a reset (step D4), each with a body that it can read: without a database
+/// they are not ready, and they take POST alone.
+#[tokio::test]
+async fn the_routes_of_a_reset_without_a_database_are_not_ready_and_take_post_alone() {
+    let reset = r#"{"code":"K7QM-4XPA","credential":{"id":"AQID","rawId":"AQID","type":"public-key","response":{"attestationObject":"AA","clientDataJSON":"e30"}}}"#;
+    for (path, body) in [("/api/v1/reset/options", r#"{"code":"K7QM-4XPA"}"#), ("/api/v1/reset", reset)] {
+        assert_error(&call(app(), post_json(path, body)).await, ApiError::NotReady);
+        assert_error(&call(app(), post_json(path, r#"{"code":"K7QM-4XPA","more":1}"#)).await, ApiError::BadRequest);
+        for method in [Method::GET, Method::HEAD, Method::PUT, Method::DELETE, Method::PATCH, Method::OPTIONS] {
+            let answer = call(app(), request(method.clone(), path)).await;
+            assert_eq!(answer.status, ApiError::MethodNotAllowed.status(), "{method} {path}");
+            assert_eq!(answer.header("allow"), Some("POST"), "{method} {path}");
+        }
+    }
+}
+
 /// The body of the claim is read before anything else, so these hold with a database too.
 #[tokio::test]
 async fn a_claim_whose_body_cannot_be_read_is_a_bad_request_and_its_body_is_not_logged() {
