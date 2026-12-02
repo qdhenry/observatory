@@ -2,6 +2,7 @@
 
 import { describe, expect, test } from "nsh/test";
 import { PASSKEY_FUNCTIONS } from "./api/passkeys";
+import icon from "./assets/icon.png";
 import shipped from "./nsh.json";
 import testing from "./testing/nsh.json";
 import noHost from "./testing/no-host/nsh.json";
@@ -71,6 +72,89 @@ describe("the main button's fills", () => {
       for (const [state, fill] of fills) expect([state, contrast(text, fill) >= 4.5]).toEqual([state, true]);
     });
   }
+});
+
+describe("the theme's colours (step F5)", () => {
+  // WCAG 2.2, which PRODUCT.md commits to: 4.5:1 for text against what is behind it (1.4.3), and
+  // 3:1 for what bounds a control, for a focus ring and for a mark that tells something (1.4.11).
+  // Each pair is one that a screen of setup draws. The ratios, light and dark, on 2026-12-02:
+  // the lowest text pair is the main button's white on `primary`, 6.70 and 5.17; the lowest edge
+  // is a field's border, `input`, 4.55 on `background` and 4.51 on `card`.
+  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const linear = (value: number) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex: string) => {
+    const rgb = channels(hex);
+    return 0.2126 * linear(rgb[0]!) + 0.7152 * linear(rgb[1]!) + 0.0722 * linear(rgb[2]!);
+  };
+  const contrast = (a: string, b: string) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (high! + 0.05) / (low! + 0.05);
+  };
+
+  /** Text and what it stands on. */
+  const TEXT: [string, string][] = [
+    ["foreground", "background"],
+    ["foreground", "card"],
+    ["foreground", "accent"], // a boxed note
+    ["foreground", "muted"], // step 2's note about the emergency account
+    ["heading", "background"],
+    ["heading", "card"],
+    ["heading", "accent"], // a quiet button under the pointer
+    ["subtle", "background"],
+    ["subtle", "card"],
+    ["danger-foreground", "danger-surface"],
+    ["danger-foreground", "card"], // a field's error
+    ["primary-foreground", "primary"],
+    ["primary-foreground", "primary-pressed"],
+  ];
+  /** A control's boundary, a focus ring or a mark, and what it stands on. */
+  const EDGES: [string, string][] = [
+    ["input", "card"], // a field's border, a quiet button's, and the mark of a step that waits
+    ["input", "background"],
+    ["danger-border", "card"],
+    ["danger-border", "danger-surface"],
+    ["ring", "background"], // the ring stands 2 points off its control, on the page or the card
+    ["ring", "card"],
+    ["success", "card"], // the mark of a step that is done
+    ["primary", "background"], // a note's border
+  ];
+
+  for (const mode of ["light", "dark"] as const) {
+    test(`in the ${mode} theme every text passes 4.5:1, and every boundary, ring and mark 3:1`, () => {
+      const tokens = theme.cssVars[mode] as Record<string, string>;
+      for (const [over, under] of TEXT) {
+        expect([over, under, contrast(tokens[over] ?? "#", tokens[under] ?? "#") >= 4.5]).toEqual([over, under, true]);
+      }
+      for (const [over, under] of EDGES) {
+        expect([over, under, contrast(tokens[over] ?? "#", tokens[under] ?? "#") >= 3]).toEqual([over, under, true]);
+      }
+    });
+  }
+
+  test("the closest pairs are the ones the comment names", () => {
+    const round = (value: number) => Math.round(value * 100) / 100;
+    const { light, dark } = theme.cssVars;
+    expect(round(contrast(light["primary-foreground"], light.primary))).toBe(6.7);
+    expect(round(contrast(dark["primary-foreground"], dark.primary))).toBe(5.17);
+    expect(round(contrast(light.input, light.background))).toBe(4.55);
+    expect(round(contrast(dark.input, dark.card))).toBe(4.51);
+  });
+});
+
+describe("the page's icon (step F5)", () => {
+  test("the browser app names its icon, a square PNG of 1024 pixels, and the other platforms name none", () => {
+    // `nsh package --target web` resizes it to 32, 180, 192 and 512 pixels and names the first in
+    // the page as its icon, so a browser asks for no /favicon.ico (which answered 404 until step
+    // F5). Only `web` is set: the macOS app keeps the system's icon until Observatory has a logo
+    // (PRODUCT.md). The PNG is this project's own drawing, made by app/assets/icon.py.
+    expect((shipped as { icon?: unknown }).icon).toEqual({ web: "assets/icon.png" });
+    expect(icon.size).toEqual({ width: 1024, height: 1024 });
+    expect("icon" in testing).toBe(false);
+    expect("icon" in noHost).toBe(false);
+  });
 });
 
 describe("fonts", () => {

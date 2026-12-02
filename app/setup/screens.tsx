@@ -1,12 +1,12 @@
 // The places setup opens at, and the states every load has: waiting, and a problem.
 //
 // Step 1, the setup code, is SetupCodeScreen.tsx (step F2), step 2, the account, is
-// AccountScreen.tsx (step F3), and the sign-in is SignInScreen.tsx (step F4). The next step is
-// still the placeholder of step F1: it has its heading and its line, and says that its form is
-// not built yet; F5 builds it. Since step F4 it says who is signed in, and has the sign-out
-// (SignedIn.tsx).
+// AccountScreen.tsx (step F3), and the sign-in is SignInScreen.tsx (step F4). The page of a
+// signed-in person is here (step F5): in phase 2 it says that steps 1 and 2 are done and that the
+// vault comes with a later version, and it says who is signed in, and has the sign-out
+// (SignedIn.tsx). Until step F5 it was the placeholder of step F1, with "This part is not built yet."
 
-import { Text } from "nsh";
+import { Text, View } from "nsh";
 import type { Client } from "../api/client";
 import { words } from "../wording";
 import { SecondaryButton } from "../ui/Button";
@@ -18,31 +18,103 @@ import { SignedIn, type SignedInProps } from "./SignedIn";
 
 export { describeProblem, type SetupProblem } from "./problems";
 
-function NotBuilt() {
+/**
+ * The mark beside a step: a ring with a tick for a step that is done, in the theme's `success`,
+ * and a ring with a dash for one that waits, as the prototype marks a step that is done and one
+ * that is not started (docs/prototype/Setup.dc.html: `circle-check`, and `minus` in the step list).
+ * It is drawn from views, because a test entry cannot import an image of app/assets/. It only adds
+ * a picture: the step's sentence starts with the same fact in words, so the mark has no name.
+ */
+function StepMark(props: { readonly done: boolean }) {
   return (
-    <Card>
-      <Text web={{ element: "p" }} class="text-[15px] leading-normal text-foreground">
-        {words.screens.notBuilt}
-      </Text>
-    </Card>
+    <View
+      testID={props.done ? "mark-done" : "mark-later"}
+      importantForAccessibility="no-hide-descendants"
+      class="mt-0.5 size-5 shrink-0 items-center justify-center rounded-full border-2"
+      classList={{ "border-success": props.done, "border-input": !props.done }}
+    >
+      {props.done ? (
+        <View class="mb-0.5 h-2 w-1 border-r-2 border-b-2 border-success" style={{ rotate: "45deg" }} />
+      ) : (
+        <View class="h-0.5 w-2 bg-input" />
+      )}
+    </View>
   );
 }
 
-function SavedNote() {
-  return <Text class="text-[13px] text-subtle">{words.shell.saved}</Text>;
+function StepRow(props: { readonly name: string; readonly text: string; readonly done: boolean; readonly first?: boolean; readonly testID: string }) {
+  return (
+    <View
+      web={{ element: "li" }}
+      testID={props.testID}
+      class="flex-row items-start gap-3 px-5 py-4 max-md:px-4"
+      classList={{ "border-t border-border": props.first !== true }}
+    >
+      <StepMark done={props.done} />
+      <View class="min-w-0 flex-1 gap-0.5">
+        <Text class="text-[15px] leading-normal font-semibold text-heading">{props.name}</Text>
+        <Text class="text-sm leading-normal text-foreground">{props.text}</Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Where setup stands in phase 2: steps 1 and 2 done, and the vault, which no server of this
+ * version has. The rows are a card of their own, as the prototype lists what is done and what
+ * waits (the rows of "What your unit still needs" in docs/prototype/Setup.dc.html).
+ */
+function StepsSoFar() {
+  const { setupCode, account, vault } = words.after;
+  return (
+    <View
+      web={{ element: "ol" }}
+      accessibilityLabel={words.after.stepsLabel}
+      testID="steps-so-far"
+      class="w-full max-w-[560px] rounded-(--radius-card) border border-border bg-card"
+    >
+      <StepRow name={setupCode.name} text={setupCode.text} done first testID="step-setup-code" />
+      <StepRow name={account.name} text={account.text} done testID="step-account" />
+      <StepRow name={vault.name} text={vault.text} done={false} testID="step-vault" />
+    </View>
+  );
+}
+
+/** A step that this page has no screen for: a newer server names it, so the page is reloaded. */
+function NoScreen() {
+  return (
+    <View class="w-full max-w-[560px] gap-3">
+      <Card>
+        <Text web={{ element: "p" }} testID="no-screen" class="text-[15px] leading-normal text-foreground">
+          {words.screens.later.noScreen}
+        </Text>
+      </Card>
+      <Text class="text-sm leading-normal text-subtle">{words.shell.saved}</Text>
+    </View>
+  );
 }
 
 /**
  * Signed in: the next step that is not done. In phase 2 the server has no open step after the
- * claim, so this is the vault, and F5 builds the page. A step this page has no words for (a newer
- * server's) gets the page that says setup goes on. Under it: who is signed in, and the sign-out.
+ * claim, so this is the vault's page: what is done, what comes with a later version, and how to
+ * come back. A step this page has no words for (a newer server's) gets the page that says setup
+ * goes on, and to reload. Under either: who is signed in, and the sign-out.
  */
 export function NextStepScreen(props: { readonly step: string; readonly client: Client } & Pick<SignedInProps, "onSignedOut" | "onNotSignedIn">) {
-  const { title, line } = props.step === "vault" ? words.screens.vault : words.screens.later;
+  const vault = props.step === "vault";
+  const { title, line } = vault ? words.screens.vault : words.screens.later;
   return (
     <Screen title={title} line={line} testID="screen-next-step">
-      <NotBuilt />
-      <SavedNote />
+      {vault ? (
+        <View class="w-full max-w-[560px] gap-4">
+          <StepsSoFar />
+          <Text web={{ element: "p" }} testID="until-then" class="text-[15px] leading-normal text-foreground">
+            {words.after.untilThen}
+          </Text>
+        </View>
+      ) : (
+        <NoScreen />
+      )}
       <SignedIn client={props.client} onSignedOut={props.onSignedOut} onNotSignedIn={props.onNotSignedIn} />
     </Screen>
   );

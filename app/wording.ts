@@ -216,17 +216,46 @@ export const words = {
       title: "Create a new passkey with a reset code",
       line: "Use this when the first org admin's passkey is lost. The new passkey takes the place of the old one.",
     },
+    /**
+     * The page of a signed-in person in phase 2 (step F5): steps 1 and 2 are done, and no server of
+     * this version has step 3. The line names no date. Was "Next: where Observatory keeps keys and
+     * passwords" and "… Setup goes on with the vault." until step F5: setup does not go on in this
+     * version, so the title says what is done and the line what waits. `words.after` has the rest.
+     */
     vault: {
-      title: "Next: where Observatory keeps keys and passwords",
-      line: `${stepOf("vault")} Setup goes on with the vault.`,
+      title: "The first two steps of setup are done",
+      line: `${stepOf("vault")} The next step, the vault, comes with a later version of Observatory.`,
     },
     /** A step that this page has no words for: a newer server knows it. */
     later: {
       title: "Setup goes on",
       line: "Your account is ready. Setup goes on with the next step.",
+      /**
+       * In the card: the server names a step that this page has no screen for, so the page is older
+       * than the server. Was "This part is not built yet." (`notBuilt`) until step F5.
+       */
+      noScreen: `This page has no screen for the next step of setup. ${RELOAD}`,
     },
-    /** Said on a screen whose form a later step of the plan builds. */
-    notBuilt: "This part is not built yet.",
+  },
+
+  /**
+   * What the vault's page says under its heading (setup/screens.tsx, step F5): the three steps,
+   * each with what is true of it now, and what the person can do until a later version brings
+   * step 3. Each step's sentence starts with where the step stands, in words: the mark beside it
+   * only adds a picture. Nothing here names a date or promises what is not built.
+   */
+  after: {
+    /** The list's name, for a screen reader. */
+    stepsLabel: "Where setup stands",
+    setupCode: { name: "Setup code", text: "Done. The server accepted your setup code. No code is needed now." },
+    account: { name: "Your account", text: "Done. Your account is saved, and your device keeps its passkey." },
+    vault: {
+      name: "Vault",
+      text: "Not in this version. The vault is where Observatory keeps keys and passwords.",
+    },
+    /** Under the list: nothing is lost, and how to come back. */
+    untilThen:
+      "Nothing is lost, and you can close this page. To come back, open the server's address in your browser and sign in with your passkey.",
   },
 
   /**
@@ -457,9 +486,17 @@ export const words = {
     same: "Tried again. The answer was the same.",
   },
 
-  /** The macOS app in phase 2: it cannot sign in yet, so setup happens in the browser. */
+  /**
+   * The macOS app in phase 2: it cannot sign in yet, so setup happens in the browser. The app does
+   * not know the server's address in this phase, so the notice says where a person finds it, and
+   * shows none. Until step F5 the notice was one line: "This release of the desktop app cannot sign
+   * in yet. Open the server's address in a web browser to set up Observatory." ("version" is the
+   * one word since then, as on the vault's page.)
+   */
   desktop: {
     title: "Set up Observatory in your browser",
-    line: "This release of the desktop app cannot sign in yet. Open the server's address in a web browser to set up Observatory.",
+    line: "This version of the desktop app cannot sign in yet.",
+    open: "Open the server's address in a web browser, and set up Observatory there.",
+    where: "The install printed the address on the server. If you do not have it, ask whoever runs the server.",
   },
 } as const;
