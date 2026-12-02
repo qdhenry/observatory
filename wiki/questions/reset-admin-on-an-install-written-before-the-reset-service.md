@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/templates/compose.yaml
   - crates/observatory-cli/src/start.rs
@@ -21,6 +21,8 @@ related:
   - "[[observatory-cli]]"
   - "[[deploy]]"
   - "[[database]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[logs-lost-at-a-second-install-run]]"
 tags:
   - install
   - host-tool
@@ -54,6 +56,8 @@ What the code says on 2026-12-01, by Claude's reading; none of it was run:
 | Raise the record's file version when the container file gains a service, and let every command name the fix for an older record | A rule for every later change of the files; it is the start of an upgrade path, which belongs to the phase that builds upgrades |
 
 It blocks nothing in phase 2. It concerns the install guide of step G2 and the phase that builds upgrades.
+
+**Since step G1, on 2026-12-01** ([[browser-test-of-the-install]]). `observatory install --rewrite-files` has now run on a claimed install: the browser test runs it a second time, as for an upgrade, and it passes there. That install's files were written by the same version of the tool, so the case of this question, files older than the tool, is still not run. The run showed one more cost of the way that should work: it makes every container anew, and their earlier logs are gone ([[logs-lost-at-a-second-install-run]]).
 
 ## Answer
 

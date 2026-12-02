@@ -55,6 +55,7 @@ related:
   - "[[refusals-counted-once-an-account-has-two-passkeys]]"
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - database
   - audit

@@ -86,6 +86,8 @@ related:
   - "[[sign-in-and-out]]"
   - "[[account-screen]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[images-and-start-choices]]"
+  - "[[images-and-start]]"
 tags:
   - server
   - setup

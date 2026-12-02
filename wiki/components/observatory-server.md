@@ -112,6 +112,7 @@ related:
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - server
   - rust

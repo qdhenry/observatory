@@ -17,6 +17,7 @@ related:
   - "[[sign-in-screen]]"
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - browsers
   - passkeys

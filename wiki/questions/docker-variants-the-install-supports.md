@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/src/checks.rs
   - crates/observatory-cli/src/layout.rs
@@ -15,6 +15,8 @@ related:
   - "[[observatory-cli]]"
   - "[[host-tool]]"
   - "[[host-tool-choices]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[browser-test-choices]]"
 tags:
   - install
   - host-tool
@@ -41,5 +43,7 @@ The reason for the first two lies in how the passwords are handed over: each pas
 The snap package is confined, and cannot mount the install's files from most folders, so the containers would not get their files.
 
 Nothing in phase 2 of [[install-and-claim]] needs them. Step B5 tries one real server, which Q provides.
+
+**Since step G1, on 2026-12-01** ([[browser-test-of-the-install]]). The browser test of the installed product needs a Docker with root rights for a reason of its own: its helper container mounts Docker's own containers folder, to copy the files of the one-off containers. By the code, the test stops under a Docker without root rights with a sentence that names that folder; this was not tried. It is a limit of the test, not of the install.
 
 ## Answer

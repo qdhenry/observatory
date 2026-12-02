@@ -8,7 +8,7 @@ paths:
   - scripts/check_generated_types.py
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - app/setup/SignInScreen.tsx
   - app/setup/signInFlow.ts
@@ -99,6 +99,10 @@ related:
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
   - "[[app-tests-in-a-real-browser]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[browser-test-choices]]"
+  - "[[install-and-claim-technical-choices]]"
+  - "[[invisible-characters-in-names-and-emails]]"
 tags:
   - app
   - nsh
@@ -225,6 +229,8 @@ Changed with step F5 on 2026-12-01 ([[what-comes-after]]); the file's comments k
 - `words.screens.later.noScreen` reads "This page has no screen for the next step of setup. Reload the page, which loads the version the server has." It took the place of `words.screens.notBuilt`, "This part is not built yet."
 - The desktop notice's line reads "This version of the desktop app cannot sign in yet.", and it has two new sentences, `open` and `where`. Until then the line read "This release of the desktop app cannot sign in yet. Open the server's address in a web browser to set up Observatory." "Version" is the one word, as on the vault's page.
 - Four more rules, which `wording.test.ts` checks for these sentences: none names a date, says "soon" or "will", or says that something is not built; the vault's page does not say that setup goes on; the desktop notice holds no address; neither page says "release".
+
+**The browser test presses by these words** (since step G1, 2026-12-01, [[browser-test-of-the-install]]). The browser test of the installed product finds each field and button by its role and its name in the accessibility tree. It looks for five textboxes ("Setup code", "Your name", "Work email", "Company name", "Reset code") and seven buttons ("Continue", "Create a passkey", "Sign out", "Sign in", "I have a reset code", "Check the code", "Try again"), and for the text that starts "Signed in as". Since 2026-12-02 it also waits for the heading "Create your account" (`screens.account.title`), which must still be there after the return key at step 2. `scripts/browser_test.py` lists each name with its key of `words`, such as `account.send` and `reset.create` for "Create a passkey". The gate's self-test `scripts/tests/test_browser_test.py` reads those keys in this file, so a renamed field or button fails the gate until the test is changed with it ([[back-end-gate]]). The self-test reads the object `words` by its lines, as the formatter lays them out: one key to a line, two spaces deeper for each level.
 
 ### The client
 

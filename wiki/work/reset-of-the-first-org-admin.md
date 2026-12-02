@@ -93,6 +93,7 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - server
   - host-tool

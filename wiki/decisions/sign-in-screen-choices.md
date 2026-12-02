@@ -57,6 +57,7 @@ related:
   - "[[first-account-choices]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[browser-test-choices]]"
 tags:
   - app
   - sign-in

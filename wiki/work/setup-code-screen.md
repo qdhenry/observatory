@@ -76,6 +76,7 @@ related:
   - "[[account-screen]]"
   - "[[sign-in-screen]]"
   - "[[what-comes-after]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - app
   - setup

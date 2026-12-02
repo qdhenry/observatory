@@ -41,6 +41,7 @@ related:
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[what-comes-after-choices]]"
+  - "[[deploy]]"
 tags:
   - onboarding
   - install

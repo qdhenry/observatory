@@ -82,6 +82,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - app
   - sign-in

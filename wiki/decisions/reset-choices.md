@@ -57,6 +57,7 @@ related:
   - "[[a-person-acting-in-no-role]]"
   - "[[app]]"
   - "[[where-sign-in-wrong-tries-are-counted]]"
+  - "[[browser-test-choices]]"
 tags:
   - server
   - host-tool

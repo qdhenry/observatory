@@ -18,6 +18,7 @@ related:
   - "[[deploy]]"
   - "[[licences-of-the-nsh-runtime]]"
   - "[[server-image-pinned-by-the-host-tool]]"
+  - "[[images-and-start-choices]]"
 tags:
   - intent
 ---

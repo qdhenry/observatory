@@ -86,6 +86,8 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[host-name-change-through-the-host-tool]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[first-account-with-a-passkey]]"
 tags:
   - install
   - build
@@ -203,5 +205,6 @@ The run in the `ubuntu:24.04` container found two faults, both fixed on the bran
 - Q reviews [[images-and-start-choices]] before step D.
 - New open questions from this step: [[licences-of-the-nsh-runtime]], [[server-image-pinned-by-the-host-tool]], [[install-proven-on-x86-64]].
 - Step B4 runs `scripts/test-install.sh` on an x86-64 runner; step B5 installs from these files on a real server. The plan holds notes for B4, B5, D1 and G1.
+- Since step G1 (2026-12-01): the install test has a step 8, the browser test (`--browser-test`), and no longer puts the setup code on a command line. Step B4's workflow file exists, `.github/workflows/install.yml`, and has not run ([[browser-test-of-the-install]]).
 - Text in the code that is out of date, found while this record was written and not fixed, because this work changes no code: the first line of `install.rs` still names "the seam for the start"; the sentence about the images on every route still says that Docker downloads them unless the machine has them, though the install downloads them itself by digest and, with `--images`, downloads nothing; `running.rs` always adds "run the command with sudo in front when the install was made as root"; the help of `build.sh` and of `test-install.sh` stops before its list; the comment of the probe's `ANSWER_LIMIT` says "each part of the answer"; the Dockerfile's comment on bumping NSH names two of its four places. Recorded in [[observatory-cli]] and [[deploy]]. Fixed later on 2026-11-29, as those pages say.
 - Owed: the first run on GitHub's x86-64 runner after CI returns ([[ci-paused-on-github]]).

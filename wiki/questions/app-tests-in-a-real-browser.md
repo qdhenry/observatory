@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - scripts/lint.sh
   - app/ui/TextField.tsx
@@ -22,6 +22,9 @@ related:
   - "[[nsh-cli-on-linux-ci]]"
   - "[[account-screen]]"
   - "[[ci-paused-on-github]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[browser-test-choices]]"
+  - "[[browser-test-in-the-gate-or-with-the-install-test]]"
 tags:
   - app
   - nsh
@@ -57,6 +60,10 @@ What a run in a browser cannot do is recorded as gap 6 of [[what-to-report-to-ns
 It blocks nothing in phase 2. It bears on every later form, and on what the first release can claim was tested.
 
 Every test file of the app in a real browser, and the three older faults: done on 2026-12-01, on `9ebd973`. All three were faults of the tests, not of the app. Two (`name_malformed`, `organisation_name_malformed`): the probe of where the focus is typed a letter into a field whose text the app had selected, so the browser replaced the text; one shared probe, `focusIsIn` in `app/testing/focus.ts`, now moves the caret first, and takes the place of three copies. One ("one request at a time"): a route's delay runs on the app's clock headless and in real time in a browser, so the first answer had come before the second change; the test now gives each answer itself. Then every test file of the app ran in Chromium with `nsh test <file> --target web`, and every test passed: App 5, wording 19, config 10, web/host 23, api/setupState 12, api/signIn 8, api/claim 26, api/account 5, api/client 26, accountFlow 25, signInFlow 37, resetFlow 35, SetupApp 36, SetupCodeScreen 62, AccountScreen 78, SignInScreen 103: 510 in all, as the agent that made the fixes reported it. The same commit holds the problem screen and the problem message to 560 points wide, about 80 characters a line; the measuring had found 165 characters a line there at 1440 wide.
+
+**Since step G1, on 2026-12-01** ([[browser-test-of-the-install]]). The browser test of the installed product exists. As the last row of the table says, it drives the paths of the installed product and not every state: it does not press the return key in step 2's first field, though the plan's note at G1 asked for one press. So this question stands. The gate does not run that test either; a sister question asks where it should run ([[browser-test-in-the-gate-or-with-the-install-test]]). One of its options, a second gate before a merge, would give both browser runs one home.
+
+**Since 2026-12-02** (`3bfa6df`). The browser test now presses the return key in step 2's first two fields, and requires the focus in the next field, the heading still there, and the next field taking typing. Run against a trial of the app from before step F5, that check failed, as it should. So the fault of step F5 would now be caught by the install test with the browser test. The test still drives paths and not every state, and the gate does not run it, so this question stays open.
 
 ## Answer
 

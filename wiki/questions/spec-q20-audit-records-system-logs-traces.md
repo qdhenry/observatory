@@ -14,6 +14,7 @@ related:
   - "[[when-old-audit-events-are-removed]]"
   - "[[audit-log]]"
   - "[[install-and-claim]]"
+  - "[[logs-lost-at-a-second-install-run]]"
 tags:
   - spec-register
   - q20

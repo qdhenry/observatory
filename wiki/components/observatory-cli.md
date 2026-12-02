@@ -7,7 +7,7 @@ paths:
   - crates/observatory-cli/
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - crates/observatory-cli/src/lib.rs
   - crates/observatory-cli/src/cli.rs
@@ -55,6 +55,9 @@ related:
   - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[logs-lost-at-a-second-install-run]]"
+  - "[[install-and-claim-decisions]]"
 tags:
   - install
   - host-tool
@@ -385,11 +388,14 @@ The real start is proven by `scripts/test-install.sh` ([[deploy]]), not by the c
 - Fixed on 2026-11-29 by step B3: the start, `status` and `setup-code` are built ([[images-and-start]]). The known issue read, until 2026-11-29: "The start is not built: `install` ends after the files, and `setup-code`, `reset-admin` and `status` say "not built yet" (step B3)." `reset-admin` still says it, until step D4. Fixed on 2026-12-01 by step D4: `reset-admin` works ([[reset-of-the-first-org-admin]]).
 - An install whose files were written before step D4 has no service `reset`, and `reset-admin` fails there with Docker's reason and no fix ([[reset-admin-on-an-install-written-before-the-reset-service]]).
 - Whether `observatory install --rewrite-files` can change an install's host name, so that the rename-then-reset order works through the tool, has not been run ([[host-name-change-through-the-host-tool]]).
-- The crate's tests run `reset-admin` against a faked machine. Whether a real install has printed a reset code is recorded in [[reset-of-the-first-org-admin]], with the check in a real browser.
+- The crate's tests run `reset-admin` against a faked machine. Whether a real install has printed a reset code is recorded in [[reset-of-the-first-org-admin]], with the check in a real browser. Since step G1 (2026-12-01) the browser test runs `reset-admin` against a real local install each time it runs ([[browser-test-of-the-install]]).
 - Fixed on 2026-12-01: the crate's documentation (`src/lib.rs`) names the five services. The known issue read, until that day: "the crate's documentation says \"The container file has four services\"; the file has five."
 - The server's image is not pinned by digest, as Caddy's and PostgreSQL's are, so someone who replaces both the images file and `SHA256SUMS` gets a tampered server installed ([[server-image-pinned-by-the-host-tool]]).
 - On the local trial at `http://localhost`, every other program serving on `localhost` receives Observatory's cookies and can overwrite them, because browsers do not separate cookies by port. The install's words do not say so ([[local-trial-cookies-shared-across-ports]]).
 - The start has run on Q's Mac, on Docker Desktop for arm64, and not yet on a Linux server or on x86-64 ([[install-proven-on-x86-64]]).
+- Seen in a real local install by the browser test of step G1, on 2026-12-01, on arm64 ([[browser-test-of-the-install]]): a second `install --local --rewrite-files` on a claimed install ends with status 0, says "The install is claimed already" and prints no code, and a signed-in browser stays signed in; `setup-code` on a claimed install ends with status 1, prints no code and names `reset-admin`; `reset-admin` prints the address and one code, and its one-off container has the log driver `none` and no log file.
+- A second `install --rewrite-files` makes every container anew (`--force-recreate`), the database's too. Docker keeps a container's log with the container, so the earlier logs of the server, the front and the database are gone. Found in step G1 on 2026-12-01; whether the install should keep them is open ([[logs-lost-at-a-second-install-run]]).
+- `admin prepare` and `admin migrate` print nothing when all is well. So the log files of their one-off containers are empty: the browser test catches those files before Docker removes them, and finds no byte in them. Found in step G1 on 2026-12-01. A person who looks for what a start did finds nothing there.
 - Fixed on 2026-11-29: three texts that were out of date. The first line of `src/install.rs` names the images, the files and the start (was "the seam for the start"), and its step 3 says what the images step does. The sentence about the images (above) says what is true with and without `--images`, on each route, with a test of each. `src/running.rs` says "and run the command with sudo in front" only when the install belongs to root (`Containers::sudo`), in both of its lists of the containers, with a test of each list, for an install that is root's and one that is not. The known issue read, until 2026-11-29: "Text that is out of date, found on 2026-11-29 and not fixed, because the record changes no code: the first line of `src/install.rs` still names "the seam for the start"; the sentence about the images on every route (above) still says that Docker downloads them unless the machine has them, though the install now downloads them itself by digest and, with `--images`, downloads nothing; `src/running.rs` always adds "and run the command with sudo in front when the install was made as root", also for an install that is not root's; the question about earlier data decides on `sudo` from the user alone, where the start also counts a folder that root owns."
 - The question about earlier data (`src/install.rs`) decides on `sudo` from the user alone, where the start also counts a folder that root owns. Found on 2026-11-29, not fixed: it was not among the faults fixed that day.
 - Fixed on 2026-11-29: **the local trial answered `wrong_host` at `http://127.0.0.1`.** The front now serves `http://localhost` alone, and sends `http://127.0.0.1` and `http://[::1]` there ([[host-tool]]). The known issue read, until 2026-11-29: "The front serves `http://localhost` and `http://127.0.0.1`, but the settings' `public_address` is `http://localhost`, and the server refuses a request of the API whose `Host` names another address ([[observatory-server]]). Only `http://localhost` works. Found on 2026-11-29, while the record was written; step B3 settles it."

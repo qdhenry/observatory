@@ -45,6 +45,9 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[setup-state]]"
   - "[[reset-choices]]"
+  - "[[browser-test-choices]]"
+  - "[[repository-public-date]]"
+  - "[[first-account-with-a-passkey]]"
 tags:
   - install
   - build

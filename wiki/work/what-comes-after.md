@@ -64,6 +64,7 @@ related:
   - "[[firefox-in-the-first-release]]"
   - "[[install-proven-on-x86-64]]"
   - "[[ci-paused-on-github]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - app
   - setup
@@ -201,7 +202,7 @@ No cold review of this step is on record.
 - Found while this record was written, not fixed, because this record changes no code: a problem's sentence still runs 165 characters to a line at 1440 wide. The caps of this step cover a note and the line under a heading only.
 - `/favicon.ico` itself still answers 404. No page of the app asks for it.
 - The macOS app has the system's icon until Observatory has a logo. Then replace `app/assets/icon.png` and remove `app/assets/icon.py`, as the script's own comment says.
-- Step G1 must not look for the vault page's old title; the plan's note at G1 says what to assert on.
+- Step G1 must not look for the vault page's old title; the plan's note at G1 says what to assert on. Done in G1 on 2026-12-01 ([[browser-test-of-the-install]]): the test asserts on "Sign out" and on "Signed in as" with the typed name and work email, and on no title or row. It did not take up two other points of that note: it does not press the return key in step 2's first field, and it does not check `/favicon.ico`. Both were added on 2026-12-02 (`3bfa6df`).
 - Step G2: `README.md` and the spec's copies. The plan's note at G2 says which.
 - The comparison with screen 18 of the prototype is not on record; see Verification.
 - Owed: a run on an x86-64 machine ([[install-proven-on-x86-64]]).

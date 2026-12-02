@@ -18,6 +18,7 @@ related:
   - "[[database]]"
   - "[[observatory-server]]"
   - "[[account-screen]]"
+  - "[[app]]"
 tags:
   - database
   - setup

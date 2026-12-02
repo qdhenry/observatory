@@ -85,6 +85,7 @@ related:
   - "[[sign-in-screen-choices]]"
   - "[[what-comes-after]]"
   - "[[app-tests-in-a-real-browser]]"
+  - "[[browser-test-of-the-install]]"
 tags:
   - app
   - setup

@@ -8,9 +8,12 @@ paths:
   - .dockerignore
   - scripts/check_licence_texts.py
   - scripts/test-install.sh
+  - scripts/browser_test.py
+  - scripts/test-install-in-linux.sh
+  - .github/workflows/install.yml
 owner: Q
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - deploy/Dockerfile
   - deploy/build.sh
@@ -33,6 +36,10 @@ sources:
   - scripts/tests/test_deploy_scripts.py
   - crates/observatory-cli/src/checks.rs
   - crates/observatory-cli/src/templates.rs
+  - scripts/browser_test.py
+  - scripts/tests/test_browser_test.py
+  - scripts/test-install-in-linux.sh
+  - .github/workflows/install.yml
 related:
   - "[[first-account-with-a-passkey]]"
   - "[[first-account-choices]]"
@@ -55,6 +62,12 @@ related:
   - "[[reset-choices]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[what-comes-after]]"
+  - "[[browser-test-of-the-install]]"
+  - "[[browser-test-choices]]"
+  - "[[logs-lost-at-a-second-install-run]]"
+  - "[[browser-test-in-the-gate-or-with-the-install-test]]"
+  - "[[ci-paused-on-github]]"
+  - "[[install-and-claim-decisions]]"
 tags:
   - build
   - install
@@ -64,7 +77,7 @@ tags:
 
 ## Purpose
 
-`deploy/` builds what a company installs: the server image, the host tool `observatory` for Linux on x86-64 and arm64, and the one file of licence texts that goes with both. `scripts/test-install.sh` proves that an install from those files works.
+`deploy/` builds what a company installs: the server image, the host tool `observatory` for Linux on x86-64 and arm64, and the one file of licence texts that goes with both. `scripts/test-install.sh` proves that an install from those files works. Since step G1 (2026-12-01) the install test can also drive the installed trial in a real browser, with `scripts/browser_test.py` ([[browser-test-of-the-install]]).
 
 Step B3 of [[install-and-claim]] built it ([[images-and-start]]). Its choices are proposed in [[images-and-start-choices]].
 
@@ -203,19 +216,60 @@ The script runs `cargo tree` itself, in the repository, when no list is given (w
 
 ```text
 scripts/test-install.sh [--skip-build] [--keep] [--keep-volumes] [--port <PORT>]
+                        [--browser-test] [--browser auto|docker|<PATH>]
 ```
 
-It is check 2.1 of the plan in its automated form, which step B4 runs. It runs as a user who is not root, who may use Docker, with curl, Python 3.11 or newer, the Compose plugin and `buildx`. It needs cargo only off Linux. Since 2026-11-29 it checks the Compose plugin by the install's own rule: it reads the oldest version from `OLDEST_COMPOSE` in `crates/observatory-cli/src/checks.rs` (now 2.20.2), reads `docker compose version --short` as the install does, and stops with "Docker Compose … is too old for the install, which needs version … or newer" before it builds. It was, until 2026-11-29: "the Compose plugin and `buildx`; the install itself needs Compose 2.20.2 or newer", and the script checked only that `docker compose version` answered.
+The second line is new since step G1 (2026-12-01); until then the script had the first four options only.
+
+It is check 2.1 of the plan in its automated form, which step B4 runs. It runs as a user who is not root, who may use Docker, with curl, Python 3.11 or newer, the Compose plugin and `buildx`. It needs cargo only off Linux. Since 2026-11-29 it checks the Compose plugin by the install's own rule: it reads the oldest version from `OLDEST_COMPOSE` in `crates/observatory-cli/src/checks.rs` (now 2.20.2), reads `docker compose version --short` as the install does, and stops with "Docker Compose … is too old for the install, which needs version … or newer" before it builds. It was, until 2026-11-29: "the Compose plugin and `buildx`; the install itself needs Compose 2.20.2 or newer", and the script checked only that `docker compose version` answered. Since step G1 (2026-12-01), with `--browser-test` or `--browser` it also needs a browser, and checks for one before it builds: a Chrome or Chromium on the machine, or `--browser docker`. With none it stops with a sentence that says to install Chromium, to name a browser with `--browser <path>` or `OBSERVATORY_BROWSER`, or to pass `--browser docker`.
 
 1. Runs `deploy/build.sh`, unless `--skip-build`.
 2. Installs a local trial from the files: on Linux with `target/deploy/observatory-linux-<arch>`, elsewhere with a host tool built by cargo; `install --local --port --dir --images --accept-earlier-data`. It hides the setup code in what it prints, and checks the two printed lines. Since 2026-11-30 it reads the code only from the line "    XXXX-XXXX    works until the first account is made, and at most until … UTC", and hides any printed code of that form whatever words follow it; it matched "works once, until …" until then.
 3. Through the front: `/readyz` is ready; `/` is the page with its content policy and `no-cache`; every script and style sheet the page names, and `nsh.*.wasm` asked for with brotli, answer with their types and the year-long cache; `GET /api/v1/status` is `{"claimed":false}`; `GET /api/v1/setup` is the first row exactly. It loads the files; it does not run them.
-4. Sends the printed code to `POST /api/v1/setup/claim` with an `Origin` and a cookie jar; `GET /api/v1/setup` then gives the second row with the ticket's cookie, and the first without it.
+4. Sends the printed code to `POST /api/v1/setup/claim` with an `Origin` and a cookie jar; `GET /api/v1/setup` then gives the second row with the ticket's cookie, and the first without it. Since 2026-12-01 the code goes to curl on its standard input (`--data-binary @-`); until then it stood on curl's command line, where every user of the machine could read it.
 5. Runs `observatory status`.
-6. Checks that no log of the containers and no health check result holds the code, in three forms. Since step D4 a real install can print a second secret, the reset code. The install test does not run `observatory reset-admin` yet, so it does not search for one; step G1 does, and must search Docker's log files for the one-off containers too.
+6. Checks that no log of the containers and no health check result holds the code, in three forms. Since step D4 a real install can print a second secret, the reset code. The install test does not run `observatory reset-admin` yet, so it does not search for one; step G1 does, and must search Docker's log files for the one-off containers too. Since 2026-12-01 the shell itself compares, where `grep` got the code on its command line until then. Since step G1 the browser test of step 8 runs `observatory reset-admin` and searches for the reset code, also in Docker's log files of the one-off containers; without `--browser-test` nothing does.
 7. Checks the image's licence file with `scripts/check_licence_texts.py`.
+8. With `--browser-test`, since step G1 (2026-12-01): runs `scripts/browser_test.py` against the trial, with the host tool, the images file and the chosen browser. The setup code goes to it on standard input. See "The browser test" below. The browser test claims the trial, so with `--keep` the trial that is left is claimed.
 
-On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with `docker compose ... down --remove-orphans --volumes` and removes the folder. `--keep` leaves the trial running and prints how to take it down; `--keep-volumes` keeps the volumes.
+On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with `docker compose ... down --remove-orphans --volumes` and removes the folder. `--keep` leaves the trial running and prints how to take it down; `--keep-volumes` keeps the volumes. The take-down is step 9 in the script's own list since step G1 (was step 8). With the browser test it first stops the test's two helper containers, `<project>-browser-test` and `<project>-browser-test-logs`, when the test was stopped before it removed them.
+
+### The browser test
+
+Since step G1 (2026-12-01, [[browser-test-of-the-install]]). Its choices are proposed in [[browser-test-choices]].
+
+```text
+python3 -I scripts/browser_test.py --dir <FOLDER> --tool <OBSERVATORY> [--browser auto|docker|<PATH>]
+                                   [--images <FILE>] [--setup-code-on-stdin]
+python3 -I scripts/browser_test.py --check-browser [--browser auto|docker|<PATH>]
+```
+
+It drives a real Chromium through every screen of a running install that is not claimed, and then searches everything the install wrote for the secrets that the run saw. It is one Python script with the standard library alone, and speaks the DevTools protocol through the browser's two pipes, so it opens no port. It finds each field and button in the accessibility tree, by its role and its name.
+
+| Part | What it does |
+| --- | --- |
+| The paths | Step 1 with the setup code; step 2 with a virtual passkey; sign out and sign in; a second claim from a second browser, and `observatory setup-code`, which must refuse; a third browser's session from before the reset; a reset with `observatory reset-admin`; then the old session and the old passkey, which must both be refused. The page is closed and opened again after step 1, after step 2, after the sign-out, after the reset code is checked and after the reset |
+| The values | The setup code and the reset code; the claim ticket's and every session's cookie, with its bytes and its SHA-256 digest; every cookie of a sign-in's options; every challenge; every credential id |
+| The places | The containers' logs; Docker's own files of each container, also of the one-off containers `reset` and `admin`; the health check results; the files of the install's folder but for `secrets/`; the rows of the audit log |
+| The proof of the search | A planted marker in the server's log and in the log file of a one-off container; a text that must be there in the health check results, in `install.toml` and in the audit log. A place that cannot be read fails the test |
+| The second run | With `--images` it runs `observatory install --rewrite-files` again, as for an upgrade, and searches a second time |
+
+A full run prints 41 checks since 2026-12-02 (was 38): the page's declared icon and no request for `/favicon.ico` at the first load, the return key from "Your name" to "Work email" and on to "Company name" at step 2, and no request of the run answered 404. [[browser-test-of-the-install]] lists them one by one, with the forms of each value and the proof for each place.
+
+| `--browser` | The browser |
+| --- | --- |
+| `auto`, the default | The program that `OBSERVATORY_BROWSER` names, or else a Chrome or Chromium of the machine |
+| `docker` | The image `chromedp/headless-shell:159.0.8154.34`, pinned by its digest in `BROWSER_IMAGE` of the script, in a container on the machine's network that logs nowhere. It needs Docker for Linux. Docker downloads it once |
+| A path | That Chrome or Chromium |
+
+It needs Docker with root rights: a helper container reads Docker's own containers folder, read-only, to copy the files of the one-off containers before Docker removes them.
+
+### The install test in a Linux container, and the workflow
+
+Since step G1 (2026-12-01).
+
+- `scripts/test-install-in-linux.sh [options of the install test]` runs `scripts/test-install.sh --browser docker` in an `ubuntu:24.04` container of the machine's own processor type. It is the Linux check of steps B4 and G1 while CI is paused, as `scripts/gate-in-linux.sh` is for the gate ([[ci-paused-on-github]]). The container gets Docker's socket with the `docker` command and its `buildx` and Compose plugins, the machine's network, the repository at the same path as on the machine with a `TMPDIR` inside it (`target/install-test`), and a user who is not root, has the machine's user id and is in the group that owns the socket. The same path is needed because Docker mounts the trial's files by their path on the machine.
+- `.github/workflows/install.yml` is the workflow "Install test": one job on `ubuntu-24.04` that checks the repository out and runs `./scripts/test-install.sh --browser docker`, on a push to `main`, on a pull request and by hand, with a limit of 60 minutes. It is step B4's job and carries step G1. It has never run.
 
 ### Self-tests in the gate
 
@@ -225,9 +279,10 @@ On its end, on an error, and on Ctrl-C or SIGTERM, it takes the trial down with 
 | `scripts/tests/test_html_to_text.py` | 20 | Text, lists, links and entities come through, and no character of the page is lost, also of the pinned toolchain's own page (that test skips when the machine lacks the page) |
 | `scripts/tests/test_merge_images.py` | 13 | With small made-up archives: every image and tag is in the join; a tag that two archives give, or a broken archive, is refused with one sentence and leaves no file |
 | `scripts/tests/test_fetch_image.py` | 16 | Against a fake registry on the machine: the platform's manifest is written as `docker save` writes it, under the tag, and `merge_images.py` joins it; the token never reaches the address a layer is sent on to; a list, a manifest, a configuration or a layer with other bytes, a layer cut short, a list without the platform, a pin of one manifest, a bad reference and a registry that cannot be reached are refused with one sentence, and leave no file. New on 2026-11-29 |
-| `scripts/tests/test_deploy_scripts.py` | 5 | `--help` of `build.sh` and of `test-install.sh` is the whole comment at their top; the install test takes Compose as new as `OLDEST_COMPOSE` and refuses an older one, a missing plugin and a version it cannot read (skipped as root). New on 2026-11-29 |
+| `scripts/tests/test_deploy_scripts.py` | 5 | `--help` of `build.sh` and of `test-install.sh` is the whole comment at their top; the install test takes Compose as new as `OLDEST_COMPOSE` and refuses an older one, a missing plugin and a version it cannot read (skipped as root). New on 2026-11-29. Since step G1 (2026-12-01) it has 7 tests: a browser that is no file is refused before anything is built or installed, and the sentence for an unknown option names `--browser-test` and `--browser`; both skip as root |
+| `scripts/tests/test_browser_test.py` | 62 since 2026-12-02, was 58 | Without Docker and without a browser: the forms of each secret; the search finds a value and never prints it; how a browser is found, and the sentence with "Install Chromium"; the DevTools protocol on two pipes against a made-up browser; how a page waits for its requests; each name of a field or a button that the test looks for is the text under its key in `app/wording.ts`; no script hands a code to a program as an argument; a place that cannot be read fails. New on 2026-12-01 (step G1) |
 
-The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires. It has 23 since 2026-11-30 (was 22): the test of `deploy/about.toml`'s tables is split in two (see above).
+The gate runs the first two under "Licences" and the other three in the step "The images file" (was "the third", until 2026-11-29) ([[back-end-gate]]). `scripts/check_licence_texts.py`'s self-test has 22 tests since 2026-11-29 (was 21): its `--help` names every part that the check requires. It has 23 since 2026-11-30 (was 22): the test of `deploy/about.toml`'s tables is split in two (see above). Since step G1 (2026-12-01) that step also runs `scripts/tests/test_browser_test.py`, so it runs four of the six.
 
 ## Depends on
 
@@ -245,10 +300,15 @@ The gate runs the first two under "Licences" and the other three in the step "Th
 ## Known issues
 
 - The licence file cannot cover what NSH's browser runtime holds, because NSH publishes no licences for it ([[licences-of-the-nsh-runtime]]).
-- The install test (`scripts/test-install.sh`) does not run `observatory reset-admin`. That the reset code reaches no log is held by a test of the host tool's container file, and by what the builder of the fix observed on Docker 29.7.2; no script checks it against a real install yet. Found on 2026-12-01.
+- The install test (`scripts/test-install.sh`) does not run `observatory reset-admin`. That the reset code reaches no log is held by a test of the host tool's container file, and by what the builder of the fix observed on Docker 29.7.2; no script checks it against a real install yet. Found on 2026-12-01. Since step G1 (2026-12-01) the install test does, with `--browser-test`: the browser test runs `observatory reset-admin` against the trial, proves that the one-off container `reset` had the log driver `none` and no log file, and searches for the reset code everywhere else. Without `--browser-test` this issue stands as written.
 - An install whose files were written before step D4 has no service `reset` ([[reset-admin-on-an-install-written-before-the-reset-service]]).
 - The host tool pins Caddy and PostgreSQL, but not the server image it was built with. Someone who replaces both the images file and `SHA256SUMS` gets a tampered server image installed ([[server-image-pinned-by-the-host-tool]]).
-- Only the arm64 build has been run, on Q's Mac. The x86-64 host tool and image have been built and loaded, not run ([[install-proven-on-x86-64]]).
+- Only the arm64 build has been run, on Q's Mac. The x86-64 host tool and image have been built and loaded, not run ([[install-proven-on-x86-64]]). Since step G1 the browser test has run on arm64 only as well, on the Mac and in a Linux container.
+- The workflow `.github/workflows/install.yml` has never run: CI is paused ([[ci-paused-on-github]]). Nothing runs the browser test unless a person runs the install test with it ([[browser-test-in-the-gate-or-with-the-install-test]]).
+- A second `observatory install --rewrite-files` makes every container anew, and their earlier logs are gone. The browser test searches before that run for this reason ([[logs-lost-at-a-second-install-run]]).
+- Fixed on 2026-12-02 (`3bfa6df`): each reading of the health check results has a running number, the test presses the return key in step 2's first two fields, and it checks the page's declared icon and that no request answers 404. The known issue read, until then: "Found while step G1 was recorded on 2026-12-02, not fixed: the browser test keeps its readings of the health check results by the name of their moment, and its four sign-ins share one name. So the readings after the first three sign-ins are replaced before the search. And the test does not press the return key in step 2's first field or check `/favicon.ico`, which the plan's note asked for ([[browser-test-of-the-install]])."
+- `scripts/test-install-in-linux.sh` was last run at `7095c6f`, before the fixes of `3bfa6df`. On the Mac the install test with the browser test passed with them ([[browser-test-of-the-install]]).
+- The Chromium image that the browser test pins is raised by hand. Nothing checks its age.
 - The page's cache relies on each file's etag and time. A reproducible build with fixed file times would break it (`src/http/site.rs`, [[observatory-server]]).
 - Since step F5 (2026-12-01) `app/nsh.json` names an icon for the browser app, so the site that the `web-app` stage packs holds icon files too: by the comment in `app/config.test.ts`, `nsh package --target web` resizes `app/assets/icon.png` to 32, 180, 192 and 512 pixels. The icon is this project's own drawing, so the file of licence texts needs no entry for it. The files' names in the packed site were not read when this was written ([[what-comes-after]]).
 - Fixed on 2026-11-29: `--help` of `build.sh` and of `test-install.sh` prints the whole comment; the Dockerfile's comment on bumping NSH lists every place that changes (the three URLs and checksums of `nsh-amd64`, `nsh-arm64` and `nsh-web`, both `ARG NSH_VERSION` lines, `app/nsh.json` and `app/testing/nsh.json`, the version that `scripts/lint.sh` and `README.md` name, while `scripts/lint.sh`, `scripts/gate-in-linux.sh` and `.github/workflows/rust.yml` follow `app/nsh.json`), and so does its sentence when `app/nsh.json` names another version; `check_licence_texts.py --help` names Rust's standard library and musl, with a test. The known issue read, until 2026-11-29: "Text that is out of date, found on 2026-11-29 and not fixed, because the record changes no code: `--help` of `build.sh` stops at "The script writes:" before its list, and `test-install.sh`'s at "The steps:"; the Dockerfile's comment on bumping NSH names two URLs and two checksums, but the runtime's URL and checksum and both `ARG NSH_VERSION` lines change too; `check_licence_texts.py --help` leaves out Rust's standard library and musl."

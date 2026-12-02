@@ -40,6 +40,7 @@ related:
   - "[[app]]"
   - "[[observatory-server]]"
   - "[[product-facts]]"
+  - "[[browser-test-choices]]"
 tags:
   - app
   - setup
