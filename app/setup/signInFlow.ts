@@ -32,10 +32,15 @@
 // `recovery_code_required`. The flow then shows one field, with that sentence as its error, and
 // the next press sends the passkey's answer together with the code, as typed: the server cleans
 // it. The flow checks only what it can be sure of: a field that is empty, and a text longer than
-// the server takes. `recovery_code_wrong` is the field's error. Typed back to the refused text,
+// the server takes, both as the server counts them (`prepareCode` of api/claim.ts: a recovery code
+// is read by the rules of a setup code, crates/observatory-server/src/recovery.rs).
+// `recovery_code_wrong` is the field's error. The flow remembers every code that the server
+// refused, by its reading (`codeReading`: what the server reads from it, whatever its case, spaces
+// and hyphens), for as long as the screen stands. Typed back to a text that reads as one of them,
 // the field shows the error again at the press, and neither the passkey nor the server is asked:
-// each try of a code is a flagged event of the audit log. The code is kept in the page's memory
-// only, and let go once the person is signed in or the screen goes.
+// each try of a code is another prompt of the browser and a flagged event of the audit log, of
+// which the server records ten a day. The code and the refused readings are kept in the page's
+// memory only, and let go once the person is signed in or the screen goes.
 //
 // The browser's prompt has an end of its own (`PROMPT_LIMIT_MS` in holding.ts): after it the flow
 // closes the prompt and takes the form back, whether or not the page answers that.
@@ -43,19 +48,26 @@
 // The button's words agree with the sentence shown. It reads "Try again" only under a problem
 // whose sentence says to press Try again (`namesRetry`). A field's error names the form's button,
 // Sign in, so it takes the place of a problem shown before it. A problem clears the line under the
-// button, which says what to do next and no longer holds.
+// button, which says what to do next and no longer holds. The newest thing shown decides, as at
+// step 2 (accountFlow.ts), so two sentences never name two buttons:
+//
+// - A problem of options that the flow fetched by itself, while an error of the field stands,
+//   waits: it is not shown, and the button goes on reading Sign in, as the error says. The press
+//   that follows the person's change of the field asks for options again, and shows and tells
+//   what is wrong then.
+// - A problem that answers the person's own press is the newest: an error of the field that
+//   still stood goes.
 //
 // What the person is told. The flow tells (moves the focus, or announces where the focus already
 // is: `tell`) only in answer to the person's own act. A problem of the options that it fetched by
-// itself is shown, and told at the next press.
+// itself is shown, unless an error of the field stands, and told at the next press.
 
 import { signal, untracked } from "nsh";
 import type { Outcome, Problem } from "../api/client";
 import type { SignInAnswer } from "../api/generated/SignInAnswer";
 import type { SignInOptions } from "../api/generated/SignInOptions";
+import { codeReading, prepareCode } from "../api/claim";
 import type { AssertionOutcome, PasskeyFailure, Passkeys } from "../api/passkeys";
-import { LONGEST_RECOVERY_CODE } from "../api/signIn";
-import { trimmed } from "../api/account";
 import { sentenceForError, words } from "../wording";
 import { freshForMs, isFresh, namesRetry, pageClock, PROMPT_LIMIT_MS, promptLimit, type Clock, type Timed } from "./holding";
 import { describeProblem } from "./problems";
@@ -134,8 +146,8 @@ export function createSignInFlow(deps: SignInDeps) {
   let slot: Slot = { kind: "none" };
   let asking: AbortController | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The code that the server refused, as typed, and what it said: typed back, it is not sent again. */
-  let refused: { readonly text: string; readonly sentence: string } | null = null;
+  /** The readings of the codes that the server refused: a text that reads as one of them is not sent again. */
+  const refused = new Set<string>();
   let gone = false;
   const prompt = promptLimit(deps.promptLimitMs ?? PROMPT_LIMIT_MS);
   /** Ends the sign-in's request when the screen goes. */
@@ -218,6 +230,13 @@ export function createSignInFlow(deps: SignInDeps) {
       return;
     }
     slot = { kind: "failed" };
+    if (untracked(codeError) !== null) {
+      // The flow asked by itself, and the field's error names Sign in: the problem, whose button
+      // would read Try again, waits. The next press that sends asks again, and says what is wrong.
+      if (!told) return;
+      // The person's own press asked: its problem is the newest thing shown, and the error goes.
+      codeError.set(null);
+    }
     const shown = requestProblem(outcome, "options");
     showProblem(shown);
     if (told) deps.tell("button", shown.sentence);
@@ -231,12 +250,20 @@ export function createSignInFlow(deps: SignInDeps) {
     if (untracked(codeError) !== null) codeError.set(null);
   };
 
+  /** What the server reads from the code as typed, or why it reads none: nothing is left of it, or too much. */
+  const readingOf = (typed: string): { readonly reading: string } | { readonly fault: string } => {
+    const prepared = prepareCode(typed);
+    if (prepared.kind === "empty") return { fault: words.signIn.codeMissing };
+    if (prepared.kind === "too-long") return { fault: words.signIn.codeTooLong };
+    return { reading: codeReading(prepared.code) };
+  };
+
   /** What stands against sending the code as it is typed, if the flow can tell; `null` when it may be sent. */
   const codeFault = (typed: string): string | null => {
-    if (trimmed(typed) === "") return words.signIn.codeMissing;
-    if ([...typed].length > LONGEST_RECOVERY_CODE) return words.signIn.codeTooLong;
-    // The server refused this very text: it is not sent a second time.
-    if (refused !== null && refused.text === typed) return refused.sentence;
+    const read = readingOf(typed);
+    if ("fault" in read) return read.fault;
+    // The server refused this very code, however it was typed then: it is not sent a second time.
+    if (refused.has(read.reading)) return sentenceForError("recovery_code_wrong");
     return null;
   };
 
@@ -315,7 +342,7 @@ export function createSignInFlow(deps: SignInDeps) {
       status.set("");
       // The code is used: the page lets go of it before the screen goes.
       code.set("");
-      refused = null;
+      refused.clear();
       deps.signedIn();
       return;
     }
@@ -324,7 +351,8 @@ export function createSignInFlow(deps: SignInDeps) {
     if (answer.kind === "error" && CODE_ANSWERS.has(answer.code)) {
       const sentence = sentenceForError(answer.code);
       // Only a code that was sent and refused is remembered; an empty field was never judged.
-      refused = answer.code === "recovery_code_wrong" && typed !== null ? { text: typed, sentence } : null;
+      const read = answer.code === "recovery_code_wrong" && typed !== null ? readingOf(typed) : null;
+      if (read !== null && "reading" in read) refused.add(read.reading);
       refuseCode(sentence);
     } else {
       const shown = requestProblem(answer, "sign-in");
@@ -373,7 +401,7 @@ export function createSignInFlow(deps: SignInDeps) {
     work.abort();
     if (open) deps.passkeys.cancel();
     code.set("");
-    refused = null;
+    refused.clear();
   };
 
   return {

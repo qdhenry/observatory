@@ -988,6 +988,62 @@ async fn the_count_of_a_visitor_s_events_on_one_target_leaves_a_person_s_out_and
     .await;
 }
 
+/// The sign-in asks whether a request left an emergency sign-in already, before it records that
+/// the attempt did not finish. The answer is for one action and one request, in the period, sees
+/// only what is saved, and comes from the index of the counts.
+#[tokio::test]
+async fn whether_a_request_left_an_event_of_an_action_is_one_statement_on_the_index_of_the_counts() {
+    with_database(async |database| {
+        let app = &database.app;
+        let (ada, account) = person_with_account(app).await;
+        let on_the_account = Target::new(TargetKind::Account, account);
+        let person = Caller::Person { id: ada, acting_as: None };
+        let signed_in = |n| {
+            Event::new(Action::EmergencySignIn, Origin::Api { request_id: request(n), caller: person })
+                .on(on_the_account)
+        };
+        let refused =
+            Event::new(Action::SignInRefused, Origin::Api { request_id: request(2), caller: Caller::Visitor })
+                .on(on_the_account)
+                .flag();
+        audit::record(app, &signed_in(1)).await.unwrap();
+        audit::record(app, &refused).await.unwrap();
+        let day = Duration::from_hours(24);
+        let left = async |action, n| audit::recorded_in_request_within(app, action, request(n), day).await.unwrap();
+        // The action and the request must both be the event's.
+        assert!(left(Action::EmergencySignIn, 1).await);
+        assert!(!left(Action::EmergencySignIn, 2).await);
+        assert!(left(Action::SignInRefused, 2).await);
+        assert!(!left(Action::SignInRefused, 1).await);
+        // An event before the period is not looked at.
+        let none = audit::recorded_in_request_within(app, Action::EmergencySignIn, request(1), Duration::from_secs(0));
+        assert!(!none.await.unwrap());
+        // An event of a transaction that still runs is not seen; once it is saved, it is.
+        let mut running = app.begin().await.unwrap();
+        audit::record(&mut *running, &signed_in(3)).await.unwrap();
+        assert!(!left(Action::EmergencySignIn, 3).await);
+        running.commit().await.unwrap();
+        assert!(left(Action::EmergencySignIn, 3).await);
+
+        let mut transaction = database.app.begin().await.unwrap();
+        transaction.execute("SET LOCAL enable_seqscan = off").await.unwrap();
+        let plan: Vec<String> = query_scalar(AssertSqlSafe(format!("EXPLAIN {}", audit::RECORDED_IN_REQUEST_WITHIN)))
+            .bind(Action::EmergencySignIn.name())
+            .bind(request(1))
+            .bind(86_400.0_f64)
+            .fetch_all(&mut *transaction)
+            .await
+            .unwrap();
+        let plan = plan.join("\n");
+        let condition =
+            "Index Cond: ((action = 'account.emergency_sign_in'::text) AND (at > (now() - '24:00:00'::interval)))";
+        assert!(plan.contains("audit_event_action_at") && plan.contains(condition), "{plan}");
+        assert!(plan.contains("Filter: (request_id = "), "{plan}");
+        transaction.rollback().await.unwrap();
+    })
+    .await;
+}
+
 #[tokio::test]
 async fn the_count_on_one_target_uses_the_same_index_and_counts_that_target_alone() {
     with_database(async |database| {

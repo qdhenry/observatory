@@ -851,6 +851,15 @@ pub const COUNT_ON_WITHIN: &str = "SELECT count(*) FROM ONLY audit_event WHERE a
 pub const COUNT_BY_A_VISITOR_ON_WITHIN: &str = "SELECT count(*) FROM ONLY audit_event WHERE action = $1 \
      AND target_kind = $2 AND target_id = $3 AND actor = 'visitor' AND at > now() - make_interval(secs => $4)";
 
+/// The statement that [`recorded_in_request_within`] sends: whether an event of one action came
+/// from one request of the API.
+///
+/// The index `audit_event_action_at` serves it as it serves the counts: it reads the events of
+/// the action in the period, which are few, and looks at the request's id of each. No index holds
+/// the request's id.
+pub const RECORDED_IN_REQUEST_WITHIN: &str = "SELECT EXISTS (SELECT FROM ONLY audit_event WHERE action = $1 \
+     AND request_id = $2 AND at > now() - make_interval(secs => $3))";
+
 /// Records `event` in the audit log, and gives back its id. The database gives the event its
 /// time, `now()`, which in a transaction is the time the transaction began.
 ///
@@ -1052,6 +1061,35 @@ pub async fn count_by_a_visitor_on_within<'c>(
         .fetch_one(executor)
         .await
         .map_err(|source| DbError::Statement { task: "count a visitor's audit events on a target", source })
+}
+
+/// Whether the audit log holds an event of `action` that came from the request `request_id` of the
+/// API, from the last `within`.
+///
+/// The period is by the database's clock, as [`count_within`] counts. It sends
+/// [`RECORDED_IN_REQUEST_WITHIN`].
+///
+/// It sees what its statement can see: an event of a transaction that has been saved, and none of
+/// one that is still running. The sign-in asks it before it records that an emergency sign-in did
+/// not finish ([`crate::sign_in`]): when the answer to a commit is lost, the transaction may have
+/// been saved all the same, with its event, and a second event would say that one attempt was two.
+///
+/// # Errors
+///
+/// Fails when the statement fails, as [`count_within`] does.
+pub async fn recorded_in_request_within<'c>(
+    executor: impl PgExecutor<'c>,
+    action: Action,
+    request_id: Uuid,
+    within: Duration,
+) -> Result<bool, DbError> {
+    sqlx::query_scalar(RECORDED_IN_REQUEST_WITHIN)
+        .bind(action.name())
+        .bind(request_id)
+        .bind(within.as_secs_f64())
+        .fetch_one(executor)
+        .await
+        .map_err(|source| DbError::Statement { task: "look for the audit event of a request", source })
 }
 
 /// A change of the table `audit_event` that lets events be hidden, added or dropped without an

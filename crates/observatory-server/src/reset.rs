@@ -109,7 +109,7 @@
 //! while a reset runs, or after it, would lock the person out: the browser would make a second
 //! passkey with the same user handle, which the device keeps in place of the first, the one that
 //! the reset stores, and the code, used by then, could store no other. Three rules keep that from
-//! happening, and all three hang on the turn:
+//! happening from the moment a reset begins, and all three hang on the turn:
 //!
 //! - **A reset is under way from inside its turn.** [`finish`] counts itself under way while it
 //!   still holds the turn of its code's check, and until its task has ended.
@@ -119,6 +119,17 @@
 //! - **Options ask again whether the code is open** (row 8), after they saw that no reset is under
 //!   way: a reset that ended between the check of their code and that look has committed by then,
 //!   and its code is used.
+//!
+//! **What the rules cannot do.** They hold from the moment a reset begins: from then on no options
+//! are given for its code. Options that a browser holds already cannot be taken back. Two browsers,
+//! or two tabs of one, can each check the code and hold options before either makes its passkey;
+//! when one of them resets, the other can still have the device make a passkey with the options it
+//! holds, which takes the stored one's place on the device, and which the server refuses, as the
+//! code is used (row 4). The app narrows that: when its page is shown again, as a tab that
+//! was in the background is, it drops the options it holds and checks the code again before its
+//! button may make a passkey (`app/setup/resetFlow.ts`), and finds the code used. Two devices, or
+//! two tabs, that make their passkeys at the same moment remain. The person is then locked out
+//! until someone runs `observatory reset-admin` on the server again, for a new code.
 //!
 //! The count of resets under way is this server's own: a second server process on the same
 //! database would not see it, as it would not see the state of the options either

@@ -754,6 +754,31 @@ describe("the reset code", () => {
     expect(await focusIsIn(app, "reset-code")).toBe(true);
   });
 
+  test("the reset was saved, but its answer was lost: the screen says the new passkey may be saved, the focus is on the way back to the sign-in, and the field has no error", async () => {
+    const { app, fake } = await checkedReset({ fake: { reset: (body, given) => (reset(body, given), { error: "offline" }) } });
+    // The server saved the reset, so its code is used: the page's next check of it says so.
+    fake.resetOptions = () => refusal(410, "reset_code_expired");
+    await app.press("id:reset-send");
+    await app.waitFor("id:reset-problem");
+    await app.waitUntil(() => fake.resetChecks.length === 2);
+    await app.wait(50);
+    expect(fake.resets).toHaveLength(1);
+    expect(app.texts().join(" ").replace(/\s+/g, " ")).toContain(plain(words.reset.maybeSaved));
+    expect(app.shows("id:reset-problem")).toBe(true);
+    expect(app.shows("id:reset-code-error")).toBe(false);
+    expect(app.texts().join(" ")).not.toContain("This reset code no longer works");
+    // The sentence names the way back, so it is that button's hint (which is not in the test's
+    // accessibility tree), and the form's button keeps its words.
+    expect(app.accessibility("id:reset-back")).toMatchObject({ name: words.reset.back });
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.check, busy: false });
+    // The focus is on the way back: the return key leads to the sign-in, where the new passkey signs in.
+    await app.keyboard.press("Enter");
+    await app.waitFor("id:screen-sign-in");
+    await held(app, fake, 2);
+    await app.press("id:sign-in");
+    await app.waitFor("id:screen-next-step");
+  });
+
   for (const code of ["passkey_refused", "passkey_expired", "passkey_not_discoverable", "passkey_busy"] as const) {
     test(`${code}: a problem whose button reads Try again; the page checks the code again by itself, and Try again makes the passkey`, async () => {
       const status = { passkey_refused: 403, passkey_expired: 410, passkey_not_discoverable: 422, passkey_busy: 503 }[code];
@@ -921,14 +946,17 @@ describe("the page shown again", () => {
     expect(fake.optionsAsked).toHaveLength(2);
   });
 
-  test("(headless only) the server cannot be reached as the page comes back: the reset stays, with the code typed and its check", async () => {
+  test("(headless only) where setup stands cannot be learned as the page comes back: the reset stays, with the code typed, and has checked the code again by itself", async () => {
     const { app, fake, headless } = await checkedReset();
     if (!headless) return console.log(SKIPPED);
     fake.stateDown = true;
     await comeBack(app);
     expect(app.shows("id:screen-reset")).toBe(true);
     expect(app.value("id:reset-code")).toBe(RESET);
-    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.create });
+    // The reset's own check passed: the button makes the passkey again, and the line says so.
+    expect(fake.resetChecks).toEqual([RESET, RESET]);
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.create, busy: false });
+    expect(app.texts()).toContain(words.reset.ready);
     // The page comes back with the server there, and the answer is the sign-in still: the reset stays.
     fake.stateDown = false;
     await comeBack(app);
@@ -936,7 +964,50 @@ describe("the page shown again", () => {
     expect(app.value("id:reset-code")).toBe(RESET);
     await app.press("id:reset-send");
     await app.waitFor("id:screen-sign-in");
-    expect(fake.resetChecks).toHaveLength(1);
+    // Each time the page was shown again the code was checked, and the passkey is made with the newest options.
+    expect(fake.resetChecks).toHaveLength(3);
+    expect(fake.resets.map((body) => body.credential.challenge)).toEqual(["make#r3"]);
+  });
+
+  test("(headless only) another tab reset the account while this page was away: back, the page checks the code before the button may make a passkey, the field says the code no longer works, and nothing is made", async () => {
+    const { app, fake, calls, headless } = await checkedReset();
+    if (!headless) return console.log(SKIPPED);
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.create });
+    // The other tab's reset used the code up.
+    fake.resetOptions = () => refusal(410, "reset_code_expired");
+    await comeBack(app);
+    await app.waitFor("id:reset-code-error");
+    expect(fake.resetChecks).toEqual([RESET, RESET]);
+    expect(app.texts().join(" ").replace(/\s+/g, " ")).toContain(plain(errorSentences.reset_code_expired));
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.check, busy: false });
+    expect(app.texts()).not.toContain(words.reset.accepted);
+    await app.press("id:reset-send");
+    await app.wait(50);
+    // No second passkey took the saved one's place on the device, and nothing went to the server.
+    expect(calls.filter((call) => call.name === "passkey.create")).toEqual([]);
+    expect(fake.resets).toEqual([]);
+    expect(fake.resetChecks).toHaveLength(2);
+  });
+
+  test("(headless only) the page comes back and the code is checked: until the answer, the button reads Check the code, and a press makes no passkey", async () => {
+    const { app, fake, calls, headless } = await checkedReset();
+    if (!headless) return console.log(SKIPPED);
+    // The check that the page makes as it comes back gets no answer for a while.
+    fake.resetOptions = (code, given) => ({ ...(checkReset(code, given) as object), delay: 400 });
+    const hidden = app.setLifecycle("background");
+    await realWait(20);
+    const shown = app.setLifecycle("active");
+    await realWait(100);
+    expect(fake.resetChecks).toHaveLength(2);
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.check });
+    const pressing = app.press("id:reset-send");
+    await realWait(50);
+    expect(calls.filter((call) => call.name === "passkey.create")).toEqual([]);
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.check, busy: true });
+    await Promise.all([hidden, shown, pressing]);
+    await app.waitFor(`text:${words.reset.ready}`);
+    expect(app.accessibility("id:reset-send")).toMatchObject({ name: words.reset.create, busy: false });
+    expect(calls.filter((call) => call.name === "passkey.create")).toEqual([]);
   });
 
   test("(headless only) the notes stay until another screen opens: after a sign-out, and after a reset, also when the page is shown again", async () => {
@@ -1180,6 +1251,17 @@ describe("how it looks", () => {
         await app.press("id:reset-send");
         await app.waitFor("id:screen-reset");
     await app.waitFor("id:reset-problem");
+        await fits(app, width, ["id:reset-code", "id:reset-send", "id:reset-back"]);
+      });
+
+      test(`the reset at ${width} points wide, in the ${scheme} theme, with the problem of a reset that may be saved, the longest of the reset`, async () => {
+        const { app, fake } = await checkedReset({ width, height: TALL, colorScheme: scheme, fake: { reset: () => ({ error: "offline" }) } });
+        fake.resetOptions = () => refusal(410, "reset_code_expired");
+        await app.press("id:reset-send");
+        await app.waitFor("id:reset-problem");
+        await app.waitUntil(() => fake.resetChecks.length === 2);
+        await app.wait(50);
+        expect(app.texts().join(" ").replace(/\s+/g, " ")).toContain(plain(words.reset.maybeSaved));
         await fits(app, width, ["id:reset-code", "id:reset-send", "id:reset-back"]);
       });
 

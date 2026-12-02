@@ -16,9 +16,15 @@
 // | The server took the code                               | The line under the button    | Stays          |
 // | Any other problem: of the server, the network, the browser, the passkey | A problem above the button; Try again where it can help | The button, whose hint it is |
 // | The prompt was closed or ran out of time               | The line under the button    | Stays          |
+// | The page is shown again while a checked code is held   | The button reads Check the code until the page has checked the code again by itself | Stays |
+// | A reset got no answer, and the code no longer works since | A problem above the button: the new passkey may be saved, sign in with it first | The way back to the sign-in, whose hint it is |
 // | The new passkey is saved                               | The sign-in, with a note     | Its heading    |
 //
 // Where the focus is already, the sentence is announced instead, so each is read once.
+//
+// The page shown again is the signal that the app asks where setup stands on (shownAgain.ts): what
+// the reset held while the page was away may no longer be the server's, and resetFlow.ts says why
+// the button must not make a passkey from it.
 //
 // The button is never disabled. While the server checks the code, the browser makes the passkey
 // and the server saves it, the field is read-only, the button is busy, another press does
@@ -41,6 +47,7 @@ import { StatusLine } from "../ui/StatusLine";
 import { TextField, type FieldHandle } from "../ui/TextField";
 import { createResetFlow } from "./resetFlow";
 import { Card, Screen } from "./Screen";
+import { onShownAgain } from "./shownAgain";
 
 export interface ResetScreenProps {
   readonly client: Client;
@@ -59,6 +66,8 @@ export function ResetScreen(props: ResetScreenProps) {
   let field: FieldHandle | undefined;
   let button: ViewRef | undefined;
   let buttonFocused = false;
+  let back: ViewRef | undefined;
+  let backFocused = false;
   // NSH keeps the last announced sentence in a live region of the page: it is emptied once it no longer holds.
   let announced = false;
   const forgetAnnounced = () => {
@@ -67,13 +76,14 @@ export function ResetScreen(props: ResetScreenProps) {
   };
 
   /** Reads `sentence` once: by moving the focus to what it describes, or, where the focus is already, by announcing it. */
-  const tell = (target: "code" | "button", sentence: string) => {
-    const there = target === "button" ? buttonFocused : (field?.hasFocus() ?? false);
+  const tell = (target: "code" | "button" | "leave", sentence: string) => {
+    const there = target === "button" ? buttonFocused : target === "leave" ? backFocused : (field?.hasFocus() ?? false);
     if (there) {
       announce(plain(sentence));
       announced = true;
     }
     if (target === "button") moveFocusTo(() => button);
+    else if (target === "leave") moveFocusTo(() => back);
     else field?.focusAndSelect();
   };
 
@@ -85,6 +95,9 @@ export function ResetScreen(props: ResetScreenProps) {
     tell,
     done: () => props.onDone(),
   });
+
+  // What the reset holds may be another tab's work by now: it checks the code again first.
+  onShownAgain(() => flow.shownAgain());
 
   cleanup(() => {
     flow.dispose();
@@ -98,6 +111,9 @@ export function ResetScreen(props: ResetScreenProps) {
   };
 
   const idle = () => flow.phase() === "idle";
+
+  /** The sentence of a problem that names the way back to the sign-in: that button's hint, not the form's. */
+  const leaveHint = () => (flow.problem()?.source === "saved" ? plain(flow.problem()!.sentence) : undefined);
 
   const buttonLabel = () => {
     switch (flow.phase()) {
@@ -147,7 +163,7 @@ export function ResetScreen(props: ResetScreenProps) {
               <PrimaryButton
                 label={buttonLabel()}
                 busy={!idle() || flow.waiting()}
-                hint={flow.problem() === null ? undefined : plain(flow.problem()!.sentence)}
+                hint={flow.problem() === null || leaveHint() !== undefined ? undefined : plain(flow.problem()!.sentence)}
                 onPress={press}
                 onRef={(node) => (button = node)}
                 testID="reset-send"
@@ -156,15 +172,18 @@ export function ResetScreen(props: ResetScreenProps) {
             <StatusLine text={flow.status()} testID="reset-status" />
           </View>
         </Card>
-        <SecondaryButton
-          label={words.reset.back}
-          onPress={() => {
-            // Mid-reset the screen stays: its going would close the prompt and end the request.
-            if (flow.phase() === "idle") props.onBack();
-          }}
-          testID="reset-back"
-          class="self-start"
-        />
+        <View onFocusIn={() => (backFocused = true)} onFocusOut={() => (backFocused = false)} class="self-start">
+          <SecondaryButton
+            label={words.reset.back}
+            hint={leaveHint()}
+            onPress={() => {
+              // Mid-reset the screen stays: its going would close the prompt and end the request.
+              if (flow.phase() === "idle") props.onBack();
+            }}
+            onRef={(node) => (back = node)}
+            testID="reset-back"
+          />
+        </View>
       </View>
     </Screen>
   );

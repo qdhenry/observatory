@@ -39,7 +39,10 @@ export const RESET_PATH = "/api/v1/reset";
 /** The answer to `POST /api/v1/reset/options`: the options of `navigator.credentials.create`, and how long they work. */
 export type ResetOptions = AccountOptions;
 
-/** The most characters of a recovery code that the server takes, as typed. */
+/**
+ * The most characters of a recovery code that the server reads, once white space and the
+ * characters that show no letter are dropped: `LONGEST_TYPED` of claim.ts, as for a setup code.
+ */
 export const LONGEST_RECOVERY_CODE = 64;
 
 function isSeconds(value: unknown): value is number {

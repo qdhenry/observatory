@@ -510,6 +510,64 @@ describe("the recovery code", () => {
     expect(flow.problem()).toBe(null);
   });
 
+  test("a refused code is not sent again however it is typed: the case, spaces and hyphens do not make it another code, and O, I and L read as 0, 1 and 1", async () => {
+    const { flow, asked, got, sent, told } = await askedForACode();
+    flow.change("ABCD-1234-EFGH-5678");
+    flow.press();
+    got[1]!.answer({ kind: "signed", credential: { id: "k2" } });
+    await tick();
+    sent[1]!.answer(refusal("recovery_code_wrong"));
+    await tick();
+    asked[2]!.answer(options("c3"));
+    await tick();
+    for (const typed of ["abcd-1234-efgh-5678", " ABCD 1234 EFGH 5678 ", "abcd1234efgh5678", "ABCD–1234–EFGH–5678", "ABCD-I234-EFGH-5678", "ABCD-l234-EFGH-5678"]) {
+      flow.change(typed);
+      expect([typed, flow.codeError()]).toEqual([typed, null]);
+      flow.press();
+      expect([typed, flow.codeError(), told.at(-1)]).toEqual([typed, errorSentences.recovery_code_wrong, ["code", errorSentences.recovery_code_wrong]]);
+      // Neither the browser nor the server is asked.
+      expect([typed, got.length, sent.length]).toEqual([typed, 2, 2]);
+    }
+  });
+
+  test("every refused code is remembered for as long as the screen stands: X refused, Y refused, X typed back is not sent", async () => {
+    const { flow, asked, got, sent } = await askedForACode();
+    const X = "ABCD-1234-EFGH-5678";
+    const Y = "WXYZ-9876-PQRS-5432";
+    for (const [typed, turn] of [[X, 1], [Y, 2]] as const) {
+      flow.change(typed);
+      flow.press();
+      got[turn]!.answer({ kind: "signed", credential: { id: `k${turn}` } });
+      await tick();
+      sent[turn]!.answer(refusal("recovery_code_wrong"));
+      await tick();
+      asked[turn + 1]!.answer(options(`c${turn + 2}`));
+      await tick();
+    }
+    expect(sent.map((request) => request.code)).toEqual([null, X, Y]);
+    for (const typed of [X, X.toLowerCase(), Y, "wxyz 9876 pqrs 5432"]) {
+      flow.change(typed);
+      flow.press();
+      expect([typed, flow.codeError(), got.length, sent.length]).toEqual([typed, errorSentences.recovery_code_wrong, 3, 3]);
+    }
+    // A third code goes.
+    flow.change("WXYZ-9876-PQRS-5433");
+    flow.press();
+    expect(got).toHaveLength(4);
+  });
+
+  test("spaces around a code do not count towards its length, and a text of characters that show nothing is an empty field", async () => {
+    const { flow, got } = await askedForACode();
+    // 64 characters that count, and spaces between them: the server takes it, so it goes.
+    flow.change("x".repeat(32) + " ".repeat(10) + "x".repeat(32));
+    flow.press();
+    expect([flow.codeError(), got.length]).toEqual([null, 2]);
+    const other = await askedForACode();
+    other.flow.change("\u200B\u00AD ");
+    other.flow.press();
+    expect([other.flow.codeError(), other.got.length]).toEqual([words.signIn.codeMissing, 1]);
+  });
+
   test("the screen goes: the page lets go of the code", async () => {
     const { flow } = await askedForACode();
     flow.change("abcd-efgh");
@@ -531,6 +589,72 @@ describe("the button's words and the sentence shown", () => {
     await tick();
     expect(flow.problem()?.retry).toBe(true);
     expect(flow.status()).toBe("");
+  });
+
+  /** Whether what is shown agrees with the one button: no sentence that names Sign in stands beside a button that reads Try again. */
+  const agrees = (flow: ReturnType<typeof harness>["flow"]) => !(flow.codeError() !== null && flow.problem()?.retry === true);
+
+  test("new options cannot be fetched after the server asked for a recovery code: the field's error stands alone, and the button reads Sign in", async () => {
+    for (const code of ["recovery_code_required", "recovery_code_wrong"] as const) {
+      const { flow, asked, got, sent, told } = await holding();
+      flow.press();
+      got[0]!.answer({ kind: "signed", credential: { id: "k1" } });
+      await tick();
+      sent[0]!.answer(refusal(code, 401));
+      await tick();
+      expect(flow.codeError()).toBe(errorSentences[code]);
+      const before = told.length;
+      // The flow's own request for new options fails.
+      asked[1]!.answer({ kind: "unreachable" });
+      await tick();
+      expect([code, flow.codeError(), flow.problem(), agrees(flow)]).toEqual([code, errorSentences[code], null, true]);
+      expect(told).toHaveLength(before);
+      // The person types a code and presses Sign in: that press asks again, and its problem is shown and told alone.
+      flow.change("ABCD-1234-EFGH-5678");
+      flow.press();
+      expect([code, asked.length, flow.status(), got.length]).toEqual([code, 3, words.signIn.preparing, 1]);
+      asked[2]!.answer({ kind: "unreachable" });
+      await tick();
+      expect([code, flow.problem()?.sentence, flow.problem()?.retry, flow.codeError(), agrees(flow)]).toEqual([code, words.problems.unreachable, true, null, true]);
+      expect(told.at(-1)).toEqual(["button", words.problems.unreachable]);
+      // Try again: the options come, and the next press signs in with the code.
+      flow.press();
+      asked[3]!.answer(options("c4"));
+      await tick();
+      flow.press();
+      expect(got).toHaveLength(2);
+    }
+  });
+
+  test("the refresh of the options fails under a standing error of the field: nothing is added to it", async () => {
+    const { flow, asked, got, sent } = await holding();
+    flow.press();
+    got[0]!.answer({ kind: "signed", credential: { id: "k1" } });
+    await tick();
+    sent[0]!.answer(refusal("recovery_code_required", 401));
+    await tick();
+    // One millisecond more than the 300 seconds: the refresh comes at once.
+    asked[1]!.answer(options("c2", 301));
+    await tick();
+    await realWait(1100);
+    expect(asked).toHaveLength(3);
+    asked[2]!.answer({ kind: "timeout" });
+    await tick();
+    expect([flow.codeError(), flow.problem(), agrees(flow)]).toEqual([errorSentences.recovery_code_required, null, true]);
+  });
+
+  test("a press that waits for options, then a press with the field emptied, then no options: the problem of the first press takes the error's place", async () => {
+    const { flow, asked, clock } = await askedForACode();
+    flow.change("ABCD-1234-EFGH-5678");
+    clock.wall += 301_000;
+    flow.press();
+    expect(flow.waiting()).toBe(true);
+    flow.change("");
+    flow.press();
+    expect(flow.codeError()).toBe(words.signIn.codeMissing);
+    asked[2]!.answer({ kind: "unreachable" });
+    await tick();
+    expect([flow.problem()?.retry, flow.codeError(), agrees(flow)]).toEqual([true, null, true]);
   });
 
   test("the flow says each phase as it enters it, in the same turn as the press", async () => {

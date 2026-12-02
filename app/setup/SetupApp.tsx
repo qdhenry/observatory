@@ -3,7 +3,9 @@
 // Each step's completion is a fact on the server, not in the browser (the plan's "Resuming"), so
 // a person who closes the browser at any step comes back to the same place. The app asks again
 // when the page is shown again: after its tab was hidden, after the browser brought it back from
-// its back and forward cache, and after the computer woke from sleep.
+// its back and forward cache, and after the computer woke from sleep (shownAgain.ts). The reset
+// acts on the same signal: it checks its code again before its button may make a passkey
+// (resetFlow.ts).
 //
 // A screen stays while the app asks again. It is built anew, and takes the focus, only when the
 // answer leads to another screen, so a retry or a fresh ask leaves the focus where it was.
@@ -40,7 +42,7 @@
 // sign-in or any later step. It keeps them the same way when step 2 gives way to the problem
 // screen, so that Try again opens step 2 as it was.
 
-import { cleanup, computed, effect, lifecycle, signal, untracked, wakeCount, type JSX } from "nsh";
+import { cleanup, computed, signal, untracked, type JSX } from "nsh";
 import { isEmptyDraft, type Draft } from "../api/account";
 import type { Client, Outcome } from "../api/client";
 import { landingFor, organisationFor, readSetupState, SETUP_STATE_PATH, type Landing, type SetupState } from "../api/setupState";
@@ -50,6 +52,7 @@ import type { Phase } from "./accountFlow";
 import { SetupCodeScreen } from "./SetupCodeScreen";
 import { SetupShell } from "./SetupShell";
 import { describeProblem, LoadingScreen, NextStepScreen, ProblemScreen, type SetupProblem } from "./screens";
+import { onShownAgain } from "./shownAgain";
 import type { SignedInProps } from "./SignedIn";
 import { SignInScreen } from "./SignInScreen";
 
@@ -257,7 +260,7 @@ export function SetupApp(props: { readonly client: Client }) {
     dropDraft();
   });
   void ask("start");
-  askAgainOnReturn(() => void ask("return"));
+  onShownAgain(() => void ask("return"));
 
   const key = computed(() => keyOf(view()));
   const organisation = () => {
@@ -366,29 +369,4 @@ function screenFor(
           );
       }
   }
-}
-
-/**
- * Calls `again` when the page is shown again after it was hidden (a tab in the background, a page
- * the browser kept in its back and forward cache), and after the computer woke from sleep.
- */
-function askAgainOnReturn(again: () => void): void {
-  let hidden = untracked(lifecycle) === "background";
-  effect(() => {
-    const now = lifecycle();
-    if (now === "background") {
-      hidden = true;
-    } else if (hidden) {
-      hidden = false;
-      untracked(again);
-    }
-  });
-  let wakes = untracked(wakeCount);
-  effect(() => {
-    const now = wakeCount();
-    if (now !== wakes) {
-      wakes = now;
-      untracked(again);
-    }
-  });
 }

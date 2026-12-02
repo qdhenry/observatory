@@ -35,7 +35,7 @@ function harness(given: { supported?: boolean; promptLimitMs?: number } = {}) {
   const checked: { code: string; answer: (outcome: Outcome<ResetOptions>) => void; signal: AbortSignal }[] = [];
   const sent: { code: string; credential: Record<string, unknown>; answer: (outcome: Outcome<true>) => void; signal: AbortSignal }[] = [];
   const made: { options: Record<string, unknown>; answer: (outcome: PasskeyOutcome) => void }[] = [];
-  const told: ["code" | "button", string][] = [];
+  const told: ["code" | "button" | "leave", string][] = [];
   const phases: ResetPhase[] = [];
   let done = 0;
   let cancels = 0;
@@ -298,12 +298,13 @@ describe("the new passkey", () => {
     expect(made).toHaveLength(2);
   });
 
-  test("the flow's own check fails: a code that no longer works is the field's error, shown and not told; the button is not left busy", async () => {
+  test("the flow's own check fails after the server refused the passkey: a code that no longer works is the field's error, shown and not told; the button is not left busy", async () => {
     const { flow, checked, made, sent, told } = await accepted();
     flow.press();
     made[0]!.answer({ kind: "created", credential: { id: "new" } });
     await tick();
-    sent[0]!.answer({ kind: "timeout" });
+    // The server answered, and saved nothing: the code went for another reason.
+    sent[0]!.answer(refusal("passkey_refused"));
     await tick();
     const before = told.length;
     checked[1]!.answer(refusal("reset_code_expired", 410));
@@ -408,5 +409,214 @@ describe("the browser's prompt", () => {
     checking.flow.dispose();
     expect(checking.checked[0]!.signal.aborted).toBe(true);
     expect(checking.flow.typed()).toBe("");
+  });
+});
+
+/** A flow whose reset went out with the passkey "new": the test answers `sent[0]`. */
+async function resetSent() {
+  const built = await accepted();
+  built.flow.press();
+  built.made[0]!.answer({ kind: "created", credential: { id: "new" } });
+  await tick();
+  return built;
+}
+
+describe("the page shown again", () => {
+  test("another tab used the code meanwhile: the options are dropped, the code is checked again, no press makes a passkey, and the field says the code no longer works", async () => {
+    const { flow, checked, made, sent, told } = await accepted();
+    expect(flow.ready()).toBe(true);
+    flow.shownAgain();
+    // The button reads Check the code at once, and the line that named Create a passkey goes.
+    expect([flow.ready(), flow.status(), flow.phase()]).toEqual([false, "", "idle"]);
+    expect(checked.map((request) => request.code)).toEqual([CODE, CODE]);
+    // A press before the check has answered waits for it: nothing is made.
+    flow.press();
+    expect(made).toEqual([]);
+    expect([flow.waiting(), flow.status()]).toEqual([true, words.reset.preparing]);
+    checked[1]!.answer(refusal("reset_code_expired", 410));
+    await tick();
+    expect([flow.codeError(), flow.ready(), flow.waiting(), flow.problem()]).toEqual([errorSentences.reset_code_expired, false, false, null]);
+    expect(told).toEqual([["code", errorSentences.reset_code_expired]]);
+    flow.press();
+    expect([made.length, sent.length, checked.length]).toEqual([0, 0, 2]);
+  });
+
+  test("the code works still: the button makes the passkey again, with the options of the new check, and the line says so without a press", async () => {
+    const { flow, checked, made, told } = await accepted();
+    flow.shownAgain();
+    checked[1]!.answer(options("c2"));
+    await tick();
+    expect([flow.ready(), flow.status(), flow.problem()]).toEqual([true, words.reset.ready, null]);
+    // The flow checked by itself: nothing is told.
+    expect(told).toEqual([]);
+    flow.press();
+    expect(made.map((request) => request.options)).toEqual([{ challenge: "c2" }]);
+  });
+
+  test("the check cannot be made: the problem is shown, not told, and no passkey is made until a check passes", async () => {
+    const { flow, checked, made, told } = await accepted();
+    flow.shownAgain();
+    checked[1]!.answer({ kind: "unreachable" });
+    await tick();
+    expect(flow.problem()).toMatchObject({ sentence: words.problems.unreachable, retry: true, source: "check" });
+    expect([flow.ready(), told.length]).toEqual([false, 0]);
+    flow.press();
+    expect(made).toEqual([]);
+    expect(checked).toHaveLength(3);
+    checked[2]!.answer(options("c3"));
+    await tick();
+    flow.press();
+    expect(made.map((request) => request.options)).toEqual([{ challenge: "c3" }]);
+  });
+
+  test("nothing is held: nothing is asked, before a check, while one runs, and after a refusal", async () => {
+    const { flow, checked } = harness();
+    flow.shownAgain();
+    flow.change(CODE);
+    flow.shownAgain();
+    flow.press();
+    flow.shownAgain();
+    expect(checked).toHaveLength(1);
+    checked[0]!.answer(refusal("reset_code_wrong"));
+    await tick();
+    flow.shownAgain();
+    expect(checked).toHaveLength(1);
+    expect(flow.codeError()).toBe(errorSentences.reset_code_wrong);
+  });
+
+  test("while the prompt is open it stays open; closed without a passkey, the options are not used again before the code is checked", async () => {
+    const { flow, checked, made, cancels } = await accepted();
+    flow.press();
+    flow.shownAgain();
+    expect([flow.phase(), cancels(), checked.length]).toEqual(["prompt", 0, 1]);
+    made[0]!.answer({ kind: "cancelled" });
+    await tick();
+    expect([flow.ready(), flow.status(), checked.length]).toEqual([false, "", 2]);
+    flow.press();
+    expect(made).toHaveLength(1);
+    checked[1]!.answer(options("c2"));
+    await tick();
+    expect([flow.ready(), flow.status()]).toEqual([true, words.reset.ready]);
+    flow.press();
+    expect(made.map((request) => request.options)).toEqual([{ challenge: "c1" }, { challenge: "c2" }]);
+    // The next prompt starts anew: closed, it keeps its options.
+    made[1]!.answer({ kind: "cancelled" });
+    await tick();
+    expect([flow.ready(), flow.status(), checked.length]).toEqual([true, words.reset.cancelled, 2]);
+  });
+
+  test("a check of the flow's own that was under way is made anew, and a press that waited for it waits on", async () => {
+    const { flow, checked, sent } = await resetSent();
+    sent[0]!.answer(refusal("passkey_busy", 503));
+    await tick();
+    flow.press();
+    expect(flow.waiting()).toBe(true);
+    flow.shownAgain();
+    expect(checked[1]!.signal.aborted).toBe(true);
+    expect(checked).toHaveLength(3);
+    expect([flow.waiting(), flow.status()]).toEqual([true, words.reset.preparing]);
+    // The answer of the check that was given up changes nothing.
+    checked[1]!.answer(options("old"));
+    await tick();
+    expect(flow.ready()).toBe(false);
+    checked[2]!.answer(options("c3"));
+    await tick();
+    expect([flow.waiting(), flow.ready(), flow.status()]).toEqual([false, true, words.reset.ready]);
+  });
+
+  test("the screen is gone, or the browser has no passkeys: nothing is asked", async () => {
+    const gone = await accepted();
+    gone.flow.dispose();
+    gone.flow.shownAgain();
+    expect(gone.checked).toHaveLength(1);
+    const without = harness({ supported: false });
+    await tick();
+    without.flow.change(CODE);
+    without.flow.shownAgain();
+    expect(without.checked).toEqual([]);
+  });
+});
+
+describe("a reset whose answer was lost", () => {
+  const LOST: [string, Outcome<never>][] = [
+    ["unreachable", { kind: "unreachable" }],
+    ["timeout", { kind: "timeout" }],
+    ["unreadable", { kind: "unreadable", status: 200, requestId: ID }],
+    ["the server's own timeout", refusal("timeout", 504)],
+  ];
+
+  test("the server saved it, so the code no longer works: the screen says the new passkey may be saved, and tells it at the way back to the sign-in, not as the field's error", async () => {
+    for (const [name, lost] of LOST) {
+      const { flow, checked, sent, told } = await resetSent();
+      sent[0]!.answer(lost);
+      await tick();
+      // First the problem of the request, at the button, which reads Try again.
+      expect([name, flow.problem()?.retry, told.at(-1)?.[0]]).toEqual([name, true, "button"]);
+      const before = told.length;
+      // The flow's own check: the code is used.
+      checked[1]!.answer(refusal("reset_code_expired", 410));
+      await tick();
+      expect([name, flow.problem()]).toEqual([name, { sentence: words.reset.maybeSaved, retry: false, source: "saved" }]);
+      expect([name, flow.codeError(), flow.ready(), flow.waiting(), flow.status()]).toEqual([name, null, false, false, ""]);
+      // Told once, at the way back.
+      expect([name, told.slice(before)]).toEqual([name, [["leave", words.reset.maybeSaved]]]);
+    }
+    expect(namesRetry(words.reset.maybeSaved)).toBe(false);
+  });
+
+  test("a press with that code sends nothing and says it again; another code takes the sentence away, and is checked", async () => {
+    const { flow, checked, made, sent, told } = await resetSent();
+    sent[0]!.answer({ kind: "unreachable" });
+    await tick();
+    checked[1]!.answer(refusal("reset_code_expired", 410));
+    await tick();
+    flow.press();
+    expect(told.slice(-2)).toEqual([["leave", words.reset.maybeSaved], ["leave", words.reset.maybeSaved]]);
+    expect([checked.length, made.length, sent.length, flow.codeError()]).toEqual([2, 1, 1, null]);
+    // A text that reads the same keeps it; another code does not.
+    flow.change("k7qm4xpa");
+    expect(flow.problem()?.source).toBe("saved");
+    flow.change("K7QM-4XPB");
+    expect(flow.problem()).toBe(null);
+    flow.press();
+    expect(checked.map((request) => request.code)).toEqual([CODE, CODE, "K7QM-4XPB"]);
+    // Typed back, the first code says it again.
+    checked[2]!.answer(refusal("reset_code_wrong"));
+    await tick();
+    flow.change(CODE);
+    flow.press();
+    expect(flow.problem()?.source).toBe("saved");
+    expect(checked).toHaveLength(3);
+  });
+
+  test("the flow's own check fails too, and the person's press checks: the same sentence, at the way back", async () => {
+    const { flow, checked, sent, told } = await resetSent();
+    sent[0]!.answer({ kind: "timeout" });
+    await tick();
+    checked[1]!.answer({ kind: "unreachable" });
+    await tick();
+    expect(flow.problem()).toMatchObject({ sentence: words.problems.unreachable, source: "check" });
+    flow.press();
+    expect(checked).toHaveLength(3);
+    checked[2]!.answer(refusal("reset_code_expired", 410));
+    await tick();
+    expect([flow.problem()?.sentence, flow.codeError(), flow.phase()]).toEqual([words.reset.maybeSaved, null, "idle"]);
+    expect(told.at(-1)).toEqual(["leave", words.reset.maybeSaved]);
+  });
+
+  test("the code works still, so nothing was saved: the button makes the passkey again, and a code that ends later is the field's error", async () => {
+    const { flow, checked, made, sent } = await resetSent();
+    sent[0]!.answer({ kind: "unreachable" });
+    await tick();
+    checked[1]!.answer(options("c2"));
+    await tick();
+    expect([flow.ready(), flow.problem()?.source]).toEqual([true, "reset"]);
+    flow.press();
+    made[1]!.answer({ kind: "created", credential: { id: "newer" } });
+    await tick();
+    // This time the server answers: the code is used, by another reset.
+    sent[1]!.answer(refusal("reset_code_expired", 410));
+    await tick();
+    expect([flow.codeError(), flow.problem()]).toEqual([errorSentences.reset_code_expired, null]);
   });
 });

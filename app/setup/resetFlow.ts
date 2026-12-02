@@ -39,6 +39,30 @@
 //   code, the flow checks the code again at once, without a word, so that the next press can make
 //   the passkey: the sentence of `passkey_expired` says so. A press that comes before that answer
 //   says that the passkey is being got ready.
+// - The page is shown again (shownAgain.ts): the options held are dropped, and the flow checks the
+//   code again by itself before the button may make a passkey. The button reads "Check the code"
+//   until that check passes, and a press meanwhile waits for it. A code that the check finds used
+//   is the field's error. A prompt that is open then is left open; closed without a passkey, it
+//   leads to the same check.
+//
+// Why the page shown again checks first. A new passkey for the same account takes the place of the
+// old one on the person's device. Two tabs can each hold options for the same code: the server
+// refuses options once a reset has begun, but cannot take back options that a browser holds
+// (crates/observatory-server/src/reset.rs). One tab resets; a press in the other would then make a
+// second passkey, which replaces the saved one on the device, and which the server refuses, as the
+// code is used: the device would hold a passkey that the server does not know. The check finds
+// the code used before that press can make anything. It cannot cover two devices, or two tabs,
+// that make their passkeys at the same moment: neither page is shown again in between. The person
+// then runs `observatory reset-admin` again.
+//
+// A reset whose answer was lost. The server may have saved the new passkey although the page got
+// no answer that it could read: the request did not come back, ran out of time, or came back
+// changed. The flow remembers that for the code. When the next check of the code, the flow's own
+// or a press's, then says that the code no longer works, the reset most likely used it. The
+// screen says that the new passkey may be saved, to sign in with it first, and only if that fails
+// to run `observatory reset-admin` again. It is a problem whose sentence names the way back to the
+// sign-in, so the flow tells it there (`tell("leave", …)`), and not as the field's error, which
+// would send a person who holds a working passkey to the server for a new code.
 //
 // The browser's prompt has an end of its own (`PROMPT_LIMIT_MS` in holding.ts), a problem clears
 // the line under the button, and the flow tells only in answer to the person's own act, as the
@@ -59,8 +83,11 @@ export interface ResetProblem {
   readonly answer?: { readonly requestId: string | null };
   /** Whether the sentence says to press Try again: the button then reads so. */
   readonly retry: boolean;
-  /** What it came from. A problem of a check goes once a check succeeds. */
-  readonly source: "check" | "reset" | "browser";
+  /**
+   * What it came from. A problem of a check goes once a check succeeds. `saved`: the new passkey
+   * may be saved, and the sentence names the way back to the sign-in, not the form's button.
+   */
+  readonly source: "check" | "reset" | "browser" | "saved";
 }
 
 /** Where the flow is: the person types or may press, the server checks the code, the browser makes the passkey, the server saves it, or it is done. */
@@ -72,8 +99,11 @@ export interface ResetDeps {
   /** Sends the code with the new passkey. */
   readonly reset: (code: string, credential: Record<string, unknown>, signal: AbortSignal) => Promise<Outcome<true>>;
   readonly passkeys: Passkeys;
-  /** Tells a sentence: the screen moves the focus to the field or the button, or announces it there. */
-  readonly tell: (target: "code" | "button", sentence: string) => void;
+  /**
+   * Tells a sentence: the screen moves the focus to the field, the form's button or, for `leave`,
+   * the way back to the sign-in, or announces it there.
+   */
+  readonly tell: (target: "code" | "button" | "leave", sentence: string) => void;
   /** The new passkey is the account's only one: the screen hands over to the sign-in. */
   readonly done: () => void;
   readonly clock?: Clock;
@@ -92,6 +122,18 @@ interface Held extends Timed {
 
 /** The server's answers that are about the code: each is the field's error. */
 const CODE_ANSWERS: ReadonlySet<string> = new Set(["reset_code_malformed", "reset_code_wrong", "reset_code_expired"]);
+
+/**
+ * Whether the page learned nothing from the server's answer to a reset: none came, none came in
+ * time (by the page's count or the server's own), or it could not be read. The server runs a reset
+ * to its end whatever becomes of the request, so the new passkey may be saved all the same.
+ */
+function gotNoAnswer(outcome: Problem): boolean {
+  return outcome.kind === "error" ? outcome.code === "timeout" : true;
+}
+
+/** The new passkey may be saved: the sentence names the way back to the sign-in. */
+const MAYBE_SAVED: ResetProblem = { sentence: words.reset.maybeSaved, retry: false, source: "saved" };
 
 function requestProblem(outcome: Problem, source: "check" | "reset"): ResetProblem {
   const described = describeProblem(outcome);
@@ -122,10 +164,16 @@ export function createResetFlow(deps: ResetDeps) {
 
   let held: Held | null = null;
   let staleTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The check that the flow makes by itself, after the server used the options up. */
-  let again: AbortController | null = null;
+  /** The check that the flow makes by itself, after the server used the options up or the page was shown again, and the code it is for. */
+  let again: { readonly controller: AbortController; readonly code: string; readonly reading: string } | null = null;
   /** The reading that the server refused, and what it said: typed back, it is not sent again. */
   let refused: { readonly reading: string; readonly sentence: string } | null = null;
+  /** The reading of the code whose reset got no answer that the page could read: the server may have saved it. */
+  let unanswered: string | null = null;
+  /** The reading of the code that no longer worked after such a reset: the new passkey may be saved. */
+  let maybeSaved: string | null = null;
+  /** The page was shown again while the browser's prompt was open: options are not held again without a check. */
+  let shownInPrompt = false;
   let gone = false;
   const prompt = promptLimit(deps.promptLimitMs ?? PROMPT_LIMIT_MS);
   /** Ends the requests that the person's presses started when the screen goes. */
@@ -175,14 +223,26 @@ export function createResetFlow(deps: ResetDeps) {
   };
 
   const stopAgain = () => {
-    again?.abort();
+    again?.controller.abort();
     again = null;
     waiting.set(false);
+  };
+
+  /**
+   * Shows that the new passkey may be saved, and tells it at the way back to the sign-in: the
+   * person tries the new passkey there first. It takes the place of the field's error.
+   */
+  const showMaybeSaved = () => {
+    codeError.set(null);
+    showProblem(MAYBE_SAVED);
+    deps.tell("leave", MAYBE_SAVED.sentence);
   };
 
   /** What the answer to a check gives: options held, an error of the field, or a problem. `told` when a press waits for it. */
   const takeChecked = (outcome: Exclude<Outcome<ResetOptions>, { kind: "cancelled" }>, code: string, reading: string, told: boolean) => {
     if (outcome.kind === "ok") {
+      // The code works still: no reset used it, so none was saved.
+      if (unanswered === reading) unanswered = null;
       const timed = { seconds: outcome.value.expires_in_seconds, wall: clock.wall(), mono: clock.mono() };
       if (!isFresh(timed, clock)) {
         showRefusal(words.reset.ending);
@@ -196,6 +256,15 @@ export function createResetFlow(deps: ResetDeps) {
     if (outcome.kind === "error" && CODE_ANSWERS.has(outcome.code)) {
       const sentence = sentenceForError(outcome.code);
       refused = { reading, sentence };
+      const lost = unanswered === reading;
+      if (lost) unanswered = null;
+      // The code worked until a reset with it went out and its answer was lost: that reset most
+      // likely used it. This is the person's own reset coming back, so it is told also when the
+      // flow checked by itself.
+      if (lost && outcome.code === "reset_code_expired") {
+        maybeSaved = reading;
+        return showMaybeSaved();
+      }
       showRefusal(sentence);
       if (told) deps.tell("code", sentence);
       return;
@@ -221,19 +290,49 @@ export function createResetFlow(deps: ResetDeps) {
     if (held !== null) status.set(words.reset.accepted);
   };
 
-  /** Checks the code again without a word, after the server used the options up, so that the next press can make the passkey. */
-  const checkAgain = async (code: string, reading: string) => {
-    stopAgain();
-    const controller = new AbortController();
-    again = controller;
-    const outcome = await deps.requestOptions(code, controller.signal);
-    if (again !== controller) return;
+  /**
+   * Checks the code again without a word, so that the next press can make the passkey: after the
+   * server used the options up (`used`), or after the page was shown again (`shown`). A press that
+   * waits for an earlier such check waits for this one.
+   */
+  const checkAgain = async (code: string, reading: string, why: "used" | "shown") => {
+    again?.controller.abort();
+    const mine = { controller: new AbortController(), code, reading };
+    again = mine;
+    const outcome = await deps.requestOptions(code, mine.controller.signal);
+    if (again !== mine) return;
     again = null;
     if (gone || outcome.kind === "cancelled") return;
     const told = untracked(waiting);
     waiting.set(false);
     takeChecked(outcome, code, reading, told);
-    if (told && held !== null) status.set(words.reset.ready);
+    if (held === null) return;
+    // The line names the button as it reads again. After the page was shown again it says so by
+    // itself, unless a problem stands, whose sentence names the button already.
+    if (told || (why === "shown" && untracked(problem) === null)) status.set(words.reset.ready);
+  };
+
+  /**
+   * The page is shown again. What the flow holds may no longer be the server's: another tab may
+   * have reset the account with this code meanwhile. The options are dropped, and the code is
+   * checked again before the button may make a passkey.
+   */
+  const shownAgain = () => {
+    if (gone || untracked(unsupported)) return;
+    if (untracked(phase) === "prompt") {
+      // The prompt stays open: closing it would take the person's passkey away mid-way. If it ends
+      // without a passkey, the code is checked before the options are used again.
+      shownInPrompt = true;
+      return;
+    }
+    if (untracked(phase) !== "idle") return;
+    // Without options, and with no check of the flow's own under way, the button checks the code already.
+    const checked = held ?? again;
+    if (checked === null) return;
+    drop();
+    // The line named Create a passkey; a press that waits for the check keeps its own line.
+    if (!untracked(waiting)) status.set("");
+    void checkAgain(checked.code, checked.reading, "shown");
   };
 
   /** The field changed. Options for another code are dropped, and a check that runs for one is ended. */
@@ -248,6 +347,8 @@ export function createResetFlow(deps: ResetDeps) {
       drop();
       status.set("");
     }
+    // That a passkey may be saved is about the code it was made with: it goes with that code.
+    if (untracked(problem)?.source === "saved" && reading !== maybeSaved) problem.set(null);
     if (again !== null) {
       stopAgain();
       status.set("");
@@ -274,6 +375,8 @@ export function createResetFlow(deps: ResetDeps) {
       return deps.tell("code", fault ?? words.reset.empty);
     }
     const reading = codeReading(prepared.code);
+    // The reset with this very code may be saved: the press says so again, and sends nothing.
+    if (maybeSaved === reading) return showMaybeSaved();
     // The server refused this very code: it is not sent a second time.
     if (refused !== null && refused.reading === reading) {
       showRefusal(refused.sentence);
@@ -297,6 +400,7 @@ export function createResetFlow(deps: ResetDeps) {
 
   const afterPrompt = async (making: Promise<PasskeyOutcome>, used: Held) => {
     stopStale();
+    shownInPrompt = false;
     setPhase("prompt");
     waiting.set(false);
     problem.set(null);
@@ -309,19 +413,22 @@ export function createResetFlow(deps: ResetDeps) {
       // passkey that comes later is not sent.
       if (made.kind === "silent") deps.passkeys.cancel();
       setPhase("idle");
+      // The page was shown again while the prompt was open: the code is checked before the options are used again.
+      const recheck = shownInPrompt && made.kind !== "unsupported";
       // No request was sent: the server still holds these options, unless their time is short.
       const fresh = isFresh(used, clock);
-      if (fresh) hold(used);
+      if (fresh && !recheck) hold(used);
       else drop();
       if (made.kind === "silent" || made.kind === "cancelled" || made.kind === "aborted") {
-        // The line names the button as it reads now.
-        status.set(!fresh ? words.reset.stale : made.kind === "silent" ? words.reset.noAnswer : words.reset.cancelled);
+        // The line names the button as it reads now; while the code is checked again it waits for the answer.
+        status.set(recheck ? "" : !fresh ? words.reset.stale : made.kind === "silent" ? words.reset.noAnswer : words.reset.cancelled);
       } else {
         if (made.kind === "unsupported") unsupported.set(true);
         const shown = browserProblem(made.kind);
         showProblem(shown);
         deps.tell("button", shown.sentence);
       }
+      if (recheck) void checkAgain(used.code, used.reading, "shown");
       return;
     }
     setPhase("saving");
@@ -336,6 +443,8 @@ export function createResetFlow(deps: ResetDeps) {
       // The code is used: the page lets go of it before the screen goes.
       typed.set("");
       refused = null;
+      unanswered = null;
+      maybeSaved = null;
       deps.done();
       return;
     }
@@ -349,10 +458,12 @@ export function createResetFlow(deps: ResetDeps) {
       return;
     }
     const shown = requestProblem(answer, "reset");
+    // The server may have saved the passkey all the same: the next check of this code tells.
+    if (gotNoAnswer(answer)) unanswered = used.reading;
     showProblem(shown);
     deps.tell("button", shown.sentence);
     // New options at once, for the next press.
-    void checkAgain(used.code, used.reading);
+    void checkAgain(used.code, used.reading, "used");
   };
 
   /** Shows that this browser cannot make passkeys, before anything is typed. */
@@ -368,12 +479,14 @@ export function createResetFlow(deps: ResetDeps) {
     gone = true;
     stopStale();
     prompt.stop();
-    again?.abort();
+    again?.controller.abort();
     again = null;
     work.abort();
     if (open) deps.passkeys.cancel();
     held = null;
     refused = null;
+    unanswered = null;
+    maybeSaved = null;
     typed.set("");
   };
 
@@ -387,6 +500,7 @@ export function createResetFlow(deps: ResetDeps) {
     waiting: () => waiting(),
     change,
     press,
+    shownAgain,
     dispose,
   };
 }

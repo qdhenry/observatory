@@ -6,7 +6,6 @@ use axum::extract::State;
 use axum::http::header::{CACHE_CONTROL, SET_COOKIE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{AppendHeaders, IntoResponse};
-use tracing::warn;
 
 use super::{AppState, Database, JsonBody, NO_STORE, RequestUuid, database_fault, log_fault};
 use crate::api::{NoFields, SignInAnswer, SignInOptions, SignInRequest, TypedRecoveryCode};
@@ -105,13 +104,19 @@ const fn session_cookie(database: &Database) -> SessionCookie {
 
 /// The answer to a failed sign-in: the refusal's error, with a log line that names the check for a
 /// refused passkey, or the fault's error, logged as a fault.
+///
+/// The line is the one of [`sign_in::log_refused`]: the one word of the check
+/// ([`crate::passkey::SignInRefused::word`]) or of the code's refusal, and whether the audit log
+/// recorded it. `sign_in_busy` has no line here. An emergency sign-in that ended so after its
+/// passkey passed has an event, or beyond the cap of recorded refusals the same line with the word
+/// `not_finished`, which the sign-in writes itself where it decides not to record.
 fn sign_in_error(error: SignInError) -> ApiError {
     match error {
         SignInError::Refused(refusal) => {
             match refusal {
-                Refusal::Passkey { refused, recorded } => log_refused_sign_in(refused.word(), recorded),
-                Refusal::RecoveryCodeNeeded { recorded } => log_refused_sign_in("recovery_code_needed", recorded),
-                Refusal::RecoveryCodeWrong { recorded } => log_refused_sign_in("recovery_code_wrong", recorded),
+                Refusal::Passkey { refused, recorded } => sign_in::log_refused(refused.word(), recorded),
+                Refusal::RecoveryCodeNeeded { recorded } => sign_in::log_refused("recovery_code_needed", recorded),
+                Refusal::RecoveryCodeWrong { recorded } => sign_in::log_refused("recovery_code_wrong", recorded),
                 _ => {}
             }
             refusal.api_error()
@@ -122,12 +127,4 @@ fn sign_in_error(error: SignInError) -> ApiError {
             fault.api_error()
         }
     }
-}
-
-/// The line of a sign-in whose passkey's answer was refused, or whose passkey passed and which was
-/// refused for its recovery code, at the level `WARN`: the one word of the check
-/// ([`crate::passkey::SignInRefused::word`]) or of the code's refusal, whether the audit log
-/// recorded it, and nothing that the browser sent.
-fn log_refused_sign_in(reason: &'static str, recorded: bool) {
-    warn!(reason, recorded, "a sign-in was refused");
 }

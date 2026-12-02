@@ -64,7 +64,7 @@
 //! | 7 | The passkey fails a check of section 7.2 | `sign_in_refused` | A log line, and the flagged event `account.sign_in_refused`, at most [`RECORDED_REFUSALS`] for one account in [`RECORDED_REFUSALS_WITHIN`] |
 //! | 8 | The account needs a recovery code, and the request has none (`every_proof`) | `recovery_code_required` | A log line, and the flagged event `account.emergency_sign_in`, at most [`RECORDED_EMERGENCY_REFUSALS`] refused ones for one account in [`RECORDED_REFUSALS_WITHIN`] |
 //! | 9 | The account needs a recovery code, and the one of the request is wrong, used already, replaced, or not of a code's form (`every_proof`) | `recovery_code_wrong` | As row 8 |
-//! | 10 | The transaction waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full ([`USED_ROOM`]) | `sign_in_busy`; nothing of the sign-in is written | For the emergency account, once its passkey passed: the flagged event `account.emergency_sign_in` with the reason `not_finished`, within the bound of row 8. Else nothing |
+//! | 10 | The transaction waited [`LOCK_WAIT`] for a lock, or the memory of answers that passed is full ([`USED_ROOM`]) | `sign_in_busy`; nothing of the sign-in is written | For the emergency account, once its passkey passed: the flagged event `account.emergency_sign_in` with the reason `not_finished`, within the bound of row 8, and beyond it a log line. Else nothing |
 //! | 11 | Otherwise | 200 `{"session_expires_in_seconds":604800}`, the session's cookie set and the options' cleared | The event `account.signed_in`; for a sign-in with a recovery code, the flagged event `account.emergency_sign_in` in its place |
 //!
 //! Steps 6 to 11 run in one transaction at READ COMMITTED that waits at most [`LOCK_WAIT`] for a
@@ -136,8 +136,20 @@
 //!   that passed is full, a wait for a lock ran out, a statement failed, or the commit did. The
 //!   transaction then saves nothing, also no event. So the sign-in records one afterwards, in a
 //!   transaction of its own on the pool, with the reason `not_finished`, as a refused attempt
-//!   within the same cap. When that write fails as well, the request answers as it would have,
-//!   and the fault that is logged names both failures ([`Fault::Unrecorded`]).
+//!   within the same cap. Beyond the cap it is a log line only, as every refused attempt is: the
+//!   line of a refusal, with the word `not_finished` and `recorded` false, written where that
+//!   transaction decides not to record. When that write fails as well, the request answers as it
+//!   would have, and the fault that is logged names both failures ([`Fault::Unrecorded`]).
+//! - **A commit whose answer was lost leaves one event, not two.** A commit can succeed on the
+//!   database while its answer never reaches the server, as when the connection breaks in
+//!   between. The server then takes the sign-in as not finished, although its transaction was
+//!   saved, with its event. So the transaction on the pool first asks whether the audit log holds
+//!   an `account.emergency_sign_in` of this request's id already
+//!   ([`audit::recorded_in_request_within`], one statement on the index of the counts), and
+//!   records nothing when it does: one attempt is one event. The request still answers with the
+//!   fault, and the browser gets no session cookie: the person signs in again, with another code,
+//!   and the session that was saved ends unused after 12 hours. A commit that is still under way
+//!   on the database when the server asks is not seen, and then leaves two events.
 //! - **No tries are refused for their number.** [`crate::recovery`] says what a wrong code
 //!   costs, a statement and at most one check of a hash for a caller who holds the passkey, and why
 //!   a limit on tries would let that caller keep the rightful person out. The cap bounds what is
@@ -187,7 +199,9 @@
 //! the id of a recovery code is the id of its row, which the database made. A refusal is
 //! one log line at the level `WARN`, `a sign-in was refused`, with the field `reason` (the word)
 //! and `recorded` (whether an event was written), and nothing that the browser sent. The refusals
-//! of rows 7 to 9 have this line.
+//! of rows 7 to 9 have this line, and so has an emergency sign-in that did not finish (row 10)
+//! beyond the cap, which has no event. The task of a sign-in runs in the request's span, so the
+//! line names the request also when it is written after the browser went away.
 //!
 //! # Signing out
 //!
@@ -223,6 +237,7 @@ use sha2::Sha256;
 use sqlx::postgres::PgPool;
 use sqlx::types::{Json, JsonValue, Uuid};
 use sqlx::{Connection, PgConnection, Postgres, Transaction};
+use tracing::{Instrument, Span, warn};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::api::Me;
@@ -803,8 +818,10 @@ pub async fn finish(
     let checks = Checks { party: party.clone(), sealer: sealer.clone() };
     let pool = pool.clone();
     // From here on the sign-in is the task's. Dropping its handle, as a request that goes away or
-    // runs out of time does, leaves the task running to its end.
-    let task = tokio::spawn(async move { sign_in_to_the_end(&pool, &checks, attempt).await });
+    // runs out of time does, leaves the task running to its end. It keeps the request's span, so
+    // that a line it writes names the request.
+    let to_the_end = async move { sign_in_to_the_end(&pool, &checks, attempt).await };
+    let task = tokio::spawn(to_the_end.instrument(Span::current()));
     task.await.map_err(|_| Fault::Task)?
 }
 
@@ -861,16 +878,44 @@ const fn did_not_finish(error: &SignInError) -> bool {
 /// Records that the emergency sign-in with the passkey `passed`, which ended with `error`, did not
 /// finish, and gives back the error that the request ends with: `error`, or, when the event could
 /// not be recorded either, the fault that holds both.
+///
+/// Beyond the cap of recorded refusals the attempt leaves no event, so it leaves the line of a
+/// refusal here, where that is decided: the request's answer, `sign_in_busy` or a fault, does not
+/// carry it.
 async fn record_that_it_did_not_finish(pool: &PgPool, passed: PassedPasskey, error: SignInError) -> SignInError {
     match Box::pin(not_finished_on(pool, passed)).await {
-        Ok(_) => error,
+        Ok(NotFinished::BeyondTheCap) => {
+            log_refused(NOT_FINISHED.as_str(), false);
+            error
+        }
+        Ok(NotFinished::Recorded | NotFinished::SavedAfterAll) => error,
         Err(source) => Fault::Unrecorded { ended: Box::new(error), source }.into(),
     }
 }
 
+/// The line of a sign-in that was refused, at the level `WARN`: the one word `reason` of the check
+/// that failed or of the emergency rule's refusal, whether the audit log recorded it, and nothing
+/// that the browser sent. The module documentation, "The events", says which refusals have it.
+pub(crate) fn log_refused(reason: &str, recorded: bool) {
+    warn!(reason, recorded, "a sign-in was refused");
+}
+
+/// What became of the event of an emergency sign-in that did not finish.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NotFinished {
+    /// The event was recorded, with the reason `not_finished`.
+    Recorded,
+    /// [`RECORDED_EMERGENCY_REFUSALS`] refused ones are recorded in the period already: no event.
+    BeyondTheCap,
+    /// The audit log holds an emergency sign-in of this request already: the sign-in's own
+    /// transaction was saved after all, and only the answer to its commit was lost. No second event.
+    SavedAfterAll,
+}
+
 /// The transaction of [`record_that_it_did_not_finish`], on a connection of the pool. Gives back
-/// whether it recorded the event, which it does within [`RECORDED_EMERGENCY_REFUSALS`].
-async fn not_finished_on(pool: &PgPool, passed: PassedPasskey) -> Result<bool, DbError> {
+/// what became of the event: it records one within [`RECORDED_EMERGENCY_REFUSALS`], unless the
+/// request has one already.
+async fn not_finished_on(pool: &PgPool, passed: PassedPasskey) -> Result<NotFinished, DbError> {
     let mut connection = db::connection(pool).await?;
     let mut transaction = connection.begin().await.map_err(failed("begin a transaction"))?;
     match not_finished_in(&mut transaction, passed).await {
@@ -885,17 +930,36 @@ async fn not_finished_on(pool: &PgPool, passed: PassedPasskey) -> Result<bool, D
     }
 }
 
-/// The statements of [`not_finished_on`], inside its transaction. It locks the passkey's row, as
-/// a sign-in does, so that the count of the recorded refusals has its order here too. A passkey
-/// that a reset removed meanwhile locks nothing, and the event is recorded all the same.
-async fn not_finished_in(transaction: &mut PgConnection, passed: PassedPasskey) -> Result<bool, DbError> {
+/// The statements of [`not_finished_on`], inside its transaction.
+///
+/// First it asks whether the audit log holds an emergency sign-in of this request already. A
+/// sign-in whose commit failed by the server's knowledge may have been saved on the database, when
+/// only the answer to the commit was lost; its event then stands for the attempt, and a second one
+/// would make one attempt look like two. The question is one statement on the index that serves
+/// the count of the refusals, which reads the same few rows.
+///
+/// Then it locks the passkey's row, as a sign-in does, so that the count of the recorded refusals
+/// has its order here too. A passkey that a reset removed meanwhile locks nothing, and the event
+/// is recorded all the same.
+async fn not_finished_in(transaction: &mut PgConnection, passed: PassedPasskey) -> Result<NotFinished, DbError> {
     wait_for_locks_at_most(transaction, LOCK_WAIT).await?;
+    let saved_after_all = audit::recorded_in_request_within(
+        &mut *transaction,
+        Action::EmergencySignIn,
+        passed.request_id,
+        RECORDED_REFUSALS_WITHIN,
+    )
+    .await?;
+    if saved_after_all {
+        return Ok(NotFinished::SavedAfterAll);
+    }
     sqlx::query("SELECT FROM passkey WHERE id = $1 FOR UPDATE")
         .bind(passed.passkey)
         .execute(&mut *transaction)
         .await
         .map_err(failed("lock the passkey of an emergency sign-in that did not finish"))?;
-    record_a_refused_emergency_sign_in(transaction, passed, NOT_FINISHED).await
+    let recorded = record_a_refused_emergency_sign_in(transaction, passed, NOT_FINISHED).await?;
+    Ok(if recorded { NotFinished::Recorded } else { NotFinished::BeyondTheCap })
 }
 
 /// Ends the transaction of a sign-in as `ended` says. A sign-in and a refusal are saved, with what

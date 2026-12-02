@@ -415,6 +415,13 @@ export const words = {
     /** The options came with 300 seconds or fewer: the code ends too soon for the browser's prompt. */
     ending:
       "This reset code ends in less than 5 minutes: too soon to make a passkey. Run `observatory reset-admin` on the server for a new code, then type it here.",
+    /**
+     * A reset was sent and its answer never reached the page, and the code no longer works since:
+     * the server most likely saved the new passkey. The sentence names the way back to the sign-in
+     * (`back`), and the command only for when the new passkey does not sign in.
+     */
+    maybeSaved:
+      "The new passkey may be saved, although this page got no answer that says so. Press Back to sign-in, and sign in with the new passkey. If that does not work, run `observatory reset-admin` on the server for a new code.",
     /** The button that leads back to the sign-in. */
     back: "Back to sign-in",
   },

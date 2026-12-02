@@ -41,7 +41,7 @@ use webauthn_rs::prelude::{CreationChallengeResponse, RequestChallengeResponse, 
 use webauthn_rs_proto::{AllowCredentials, PublicKeyCredentialCreationOptions, UserVerificationPolicy};
 
 use crate::claim::{Answer, app_of, call, new_code};
-use crate::support::{Lines, TestDatabase, hex, keep_the_lines_of_this_thread, with_database};
+use crate::support::{Lines, TestDatabase, hex, keep_the_lines_of_this_thread, with_database, with_database_alone};
 
 /// What `GET /api/v1/me` answers for the first org admin of these tests.
 const ME: &str = r#"{"name":"Ada Byron","email":"ada@northwind.example","organisation_name":"Northwind Freight","roles":["org_admin"]}"#;
@@ -1873,6 +1873,222 @@ async fn an_emergency_sign_in_that_fails_at_a_statement_or_at_its_commit_leaves_
         assert_signed_in(&Box::pin(sign_in_with_code(&mut device, &mut browser, code)).await, LOCAL);
         let expected = ["not_finished", "not_finished", "signed_in"];
         assert_eq!(emergency_attempts(database, device.account).await, expected);
+    })
+    .await;
+}
+
+/// A name of a standby that the test's server never has. A commit that asks for a synchronous
+/// standby (`synchronous_commit = on`) then waits for it for good, after the transaction is saved
+/// on this server.
+const NO_STANDBY: &str = "a_standby_that_is_never_there";
+
+/// Makes the commit of every transaction that adds a row to `session` succeed on the database and
+/// then wait, with its answer unsent, until [`lose_the_answer_of_the_waiting_commit`] ends its
+/// connection: the commit that succeeded with an answer that never came.
+///
+/// PostgreSQL saves a transaction locally before it waits for a synchronous standby, and a
+/// connection that is ended during that wait gets no answer, while the transaction stays saved.
+/// So the server is told of a standby that does not exist, every session is told not to wait for
+/// it (`synchronous_commit = local`, which changes nothing for the tests: there is no standby
+/// either way), and a trigger of the test makes the one transaction of the sign-in wait.
+///
+/// The two settings are the whole server's, so the test runs alone (`with_database_alone`), and
+/// [`wait_for_no_standby`] sets them right again. Says whether the server took the settings: when
+/// it did not, they are set right again already.
+async fn make_the_sign_in_s_commit_wait(database: &TestDatabase, superuser: &mut PgConnection) -> bool {
+    let execute = async |connection: &mut PgConnection, statement: String| {
+        sqlx::Executor::execute(connection, AssertSqlSafe(statement))
+            .await
+            .expect("the superuser changes the test's server");
+    };
+    execute(
+        superuser,
+        "CREATE FUNCTION test_waits_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN PERFORM set_config('synchronous_commit', 'on', true); RETURN NEW; END $$"
+            .to_owned(),
+    )
+    .await;
+    execute(
+        superuser,
+        "CREATE TRIGGER test_waits_at_commit BEFORE INSERT ON session
+         FOR EACH ROW EXECUTE FUNCTION test_waits_at_commit()"
+            .to_owned(),
+    )
+    .await;
+    execute(superuser, "ALTER SYSTEM SET synchronous_commit = 'local'".to_owned()).await;
+    execute(superuser, format!("ALTER SYSTEM SET synchronous_standby_names = '{NO_STANDBY}'")).await;
+    execute(superuser, "SELECT pg_reload_conf()".to_owned()).await;
+    // The server takes the settings a moment after the reload. A probe says when: a commit of the
+    // superuser that asks for the standby, which is seen to wait, and is then let go.
+    let mut probe = database.as_superuser().await;
+    execute(&mut probe, "SET synchronous_commit = on".to_owned()).await;
+    let pid: i32 = query_scalar("SELECT pg_backend_pid()").fetch_one(&mut probe).await.expect("the probe has a pid");
+    for _ in 0..200 {
+        let probing = tokio::spawn(async move {
+            // Only a transaction that wrote something waits at its commit: this one writes a
+            // message that nothing reads.
+            drop(
+                sqlx::Executor::execute(&mut probe, "SELECT pg_logical_emit_message(true, 'observatory-test', '')")
+                    .await,
+            );
+            probe
+        });
+        let mut waits = false;
+        for _ in 0..25 {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            waits = waits_for_a_standby(superuser, Some(pid)).await.is_some();
+            if waits || probing.is_finished() {
+                break;
+            }
+        }
+        if waits {
+            // A cancelled wait lets the commit answer: the probe's transaction is saved locally.
+            query("SELECT pg_cancel_backend($1)")
+                .bind(pid)
+                .execute(&mut *superuser)
+                .await
+                .expect("the probe is let go");
+            drop(probing.await);
+            return true;
+        }
+        probe = probing.await.expect("the probe's task ends");
+    }
+    wait_for_no_standby(superuser).await;
+    false
+}
+
+/// The pid of a session of this database whose commit waits for a synchronous standby: the one of
+/// `pid`, or any.
+async fn waits_for_a_standby(superuser: &mut PgConnection, pid: Option<i32>) -> Option<i32> {
+    query_scalar(
+        "SELECT pid FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event = 'SyncRep' AND ($1::int IS NULL OR pid = $1)",
+    )
+    .bind(pid)
+    .fetch_optional(superuser)
+    .await
+    .expect("the superuser reads the sessions")
+}
+
+/// Waits until a commit of this database waits for the standby, and ends its connection: the
+/// transaction is saved, and its answer never comes. Says whether a commit waited within 20 seconds.
+async fn lose_the_answer_of_the_waiting_commit(superuser: &mut PgConnection) -> bool {
+    for _ in 0..1000 {
+        if let Some(pid) = waits_for_a_standby(superuser, None).await {
+            query("SELECT pg_terminate_backend($1)")
+                .bind(pid)
+                .execute(&mut *superuser)
+                .await
+                .expect("the session is ended");
+            return true;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    false
+}
+
+/// Sets the server's two settings right again, and takes the test's trigger off.
+async fn wait_for_no_standby(superuser: &mut PgConnection) {
+    for statement in [
+        "ALTER SYSTEM RESET synchronous_standby_names",
+        "ALTER SYSTEM RESET synchronous_commit",
+        "SELECT pg_reload_conf()",
+        "DROP TRIGGER test_waits_at_commit ON session",
+    ] {
+        sqlx::Executor::execute(&mut *superuser, statement).await.expect("the superuser sets the test's server right");
+    }
+}
+
+/// The commit of an emergency sign-in succeeds on the database, and its answer is lost: the
+/// connection ends while the server waits for it. The server takes the sign-in as not finished,
+/// yet its transaction is saved, with its event. The attempt must leave that one event, and no
+/// second one that says it did not finish.
+///
+/// The commit really succeeds and really reports a failure here, which the triggers of
+/// `reset::fail_at` cannot do: they make a commit fail, and then nothing is saved.
+#[tokio::test]
+async fn an_emergency_sign_in_whose_commit_succeeded_and_whose_answer_was_lost_leaves_one_event_not_two() {
+    with_database_alone(async |database| {
+        let (mut device, mut browser, codes) = Box::pin(emergency_account(database)).await;
+        let code = codes.first().expect("a set has ten codes").clone();
+        let options = browser.options().await;
+        let answer = device.answer(&options, &LOCAL.origin());
+        let mut superuser = database.as_superuser().await;
+        let waits = Box::pin(make_the_sign_in_s_commit_wait(database, &mut superuser)).await;
+        assert!(waits, "the test's server never made a commit wait for the standby that does not exist");
+
+        let flagged_before = flagged_events(database).await;
+        let lines = keep_the_lines_of_this_thread();
+        let signing_in = spawn_answer_with_code(browser.clone(), answer, code);
+        let lost = lose_the_answer_of_the_waiting_commit(&mut superuser).await;
+        let answered = signing_in.await.expect("the sign-in's task ends");
+        wait_for_no_standby(&mut superuser).await;
+        assert!(lost, "the sign-in's commit never waited: {} {}", answered.status, answered.body);
+
+        // The server knows of no sign-in: the answer is a fault, logged, and sets no session.
+        answered.assert_error(ApiError::NotReady);
+        assert!(lines.text().contains("a request failed on a fault"), "{}", lines.text());
+        // The database saved it all the same: the session, the code used up, and the event.
+        assert_eq!(sessions(database).await.len(), 1);
+        assert_eq!(unused_codes(database, device.account).await, 9);
+        // One attempt, one event: the one that the sign-in's own transaction saved.
+        assert_eq!(emergency_attempts(database, device.account).await, ["signed_in"]);
+        assert_eq!(flagged_events(database).await, flagged_before.saturating_add(1));
+
+        // A sign-in that truly saved nothing still leaves its event, beside that one.
+        let second = codes.get(1).expect("a set has ten codes");
+        reset::fail_at(database, "session", "COMMIT").await;
+        Box::pin(sign_in_with_code(&mut device, &mut browser, second)).await.assert_error(ApiError::Internal);
+        reset::fail_no_more(database, "session").await;
+        assert_eq!(emergency_attempts(database, device.account).await, ["signed_in", "not_finished"]);
+    })
+    .await;
+}
+
+/// Beyond the cap of recorded refusals, an emergency sign-in whose passkey passed and which did
+/// not finish leaves no event. It leaves the line of a refusal instead, with the word
+/// `not_finished` and `recorded` false: its answer, `sign_in_busy`, has no line of its own.
+#[tokio::test]
+async fn beyond_the_cap_an_emergency_sign_in_that_did_not_finish_is_a_log_line_with_its_word_and_no_event() {
+    with_database(async |database| {
+        let (mut device, mut browser, codes) = Box::pin(emergency_account(database)).await;
+        let code = codes.first().expect("a set has ten codes");
+        let recorded = async || -> i64 {
+            query_scalar("SELECT count(*) FROM audit_event WHERE action = 'account.emergency_sign_in'")
+                .fetch_one(&database.app)
+                .await
+                .expect("the events are counted")
+        };
+        let lines = keep_the_lines_of_this_thread();
+        let mut superuser = database.as_superuser().await;
+
+        // Within the cap: the event, and no line.
+        hold_every_row_of(&mut superuser, "recovery_code").await;
+        Box::pin(sign_in_with_code(&mut device, &mut browser, code)).await.assert_error(ApiError::SignInBusy);
+        sqlx::Executor::execute(&mut superuser, "COMMIT").await.unwrap();
+        assert_eq!(emergency_attempts(database, device.account).await, ["not_finished"]);
+        assert_eq!(refusals(&lines), []);
+
+        // The cap is reached: no event, and the line in its place.
+        owners_emergency_sign_ins(database, device.account, None, RECORDED_EMERGENCY_REFUSALS - 1, "now()").await;
+        assert_eq!(recorded().await, RECORDED_EMERGENCY_REFUSALS);
+        hold_every_row_of(&mut superuser, "recovery_code").await;
+        Box::pin(sign_in_with_code(&mut device, &mut browser, code)).await.assert_error(ApiError::SignInBusy);
+        sqlx::Executor::execute(&mut superuser, "COMMIT").await.unwrap();
+        assert_eq!(recorded().await, RECORDED_EMERGENCY_REFUSALS);
+        assert_eq!(refusals(&lines), [("not_finished".to_owned(), false)]);
+        // The line names its request, and holds nothing that the browser sent.
+        let logged = lines.text();
+        let line = logged.lines().find(|line| line.contains("a sign-in was refused")).expect("the line is there");
+        assert!(line.contains("\"request_id\""), "{line}");
+        assert!(!logged.contains(code.as_str()), "the log holds the code");
+
+        // A sign-in that ends on a fault beyond the cap has the same line, beside the fault's.
+        reset::fail_at(database, "session", "INSERT").await;
+        Box::pin(sign_in_with_code(&mut device, &mut browser, code)).await.assert_error(ApiError::Internal);
+        reset::fail_no_more(database, "session").await;
+        assert_eq!(recorded().await, RECORDED_EMERGENCY_REFUSALS);
+        assert_eq!(refusals(&lines), vec![("not_finished".to_owned(), false); 2]);
     })
     .await;
 }

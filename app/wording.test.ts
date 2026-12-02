@@ -71,6 +71,7 @@ const FAILURES: [string, string][] = [
   ["a reset whose prompt the browser never answered", words.reset.noAnswer],
   ["a reset code that ends too soon", words.reset.ending],
   ["a reset code checked more than 5 minutes ago", words.reset.stale],
+  ["a reset whose answer was lost, and whose code no longer works since", words.reset.maybeSaved],
   ["a sign-out after which the server says the browser is signed in", words.signedIn.still],
 ];
 
@@ -329,6 +330,14 @@ describe("the other words", () => {
     // Once the check is too old, the button reads Check the code again, and the line says so.
     expect(words.reset.stale).toContain(`Press ${words.reset.check}`);
     expect(words.reset.stale).toContain("5 minutes");
+    // A reset whose answer was lost may be saved: the sentence says so, names the way back to the
+    // sign-in first, and the command only for when the new passkey does not sign in. It names
+    // neither the form's button nor Try again: neither can help.
+    expect(words.reset.maybeSaved).toContain("The new passkey may be saved");
+    expect(words.reset.maybeSaved).toContain(`Press ${words.reset.back}, and sign in with the new passkey.`);
+    expect(words.reset.maybeSaved.indexOf(words.reset.back)).toBeLessThan(words.reset.maybeSaved.indexOf("`observatory reset-admin`"));
+    expect(words.reset.maybeSaved).toContain("If that does not work, run `observatory reset-admin` on the server for a new code.");
+    for (const button of [words.problems.retry, words.reset.check, words.reset.create]) expect(words.reset.maybeSaved).not.toContain(button);
     // After a reset nobody is signed in: the note says that the new passkey is the only way in, and to sign in with it.
     expect(words.screens.signIn.resetDone).toContain("the account's only way in");
     expect(words.screens.signIn.resetDone).toContain("Sign in with the new passkey.");
