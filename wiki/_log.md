@@ -434,3 +434,8 @@
 - Outside the wiki: `CLAUDE.md`, "Wording": a command stays on one line, and which test proves it.
 - `questions/app-tests-in-a-real-browser.md`, a note: under `nsh test --target web` a delayed route sometimes never answers until the page gets an input; one test of step 1 now delays by 200 ms (was 400).
 - Not fixed, and why: the wrong reset code under a held lock, and the fonts of the test entries, each need a choice that is Q's.
+
+## 2026-12-02 — work — The record, the phase 3 plan and the sweep merged into main
+
+- On Q's word, `main` was fast-forwarded to `c43b57f` and pushed: the record of phase 2 (`cd0f053`, `38af497`), the draft plan for phase 3 (`7cf94aa`, `edf46ab`) and the sweep of phase 2's known issues (`c43b57f`). The three branches are deleted. Before the merge, on `c43b57f`, the full gate passed on Q's Mac and in an `ubuntu:24.04` container on arm64 (769 cargo tests, 515 app tests, 305 script self-tests), the app's tests passed in Chromium (515), and `scripts/test-install.sh --browser-test` passed on the Mac (none of 32 values in any of 62 places; no request answered 404 but the test's own).
+- `plans/keys-and-sign-in.md`: P0.1 is ticked, the old wording kept. The plan's status stays `draft`: merging it accepts nothing.
