@@ -50,7 +50,7 @@ Single sign-on decides who a person is. A fault in it signs a stranger in as any
 
 ### 1. OpenID Connect
 
-Licences marked "from memory" are checked in step A1 of the plan ([[licences-of-what-phase-3-adds]]).
+Licences marked "from memory" are checked in step A1 of the plan ([[licences-of-what-phase-3-adds]]). Checked on 2026-12-02: `openidconnect` 4.1.0 is MIT, `oauth2` 5.0.0 MIT OR Apache-2.0, `jsonwebtoken` 12.0.0 MIT, `samael` 0.0.22 MIT, as cargo-deny reads them. Two findings bear on this choice. `openidconnect` 4.1.0 pins `rsa` 0.9, whose 0.9.10 carries advisory RUSTSEC-2023-0071, so the advisories check fails with it. `samael` depends on `openssl` even without its feature `xmlsec`, and with it does not build for musl without `libxml2`.
 
 | Option | Cost or risk |
 | --- | --- |
