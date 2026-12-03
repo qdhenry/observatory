@@ -448,3 +448,10 @@
 - `plans/keys-and-sign-in.md`: A1 ticked with its note; the two "from memory" items of "Risks and open questions" say what A1 read.
 - `questions/single-sign-on-libraries-and-saml-in-the-first-release.md`: the licences A1 read, and its two findings on `openidconnect` and `samael`.
 - The trial crate, its dependency lines and its change to `Cargo.lock` were reverted; `deny.toml`, `deploy/about.toml` and `THIRD-PARTY-NOTICES.md` were not touched.
+
+## 2026-12-03 — work — The database script no longer hangs after Ctrl-C or Ctrl-\ under bash 5
+
+- Fault: `test_ctrl_backslash_which_reaches_the_script_and_the_command`, and its twin for Ctrl-C, failed now and then in the Linux container only. The script did not end within 30 seconds after a signal to its whole process group. Before the fix the class `Signals` failed in 1 of 30 runs in the container, and in 0 of 30 on the Mac.
+- Cause: the trap of `scripts/with-test-database.sh` (`on_signal`) called bash's `wait` for the command. The signal kills the command as the trap starts, and bash 5.2 can lose that exit in the `wait` that the signal broke off. The second `wait` then blocks on the docker command that feeds the server, which never ends. A traced copy of the script hung at that `wait` in 12 of 96 group signals. The same pattern without Docker hung in 99 of 100 runs under bash 5.2, and in 0 of 600 under the Mac's bash 3.2.
+- Fix: the trap no longer calls `wait`; the helper's `stop` already waits for the command and all it started. Two tests were added in `scripts/tests/test_with_test_database.py`: 400 group signals on a copy of the script without a server, and a check that the trap does not call `wait`. After the fix the class `Signals` passed in 30 of 30 runs in the container, and `./scripts/lint.sh` and `./scripts/gate-in-linux.sh` passed from the worktree `yanked-crates` (not committed).
+- `components/back-end-gate.md`: the known issue keeps its first wording, and the cause, the evidence and the fix were added below it; the count of the file's tests is now 48.

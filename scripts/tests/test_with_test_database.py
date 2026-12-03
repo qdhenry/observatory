@@ -83,7 +83,6 @@ assert "\nLEFTOVER_SECONDS=$((2 * START_SECONDS))\n" in SCRIPT_TEXT, "the self-t
 resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
 
 
-
 def take_signals_as_a_terminal_starts_a_command() -> None:
     """Take Ctrl-C and Ctrl-\\ again in this process, when it was started with them ignored.
 
@@ -858,6 +857,77 @@ class Signals(ScriptCase):
 
     def test_sighup_to_the_script_alone(self) -> None:
         self.assert_signal_cleans_up(signal.SIGHUP, to_the_group=False)
+
+    # The part of the script that starts the server and finds its address: from its first line
+    # to the start of the command.
+    SERVER_FROM = "# The name is set before the start, so that a signal during the start still removes it.\n"
+    SERVER_TO = 'OBSERVATORY_TEST_DATABASE_URL="postgres://'
+
+    def without_a_server(self) -> tuple[Path, dict[str, str]]:
+        """A copy of the script whose server is a stand-in, and a docker that passes the checks before it.
+
+        The stand-in starts no container. Like the docker command that feeds the real one, it is a
+        child of the script in a process group of its own, which lives until the script closes its
+        input. A run then takes a fraction of a second, so a test can repeat it many times.
+        """
+        start, end = SCRIPT_TEXT.index(self.SERVER_FROM), SCRIPT_TEXT.index(self.SERVER_TO)
+        stand_in = (
+            "pipe_folder=$(mktemp -d)\n"
+            'mkfifo "$pipe_folder/input"\n'
+            'python3 -I "$helper" alone cat <"$pipe_folder/input" >/dev/null &\n'
+            "feeder=$!\n"
+            'exec 8>"$pipe_folder/input"\n'
+            'rm "$pipe_folder/input"\n'
+            'rmdir "$pipe_folder"\n'
+            "host=192.0.2.1\n"
+            "port=5432\n"
+        )
+        script = self.copy_of_the_script((SCRIPT_TEXT[start:end], stand_in))
+        env, _ = self.fake_docker("echo 29.7.2", "  ps) ;;\n  image) exit 0 ;;\n")
+        return script, env
+
+    def test_a_signal_to_the_group_never_holds_the_script_after_the_command_died_of_it(self) -> None:
+        # Found on 2026-12-03 in the Linux container: after Ctrl-C or Ctrl-\, which end the command
+        # at the moment the script's trap starts, bash 5 can lose the command's exit, and a `wait`
+        # for it in the trap then waited for the docker command that feeds the server, which never
+        # ends while the script holds its input. The two tests above caught it about once in 60
+        # signals. Without a server a run takes a fraction of a second, so this test makes 400.
+        # Against the old script it failed 5 times in 5 (12 hangs in 2,000 runs); the next test
+        # catches the cause itself every time.
+        script, env = self.without_a_server()
+        folder = self.folder()
+        runs = [number for number in (signal.SIGINT, signal.SIGQUIT) for _ in range(200)]
+
+        def one(number: signal.Signals) -> str | None:
+            run = Run("sh", "-c", HELD, cwd=folder, env=env, script=script)
+            try:
+                held = Held(run)
+                os.killpg(run.process.pid, number)
+                try:
+                    code = run.process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    return f"{number.name}: the script did not end within 10 seconds"
+                if code != -number:
+                    return f"{number.name}: {run.finish()}"
+                if running(held.pid):
+                    return f"{number.name}: the command still runs"
+                return None
+            finally:
+                if run.process.poll() is None:
+                    os.killpg(run.process.pid, signal.SIGKILL)
+                run.stop()
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            failures = [failure for failure in pool.map(one, runs) if failure]
+        self.assertEqual(failures, [], f"{len(failures)} of {len(runs)} runs failed")
+
+    def test_the_trap_does_not_wait_for_the_command_with_the_shells_wait(self) -> None:
+        # The cause of the fault above, read from the script: the helper's `stop` waits for the
+        # command and all it started, and bash's `wait` in a trap may wait for ever.
+        trap = SCRIPT_TEXT[SCRIPT_TEXT.index("\non_signal() {\n") :]
+        trap = trap[: trap.index("\n}\n")]
+        self.assertIn('python3 -I "$helper" stop "$child"', trap)
+        self.assertNotRegex(trap, r"(?m)^\s*wait\b", "on_signal must not call the shell's wait")
 
     def tree(self, command: str, script: Path = SCRIPT) -> tuple[Run, list[int]]:
         """A run whose command prints its own number and that of the process it started."""

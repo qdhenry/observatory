@@ -270,12 +270,18 @@ cleanup() {
 # end by the same signal, so that whoever started the script sees why it ended. The helper
 # does that in the script's place (see `die` in with-test-database.py), because bash cannot
 # for every signal. No core file for Ctrl-\, which would land in the current folder.
+#
+# The helper's `stop` returns only once the command and all it started have ended, so the
+# trap does not wait for the command with the shell's `wait`. That `wait` could wait for ever:
+# Ctrl-C and Ctrl-\ reach the command too, which dies at the moment the trap starts, and bash 5
+# can then lose the command's exit in the `wait` that the signal broke off. A second `wait`
+# for it then waits for any child, and the docker command that feeds the server never ends
+# while this script holds its input (found on 2026-12-03, in the Linux container).
 on_signal() {
   set +e
   trap '' INT TERM HUP QUIT
   if [ -n "$child" ]; then
     python3 -I "$helper" stop "$child" "$1" "$STOP_SECONDS"
-    wait "$child" 2>/dev/null
   fi
   cleanup
   trap - EXIT
