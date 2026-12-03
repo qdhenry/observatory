@@ -455,3 +455,7 @@
 - Cause: the trap of `scripts/with-test-database.sh` (`on_signal`) called bash's `wait` for the command. The signal kills the command as the trap starts, and bash 5.2 can lose that exit in the `wait` that the signal broke off. The second `wait` then blocks on the docker command that feeds the server, which never ends. A traced copy of the script hung at that `wait` in 12 of 96 group signals. The same pattern without Docker hung in 99 of 100 runs under bash 5.2, and in 0 of 600 under the Mac's bash 3.2.
 - Fix: the trap no longer calls `wait`; the helper's `stop` already waits for the command and all it started. Two tests were added in `scripts/tests/test_with_test_database.py`: 400 group signals on a copy of the script without a server, and a check that the trap does not call `wait`. After the fix the class `Signals` passed in 30 of 30 runs in the container, and `./scripts/lint.sh` and `./scripts/gate-in-linux.sh` passed from the worktree `yanked-crates` (not committed).
 - `components/back-end-gate.md`: the known issue keeps its first wording, and the cause, the evidence and the fix were added below it; the count of the file's tests is now 48.
+
+## 2026-12-03 — docs — Phase 1's first step, half on record
+
+- `plans/onboarding-flow.md`: step 1 of phase 1 now says that Q reviewed the 12 smaller points on 2026-11-28 (commit `51f89d0`, [[setup-and-onboarding-decisions]]), and that Q's review of screens 18 to 20 and Q's acceptance of the section are not on record. The step stays open; phase 1 is not done.

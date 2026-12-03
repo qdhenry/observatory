@@ -77,6 +77,7 @@ Five phases: finish the design, then build install and claim, keys and sign-in, 
 ### Phase 1: finish the design (about 1 day)
 
 1. Q reviews screens 18 to 20 and the 12 points Claude decided.
+   - Half done on 2026-11-28: Q reviewed the 12 points and changed one, the sign-in test ([[setup-and-onboarding-decisions]], commit `51f89d0`). Not on record: Q's review of screens 18 to 20, and Q's acceptance of the section, which is this phase's "done when". Noted on 2026-12-03; until then this step showed no progress.
 2. Done on 2026-11-28: Q answered O-Q1 to O-Q7. Only the date the repository becomes public is still open.
 3. Done on 2026-11-28: S18 to S20, J1 to J15, the 11 new records and 5 services are in the spec's main tables, and Q2 and Q11 show the new answers.
 4. Done on 2026-11-28: the five additions' screens are in the unified app, and its setup checklist ends in "Start by watching". The app's Desk is the redesigned screen 5.
