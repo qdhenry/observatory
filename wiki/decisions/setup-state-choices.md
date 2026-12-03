@@ -172,6 +172,10 @@ Each row above names the option not taken for that choice. Two options concern t
 | Build only the route, and the session module with step D | The route must know whether a browser is signed in, and that rests on the same conditions as the trigger. One module keeps them in one place, and D1 to D4 call it |
 | Let the app decide from `GET /api/v1/status` and its own memory | The plan's Approach: each step's completion is a fact in the database, not in the browser |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 8 and 36 (`next_step: null`), 9 (reading the state is no use of the session). The rows on the session module that the question page names without numbers are not covered; they stay proposed ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[setup-state]]. The server is described in [[observatory-server]], migration 5 in [[database]], and the app in [[app]].

@@ -208,6 +208,10 @@ Each row above names the option not taken for that choice. Three options concern
 | The database tests' server started from Rust, by a test library that drives Docker | Claude's reading: one more dependency under the licence check, and the gate's other steps could not use the server. The script also serves the container that stands in for CI |
 | The database wired into the settings file, `serve` and `/readyz` in this step | Not done on purpose. The step's check is about the tables, and the server needs the database first in step C. Step C1 adds `[database]` to the settings file, and C2 gives `serve` its pool and `/readyz` its check |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 18 (one organisation per install), 29 (the fields left for phase 3: "invited by", "end date"), 30 and every row after it (the roles and their passwords) ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[database-and-the-gate]]. The tables, rights and roles are described in [[database]], and the gate in [[back-end-gate]].

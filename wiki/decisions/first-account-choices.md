@@ -209,6 +209,10 @@ Each row above names the option not taken for that choice. Two options concern t
 | Write the checks of Web Authentication here | Q's decision 5 of [[install-and-claim-decisions]] chose a proven library for the part that guards the first admin account |
 | One request for step 2: the fields and the passkey together | The passkey must exist before the request, and a field refused after it was made would leave it on the device (choice 32) |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 4 (the host is fixed at the claim), 8, 9 and 12 (the passkey rules), 24 (a new passkey's options wait in memory), 33, 34 and 36 (what a name and an email may hold) ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[first-account-with-a-passkey]]. The server is described in [[observatory-server]], the stored passkey in [[database]], and the licence file in [[deploy]].

@@ -2,11 +2,11 @@
 title: "Which of the sixteen proposed choices pages of phase 2 must Q accept before phase 3 builds on them?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - wiki/docs/phase-2-open-points.md
   - wiki/plans/install-and-claim.md
@@ -95,4 +95,14 @@ A3, the contract, which fixes routes, error codes and tables on top of these row
 
 ## Answer
 
-Not answered.
+Answered by Q on 2026-12-03, asked with four options (accept the named rows; accept all sixteen pages; review the seven first pages before building; build and review later): **accept the rows this page names, as written**. They are marked on each page under "Rows that Q accepted":
+
+- [[sign-in-choices]]: rows 36 to 47.
+- [[emergency-rule-choices]]: rows 7 to 10, 20, 30 to 34.
+- [[reset-choices]]: rows 13, 22 to 24, 37, 38.
+- [[setup-state-choices]]: rows 8, 9, 36.
+- [[database-choices]]: rows 18, 29, 30 and after.
+- [[first-account-choices]]: rows 4, 8, 9, 12, 24, 33, 34, 36.
+- [[host-tool-choices]]: rows 29, 41.
+
+Every other row of the sixteen pages stays `proposed`, and so do the rows named here without numbers (the session module's rows of [[setup-state-choices]], the container file's rows of [[host-tool-choices]]). The four pattern pages and the five light pages of this question are not accepted yet. A row that was not accepted can still be changed, at the price of the code built on it. Was "Not answered." until 2026-12-03.

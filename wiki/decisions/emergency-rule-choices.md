@@ -157,6 +157,10 @@ Each row above names the option not taken for that choice. Two options concern t
 | A second passkey as the second proof | The plan and the spec name a one-time recovery code, which works when the person's devices are gone |
 | A time-based one-time code from an app (TOTP) | It needs a device and a secret that the server stores in a form it can read; a recovery code is stored only as a hash and can lie in a safe |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 7 to 10 (a kit has ten codes, a new set ends the old), 20 (the passkey is used a second time with the code), 30 to 34 (what the events say) ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[emergency-rule]]. The server is described in [[observatory-server]], and the table and the events in [[database]].

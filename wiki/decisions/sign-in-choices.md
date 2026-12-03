@@ -190,6 +190,10 @@ Each row above names the option not taken for that choice. Two options concern t
 | A sign-in with a typed work email, then the passkey | The plan says a passkey signs the person in with no typed name; a typed name would also tell a visitor which emails have an account |
 | Count wrong tries and lock the account | Choice 36: a passkey cannot be guessed, and a lock keeps the rightful person out |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 36 to 40 (no limit on wrong tries; 10 recorded refusals), 41 and 42 (who an event comes from), 43 and 44 (`every_proof` is the one place that decides), 47 (one error code for every failure) ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[sign-in-and-out]]. The server is described in [[observatory-server]], and the actions in [[database]].

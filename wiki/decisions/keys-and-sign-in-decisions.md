@@ -117,3 +117,7 @@ Each row names the options that the prompt gave Q, from the question page. The f
 - The rule for images makes phase 2's shipped images need a record now. Their base files were never read ([[images-and-start-choices]], choice 12). If one holds a licence outside the list, only Q can name an exception for it, or the image must change. Step A6 finds out.
 - Decision 8 means the server's container never holds the vault's unlock key. So the server cannot put the key's copy into the kit by itself, and part 3 of [[recovery-kit-shown-once]] is narrower than its page shows. Q still decides it.
 - Decision 16: what the plan wanted from B5's server (B3's restart of a real machine with the bundled vault; D2's and F4's real hostname with a trusted certificate) is proven on a local install only until B5 is done. [[install-and-claim]] and [[phase-2-open-points]] record B5 as deferred.
+
+## Added on 2026-12-03, after the page was written
+
+- **The phase 2 rows that phase 3 builds on** ([[phase-2-choices-that-phase-3-builds-on]]): Q accepted, as written, the rows that page names on its seven first pages. Offered: accept those rows; accept all sixteen pages; review the seven pages first; build and review later. Every other row of phase 2 stays `proposed`.

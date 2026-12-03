@@ -511,3 +511,8 @@
 ## 2026-12-03 — plan — The draft plans of phases 4 and 5 are on `main`
 
 - `plans/interviews.md` and `plans/checklist-records-and-sample-unit.md` were merged into `main` on 2026-12-03 as drafts. Their status stays `draft`; Q has not accepted them. No page changed for this.
+
+## 2026-12-03 — decision — Q accepts the phase 2 rows that phase 3 builds on
+
+- Q accepted, as written, the rows that [[phase-2-choices-that-phase-3-builds-on]] names on its seven first pages: `decisions/sign-in-choices.md` (36 to 47), `decisions/emergency-rule-choices.md` (7 to 10, 20, 30 to 34), `decisions/reset-choices.md` (13, 22 to 24, 37, 38), `decisions/setup-state-choices.md` (8, 9, 36), `decisions/database-choices.md` (18, 29, 30 and after), `decisions/first-account-choices.md` (4, 8, 9, 12, 24, 33, 34, 36), `decisions/host-tool-choices.md` (29, 41). Each page gains a section "Rows that Q accepted"; each page's status stays `proposed`, since its other rows are not accepted.
+- `questions/phase-2-choices-that-phase-3-builds-on.md` answered. `plans/keys-and-sign-in.md`: P0.3 ticked; A3 is no longer blocked by it. `decisions/keys-and-sign-in-decisions.md`: one added line.

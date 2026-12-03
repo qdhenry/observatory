@@ -175,6 +175,10 @@ Each row above names the option not taken for that choice. One option concerns t
 | --- | --- |
 | A shell script in place of a program | Accepted choice 1 names a program. A script could not judge a certificate without OpenSSL, nor open folders without following links |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 29 (the password files belong to the server's user), 41 (the server has no route out, which phase 3 changes by Q's decision 6 of [[keys-and-sign-in-decisions]]). The rows on the container file that the question page names without numbers are not covered; they stay proposed ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[host-tool]], and the tool is described in [[observatory-cli]].

@@ -189,6 +189,10 @@ Each row above names the option not taken for that choice. Two options concern t
 | The command on the server replaces the passkey itself, with no code | A passkey is made in a browser, by the person, at the install's address; the server cannot make one for them |
 | A link with the code in it, in place of a typed code | The code would be in the browser's history and in the front's log of addresses. A typed code travels in a request's body alone |
 
+## Rows that Q accepted
+
+On 2026-12-03 Q accepted, as written, rows 13 (a reset starts no session), 22 to 24 (where a reset's options wait), 37 and 38 (rename, then reset) ([[phase-2-choices-that-phase-3-builds-on]]). Q chose to accept the rows that the question page names, so that phase 3's contract (step A3 of [[keys-and-sign-in]]) could be written; Q did not read the other rows, and every other row of this page stays `proposed`. The page's status stays `proposed` because not all its rows are accepted.
+
 ## Consequences
 
 - The work is recorded in [[reset-of-the-first-org-admin]]. The server is described in [[observatory-server]], the host tool in [[observatory-cli]], the table in [[database]], and the new service of the container file in [[deploy]].
