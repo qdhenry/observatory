@@ -23,6 +23,7 @@ related:
   - "[[product-facts]]"
   - "[[what-comes-after]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - app
   - nsh

@@ -29,6 +29,9 @@ related:
   - "[[fact-states-and-who-confirms-what]]"
   - "[[interview-question-sets-draft]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
 tags:
   - spec
 ---

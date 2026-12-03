@@ -17,6 +17,8 @@ related:
   - "[[spec-q18-unit-lead-approve-any-write]]"
   - "[[spec-q30-unit-lead-see-ai-cost]]"
   - "[[keys-and-sign-in]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[how-the-first-process-is-suggested]]"
 tags:
   - limits
   - interviews

@@ -46,6 +46,7 @@ related:
   - "[[phase-2-choices-that-phase-3-builds-on]]"
   - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - database
   - audit

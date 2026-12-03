@@ -126,6 +126,7 @@ related:
   - "[[small-choices-left-by-phase-2]]"
   - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - server
   - rust

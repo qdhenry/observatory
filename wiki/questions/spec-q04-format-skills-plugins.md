@@ -11,6 +11,7 @@ sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[first-kind-of-data-connection]]"
 tags:
   - spec-register
   - q4

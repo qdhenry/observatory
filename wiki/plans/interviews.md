@@ -83,6 +83,10 @@ related:
   - "[[licences-of-what-phase-3-adds]]"
   - "[[spec-changes-after-phase-2]]"
   - "[[ci-paused-on-github]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - onboarding
   - first-release

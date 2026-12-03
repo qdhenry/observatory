@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -25,6 +25,8 @@ related:
   - "[[install-and-claim]]"
   - "[[how-the-unit-interview-finds-its-unit]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
 tags:
   - sign-in
   - directory
@@ -85,6 +87,8 @@ For the first release: D, the uploaded staff list, built so that a second source
 D5 only. It can wait until group D starts. It also decides whether [[licences-of-what-phase-3-adds]] must look at `ldap3`.
 
 Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], drafts step 7's units and people from confirmed facts of the company interview, the directory if there is one, and people the org admin adds by hand (its step E1). So it works with any answer here, option E included. Teams and managers from the directory would let step 7 propose units and leads before the company interview names them ([[how-the-unit-interview-finds-its-unit]]).
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], proposes the directory as the first source of records for the records check, if D5 is built (its step C1). It can back facts about people, teams and leads, not work or volumes. With option D, an uploaded staff list, the check compares the interview with a list the org admin gave, not with a live system ([[what-the-records-check-compares-against-in-the-first-release]]).
 
 ## Answer
 

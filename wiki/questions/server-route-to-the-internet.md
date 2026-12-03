@@ -6,7 +6,7 @@ status: open
 priority: P1
 owner: Q
 created: 2026-11-29
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - crates/observatory-cli/templates/compose.yaml
   - intent/first-release/intent.md
@@ -27,6 +27,10 @@ related:
   - "[[phase-2-choices-that-phase-3-builds-on]]"
   - "[[interviews]]"
   - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
+  - "[[first-kind-of-data-connection]]"
 tags:
   - install
   - architecture
@@ -83,5 +87,7 @@ A second point belongs here: **whose certificates the server trusts** for these 
 The intent's self-hosted constraint, by its reason: every outside call is named before it is made. The install's notice names three today; each row of the first table that leaves the network is a new line of that notice, and step 4 of setup already must say what goes to the model provider.
 
 Claude's recommendation, for Q to accept or change: the first way for this phase, said plainly in the install guide, with the container file laid out so that a proxy can be added; and the company's own authorities as a file that the install takes.
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], adds two more kinds of host. The company's mail server, which the server reaches over SMTP, not HTTP (its step F2): a proxy that lets named hosts through must pass SMTP too. And a source of records for the records check, if it is outside the server (its step C1) ([[mail-server-transports-settings-and-what-is-sent]], [[what-the-records-check-compares-against-in-the-first-release]]).
 
 ## Answer

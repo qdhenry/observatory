@@ -24,6 +24,7 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - product
   - design

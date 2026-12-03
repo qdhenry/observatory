@@ -59,6 +59,7 @@ related:
   - "[[firefox-in-the-first-release]]"
   - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - install
   - testing

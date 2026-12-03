@@ -18,6 +18,7 @@ related:
   - "[[logs-lost-at-a-second-install-run]]"
   - "[[how-long-answers-and-documents-are-kept-and-who-may-delete-them]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - spec-register
   - q20

@@ -30,6 +30,7 @@ related:
   - "[[fonts-in-the-app-test-entries]]"
   - "[[phase-2-leftovers]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - app
   - nsh

@@ -52,6 +52,7 @@ related:
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[keys-and-sign-in]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - ci
   - github

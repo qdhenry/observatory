@@ -40,6 +40,8 @@ related:
   - "[[images-and-start-choices]]"
   - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - licence
   - dependencies

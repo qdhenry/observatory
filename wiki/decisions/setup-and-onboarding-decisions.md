@@ -30,6 +30,11 @@ related:
   - "[[fact-states-and-who-confirms-what]]"
   - "[[interview-question-sets-draft]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
+  - "[[how-the-first-process-is-suggested]]"
+  - "[[sample-unit-data-isolation-and-model-use]]"
 tags:
   - onboarding
   - first-release

@@ -6,12 +6,18 @@ status: open
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - wiki/plans/onboarding-flow.md
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/checklist.body.html
+  - wiki/plans/checklist-records-and-sample-unit.md
 related:
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[first-kind-of-data-connection]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
   - "[[interviews]]"
   - "[[onboarding-flow]]"
   - "[[reminders-without-a-mail-server]]"
@@ -71,6 +77,28 @@ Until one is chosen, `next_step` is `null` after step 9, and the app shows a pag
 ### What it blocks
 
 P0.2 of [[interviews]]; F3, G2 and H2 (where the pages sit); B4 (reminders).
+
+### Added on 2026-12-03, from the plan of phase 5
+
+The draft plan of phase 5, [[checklist-records-and-sample-unit]], sized the three points and found two more that belong here. Its step P0.2 is this question.
+
+**Step 10, sized.** Group S of that plan builds step 10 in outline: data connections in the database, one adapter for a first kind of system, F4's six steps on the server, step 10 in the app, and the records check through the connection. That is 13.5 to 17.5 days, by the kind of system, which Q has not named ([[first-kind-of-data-connection]]). Phase 5 is about 48.5 days without it and 62 to 66 with it.
+
+| Option | What it now costs | What it gives |
+| --- | --- | --- |
+| A. Phase 5, as group S | 13.5 to 17.5 days, and a first kind of system named before phase 5 starts | Setup can finish in phase 5. The records check has a real source of work and volumes ([[what-the-records-check-compares-against-in-the-first-release]]). Check 5.3 is tested against a real data connection |
+| B. A phase of its own, "data connections", after phase 5 | Setup cannot finish until it lands, by the spec's failure case "No system can be connected yet". The checklist says "Setup is not finished" | Phase 5 keeps its size. F4 and S10 (G3, G4, both P0) are planned as the feature they are, after Q names the first kind |
+| C. Phase 4, after step 9 | The same days, in the largest phase | Setup's steps end together |
+
+**4. Which phase says "setup is finished".** [[how-a-server-says-setup-is-finished]] waits for the phase that builds the last step. With A, that is phase 5 (its step D5). With B or C, phase 5 lands the org admin on the checklist after step 9, and the checklist says that setup is not finished.
+
+**5. Phase 4's "waiting on you" list and phase 5's Desk.** Phase 5 needs a small Desk for the records check's questions ([[the-desk-for-setup-questions-and-its-place-in-the-app]]). If phase 4 is built first, its list and the Desk are two places until phase 5 joins them. If the Desk's table comes first, phase 4's B4 can write its lines there from the start.
+
+**Blanking and reopening (point 1).** The plan of phase 5 links the checklist to phase 4's pages for them, or takes them in, as Q answers point 1 here ([[setup-checklist-and-its-first-list-of-items]]).
+
+**Claude's recommendation, as of 2026-12-03.** 1: A, unchanged. 2: A, unchanged. 3: B, changed from A of 2026-12-02. The reason: once sized, step 10 is a feature of its own (F4, S10, a first connector) whose first kind of system nobody has named, and Q1 of the register says connectors are "chosen later". Planning it inside phase 5 would mean naming that kind first. 4: follows from 3. 5: the Desk's table first, if phase 4 is not yet built. These are Claude's; Q decides.
+
+**What it blocks, added.** P0.2, A2, D4, D5 and S1 to S5 of [[checklist-records-and-sample-unit]].
 
 ## Answer
 

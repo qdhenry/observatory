@@ -6,7 +6,7 @@ status: open
 priority: P3
 owner: Q
 created: 2026-11-29
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - crates/observatory-server/src/setup/state.rs
   - crates/observatory-server/src/api.rs
@@ -27,6 +27,8 @@ related:
   - "[[how-the-unit-interview-finds-its-unit]]"
   - "[[interviews]]"
   - "[[order-of-phases-4-and-5]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
 tags:
   - setup
   - api
@@ -55,5 +57,7 @@ Choices 8 and 36 of [[setup-state-choices]] record the present behaviour.
 Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], adds `vault`, `ai_model` and `sign_in` to the steps that the server knows (step A3). After step 5, `next_step` is `null` again, and the app shows a page that says the interviews come with a later version. So the question stays as it is, for the phase that builds the last step.
 
 Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], adds `company_interview`, `units_and_people`, `unit_interview` and `limits` to the steps the server knows (its step A2). Step 10, `first_system`, is in no phase of the onboarding plan yet ([[order-of-phases-4-and-5]]), so after step 9 `next_step` is `null` again, and the app would show a page that says the first system comes with a later version. When steps 8 and 9 count as done, for the first unit or for all, is asked in [[how-the-unit-interview-finds-its-unit]]. The question stays as it is, for the phase that builds the last step.
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], needs the answer in its steps A2 and D5. If Q puts step 10 in phase 5, phase 5 is the phase that builds the last step, and its server must say "finished". If not, phase 5 lands the org admin on the setup checklist after step 9, and the checklist says that setup is not finished ([[order-of-phases-4-and-5]], point 4 added that day).
 
 ## Answer

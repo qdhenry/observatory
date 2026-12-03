@@ -121,6 +121,8 @@ related:
   - "[[small-choices-left-by-phase-2]]"
   - "[[interviews]]"
   - "[[unit-home-and-the-first-screens-beyond-setup]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
 tags:
   - app
   - nsh

@@ -2,11 +2,12 @@
 
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
-**Last Updated**: 2026-12-02
-**Total Pages**: 175
+**Last Updated**: 2026-12-03
+**Total Pages**: 183
 
-## Plans (4)
+## Plans (5)
 
+- [[checklist-records-and-sample-unit|Phase 5: checklist, records check and sample unit]] — The setup checklist with the suggested first process, the records check with a small Desk for its questions, the sample unit and the optional mail server, in 26 lettered steps (31 with step 10, which Q places) after a step P0 for Q; about 48.5 days, 62 to 66 with step 10; written on 2026-12-03, not yet accepted by Q, nothing built · draft
 - [[interviews|Phase 4: interviews]] — The interview engine, reading answers and documents into facts, confirming them, units, leads and limits, blanking, reopening and the unit home, in 33 lettered steps after a step P0 for Q that holds the five-person test; written on 2026-12-02, not yet accepted by Q, nothing built · draft
 - [[keys-and-sign-in|Phase 3: keys and sign-in]] — The vault and the recovery kit, the model provider, single sign-on, local accounts with invites, and the macOS app's sign-in, in 33 lettered steps after a step P0 for Q; written on 2026-12-02, not yet accepted by Q, nothing built · draft
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey. Built except for steps B4 and B5 since 2026-12-02; its Outcome says what exists and what is not proven · approved
@@ -89,8 +90,15 @@
 - [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself; since 2026-12-02 every column, rule, index and type, checked against the six migrations · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts`; checked against the scripts on 2026-12-02, with each missing tool's sentence and the ten self-test files · active
 
-## Questions (106)
+## Questions (113)
 
+- [[what-the-records-check-compares-against-in-the-first-release|What does the records check compare facts against in the first release, when does it run, and may it name a person?]] · open
+- [[the-desk-for-setup-questions-and-its-place-in-the-app|What is the smallest Desk that setup's questions need, where does it sit in the app, and who gets a question when its person is gone?]] · open
+- [[mail-server-transports-settings-and-what-is-sent|The optional mail server: SMTP only, with which TLS and sign-in, set where, sending what, and do reminders go by themselves?]] · open
+- [[sample-unit-data-isolation-and-model-use|The sample unit: what does it hold while no Desk of runs, receipts or rehearsal exists, is it there by default, is what people do in it audited, and may it call a model?]] · open
+- [[first-kind-of-data-connection|If setup's step 10 is built, which kind of system does the first data connection read?]] · open
+- [[setup-checklist-and-its-first-list-of-items|Which items does the first release's setup checklist show, how does the org admin reach it, and is a second org admin granted from it?]] · open
+- [[how-the-first-process-is-suggested|How does the setup checklist suggest the first process: by rules or by a model, in which order of its three factors, and what do its buttons do?]] · open
 - [[fact-states-and-who-confirms-what|What are the states of a fact, and who may confirm which kind of fact?]] · open
 - [[which-model-reads-answers-into-facts-and-what-it-is-sent|Which model reads interview answers into facts, what is it sent, and is a local model offered first?]] · open
 - [[five-person-test-what-is-measured-and-what-changes-the-plan|The five-person test of the question sets: what reads the answers, what is counted, and which number changes the plan?]] · open

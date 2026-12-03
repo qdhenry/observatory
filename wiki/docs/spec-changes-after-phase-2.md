@@ -23,6 +23,7 @@ related:
   - "[[install-guide]]"
   - "[[keys-and-sign-in]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - spec
   - first-release

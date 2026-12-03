@@ -95,6 +95,7 @@ related:
   - "[[phase-2-leftovers]]"
   - "[[small-choices-left-by-phase-2]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - database
   - server

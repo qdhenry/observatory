@@ -30,6 +30,7 @@ related:
   - "[[install-guide]]"
   - "[[install-and-claim-decisions]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
 tags:
   - sign-in
   - security

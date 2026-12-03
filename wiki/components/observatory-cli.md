@@ -66,6 +66,7 @@ related:
   - "[[who-starts-and-looks-after-the-vault]]"
   - "[[phase-2-leftovers]]"
   - "[[small-choices-left-by-phase-2]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - install
   - host-tool

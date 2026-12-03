@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/prototype/Main.dc.html
@@ -18,6 +18,10 @@ related:
   - "[[order-of-phases-4-and-5]]"
   - "[[keys-and-sign-in]]"
   - "[[app]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
+  - "[[sample-unit-data-isolation-and-model-use]]"
 tags:
   - app
   - unit-home
@@ -67,6 +71,8 @@ O-Q3 gives a lead "their unit's home, showing what setup still needs for the uni
 ### What it blocks
 
 H2 and the list of B4 in [[interviews]].
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], needs a place where a person answers a question from the records check. It proposes a small Desk page whose items may take in this page's "waiting on you" list, so that a person has one list ([[the-desk-for-setup-questions-and-its-place-in-the-app]]). It also adds the sample unit's link to the unit home (its step E4).
 
 ## Answer
 

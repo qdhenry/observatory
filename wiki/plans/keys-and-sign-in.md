@@ -127,6 +127,9 @@ related:
   - "[[what-a-document-is-in-an-interview]]"
   - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
   - "[[who-may-be-handed-an-interview]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[setup-checklist-and-its-first-list-of-items]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - onboarding
   - first-release

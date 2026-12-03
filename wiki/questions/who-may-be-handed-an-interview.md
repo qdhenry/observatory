@@ -19,6 +19,8 @@ related:
   - "[[reminders-without-a-mail-server]]"
   - "[[fact-states-and-who-confirms-what]]"
   - "[[company-name-before-sign-in]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
 tags:
   - interviews
   - access

@@ -66,6 +66,8 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
   - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - install
   - how-to

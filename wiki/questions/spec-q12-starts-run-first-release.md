@@ -12,6 +12,8 @@ sources:
 related:
   - "[[functional-spec]]"
   - "[[interview-question-sets-draft]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - spec-register
   - q12

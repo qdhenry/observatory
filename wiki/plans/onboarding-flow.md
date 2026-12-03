@@ -6,7 +6,7 @@ status: in-progress
 owner:
 target-date:
 created: 2026-11-28
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
 related:
@@ -40,6 +40,7 @@ related:
   - "[[interview-question-sets-draft]]"
   - "[[interviews]]"
   - "[[order-of-phases-4-and-5]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - onboarding
   - first-release
@@ -143,6 +144,8 @@ Detailed plan: [[interviews]], a draft written on 2026-12-02 that Q has not acce
 Measure before building 4.2: run the question sets with 5 people from outside the project and count the facts each person had to change. That number decides how much checking the screen needs.
 
 ### Phase 5: checklist, records check and sample unit
+
+Detailed plan: [[checklist-records-and-sample-unit]], a draft written on 2026-12-03 that Q has not accepted yet. Its step P0 lists what Q decides and brings before building starts, where step 10 goes among them.
 
 | Step | Work | Check |
 | --- | --- | --- |

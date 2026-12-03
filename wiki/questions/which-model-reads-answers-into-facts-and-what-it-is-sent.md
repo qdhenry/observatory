@@ -22,6 +22,8 @@ related:
   - "[[what-a-document-is-in-an-interview]]"
   - "[[five-person-test-what-is-measured-and-what-changes-the-plan]]"
   - "[[intent-first-release]]"
+  - "[[how-the-first-process-is-suggested]]"
+  - "[[sample-unit-data-isolation-and-model-use]]"
 tags:
   - ai-model
   - self-hosted

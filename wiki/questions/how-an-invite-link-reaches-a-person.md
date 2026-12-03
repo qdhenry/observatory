@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -30,6 +30,8 @@ related:
   - "[[interviews]]"
   - "[[reminders-without-a-mail-server]]"
   - "[[who-may-be-handed-an-interview]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - sign-in
   - invites
@@ -118,6 +120,8 @@ The prototype's `Admin.dc.html` mentions local accounts in one place only, by a 
 E1 (the tables), E2 (the routes) and E5 (the screens).
 
 Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], uses the invite twice: to hand an interview to a person who has no account (its step B3), and to give people outside the directory a local account with an end date at step 7 (its step E2). Whether a hand-off may make an invite is asked in [[who-may-be-handed-an-interview]], and how a reminder reaches a person without mail in [[reminders-without-a-mail-server]].
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], lets an org admin add a mail server, so that an invite can also go by mail, beside the copied link (its step F3). A mailed link is as open as a copied one: whoever reads the mail first can use it. So the answer to point 1 here holds for mail too ([[mail-server-transports-settings-and-what-is-sent]]).
 
 ## Answer
 

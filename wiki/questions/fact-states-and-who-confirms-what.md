@@ -6,7 +6,7 @@ status: open
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -23,6 +23,9 @@ related:
   - "[[confirmed-limits-and-their-first-list]]"
   - "[[how-the-unit-interview-finds-its-unit]]"
   - "[[question-sets-fixed-or-editable]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
 tags:
   - interviews
   - data-model
@@ -87,6 +90,8 @@ The intent's constraint "A person decides. Nothing changes a rule, a skill, a li
 ### What it blocks
 
 Step A2 (the contract and its list of fact kinds), and through it B1, D1, D2, E1 and G1 of [[interviews]].
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], writes "measured" or "in question" into what backs a fact when the records check matches or disagrees (its steps C3 and C4). With option A here, one field of five values, a fact marked "measured" no longer shows that a person confirmed it. So C3 and C4 wait for this answer too.
 
 ## Answer
 

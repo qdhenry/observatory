@@ -38,6 +38,7 @@ related:
   - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
   - "[[interviews]]"
   - "[[what-a-document-is-in-an-interview]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - app
   - nsh

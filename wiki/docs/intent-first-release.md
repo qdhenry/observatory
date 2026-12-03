@@ -22,6 +22,7 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[interviews]]"
   - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - intent
   - first-release

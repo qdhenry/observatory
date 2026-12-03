@@ -169,6 +169,7 @@ related:
   - "[[phase-2-choices-that-phase-3-builds-on]]"
   - "[[phase-2-leftovers]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - onboarding
   - first-release

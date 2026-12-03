@@ -23,6 +23,7 @@ related:
   - "[[browser-test-of-the-install]]"
   - "[[keys-and-sign-in]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - browsers
   - passkeys

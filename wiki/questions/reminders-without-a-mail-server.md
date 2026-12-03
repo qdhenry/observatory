@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - wiki/decisions/setup-and-onboarding-decisions.md
@@ -18,6 +18,9 @@ related:
   - "[[unit-home-and-the-first-screens-beyond-setup]]"
   - "[[order-of-phases-4-and-5]]"
   - "[[interview-question-sets-draft]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[the-desk-for-setup-questions-and-its-place-in-the-app]]"
+  - "[[mail-server-transports-settings-and-what-is-sent]]"
 tags:
   - interviews
   - reminders
@@ -75,6 +78,8 @@ The plan proposes: an org admin's press records an audit event `interview.remind
 ### What it blocks
 
 B4 of [[interviews]].
+
+Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], adds the mail server (its group F). With one, "Remind now" also sends a mail. A mail sent by itself at the third working day still needs the audit log's rules changed, so the plan leaves it to Q ([[mail-server-transports-settings-and-what-is-sent]], point 5). Phase 4's lines on a person's list may become the first kinds of item on a small Desk ([[the-desk-for-setup-questions-and-its-place-in-the-app]]). Without a mail server, everything on this page stays as it is.
 
 ## Answer
 

@@ -89,6 +89,7 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
   - "[[interviews]]"
+  - "[[checklist-records-and-sample-unit]]"
 tags:
   - first-release
   - review

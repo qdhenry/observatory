@@ -30,6 +30,10 @@ related:
   - "[[reminders-without-a-mail-server]]"
   - "[[spec-q08-decides-fields-sensitive-role]]"
   - "[[spec-q12-starts-run-first-release]]"
+  - "[[checklist-records-and-sample-unit]]"
+  - "[[what-the-records-check-compares-against-in-the-first-release]]"
+  - "[[how-the-first-process-is-suggested]]"
+  - "[[first-kind-of-data-connection]]"
 tags:
   - interviews
   - phase-4
