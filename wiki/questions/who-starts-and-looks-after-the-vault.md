@@ -2,11 +2,11 @@
 title: "Does Observatory start and look after the bundled vault, or only talk to one, and where is its own access to a vault kept?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/prototype/Setup.dc.html
@@ -15,6 +15,7 @@ sources:
   - crates/observatory-cli/templates/settings.toml
   - crates/observatory-cli/src/install.rs
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
   - "[[recovery-kit-shown-once]]"
@@ -92,4 +93,12 @@ B1 (what kind of access the adapter proves), B3 (the install), B5 (step 3's form
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03, parts 1 and 2.** The decision page is [[keys-and-sign-in-decisions]], decision 7. The status was `open` until 2026-12-03. Was "Not answered." until 2026-12-03.
+
+1. **Option A.** `observatory install` starts the bundled vault, makes it ready once, turns on the one store that Observatory uses, and gives Observatory narrow access to that store. Upgrades and backups are the company's, with a page of the install guide.
+2. **A file in `secrets/`**, for either vault. For the bundled vault the install writes it. For the company's own vault the access is also given on the server, as a file, not in the browser. This was Claude's lean on this page, and Q's choice of "access kept as a file in `secrets/`" covers it. **It changes the prototype's form at step 3**, which asks for "Access token for Observatory" in the browser. The exact command is the plan's: step B5 of [[keys-and-sign-in]] names it. The change is proposed for the spec in `docs/proposals/spec-changes-after-phase-2/README.md`, section "After phase 3's decisions".
+
+**Still open, not put to Q:**
+
+- Part 3: whether a later run of the install can add the bundled vault. The install asks at first, as the spec says ("if wanted"). An install written by phase 2 has no vault service, so this decides what its org admin does at step 3.
+- What becomes of the vault's first, all-powerful access, once the install has made the vault ready. Option A above names it as part of the decision, and the answer did not say. Step B3 proposes it, for Q's review.

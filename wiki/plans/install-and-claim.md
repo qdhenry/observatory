@@ -6,7 +6,7 @@ status: approved
 owner: Q
 target-date:
 created: 2026-11-28
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - intent/first-release/intent.md
   - docs/spec/functional-spec.md
@@ -60,6 +60,7 @@ sources:
   - .github/workflows/install.yml
   - docs/proposals/spec-changes-after-phase-2/README.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[onboarding-flow]]"
   - "[[install-and-claim-decisions]]"
   - "[[install-and-claim-technical-choices]]"
@@ -420,6 +421,7 @@ Estimates are for one developer and are not measured. The total is about 14 work
   - Found in B3 on 2026-11-29 ([[images-and-start]], [[deploy]]): the test exists, as `scripts/test-install.sh`. Run it on an `ubuntu-24.04` x86-64 runner as a user who is not root and may use Docker, with `buildx` and Docker Compose 2.20.2 or newer (the script checks only that `docker compose version` answers; the install refuses an older plugin). It builds with `deploy/build.sh`, installs from the files with `--images`, checks the page, its scripts and runtime, the first two rows of `GET /api/v1/setup` around a real code, the logs and the licence file, and takes the trial down. While CI is paused, run it by hand on an x86-64 Linux machine ([[install-proven-on-x86-64]]).
   - Found in G1 on 2026-12-01 ([[browser-test-of-the-install]]): the job exists, as the workflow "Install test" in `.github/workflows/install.yml`. It runs `./scripts/test-install.sh --browser docker` on `ubuntu-24.04`, on a push to `main`, on a pull request and by hand, with a limit of 60 minutes, and it carries step G1 with it. It has not run: CI is paused ([[ci-paused-on-github]]). So this step stays unticked until the job has passed on a clean runner. Its stand-in is `scripts/test-install-in-linux.sh`, which runs the same command in an `ubuntu:24.04` container on the machine's own processor type; by the builder's report it passed on Linux for arm64 on 2026-12-01. The first run on GitHub's runner is also the first run of the install on x86-64 ([[install-proven-on-x86-64]]).
 - [ ] **B5. Install on a real server.** Once with the automatic certificate and once with a supplied one. *Check:* check 2.1 by hand. Needs from Q: a Linux server with a public hostname, about 30 minutes.
+  - **Deferred by Q on 2026-12-03**: Q said to skip it for now ([[keys-and-sign-in-decisions]], decision 16). It is not done, and its box stays unticked. Until it is done, phase 3 proves on a local install only what it meant to prove on this server ([[keys-and-sign-in]], steps B3, D2 and F4).
   - Found in B3 on 2026-11-29 ([[deploy]]): `deploy/build.sh --platform linux/<arch>`, with the server's processor type; copy `target/deploy/` to the server; check the files with `sha256sum --check SHA256SUMS` (the install checks the images file alone); then `sudo ./observatory-linux-<arch> install --images observatory-images-<version>-<arch>.tar`. The automatic certificate is untested. A server that copies the files from elsewhere is the case of [[server-image-pinned-by-the-host-tool]].
 
 ### C. Claim (about 1 day)
@@ -838,7 +840,7 @@ The plan named a folder `e2e/` for the browser test. It was not made: the test i
 | B2 Files, secrets and certificates | Met | [[host-tool]] |
 | B3 Images and start | Met | [[images-and-start]] |
 | B4 Install test in CI | **Not met: open** | The workflow exists and has never run |
-| B5 Install on a real server | **Not met: open** | Needs a server from Q |
+| B5 Install on a real server | **Not met: open**. Deferred by Q on 2026-12-03 ([[keys-and-sign-in-decisions]], decision 16) | Needs a server from Q |
 | C1 Setup codes | Met without the limit in a period, which Q dropped | [[setup-codes-and-claim]] |
 | C2 Claim endpoints | Met, finished in D1 | [[setup-codes-and-claim]] |
 | D1 The account with a passkey | Met, with Q's one exception (`install.claim_lost`) | [[first-account-with-a-passkey]] |
@@ -884,7 +886,7 @@ Sixteen pages of choices are still `proposed`. [[phase-2-open-points]] lists the
 | Step | What it is | What it needs |
 | --- | --- | --- |
 | B4 | The install test in CI. Its workflow file, `.github/workflows/install.yml`, exists and has never run | CI is switched off on GitHub by Q's decision. Q turns it on ([[ci-paused-on-github]]) |
-| B5 | The install on a real server, once with the automatic certificate and once with a supplied one | A Linux server with a public hostname from Q, about 30 minutes. [[install-guide]] has the steps |
+| B5 | The install on a real server, once with the automatic certificate and once with a supplied one | A Linux server with a public hostname from Q, about 30 minutes. [[install-guide]] has the steps. Deferred by Q on 2026-12-03: skipped for now, not done ([[keys-and-sign-in-decisions]], decision 16) |
 
 ### What is not proven
 

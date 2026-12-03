@@ -2,11 +2,11 @@
 title: "Which libraries do OpenID Connect and SAML use, and is SAML in the first release at all?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -15,6 +15,7 @@ sources:
   - deploy/Dockerfile
   - crates/observatory-server/src/passkey.rs
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[licences-of-what-phase-3-adds]]"
   - "[[single-sign-on-people-accounts-roles-and-sessions]]"
@@ -88,4 +89,8 @@ D2 (the library) and D3 (whether it is built at all). It also sizes the phase: a
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03**, with Claude's recommendation for part 2 and the second row of part 1. The decision page is [[keys-and-sign-in-decisions]], decisions 5 and 9. The status was `open` until 2026-12-03. Was "Not answered." until 2026-12-03.
+
+1. **OpenID Connect:** built on `oauth2` for the flow and `jsonwebtoken`, with its feature `rust_crypto` and no C, to check the ID token. The checks of OpenID Connect are written here, reviewed against the OpenID Connect Core specification, and documented check by check as `passkey.rs` documents WebAuthn's. `openidconnect` 4.1.0 is not used: it pins `rsa` 0.9.10, which carries RUSTSEC-2023-0071, and no advisory is ignored. Claude's lean on this page was to `openidconnect`; A1's finding on `rsa` turned the recommendation put to Q to the second row.
+2. **Option B.** OpenID Connect only in the first release. SAML becomes its own later step, after a trial of its libraries. This changes a line of the spec marked Decided ("any OpenID Connect or SAML provider"). The change is proposed in `docs/proposals/spec-changes-after-phase-2/README.md`, section "After phase 3's decisions". The plan keeps the SAML step, D3, under "Later", with its estimate.
+3. **The SAML library:** not chosen. The later step starts with that trial.

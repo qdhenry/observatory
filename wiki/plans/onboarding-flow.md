@@ -10,6 +10,7 @@ updated: 2026-12-03
 sources:
   - plans/onboarding-flow.md (removed on 2026-11-28; this page is now the only copy)
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[ci-paused-on-github]]"
   - "[[install-and-claim]]"
   - "[[database-and-the-gate]]"
@@ -117,13 +118,13 @@ The spec does not describe everything that phase 2 built. The changes are a prop
 
 ### Phase 3: keys and sign-in
 
-Detailed plan: [[keys-and-sign-in]], a draft written on 2026-12-02 that Q has not accepted yet. Its step P0 lists what Q decides before building starts.
+Detailed plan: [[keys-and-sign-in]], written on 2026-12-02 and approved by Q on 2026-12-03 ([[keys-and-sign-in-decisions]]). Was "a draft written on 2026-12-02 that Q has not accepted yet" until 2026-12-03. Its step P0 lists what Q still decides before building starts.
 
 | Step | Work | Check |
 | --- | --- | --- |
 | 3.1 | The optional OpenBao container in the install (moved here from 2.1 on 2026-11-28). Vault adapter for OpenBao and HashiCorp Vault; unlock key on the server; recovery kit shown once. The kit holds a copy of the unlock key ([[recovery-kit-and-the-vault-unlock-key]], answered by Q on 2026-11-28; this step was blocked by that question until then) | No secret appears in the database or the logs; a locked vault stops all runs and says why |
 | 3.2 | Model provider layer with two adapters, Anthropic and OpenAI-compatible, and a live test (O-Q2) | A wrong key fails the test with the provider's reason in plain words |
-| 3.3 | OpenID Connect and SAML sign-in, with a sign-in test and directory import. Was "with the two-person test" until Q changed the test on 2026-11-28 | Nobody can be invited before the org admin has signed in with their own work account. Was "before the second person signs in" until 2026-11-28 |
+| 3.3 | OpenID Connect sign-in, with a sign-in test and directory import. Was "with the two-person test" until Q changed the test on 2026-11-28. Was "OpenID Connect and SAML sign-in" until 2026-12-03, when Q moved SAML to a later step after a trial of its libraries | Nobody can be invited before the org admin has signed in with their own work account. Was "before the second person signs in" until 2026-11-28 |
 | 3.4 | Local accounts: passkeys, one-time invite links, end dates, the mark in Admin | An invite link works once; an account past its end date cannot sign in |
 | 3.5 | The macOS app's sign-in: a connect screen for the server address, sign-in handed to the browser and taken back through the app's own link scheme, and the session kept in the Keychain. Added on 2026-11-28 by [[install-and-claim-decisions]] | A person signs in to the macOS app with a passkey made in the browser; the session is not readable in the app's plain storage |
 

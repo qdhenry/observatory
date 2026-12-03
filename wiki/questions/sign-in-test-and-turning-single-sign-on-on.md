@@ -6,7 +6,7 @@ status: open
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -16,6 +16,7 @@ sources:
   - crates/observatory-server/migrations/0001_install_and_claim.sql
   - wiki/decisions/setup-and-onboarding-decisions.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[setup-and-onboarding-decisions]]"
   - "[[emergency-rule-and-reset-decisions]]"
@@ -106,4 +107,11 @@ D4 (the test and the setting) and D6 (its screen). The install guide of G2 must 
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03 in part: part 3 only.** The decision page is [[keys-and-sign-in-decisions]], decision 12. The status stays `open`, because parts 1 and 2 still block steps D4 and D6 of [[keys-and-sign-in]]. Was "Not answered." until 2026-12-03.
+
+3. **Option C.** A separate command on the server, `observatory single-sign-on off`, turns the setting off. It is a flagged audit event. `observatory reset-admin` does not change the setting. Step D7 of [[keys-and-sign-in]] builds the command.
+
+**Still open, not put to Q:**
+
+- Part 1: what the test must prove before the setting turns on. Its fourth proof, that the work identity reaches an org admin's rights, now rests on the match that Q chose ([[single-sign-on-people-accounts-roles-and-sessions]]): it holds when the org admin's work email matches and is verified, and part 6 of that page is open for the other case.
+- Part 2: whether the server turns the setting on when the test passes, or the person does with a second press; and whether a signed-in org admin may also turn it off in the browser. The command of part 3 gives a way off on the server, whatever part 2 says.

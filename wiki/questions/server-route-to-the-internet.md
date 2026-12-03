@@ -2,7 +2,7 @@
 title: "Which phase gives the server a route to the internet, and how?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-11-29
@@ -11,6 +11,7 @@ sources:
   - crates/observatory-cli/templates/compose.yaml
   - intent/first-release/intent.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[phase-2-open-points]]"
   - "[[install-guide]]"
   - "[[install-and-claim]]"
@@ -91,3 +92,13 @@ Claude's recommendation, for Q to accept or change: the first way for this phase
 Noted on 2026-12-03: the draft plan of phase 5, [[checklist-records-and-sample-unit]], adds two more kinds of host. The company's mail server, which the server reaches over SMTP, not HTTP (its step F2): a proxy that lets named hosts through must pass SMTP too. And a source of records for the records check, if it is outside the server (its step C1) ([[mail-server-transports-settings-and-what-is-sent]], [[what-the-records-check-compares-against-in-the-first-release]]).
 
 ## Answer
+
+**Answered by Q on 2026-12-03**, with Claude's recommendation. The decision page is [[keys-and-sign-in-decisions]], decisions 1 and 6. The status was `open` until 2026-12-03.
+
+- **Which phase:** phase 3, step A2 of [[keys-and-sign-in]].
+- **How, for this phase:** the server joins a network with a way out, and its one client calls only the hosts saved in setup. The install guide says plainly that the program keeps this limit, not the network. The container file is laid out so that a proxy can be added later.
+- **Whose certificates:** the public authorities that the server's image carries, and a file of the company's own authorities that `observatory install` takes, as it takes the company's certificate today.
+- **The notice:** each new outside call is a line of the install's notice.
+- **The client:** `hyper-rustls` with `rustls`, `ring` and `rustls-native-certs` ([[licences-of-what-phase-3-adds]]).
+
+Still open: the phase that adds the proxy. The note of 2026-12-03 above stands: a proxy must then pass SMTP too, for phase 5's mail server.

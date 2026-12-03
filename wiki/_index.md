@@ -3,18 +3,19 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-03
-**Total Pages**: 183
+**Total Pages**: 184
 
 ## Plans (5)
 
 - [[checklist-records-and-sample-unit|Phase 5: checklist, records check and sample unit]] — The setup checklist with the suggested first process, the records check with a small Desk for its questions, the sample unit and the optional mail server, in 26 lettered steps (31 with step 10, which Q places) after a step P0 for Q; about 48.5 days, 62 to 66 with step 10; written on 2026-12-03, not yet accepted by Q, nothing built · draft
 - [[interviews|Phase 4: interviews]] — The interview engine, reading answers and documents into facts, confirming them, units, leads and limits, blanking, reopening and the unit home, in 33 lettered steps after a step P0 for Q that holds the five-person test; written on 2026-12-02, not yet accepted by Q, nothing built · draft
-- [[keys-and-sign-in|Phase 3: keys and sign-in]] — The vault and the recovery kit, the model provider, single sign-on, local accounts with invites, and the macOS app's sign-in, in 33 lettered steps after a step P0 for Q; written on 2026-12-02, not yet accepted by Q, nothing built · draft
+- [[keys-and-sign-in|Phase 3: keys and sign-in]] — The vault and the recovery kit, the model provider, single sign-on, local accounts with invites, and the macOS app's sign-in, in 33 lettered steps after a step P0 for Q (34 since 2026-12-03, with SAML moved to a later step); written on 2026-12-02, approved by Q on 2026-12-03 ([[keys-and-sign-in-decisions]]), nothing built · approved
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey. Built except for steps B4 and B5 since 2026-12-02; its Outcome says what exists and what is not proven · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases; phase 2 built except for two steps, not finished (since 2026-12-02) · in-progress
 
-## Decisions (28)
+## Decisions (29)
 
+- [[keys-and-sign-in-decisions|Keys and sign-in: Q's decisions of 2026-12-03]] — Sixteen decisions: the HTTP client inside the licence list, the OpenBao image shipped, HashiCorp Vault by hand, the rules cover shipped images, OpenID Connect without `openidconnect` and without SAML, the route out, the bundled vault and its seal, the session on the person, the match from single sign-on, `observatory single-sign-on off`, the kit once per kit, the phase 3 plan approved, CI kept off, phase 2's B5 deferred · accepted
 - [[browser-test-choices|The browser test of the installed product: choices made in step G1]] — 38 choices in six groups (35 in five until 2026-12-02), for Q to review before phase 2 ends · proposed
 - [[what-comes-after-choices|The vault's page, the desktop notice and the page's icon: choices made in step F5]] — 30 choices in five groups, for Q to review before phase 2 ends · proposed
 - [[emergency-rule-and-reset-decisions|The emergency rule and the reset: Q's decisions of 2026-12-01]] — Refused emergency sign-ins are recorded up to 10 for one account in 24 hours; a reset keeps the unused recovery codes; a design hook exception for a snapshot of the prototype · accepted
@@ -115,14 +116,14 @@
 - [[wrong-reset-code-while-a-reset-holds-the-code|What does a caller with a wrong reset code hear while a reset holds the code's row longer than the lock wait?]] · open
 - [[fonts-in-the-app-test-entries|Should the app's test entries load the app's fonts, and how?]] · open
 - [[small-choices-left-by-phase-2|Which of the small limits that phase 2 left should be changed?]] · open
-- [[licences-of-what-phase-3-adds|What do the licence rules allow for each crate and image that phase 3 would add?]] · open
-- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] — extended on 2026-12-02 for phase 3, with whose certificates the server trusts; its own line stays below · open
-- [[who-starts-and-looks-after-the-vault|Does Observatory start and look after the bundled vault, or only talk to one, and where is its own access to a vault kept?]] · open
-- [[vault-versions-and-how-the-bundled-vault-unlocks|Which vault versions does Observatory support, and how does the bundled vault unlock at a restart?]] · open
-- [[single-sign-on-people-accounts-roles-and-sessions|How does a person from single sign-on map to a person, an account and roles, and what are their session's rules?]] · open
-- [[recovery-kit-shown-once|How is the recovery kit shown once, and what does "once" mean when the page closes midway?]] · open
-- [[sign-in-test-and-turning-single-sign-on-on|What is the sign-in test, what must be proven before single_sign_on_works turns on, and what is the way back?]] · open
-- [[single-sign-on-libraries-and-saml-in-the-first-release|Which libraries do OpenID Connect and SAML use, and is SAML in the first release at all?]] · open
+- [[licences-of-what-phase-3-adds|What do the licence rules allow for each crate and image that phase 3 would add?]] — answered by Q on 2026-12-03 · answered
+- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] — extended on 2026-12-02 for phase 3, with whose certificates the server trusts; its own line stays below; answered by Q on 2026-12-03 · answered
+- [[who-starts-and-looks-after-the-vault|Does Observatory start and look after the bundled vault, or only talk to one, and where is its own access to a vault kept?]] — parts 1 and 2 answered by Q on 2026-12-03; part 3 open · answered
+- [[vault-versions-and-how-the-bundled-vault-unlocks|Which vault versions does Observatory support, and how does the bundled vault unlock at a restart?]] — parts 1 and 2 answered by Q on 2026-12-03; part 3 open · answered
+- [[single-sign-on-people-accounts-roles-and-sessions|How does a person from single sign-on map to a person, an account and roles, and what are their session's rules?]] — parts 1 to 4 answered by Q on 2026-12-03; parts of 5 and 6 open · answered
+- [[recovery-kit-shown-once|How is the recovery kit shown once, and what does "once" mean when the page closes midway?]] — part 1 answered by Q on 2026-12-03; parts 2 to 4 open · open
+- [[sign-in-test-and-turning-single-sign-on-on|What is the sign-in test, what must be proven before single_sign_on_works turns on, and what is the way back?]] — part 3 answered by Q on 2026-12-03; parts 1 and 2 open · open
+- [[single-sign-on-libraries-and-saml-in-the-first-release|Which libraries do OpenID Connect and SAML use, and is SAML in the first release at all?]] — answered by Q on 2026-12-03 · answered
 - [[macos-app-link-scheme-app-id-and-session-hand-over|The macOS app: which link scheme and app id, how is a session handed to it safely, and where is it kept when NSH documents no Keychain?]] · open
 - [[how-an-invite-link-reaches-a-person|Without a mail server, how does a one-time invite link reach a person, how long does it live, and where does the mark of a local account show?]] · open
 - [[model-provider-keys-the-live-test-and-what-leaves-the-server|The model provider's key: what does the live test send and cost, which model does it name, and what leaves the company's server?]] · open
@@ -152,7 +153,7 @@
 - [[text-spacing-in-nsh|How is WCAG 2.2's text spacing met, when NSH does not re-wrap text whose spacing a person widens?]] · open
 - [[claim-tickets-are-never-removed|Are old claim tickets ever removed, and should their number be limited?]] · open
 - [[docker-variants-the-install-supports|Does the install support rootless Docker, remapped user ids and the snap package of Docker?]] · open
-- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] · open
+- [[server-route-to-the-internet|Which phase gives the server a route to the internet, and how?]] — answered by Q on 2026-12-03 · answered
 - [[dev-server-for-the-app|Where does a committed helper for running the app against a real server live?]] · open
 - [[when-old-audit-events-are-removed|When an audit event's time is up, how is it removed, if no role may delete one?]] · open
 - [[removing-a-person-named-in-the-audit-log|Can a person named in the audit log ever be removed or erased?]] · open

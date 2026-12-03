@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - https://github.com/qdhenry/observatory/actions/runs/46198672958
   - https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows
@@ -20,6 +20,7 @@ sources:
   - scripts/test-install-in-linux.sh
   - scripts/test-install.sh
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[onboarding-flow]]"
   - "[[phase-2-open-points]]"
   - "[[install-guide]]"
@@ -79,6 +80,8 @@ It is off in GitHub's settings at two levels. The workflow files in the reposito
 | The workflow "Install test" (`install.yml`), new on 2026-12-01 | Never switched off by itself; the repository's switch holds it | Nothing more: see below |
 
 Run the first command first. Nobody turns CI on again without Q's word.
+
+On 2026-12-03 Q was asked again whether to turn CI on, and chose to keep it off ([[keys-and-sign-in-decisions]], decision 15).
 
 **A third workflow starts by itself once CI is on.** Since 2026-12-01 the repository holds `.github/workflows/install.yml`, the workflow "Install test" ([[browser-test-of-the-install]]). It was added while CI was off, so it has never run, and nobody switched it off by itself. By Claude's reading of GitHub's rule that a workflow is on unless someone turns it off, it needs no command of its own: once the first command above has run, it starts with the first push to `main` and with every pull request, and a person can start it by hand. That was not tried. Its one job builds the server image, installs a local trial and drives it in a browser (`./scripts/test-install.sh --browser docker`). The job may take up to 60 minutes, which is its limit; how long a run takes on GitHub's runner is not known. To hold it back while the other two run, switch it off right after the first command: `gh workflow disable install.yml`.
 

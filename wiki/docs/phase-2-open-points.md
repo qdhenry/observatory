@@ -10,12 +10,13 @@ covers:
   - wiki/decisions/
   - wiki/questions/
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - wiki/plans/install-and-claim.md
   - wiki/_index.md
   - docs/proposals/spec-changes-after-phase-2/README.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[the-record]]"
   - "[[fonts-in-the-app-test-entries]]"
   - "[[small-choices-left-by-phase-2]]"
@@ -106,9 +107,11 @@ This page is for Q. It gathers everything of phase 2 ([[install-and-claim]]) tha
 | Step | What it is | What it needs from Q |
 | --- | --- | --- |
 | B4 | The install test in CI. The workflow `.github/workflows/install.yml` exists and has never run | Turn CI on again. It is switched off in GitHub's settings by Q's decision of 2026-11-28. [[ci-paused-on-github]] has the three commands. If the account's billing fault of 2026-11-28 still stands, clear it first ([[github-actions-startup-failure]]); nobody has checked it since. The first run is also the first run of the install on x86-64, and may take up to 60 minutes |
-| B5 | The install on a real server, once with the automatic certificate and once with the company's own | A Linux server with a public hostname, for about 30 minutes. [[install-guide]] has the steps. An x86-64 server also settles [[install-proven-on-x86-64]] |
+| B5 | The install on a real server, once with the automatic certificate and once with the company's own | A Linux server with a public hostname, for about 30 minutes. [[install-guide]] has the steps. An x86-64 server also settles [[install-proven-on-x86-64]]. **Deferred by Q on 2026-12-03**: skipped for now, not done ([[keys-and-sign-in-decisions]], decision 16) |
 
 Phase 2 is not finished until both are done. [[onboarding-flow]] records it so.
+
+Added on 2026-12-03: Q decided both for now. CI stays off, so B4 waits ([[ci-paused-on-github]]); and B5 is deferred: Q said to skip it for now. Neither is done. Phase 3 starts without them, and proves on a local install only what it meant to prove on B5's server ([[keys-and-sign-in-decisions]], decisions 15 and 16).
 
 ### 2. Sixteen pages of choices wait for review
 
@@ -195,7 +198,7 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 | [[how-a-server-says-setup-is-finished]] | The phase that builds the last step of setup |
 | [[when-old-audit-events-are-removed]], [[spec-q20-audit-records-system-logs-traces]] | How long records are kept |
 | [[when-the-audit-chain-is-sealed]] | Feature G8 |
-| [[server-route-to-the-internet]] | The phase that first calls an AI model |
+| [[server-route-to-the-internet]] | The phase that first calls an AI model. Answered by Q on 2026-12-03 for phase 3 ([[keys-and-sign-in-decisions]], decision 6) |
 | [[spec-q16-one-organisation-per-install]] | The tables, if the answer is "no" |
 | [[dev-server-for-the-app]] | Hot reload against a real server |
 
@@ -204,7 +207,7 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 | Not proven | Why | What proves it |
 | --- | --- | --- |
 | x86-64 | Q's Mac is arm64; an x86-64 container there runs under an emulator | B4 or B5 |
-| A real server with a public hostname | No install has run on one. The automatic certificate was never asked for | B5 |
+| A real server with a public hostname | No install has run on one. The automatic certificate was never asked for | B5, deferred by Q on 2026-12-03 |
 | A passkey of a real device, against the product | Every passkey sent to the product came from a software or virtual authenticator. Q's Touch ID trial of 2026-11-29 used a trial page ([[passkey-trial-through-nsh]]) | Q does steps 1 and 2 of [[install-guide]] by hand, on a trial or on the server of B5 |
 | Safari and Firefox | The product was driven in Chromium only | The same, in each browser |
 | CI | Switched off by Q's decision; three workflows wait | B4 |
@@ -223,9 +226,9 @@ The plan asked for the pages of steps A4 to F1 to be reviewed "before step D". S
 - The app id in `app/nsh.json` is still the generated `com.example.observatory`. Set the real one before the app is packaged for release (`PRODUCT.md`, "Not decided").
 - The faults in code comments that step G2 found and did not fix, because the record changes no code. They are listed under "Known issues" on [[observatory-server]], [[observatory-cli]], [[app]], [[database]] and [[back-end-gate]], and in the log entry of 2026-12-02. Corrected on 2026-12-02: 19 of the 20 were fixed later that day ([[the-record]]). The one left is the comment of migration 2, which cannot be edited: a migration that has run stays as it is. Nothing here waits for Q.
 
-### 7. Phase 3 is planned, as a draft
+### 7. Phase 3 is planned, as a draft (approved since 2026-12-03)
 
-Added on 2026-12-02. The plan of phase 3 is [[keys-and-sign-in]], a draft that waits for Q. Its step P0 lists what Q does before building starts. It asks which of the sixteen pages of part 2 to accept first ([[phase-2-choices-that-phase-3-builds-on]]), and it makes two questions of part 4 pressing: [[request-limit-at-the-front]] and [[server-route-to-the-internet]].
+Added on 2026-12-02. The plan of phase 3 is [[keys-and-sign-in]], a draft that waits for Q. Since 2026-12-03 it is approved: Q answered its eight questions and approved it the same day ([[keys-and-sign-in-decisions]]). [[request-limit-at-the-front]] is still open; [[server-route-to-the-internet]] is answered. Was "a draft that waits for Q" until 2026-12-03. Its step P0 lists what Q does before building starts. It asks which of the sixteen pages of part 2 to accept first ([[phase-2-choices-that-phase-3-builds-on]]), and it makes two questions of part 4 pressing: [[request-limit-at-the-front]] and [[server-route-to-the-internet]].
 
 ### 8. The sweep of the leftovers
 

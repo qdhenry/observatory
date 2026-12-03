@@ -25,6 +25,7 @@ sources:
   - crates/observatory-cli/templates/compose.yaml
   - git log main..51bb3a2
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[phase-2-open-points]]"
   - "[[install-and-claim]]"
   - "[[images-and-start]]"

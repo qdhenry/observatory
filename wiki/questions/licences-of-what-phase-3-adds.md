@@ -2,11 +2,11 @@
 title: "What do the licence rules allow for each crate and image that phase 3 would add?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - CLAUDE.md
   - deny.toml
@@ -24,6 +24,7 @@ sources:
   - gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 (the server's base; its ca-certificates files)
   - https://github.com/openbao/openbao, https://github.com/hashicorp/vault, https://github.com/dexidp/dex, https://github.com/keycloak/keycloak (each repository's LICENSE, through the GitHub API)
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[dependency-licences-and-advisories]]"
   - "[[install-and-claim-decisions]]"
@@ -143,7 +144,19 @@ Step A1's result goes to Q. A2 (the HTTP client) cannot be merged before Q has s
 
 ## Answer
 
-Not answered. The question is Q's. What follows is what step A1 of [[keys-and-sign-in]] found on 2026-12-02. It decides nothing.
+**Answered by Q on 2026-12-03.** The decision page is [[keys-and-sign-in-decisions]], decisions 1 to 5. Q chose Claude's recommendation each time. The status was `open` until 2026-12-03.
+
+| Point | Q's answer |
+| --- | --- |
+| HTTP client and certificates | `hyper-rustls` with `rustls`, `ring` and `rustls-native-certs`. No `webpki-roots`, no `webpki-root-certs`, no CDLA-Permissive-2.0, no OpenSSL. The C compiler for musl that `ring` needs goes into the build image in step A2 (decision 1) |
+| The vault client | No client crate: the adapter calls the vault's few addresses itself (decision 1) |
+| The OpenBao image | Q's acceptance of MPL-2.0 extends to it. It ships pinned by digest, named with its version and where its source is in `THIRD-PARTY-NOTICES.md` and the shipped licence file (decision 2) |
+| The HashiCorp Vault image | Never in the gate or CI. A person runs the adapter's tests against it once by hand, recorded in the work item (decision 3) |
+| Images and the rules | The rules cover shipped images, those in the images file: each fits the list or carries a named exception and a notice, checked by hand and recorded per image. Images that only tests run, such as Dex or Keycloak, are not covered. The images that phase 2 already ships need that record: step A6 of [[keys-and-sign-in]] (decision 4) |
+| `openidconnect` and RUSTSEC-2023-0071 | Not used. OpenID Connect is built on `oauth2` and `jsonwebtoken` with `rust_crypto`, its checks written here. No advisory is ignored (decision 5) |
+| `samael` and its C libraries | Not needed in the first release: SAML moves to a later step ([[single-sign-on-libraries-and-saml-in-the-first-release]], decision 9) |
+
+Was, until 2026-12-03: "Not answered. The question is Q's." What follows is what step A1 of [[keys-and-sign-in]] found on 2026-12-02. It decides nothing.
 
 ### What needs Q's word
 

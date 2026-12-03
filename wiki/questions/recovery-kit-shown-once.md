@@ -6,7 +6,7 @@ status: open
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - docs/proposals/onboarding/src/setup.js
@@ -14,6 +14,7 @@ sources:
   - crates/observatory-server/src/reset.rs
   - wiki/decisions/emergency-rule-and-reset-decisions.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[emergency-rule-and-reset-decisions]]"
@@ -105,4 +106,13 @@ B6 (the kit on the server), B7 (its screen) and D4 (the setting must not turn on
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03 in part: part 1 only.** The decision page is [[keys-and-sign-in-decisions]], decision 13. The status stays `open`, because parts 2 to 4 still block steps B6 and B7 of [[keys-and-sign-in]]. Was "Not answered." until 2026-12-03.
+
+1. **Option A, once per kit.** Until the person ticks "I have saved it", opening step 3 again makes a new kit and ends the one before. Each new kit is an audit event. The page says that a reload makes the earlier kit useless.
+
+**Still open, not put to Q:**
+
+- Part 2: the kit's form. Blocks B7.
+- Part 3: who prints the copy of the bundled vault's unlock key. Blocks B6 and B7 for the bundled vault. Decision 8 narrows it: the key is never given to the server's container ([[vault-versions-and-how-the-bundled-vault-unlocks]]). So the second row of part 3, where the server reads the key file, is ruled out, and the third row, where a one-off container hands the key to the server for one request, goes against that answer's reason. That leaves the host tool printing the key, which splits the kit in two, unless Q finds another way.
+- Part 4: what a reset does to the codes now. Decision 2 of [[emergency-rule-and-reset-decisions]] holds until Q decides again: a reset keeps the unused codes. Q's decision 12 does not change it: `observatory reset-admin` leaves the setting `single_sign_on_works` alone.
+- Whether an org admin can make a new kit after setup, from a page of the product, and with which proof.

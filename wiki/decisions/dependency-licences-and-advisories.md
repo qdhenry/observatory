@@ -7,7 +7,7 @@ decided-date: 2026-11-28
 decided-by: Q
 supersedes:
 created: 2026-11-28
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - https://crates.io/crates/foldhash
   - https://spdx.org/licenses/Zlib.html
@@ -18,6 +18,7 @@ sources:
   - deny.toml
   - CLAUDE.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[open-font-licence-for-fonts]]"
   - "[[install-and-claim]]"
   - "[[install-and-claim-decisions]]"
@@ -75,3 +76,4 @@ Step A1 of [[install-and-claim]] put a licence check into the gate ([[licence-ch
 - CI gains a second workflow, built the same day: [[security-advisories-ci-job]]. A failed daily run means a dependency needs an update, even when nobody changed the repository.
 - Decision 3 is built, and its job is switched off for now: Q paused CI on GitHub the same day ([[ci-paused-on-github]]). The check runs by hand until CI is back.
 - The zlib licence asks that changed source versions are marked as changed. Observatory uses its crates unchanged.
+- Noted on 2026-12-03: **the licence rules now cover shipped images**, by Q's decision of that day ([[keys-and-sign-in-decisions]], decision 4). Each image in the images file must fit the list or carry a named exception and a notice, as a crate does, checked by hand and recorded per image. Images that only tests run are not covered. Q's acceptance of MPL-2.0 extends to the OpenBao image (decision 2). This asks for a record of the images that phase 2 already ships, which this page's decisions did not cover: Caddy, PostgreSQL, and the server's base `distroless/static` with Debian's certificate bundle, whose `mozilla/certdata.txt` is MPL-2.0. Step A6 of [[keys-and-sign-in]] makes it. The same day Q kept CI off, so the advisories check still runs by hand (decision 15).

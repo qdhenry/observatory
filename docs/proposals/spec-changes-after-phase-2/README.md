@@ -1,6 +1,6 @@
 # Spec changes after phase 2
 
-2026-12-02. Status: **proposed**. Nothing here is a requirement until Q accepts it into the spec.
+2026-12-02. Status: **proposed**. Nothing here is a requirement until Q accepts it into the spec. The section "After phase 3's decisions", at the end, was added on 2026-12-03.
 
 From: step G2 of [wiki/plans/install-and-claim.md](../../../wiki/plans/install-and-claim.md), "Bring the spec in line with what was built". The intent is [intent/first-release/intent.md](../../../intent/first-release/intent.md).
 
@@ -362,5 +362,77 @@ The page for Q is `wiki/docs/phase-2-open-points.md`: it ranks these, and lists 
 ## What this proposal does not cover
 
 - The prototype. Screen 18 still shows "works once", a local time for the code's expiry, two fields side by side at step 2, and the company's name from step 1. The copies in `docs/prototype/` are snapshots and are not edited here.
-- Steps 3 to 10 of setup. Phase 2 built steps 1 and 2 only.
+- Steps 3 to 10 of setup. Phase 2 built steps 1 and 2 only. Since 2026-12-03 the section below proposes the changes that Q's decisions for phase 3 make to steps 3 and 5; it is not a record of anything built.
 - Words of screens. The app's sentences are in `app/wording.ts`, and the spec does not hold them.
+
+## After phase 3's decisions
+
+Added on 2026-12-03. On that day Q answered the questions of the phase 3 plan, [wiki/plans/keys-and-sign-in.md](../../../wiki/plans/keys-and-sign-in.md), and approved it. Some answers change what the spec says, or what the prototype shows, for steps 3 and 5 of setup. Nothing of phase 3 is built yet, so each row below changes the spec's promise, not a description of code. The decisions are on `wiki/decisions/keys-and-sign-in-decisions.md`, numbered as there.
+
+### Step 5, Sign-in: SAML is not in the first release
+
+Spec now (step 5): "Single sign-on (any OpenID Connect or SAML provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account before anyone is invited. People and teams can come from the directory."
+
+Proposed: "Single sign-on (any OpenID Connect provider) or local accounts with passkeys. Single sign-on is tested with the org admin's own account before anyone is invited. People and teams can come from the directory. SAML comes in a later release, after a trial of its libraries; until then a company whose provider offers SAML only uses local accounts."
+
+The same change in the service "Identity", both rows. Spec now: "OpenID Connect and SAML sign-in, directory import, passkeys, invites, and the emergency account's recovery codes". Proposed: "OpenID Connect sign-in, directory import, passkeys, invites, and the emergency account's recovery codes. SAML in a later release." Feature J4 keeps its words: it names no protocol.
+
+| Part | Wiki page | Basis |
+| --- | --- | --- |
+| OpenID Connect only in the first release; SAML a later step after a library trial | `wiki/decisions/keys-and-sign-in-decisions.md`, decision 9; `wiki/questions/single-sign-on-libraries-and-saml-in-the-first-release.md` | Accepted, 2026-12-03 |
+
+### Step 5, Sign-in: who a person from single sign-on is
+
+Spec now: "The Person record gains how they sign in." The spec says nothing on how a person from single sign-on is found, or what their session hangs from.
+
+Proposed: "A person signs in through single sign-on only if they exist already in Observatory: imported from the directory, or added by an org admin. At their first sign-in they are found by their work email, and only when the provider marks that email as verified. From then on they are found by the provider's own id for them. No role comes from the provider; a person in Observatory grants every role. A session belongs to the person, and records how they signed in; it follows the same rules whatever the way in."
+
+| Part | Wiki page | Basis |
+| --- | --- | --- |
+| Matched by a verified email at first, then by the provider's id; only an existing person; no role from the provider | `wiki/decisions/keys-and-sign-in-decisions.md`, decision 11; `wiki/questions/single-sign-on-people-accounts-roles-and-sessions.md` | Accepted, 2026-12-03 |
+| A session hangs from the person; how they signed in is a column of it | The same page, decision 10 | Accepted, 2026-12-03 |
+| What happens when the first org admin's work email differs from the one typed at step 2; whether an org admin can end a person's sessions | `wiki/questions/single-sign-on-people-accounts-roles-and-sessions.md`, parts 5 and 6 | Open |
+
+### Step 2, Your account, and O19: the way back when single sign-on breaks
+
+Spec now (step 2): "Once single sign-on works, the account is kept for emergencies only. It then needs its passkey and a code from the recovery kit, and each use is flagged in the audit log." The spec has no way back when single sign-on is broken and the kit is lost.
+
+Proposed, added after it: "If single sign-on is broken and the recovery kit is lost, a command on the server, `observatory single-sign-on off`, turns single sign-on's rule off, and is flagged in the audit log. The emergency account then signs in with its passkey alone. The reset of O19 does not change the rule."
+
+| Part | Wiki page | Basis |
+| --- | --- | --- |
+| `observatory single-sign-on off`, a flagged event; `observatory reset-admin` leaves the setting alone | `wiki/decisions/keys-and-sign-in-decisions.md`, decision 12; `wiki/questions/sign-in-test-and-turning-single-sign-on-on.md` | Accepted, 2026-12-03 |
+| What the sign-in test proves, and who turns the rule on | The same question page, parts 1 and 2 | Open |
+
+### Step 3, Vault: the company's own vault, the bundled one, and the kit
+
+Spec now (step 3): "Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. The bundled vault unlocks itself after a restart. With either choice, a recovery kit is shown once and must be saved before going on. …"
+
+The prototype's form for the company's own vault (screen 18, step 3) has two fields: "Vault address" and "Access token for Observatory".
+
+Proposed, for the spec: "Use the OpenBao vault that came with the install, or connect the company's own HashiCorp Vault or OpenBao. Observatory's access to the company's own vault is given on the server, by a command of the host tool, and kept there as a file; it is never typed in the browser. The install makes the bundled vault ready and gives Observatory access to one store in it; upgrades and backups of the bundled vault are the company's, and the install guide says how. The bundled vault unlocks itself after a restart, with a key that only the vault reads. With either choice, a recovery kit is shown once and must be saved before going on. Until the person ticks that it is saved, opening the step again makes a new kit and makes the earlier one useless. …" The rest of the spec's words stay.
+
+For the prototype: the field "Access token for Observatory" goes; the step names the command instead, and shows the address the server holds.
+
+The spec's O9 ("The install can add OpenBao on the same server") and O16 stay as they are. The services "Install and claim" and "Vault adapter" stay as they are.
+
+| Part | Wiki page | Basis |
+| --- | --- | --- |
+| The access to a vault is a file in `secrets/`, given on the server also for the company's own vault; this changes the prototype's form | `wiki/decisions/keys-and-sign-in-decisions.md`, decision 7; `wiki/questions/who-starts-and-looks-after-the-vault.md` | Accepted, 2026-12-03 |
+| The install makes the bundled vault ready; upgrades and backups are the company's | The same page, decision 7 | Accepted, 2026-12-03 |
+| OpenBao's static seal, its key readable inside the vault's container only | The same page, decision 8; `wiki/questions/vault-versions-and-how-the-bundled-vault-unlocks.md` | Accepted, 2026-12-03 |
+| "Shown once" means once per kit; a new kit until the tick | The same page, decision 13; `wiki/questions/recovery-kit-shown-once.md` | Accepted, 2026-12-03 |
+| The kit's form, who prints the unlock key's copy, and what a reset does to the codes | `wiki/questions/recovery-kit-shown-once.md`, parts 2 to 4 | Open |
+| Whether a later run of the install can add the bundled vault | `wiki/questions/who-starts-and-looks-after-the-vault.md`, part 3 | Open |
+
+### "How setup meets the intent's constraints": Self-hosted and Open source
+
+Spec now (Open source): "No step needs a person from Bespoke Agentics. The bundled vault is open source. Secrets go to the vault, never to the repository or the database."
+
+Proposed, added: "Every image that ships with the install is named with its licence and where its source is. The server reaches only the hosts saved in setup; that limit is kept by the server's own program in the first release, and the install guide says so. Each outside call the install makes is named in the install's notice."
+
+| Part | Wiki page | Basis |
+| --- | --- | --- |
+| The licence rules cover shipped images; the OpenBao image ships with its notice | `wiki/decisions/keys-and-sign-in-decisions.md`, decisions 2 and 4 | Accepted, 2026-12-03 |
+| The route out, the company's own certificate authorities as a file the install takes, and the install's notice | The same page, decision 6; `wiki/questions/server-route-to-the-internet.md` | Accepted, 2026-12-03 |
+

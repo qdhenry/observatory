@@ -18,6 +18,7 @@ sources:
   - git show c22cacb
   - git show 072b137
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[onboarding-flow]]"
   - "[[install-guide]]"
   - "[[install-and-claim]]"

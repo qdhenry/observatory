@@ -8,12 +8,13 @@ owner:
 covers:
   - docs/proposals/spec-changes-after-phase-2/README.md
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/proposals/spec-changes-after-phase-2/README.md
   - docs/spec/functional-spec.md
   - docs/README.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[onboarding-flow]]"
   - "[[the-record]]"
   - "[[functional-spec]]"
@@ -49,6 +50,8 @@ For each place, the proposal gives the spec's present words, quoted from the cop
 6. The intent's constraints: the outside calls of an install, and the platforms.
 7. Records and services: four new records, and the containers of an install.
 8. The open questions that the spec would have to answer.
+
+Added on 2026-12-03: a section "After phase 3's decisions" at the end of the file. It proposes the changes that Q's decisions of that day make to steps 2, 3 and 5 and to the intent's constraints: SAML leaves the first release, how a person from single sign-on is found, `observatory single-sign-on off`, the company's own vault's access given on the server (which changes the prototype's step 3 form), the kit shown once per kit, and shipped images named with their licences ([[keys-and-sign-in-decisions]]). Nothing of phase 3 is built; those rows change the spec's promise.
 
 What to do with it: Q reads [[phase-2-open-points]] first, reviews the choices pages it lists, and then accepts or rejects each row of the proposal. Accepted rows go into the live spec, the copy is exported again, and `docs/README.md` gets the new date and revision.
 

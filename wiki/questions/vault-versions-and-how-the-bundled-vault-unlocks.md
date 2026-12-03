@@ -2,11 +2,11 @@
 title: "Which vault versions does Observatory support, and how does the bundled vault unlock at a restart?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - https://openbao.org/docs/configuration/seal/static/
@@ -15,6 +15,7 @@ sources:
   - crates/observatory-cli/src/secrets.rs
   - wiki/questions/recovery-kit-and-the-vault-unlock-key.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[recovery-kit-and-the-vault-unlock-key]]"
   - "[[setup-and-onboarding-decisions]]"
@@ -93,4 +94,11 @@ B1 (which versions the tests run), B2, B3 (the bundled vault in the install) and
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03, parts 1 and 2.** The decision page is [[keys-and-sign-in-decisions]], decisions 3 and 8. The status was `open` until 2026-12-03. Was "Not answered." until 2026-12-03.
+
+1. **Versions:** one OpenBao version for the bundled vault, pinned by digest. Only what was tested is called supported. HashiCorp Vault is tested once by hand at the version a person runs, and never in the gate or CI.
+2. **Mechanism: option A**, OpenBao's static seal. The key is a file in `secrets/`, readable only inside the vault's container, and never given to the server's container.
+
+Which OpenBao version first has the static seal is not checked: "2.4" above is from memory. Step B1 of [[keys-and-sign-in]] checks it first, and the pinned version must be at or after it. A1 read 2.7.3 as the present version on 2026-12-02.
+
+**Still open, not put to Q:** part 3. Which command puts a kit's copy of the key back (a command of the host tool, as Claude recommended, or steps in the install guide), and whether the server refuses to start with a locked vault or starts and says "locked", as the plan proposes. Step B4 and the install guide of G2 need it.

@@ -2,11 +2,11 @@
 title: "How does a person from single sign-on map to a person, an account and roles, and what are their session's rules?"
 type: question
 project: observatory
-status: open
+status: answered
 priority: P1
 owner: Q
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0001_install_and_claim.sql
@@ -15,6 +15,7 @@ sources:
   - crates/observatory-server/src/audit.rs
   - CLAUDE.md
 related:
+  - "[[keys-and-sign-in-decisions]]"
   - "[[keys-and-sign-in]]"
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
   - "[[single-sign-on-libraries-and-saml-in-the-first-release]]"
@@ -119,4 +120,15 @@ D1 (the tables), D2 and D3 (what a passed sign-in does), D4 (whose sign-in passe
 
 ## Answer
 
-Not answered.
+**Answered by Q on 2026-12-03, parts 1 to 4.** The decision page is [[keys-and-sign-in-decisions]], decisions 10 and 11. The status was `open` until 2026-12-03. Was "Not answered." until 2026-12-03.
+
+1. **The match:** at the first sign-in, by email, only when the provider marks the email as verified; from then on, by the provider's own id (the issuer and the subject).
+2. **A person at first sign-in:** only a person who already exists may sign in, imported or added by an org admin.
+3. **The session: option B.** A session belongs to a person; how they signed in is a column of the session. `session`, its rules, its trigger, `session::start`, `end_all_of`, the reset and their tests change in one migration. It is settled before any migration of phase 3 is written: step A3 of [[keys-and-sign-in]] says so first, and the migration is the phase's first.
+4. **Roles:** no role ever comes from the provider's groups. A person in Observatory grants roles.
+
+Parts 5 and 6 were Claude's recommendation and were not put to Q. What follows from Q's answer:
+
+- **Part 5, the same rules: follows.** With every session on the person, in one table under one trigger, a session from single sign-on ends after 12 hours without use and after 7 days, as a passkey's does.
+- **Part 5, an org admin can end a person's sessions at once: still open.** The answer does not cover it. Step E5's list of people is where it would go.
+- **Part 6, the first org admin: still open in part.** When their work email at the provider is the email they typed at step 2, and the provider marks it verified, the match of part 1 finds them, and they are an org admin through single sign-on. When it is not, the answer gives no way: "only a person who exists" refuses the sign-in. Claude's recommendation, that the sign-in test ties the work identity to the signed-in org admin, is a second way to match, beside "by email only when verified", and Q has not chosen it. Step D4 needs the answer.
