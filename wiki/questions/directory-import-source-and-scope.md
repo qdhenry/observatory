@@ -23,6 +23,8 @@ related:
   - "[[setup-and-onboarding-decisions]]"
   - "[[onboarding-flow]]"
   - "[[install-and-claim]]"
+  - "[[how-the-unit-interview-finds-its-unit]]"
+  - "[[interviews]]"
 tags:
   - sign-in
   - directory
@@ -81,6 +83,8 @@ For the first release: D, the uploaded staff list, built so that a second source
 ### What it blocks
 
 D5 only. It can wait until group D starts. It also decides whether [[licences-of-what-phase-3-adds]] must look at `ldap3`.
+
+Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], drafts step 7's units and people from confirmed facts of the company interview, the directory if there is one, and people the org admin adds by hand (its step E1). So it works with any answer here, option E included. Teams and managers from the directory would let step 7 propose units and leads before the company interview names them ([[how-the-unit-interview-finds-its-unit]]).
 
 ## Answer
 

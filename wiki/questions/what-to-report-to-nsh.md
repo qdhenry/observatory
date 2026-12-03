@@ -35,6 +35,9 @@ related:
   - "[[macos-app-link-scheme-app-id-and-session-hand-over]]"
   - "[[phase-2-leftovers]]"
   - "[[fonts-in-the-app-test-entries]]"
+  - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
+  - "[[interviews]]"
+  - "[[what-a-document-is-in-an-interview]]"
 tags:
   - app
   - nsh

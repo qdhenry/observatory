@@ -44,6 +44,8 @@ related:
   - "[[keys-and-sign-in]]"
   - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
+  - "[[interviews]]"
 tags:
   - database
   - audit

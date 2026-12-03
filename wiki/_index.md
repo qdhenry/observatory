@@ -3,10 +3,11 @@
 > Catalog of every wiki page. Add a line here whenever a page is created.
 
 **Last Updated**: 2026-12-02
-**Total Pages**: 160
+**Total Pages**: 175
 
-## Plans (3)
+## Plans (4)
 
+- [[interviews|Phase 4: interviews]] — The interview engine, reading answers and documents into facts, confirming them, units, leads and limits, blanking, reopening and the unit home, in 33 lettered steps after a step P0 for Q that holds the five-person test; written on 2026-12-02, not yet accepted by Q, nothing built · draft
 - [[keys-and-sign-in|Phase 3: keys and sign-in]] — The vault and the recovery kit, the model provider, single sign-on, local accounts with invites, and the macOS app's sign-in, in 33 lettered steps after a step P0 for Q; written on 2026-12-02, not yet accepted by Q, nothing built · draft
 - [[install-and-claim|Phase 2: install and claim]] — One command installs Observatory; the first person claims it with a setup code and a passkey. Built except for steps B4 and B5 since 2026-12-02; its Outcome says what exists and what is not proven · approved
 - [[onboarding-flow|Onboarding flow]] — Setup and onboarding: design done, build in five phases; phase 2 built except for two steps, not finished (since 2026-12-02) · in-progress
@@ -68,8 +69,9 @@
 - [[licence-check-in-the-gate|Licence check in the gate]] — Step A1 of phase 2: `deny.toml`, the generated third-party notices, and a self-test of 52 tests · done
 - [[unified-app-five-ideas-and-desk|Unified app: the five ideas' screens and the redesigned Desk]] — Screens 15, 16, 17, 3b and 3c added to the unified app, and its Desk replaced · done
 
-## Docs (7)
+## Docs (8)
 
+- [[interview-question-sets-draft|Interview question sets: a first draft for the five-person test]] — Eight company questions and nine unit questions, each with why it is asked, its facts, follow-ups, offered answers and whether a document can answer it, and the test's protocol; written by Claude, not accepted · draft
 - [[phase-2-open-points|Phase 2: what waits for Q]] — The page Q reads first: steps B4 and B5, sixteen pages of proposed choices, the open questions ranked by what they block, and what is not proven · current
 - [[install-guide|Install guide]] — How to install Observatory on a server and create the first account: what is needed, the files, every option of `observatory install`, steps 1 and 2 in the browser, sign-in, the reset, the host name, the logs, a local trial, and what is not proven yet · current
 - [[spec-changes-after-phase-2|Spec changes after phase 2]] — Pointer to the proposal in `docs/proposals/` that lists where the build differs from the spec; proposed, for Q · current
@@ -87,8 +89,21 @@
 - [[database|The database: tables, rights, rules and roles]] — The thirteen tables (twelve until migration 6 on 2026-12-01), the audit log's rules, the two roles, what the application may do, and the rules the database keeps itself; since 2026-12-02 every column, rule, index and type, checked against the six migrations · active
 - [[back-end-gate|The back-end gate: scripts/lint.sh]] — What the gate runs and needs (since 2026-11-29 also the app, the generated types and the host tool's real tools), and how its throwaway PostgreSQL starts and is removed; since 2026-12-01 also the self-test of the browser test, which holds the test's names against `app/wording.ts`; checked against the scripts on 2026-12-02, with each missing tool's sentence and the ten self-test files · active
 
-## Questions (93)
+## Questions (106)
 
+- [[fact-states-and-who-confirms-what|What are the states of a fact, and who may confirm which kind of fact?]] · open
+- [[which-model-reads-answers-into-facts-and-what-it-is-sent|Which model reads interview answers into facts, what is it sent, and is a local model offered first?]] · open
+- [[five-person-test-what-is-measured-and-what-changes-the-plan|The five-person test of the question sets: what reads the answers, what is counted, and which number changes the plan?]] · open
+- [[order-of-phases-4-and-5|In which order are phases 4 and 5 built, and which phase builds setup's step 10?]] · open
+- [[how-the-unit-interview-finds-its-unit|How does a unit interview find its unit before units exist, and when are steps 8 and 9 done?]] · open
+- [[confirmed-limits-and-their-first-list|What are a unit's confirmed limits, what is their first list, and where do defaults come from?]] · open
+- [[who-may-be-handed-an-interview|Who may be handed an interview, and who may read an interview's answers?]] · open
+- [[blanking-a-passage-and-the-copies-outside-the-database|Blanking a passage: what of the copies already sent to a model provider, in old row versions and in backups, and how is it done from the keyboard?]] · open
+- [[unit-home-and-the-first-screens-beyond-setup|Phase 4 needs a unit home and a list of what waits on a person, before the Desk and the navigation exist: what does it build?]] · open
+- [[reminders-without-a-mail-server|Until there is a mail server, how does a reminder to answer an interview reach a person?]] · open
+- [[what-a-document-is-in-an-interview|What is a document attached to an interview answer: which formats and sizes, where is it kept, is it read by the model, and is it scanned?]] · open
+- [[how-long-answers-and-documents-are-kept-and-who-may-delete-them|Interview answers are kept as long as audit records: what does that mean while no audit record can be removed, and who may delete an answer?]] · open
+- [[question-sets-fixed-or-editable|Are the interview question sets fixed in the product, editable by the org admin, or both, and are the offered answers fixed or written by the model?]] · open
 - [[wrong-reset-code-while-a-reset-holds-the-code|What does a caller with a wrong reset code hear while a reset holds the code's row longer than the lock wait?]] · open
 - [[fonts-in-the-app-test-entries|Should the app's test entries load the app's fonts, and how?]] · open
 - [[small-choices-left-by-phase-2|Which of the small limits that phase 2 left should be changed?]] · open

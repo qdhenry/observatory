@@ -56,6 +56,8 @@ related:
   - "[[emergency-rule]]"
   - "[[reset-of-the-first-org-admin]]"
   - "[[browser-test-of-the-install]]"
+  - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
+  - "[[interviews]]"
 tags:
   - database
   - audit

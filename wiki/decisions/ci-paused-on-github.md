@@ -51,6 +51,7 @@ related:
   - "[[browser-test-choices]]"
   - "[[browser-test-in-the-gate-or-with-the-install-test]]"
   - "[[keys-and-sign-in]]"
+  - "[[interviews]]"
 tags:
   - ci
   - github

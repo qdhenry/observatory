@@ -11,6 +11,7 @@ sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[confirmed-limits-and-their-first-list]]"
 tags:
   - spec-register
   - q30

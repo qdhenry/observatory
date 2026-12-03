@@ -125,6 +125,7 @@ related:
   - "[[phase-2-leftovers]]"
   - "[[small-choices-left-by-phase-2]]"
   - "[[wrong-reset-code-while-a-reset-holds-the-code]]"
+  - "[[interviews]]"
 tags:
   - server
   - rust

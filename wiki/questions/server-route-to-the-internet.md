@@ -25,6 +25,8 @@ related:
   - "[[directory-import-source-and-scope]]"
   - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[interviews]]"
+  - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
 tags:
   - install
   - architecture

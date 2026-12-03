@@ -36,6 +36,10 @@ related:
   - "[[vault-versions-and-how-the-bundled-vault-unlocks]]"
   - "[[directory-import-source-and-scope]]"
   - "[[how-an-invite-link-reaches-a-person]]"
+  - "[[five-person-test-what-is-measured-and-what-changes-the-plan]]"
+  - "[[interview-question-sets-draft]]"
+  - "[[interviews]]"
+  - "[[order-of-phases-4-and-5]]"
 tags:
   - onboarding
   - first-release
@@ -123,6 +127,8 @@ Detailed plan: [[keys-and-sign-in]], a draft written on 2026-12-02 that Q has no
 | 3.5 | The macOS app's sign-in: a connect screen for the server address, sign-in handed to the browser and taken back through the app's own link scheme, and the session kept in the Keychain. Added on 2026-11-28 by [[install-and-claim-decisions]] | A person signs in to the macOS app with a passkey made in the browser; the session is not readable in the app's plain storage |
 
 ### Phase 4: interviews
+
+Detailed plan: [[interviews]], a draft written on 2026-12-02 that Q has not accepted yet. Its step P0 lists what Q decides and brings before building starts, the five-person test among them; the first draft of the question sets for that test is [[interview-question-sets-draft]].
 
 | Step | Work | Check |
 | --- | --- | --- |

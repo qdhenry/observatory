@@ -17,6 +17,9 @@ related:
   - "[[a-person-acting-in-no-role]]"
   - "[[keys-and-sign-in]]"
   - "[[single-sign-on-people-accounts-roles-and-sessions]]"
+  - "[[fact-states-and-who-confirms-what]]"
+  - "[[how-the-unit-interview-finds-its-unit]]"
+  - "[[interviews]]"
 tags:
   - spec-register
   - q7
@@ -36,6 +39,8 @@ Found in step A5 on 2026-11-29: the database keeps the roles as one fixed list, 
 A fixed set of five for the first release
 
 The spec says this default is used unless Q changes it. It is not recorded as decided.
+
+Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], grants a role to each unit's lead when the org admin confirms the unit at step 7 (its step E1). So this question then blocks E1, and through it E2 to E5 and G1. The plan builds the spec's default, a fixed set, if Q keeps it: it would add `unit_lead` to `person_role` in the three statements that `migrations/0002_audit_log.sql` gives. Who may confirm which kind of fact is asked in [[fact-states-and-who-confirms-what]].
 
 ## Answer
 

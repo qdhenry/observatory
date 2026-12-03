@@ -88,6 +88,7 @@ related:
   - "[[install-proven-on-x86-64]]"
   - "[[keys-and-sign-in]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
+  - "[[interviews]]"
 tags:
   - first-release
   - review

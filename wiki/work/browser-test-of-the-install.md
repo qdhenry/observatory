@@ -58,6 +58,7 @@ related:
   - "[[docker-variants-the-install-supports]]"
   - "[[firefox-in-the-first-release]]"
   - "[[reset-admin-on-an-install-written-before-the-reset-service]]"
+  - "[[interviews]]"
 tags:
   - install
   - testing

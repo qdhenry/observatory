@@ -11,6 +11,7 @@ sources:
   - docs/spec/functional-spec.md
 related:
   - "[[functional-spec]]"
+  - "[[interview-question-sets-draft]]"
 tags:
   - spec-register
   - q12

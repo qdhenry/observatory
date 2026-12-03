@@ -22,6 +22,7 @@ related:
   - "[[what-comes-after]]"
   - "[[browser-test-of-the-install]]"
   - "[[keys-and-sign-in]]"
+  - "[[interviews]]"
 tags:
   - browsers
   - passkeys

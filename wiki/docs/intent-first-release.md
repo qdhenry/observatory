@@ -20,6 +20,8 @@ related:
   - "[[repository-public-date]]"
   - "[[product-facts]]"
   - "[[keys-and-sign-in]]"
+  - "[[interviews]]"
+  - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
 tags:
   - intent
   - first-release

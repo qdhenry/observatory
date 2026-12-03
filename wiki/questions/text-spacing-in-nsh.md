@@ -22,6 +22,7 @@ related:
   - "[[app-shell-choices]]"
   - "[[product-facts]]"
   - "[[what-comes-after]]"
+  - "[[interviews]]"
 tags:
   - app
   - nsh

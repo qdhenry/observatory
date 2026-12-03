@@ -22,6 +22,7 @@ related:
   - "[[a-person-acting-in-no-role]]"
   - "[[removing-a-person-named-in-the-audit-log]]"
   - "[[observatory-server]]"
+  - "[[how-long-answers-and-documents-are-kept-and-who-may-delete-them]]"
 tags:
   - database
   - audit

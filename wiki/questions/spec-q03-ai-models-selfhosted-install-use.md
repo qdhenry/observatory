@@ -13,6 +13,8 @@ related:
   - "[[functional-spec]]"
   - "[[server-route-to-the-internet]]"
   - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
+  - "[[interviews]]"
+  - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
 tags:
   - spec-register
   - q3

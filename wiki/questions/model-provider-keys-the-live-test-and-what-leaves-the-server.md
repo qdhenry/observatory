@@ -21,6 +21,8 @@ related:
   - "[[who-starts-and-looks-after-the-vault]]"
   - "[[audit-log-choices]]"
   - "[[observatory-server]]"
+  - "[[interviews]]"
+  - "[[which-model-reads-answers-into-facts-and-what-it-is-sent]]"
 tags:
   - ai-model
   - security
@@ -92,6 +94,8 @@ The lists in the prototype describe later phases. In this phase the true stateme
 ### What it blocks
 
 C1 (what the adapters do in a test) and C3 (the words). C4 needs Q's own keys at the two providers.
+
+Noted on 2026-12-02: which model reads interview answers, what one reading sends, and what is kept of it are asked in [[which-model-reads-answers-into-facts-and-what-it-is-sent]], from the draft plan of phase 4 ([[interviews]], step C1). Its option A builds on point 2 of this page: a model name in the record "Model provider". Phase 4 is where the prototype's sentence "Nothing is sent until the first interview starts" stops being about the future.
 
 ## Answer
 

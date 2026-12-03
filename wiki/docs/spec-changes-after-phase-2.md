@@ -22,6 +22,7 @@ related:
   - "[[phase-2-open-points]]"
   - "[[install-guide]]"
   - "[[keys-and-sign-in]]"
+  - "[[interviews]]"
 tags:
   - spec
   - first-release

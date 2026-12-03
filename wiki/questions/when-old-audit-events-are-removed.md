@@ -6,7 +6,7 @@ status: open
 priority: P2
 owner: Q
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - docs/spec/functional-spec.md
   - crates/observatory-server/migrations/0002_audit_log.sql
@@ -21,6 +21,8 @@ related:
   - "[[when-the-audit-chain-is-sealed]]"
   - "[[removing-a-person-named-in-the-audit-log]]"
   - "[[functional-spec]]"
+  - "[[how-long-answers-and-documents-are-kept-and-who-may-delete-them]]"
+  - "[[interviews]]"
 tags:
   - database
   - audit
@@ -49,5 +51,7 @@ So deleting old events needs a way past the triggers. Each way has a cost:
 A sealed chain ([[when-the-audit-chain-is-sealed]]) must then tell an event removed on time from one removed by someone who should not. A person named in an old event is a related case: [[removing-a-person-named-in-the-audit-log]].
 
 Nothing in phase 2 removes events, and no install holds events for years yet. The answer is needed before the first release keeps events for real.
+
+Noted on 2026-12-02: decision O-Q5 keeps interview answers "as long as audit records". So the answer here also decides how long answers and documents are kept. [[how-long-answers-and-documents-are-kept-and-who-may-delete-them]] asks it for the draft plan of phase 4 ([[interviews]], step F2).
 
 ## Answer

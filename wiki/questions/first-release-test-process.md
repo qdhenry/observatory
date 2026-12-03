@@ -12,6 +12,7 @@ sources:
 related:
   - "[[phase-2-open-points]]"
   - "[[intent-first-release]]"
+  - "[[interviews]]"
 tags:
   - intent
 ---

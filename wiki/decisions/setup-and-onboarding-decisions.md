@@ -27,6 +27,9 @@ related:
   - "[[directory-import-source-and-scope]]"
   - "[[how-an-invite-link-reaches-a-person]]"
   - "[[model-provider-keys-the-live-test-and-what-leaves-the-server]]"
+  - "[[fact-states-and-who-confirms-what]]"
+  - "[[interview-question-sets-draft]]"
+  - "[[interviews]]"
 tags:
   - onboarding
   - first-release

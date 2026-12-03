@@ -119,6 +119,8 @@ related:
   - "[[phase-2-leftovers]]"
   - "[[fonts-in-the-app-test-entries]]"
   - "[[small-choices-left-by-phase-2]]"
+  - "[[interviews]]"
+  - "[[unit-home-and-the-first-screens-beyond-setup]]"
 tags:
   - app
   - nsh

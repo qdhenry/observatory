@@ -168,6 +168,7 @@ related:
   - "[[directory-import-source-and-scope]]"
   - "[[phase-2-choices-that-phase-3-builds-on]]"
   - "[[phase-2-leftovers]]"
+  - "[[interviews]]"
 tags:
   - onboarding
   - first-release

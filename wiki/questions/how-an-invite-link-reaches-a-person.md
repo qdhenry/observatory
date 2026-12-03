@@ -27,6 +27,9 @@ related:
   - "[[claim-choices]]"
   - "[[database-choices]]"
   - "[[onboarding-flow]]"
+  - "[[interviews]]"
+  - "[[reminders-without-a-mail-server]]"
+  - "[[who-may-be-handed-an-interview]]"
 tags:
   - sign-in
   - invites
@@ -113,6 +116,8 @@ The prototype's `Admin.dc.html` mentions local accounts in one place only, by a 
 ### What it blocks
 
 E1 (the tables), E2 (the routes) and E5 (the screens).
+
+Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], uses the invite twice: to hand an interview to a person who has no account (its step B3), and to give people outside the directory a local account with an end date at step 7 (its step E2). Whether a hand-off may make an invite is asked in [[who-may-be-handed-an-interview]], and how a reminder reaches a person without mail in [[reminders-without-a-mail-server]].
 
 ## Answer
 

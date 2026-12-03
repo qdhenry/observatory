@@ -65,6 +65,7 @@ related:
   - "[[ci-paused-on-github]]"
   - "[[keys-and-sign-in]]"
   - "[[sign-in-test-and-turning-single-sign-on-on]]"
+  - "[[blanking-a-passage-and-the-copies-outside-the-database]]"
 tags:
   - install
   - how-to

@@ -24,6 +24,9 @@ related:
   - "[[what-comes-after]]"
   - "[[what-comes-after-choices]]"
   - "[[keys-and-sign-in]]"
+  - "[[how-the-unit-interview-finds-its-unit]]"
+  - "[[interviews]]"
+  - "[[order-of-phases-4-and-5]]"
 tags:
   - setup
   - api
@@ -50,5 +53,7 @@ Step F5 of [[install-and-claim]] builds the vault page that `null` lands on. Bui
 Choices 8 and 36 of [[setup-state-choices]] record the present behaviour.
 
 Noted on 2026-12-02: the plan of phase 3, [[keys-and-sign-in]], adds `vault`, `ai_model` and `sign_in` to the steps that the server knows (step A3). After step 5, `next_step` is `null` again, and the app shows a page that says the interviews come with a later version. So the question stays as it is, for the phase that builds the last step.
+
+Noted on 2026-12-02: the draft plan of phase 4, [[interviews]], adds `company_interview`, `units_and_people`, `unit_interview` and `limits` to the steps the server knows (its step A2). Step 10, `first_system`, is in no phase of the onboarding plan yet ([[order-of-phases-4-and-5]]), so after step 9 `next_step` is `null` again, and the app would show a page that says the first system comes with a later version. When steps 8 and 9 count as done, for the first unit or for all, is asked in [[how-the-unit-interview-finds-its-unit]]. The question stays as it is, for the phase that builds the last step.
 
 ## Answer
